@@ -5,7 +5,7 @@
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, or sw.js. */
-var VERSION = "v158";
+var VERSION = "v160";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v1";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
@@ -22,7 +22,7 @@ var SHELL = [
    Optional extra themes/pieces (bg_cyber, tokens_pack1..5, board_palace..ocean, etc.)
    auto-cache in ASSETS_CACHE the first time a player selects them! */
 var CORE_ART = [
-  "./assets/bg_royal.jpg", "./assets/board_scroll.jpg", "./assets/tokens_doll.jpg",
+  "./assets/bg_royal.jpg", "./assets/bg_jungle.jpg", "./assets/board_scroll.jpg", "./assets/tokens_doll.jpg",
   "./assets/dice_skins.png", "./assets/center_emblems.png",
   "./assets/sl_heads.png", "./assets/sl_ladders.png",
   "./assets/avatars.png", "./assets/cp_roles.png", "./assets/cp_roles_extra.png",
@@ -94,10 +94,13 @@ self.addEventListener("fetch", function (e) {
       caches.open(CDN_CACHE).then(function (c) {
         return c.match(req).then(function (hit) {
           var net = fetch(req).then(function (res) {
-            if (res && (res.ok || res.type === "opaque")) c.put(req, res.clone());
+            if (res && (res.ok || res.type === "opaque")) {
+              return c.put(req, res.clone()).then(function () { return res; });
+            }
             return res;
           }).catch(function () { return hit || Response.error(); });
-          return hit || net;
+          if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
+          return net;
         });
       })
     );
@@ -110,7 +113,9 @@ self.addEventListener("fetch", function (e) {
       caches.open(ASSETS_CACHE).then(function (c) {
         return c.match(req).then(function (hit) {
           var net = fetch(req).then(function (res) {
-            if (res && res.ok) c.put(req, res.clone());
+            if (res && res.ok) {
+              return c.put(req, res.clone()).then(function () { return res; });
+            }
             return res;
           }).catch(function () { return hit || Response.error(); });
           if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
@@ -122,17 +127,21 @@ self.addEventListener("fetch", function (e) {
   }
 
   /* Same-origin app shell & JS: network first, falling back to cache after 4 s on weak connections. */
+  var cacheKey = (req.mode === "navigate" && url.search) ? "./index.html" : req;
   var fromCache = function () {
-    return caches.match(req).then(function (hit) {
+    return caches.match(cacheKey).then(function (hit) {
       return hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error());
     });
   };
   var netP = fetch(req).then(function (res) {
-    if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
+    if (res && res.ok) {
+      var copy = res.clone();
+      return caches.open(CACHE).then(function (c) { return c.put(cacheKey, copy); }).then(function () { return res; });
+    }
     return res;
   });
   var timeoutP = new Promise(function (resolve) {
-    setTimeout(function () { caches.match(req).then(function (hit) { resolve(hit || null); }); }, 4000);
+    setTimeout(function () { caches.match(cacheKey).then(function (hit) { resolve(hit || null); }); }, 4000);
   });
   e.respondWith(
     Promise.race([netP.catch(function () { return null; }), timeoutP]).then(function (r) {
@@ -193,7 +202,7 @@ self.addEventListener("notificationclick", function (e) {
       for (var i = 0; i < list.length; i++) {
         if ("focus" in list[i]) { list[i].postMessage({ type: "open", tab: tab }); return list[i].focus(); }
       }
-      return self.clients.openWindow("./");
+      return self.clients.openWindow(tab ? ("./?tab=" + encodeURIComponent(tab)) : "./");
     })
   );
 });

@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.8.6 (Phase 4B: S&L Staggered Endgame Slither + Mixed Human/Bot Pass & Play Seats + 4-Bot Live Showcase at 2× Speed)
+/*! ITI CONNECT — Arena Games v5.8.9 (Painted Avatar Portraits for Human Seats & pc_pilot.png Robot PNG for Bot Seats across Setup, In-Game Cards & 4P Cup Bracket)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -459,7 +459,8 @@
       var p = br.players[pid];
       return '<div class="lx-br-p' + (won ? " win" : "") + (lost ? " lost" : "") + '">' +
         '<span class="lx-br-dot" style="background:' + p.color + '"></span>' +
-        '<span class="lx-br-nm">' + esc(p.name) + (p.bot ? ' <small>🤖</small>' : '') + '</span>' +
+        '<span class="lx-br-role" data-role-bot="' + (p.bot ? 1 : 0) + '" data-av-i="' + pid + '" data-av-me="' + (pid === 0 ? 1 : 0) + '" data-av-n="' + esc(p.name) + '">' + api.seatRoleHTML(!!p.bot, p.name, pid, pid === 0) + '</span>' +
+        '<span class="lx-br-nm">' + esc(p.name) + '</span>' +
         (won ? '<span class="lx-br-chk">✓</span>' : '') + '</div>';
     };
     var card = function (lbl, m, key) {
@@ -590,7 +591,7 @@
       if (P.speed !== prev) setPref("speed", prev);
     }
   }
-  var SHOWCASE_NAMES = ["Nova 🤖", "Blaze 🤖", "Viper 🤖", "Apex 🤖"];
+  var SHOWCASE_NAMES = ["Nova", "Blaze", "Viper", "Apex"];
   function onlineReactHTML(ns) {
     var ems = ["👏", "😂", "🔥", "😱"].map(function (em) {
       return '<button type="button" class="lx-uemo" data-' + ns + '="emo" data-k="' + em + '">' + em + '</button>';
@@ -2025,8 +2026,8 @@
       "@media (min-width:720px) and (orientation:landscape){" +
         "html.ag-game-on " + R + ".lx.lx-pdl{display:grid!important;grid-template-columns:minmax(188px,240px) auto minmax(188px,240px);grid-template-rows:auto 1fr 1fr auto auto;column-gap:12px;row-gap:6px;align-items:center;justify-content:center;max-width:1120px!important;margin:0 auto;height:calc(100dvh - 14px);padding-bottom:4px}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-top{grid-column:1 / -1;grid-row:1}" +
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw,html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 118px),calc(100vw - 440px),560px)!important;max-width:560px;margin:0 auto}" +
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 144px),calc(100vw - 440px),540px)!important;max-width:540px;margin:0 auto}" +
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw,html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 106px),calc(100vw - 420px),600px)!important;max-width:600px;margin:0 auto}" +
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 132px),calc(100vw - 420px),580px)!important;max-width:580px;margin:0 auto}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-rt:not(.sl-three),html.ag-game-on " + R + ".lx.lx-pdl > .lx-rb:not(.sl-three){display:contents!important}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-rt:not(.sl-three) > *:nth-child(1){grid-column:1;grid-row:2;align-self:start}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-rt:not(.sl-three) > *:nth-child(2){grid-column:3;grid-row:2;align-self:start}" +
@@ -2063,12 +2064,12 @@
       R + ".bg-sec{display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.6rem .8rem;border-radius:.9rem;font-weight:700;font-size:12px;background:var(--ag-bg2);border:1px solid var(--ag-bd)}",
       R + ".bg-pill{padding:.32rem .65rem;border-radius:999px;font-size:11px;font-weight:700;background:var(--ag-bg2);border:1px solid var(--ag-bd)}",
       R + ".bg-pill.on{color:var(--ag-actx);background:var(--ag-on);border-color:var(--ag-onb)}",
-      R + ".bg-cv-wrap{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:1/1;border-radius:16px;overflow:hidden}",
+      R + ".bg-cv-wrap{position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:1/1;border-radius:16px;overflow:hidden}",
       R + ".ag-playing .ag-bar," + R + ".ag-playing:not(.ag-peek-cz) .ag-cz," + R + ".ag-playing .ag-speed-tag{display:none!important}",
       R + ".ag-playing.ag-peek-cz .ag-cz{display:block!important;margin-bottom:.55rem}",
       "html.ag-game-on " + R + ".bg-box{max-width:none}",
       R + "#ag-pane-snakes .bg-cv-wrap," + R + "#ag-pane-ludo .bg-cv-wrap{width:100%}",
-      "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 332px),calc(100vw - 12px));width:min(100%,calc(100dvh - 332px),calc(100vw - 12px));min-width:220px;background:transparent!important;border:0!important;box-shadow:none!important}",
+      "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 304px),calc(100vw - 6px));width:min(100%,calc(100dvh - 304px),calc(100vw - 6px));min-width:240px;background:transparent!important;border:0!important;box-shadow:none!important}",
       R + ".ag-playing .bg-emo{padding:.15rem 0;font-size:15px}",
       R + ".bg-cv{display:block;width:100%;height:100%;touch-action:manipulation}",
       R + ".bg-dice{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;border:2px solid var(--ag-onb);background:var(--ag-bg2);box-shadow:0 8px 20px -6px rgba(0,0,0,.45);transition:transform .15s,border-color .2s;flex:none}",
@@ -2105,6 +2106,7 @@
       R + ".lx-av{overflow:visible}",
       R + ".lx-av .ag-av-img{position:relative;z-index:2;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}",
       R + ".lx-emb .lx-av .ag-av-img{border-radius:9px;padding:1px}",
+      R + ".lx-av .ag-av-img.ag-bot-av{object-fit:contain;padding:3px;background:radial-gradient(circle at 50% 35%,#312e81,#0f172a)}",
       /* Quick Rules Modal */
       ".ag-rules-bg{position:fixed;inset:0;z-index:2147483500;display:grid;place-items:center;padding:16px;background:rgba(2,6,23,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:agFadeIn .18s ease-out}",
       ".ag-rules-card{width:100%;max-width:420px;max-height:84vh;overflow-y:auto;border-radius:22px;padding:16px 16px 18px;color:#f8fafc;background:linear-gradient(165deg,#1e1b4b,#0f172a);border:1.5px solid rgba(251,191,36,.48);box-shadow:0 24px 60px -14px rgba(0,0,0,.85)}",
@@ -2145,9 +2147,14 @@
       R + ".lx-show-pill{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:linear-gradient(135deg,#a855f7,#ec4899);border:1px solid #f5d0fe;color:#fff;font-size:10px;font-weight:900;white-space:nowrap;box-shadow:0 0 12px -2px rgba(168,85,247,.75)}",
       R + ".lx-watch-btn{flex:none;padding:0 11px;border-radius:14px;font-weight:800;font-size:12px;background:rgba(56,189,248,.16);border:1.5px solid rgba(56,189,248,.55);color:var(--ag-tx);display:inline-flex;align-items:center;gap:5px}",
       R + ".lx-watch-btn:active{transform:scale(.95)}",
-      R + ".lx-bot-tog{flex:none;padding:3px 7px;border-radius:9px;border:1px solid var(--ag-bd);background:var(--ag-bg);font-size:10px;font-weight:900;color:var(--ag-tx)}",
-      R + ".lx-bot-tog.bot{background:rgba(99,102,241,.22);border-color:rgba(129,140,248,.65);color:#c7d2fe}",
+      R + ".lx-bot-tog{flex:none;width:28px;height:28px;padding:2px;border-radius:9px;display:grid;place-items:center;overflow:hidden;border:1.5px solid rgba(251,191,36,.48);background:var(--ag-bg);font-size:12px;font-weight:900;color:var(--ag-tx);transition:transform .13s,border-color .18s,background .18s}",
+      R + ".lx-bot-tog:active{transform:scale(.88)}",
+      R + ".lx-bot-tog.bot{background:rgba(99,102,241,.22);border-color:rgba(129,140,248,.75);color:#c7d2fe}",
       "html.bright-mode " + R + ".lx-bot-tog.bot{color:#4338ca}",
+      R + ".lx-bt-img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block}",
+      R + ".lx-bt-img.bot{object-fit:contain;padding:1px}",
+      R + ".lx-br-role{flex:none;width:18px;height:18px;border-radius:6px;overflow:hidden;display:grid;place-items:center;background:rgba(15,23,42,.35);font-size:10px}",
+      R + ".lx-br-role .lx-bt-img{border-radius:5px}",
       R + ".lx-br-tree{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}",
       R + ".lx-br-col{display:flex;flex-direction:column;gap:10px}",
       R + ".lx-br-m{padding:8px;border-radius:14px;background:var(--ag-bg2);border:1.5px solid var(--ag-bd);display:flex;flex-direction:column;gap:5px}",
@@ -2260,7 +2267,14 @@
     registerGame: registerGame,
     setTab: setTab,
     getTab: function () { return P.tab; },
-    avatarHTML: function (name) { return '<b>' + esc((name || "?").charAt(0).toUpperCase()) + '</b>'; },
+    avatarHTML: function (name, idx, isHuman, isBot) {
+      if (isBot) return uiIco("pc_pilot", "🤖", "ag-av-img ag-bot-av");
+      return '<b>' + esc((name || "?").charAt(0).toUpperCase()) + '</b>';
+    },
+    seatRoleHTML: function (isBot, name, idx, isHuman) {
+      if (isBot) return uiIco("pc_pilot", "🤖", "lx-bt-img bot");
+      return '👤';
+    },
     showRules: function (game) {
       var old = document.getElementById("ag-rules-modal"); if (old) old.remove();
       var isLudo = game === "ludo";
@@ -2516,18 +2530,18 @@
       var idx = n - 1, row = Math.floor(idx / 10), col = idx % 10;
       if (row % 2 === 1) col = 9 - col;
       var scr = (api.hasScrollArt && api.hasScrollArt()) || "", sh = boardH(s);
-      var padL = s * (scr === "scroll" ? 0.092 : (scr ? 0.105 : 0.045));
-      var inner = s * (scr === "scroll" ? 0.778 : (scr ? 0.79 : 0.91));
+      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.045));
+      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.91));
       var cw = inner / 10;
-      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.032 : 0)) : (s * (scr === "scroll" ? 0.132 : (scr ? 0.105 : 0.045)));
+      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.045)));
       return { x: padL + (col + 0.5) * cw, y: sh - padB - (row + 0.5) * cw, cw: cw };
     }
     function squareAtPoint(x, y, s) {
       var scr = (api.hasScrollArt && api.hasScrollArt()) || "", sh = boardH(s);
-      var padL = s * (scr === "scroll" ? 0.092 : (scr ? 0.105 : 0.045));
-      var inner = s * (scr === "scroll" ? 0.778 : (scr ? 0.79 : 0.91));
+      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.045));
+      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.91));
       var cw = inner / 10;
-      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.032 : 0)) : (s * (scr === "scroll" ? 0.132 : (scr ? 0.105 : 0.045)));
+      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.045)));
       var col = Math.floor((x - padL) / cw);
       var row = Math.floor((sh - padB - y) / cw);
       if (col < 0 || col > 9 || row < 0 || row >= curRows) return 0;
@@ -2798,7 +2812,7 @@
       if (wrap0) { wrap0.classList.toggle("has-scroll", !!scrNow); wrap0.classList.toggle("sl-sprint", curRows === 5); }
       off.width = Math.round(size * dpr); off.height = Math.round(sh * dpr);
       var c = offCtx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (scrNow) { var ins = Math.round(size * 0.012); api.paintBoardBg(c, ins, ins, size - ins * 2, sh - ins * 2, 16); }
+      if (scrNow) { var ins = Math.round(size * 0.008); api.paintBoardBg(c, ins, ins, size - ins * 2, sh - ins * 2, 16); }
       else api.paintBoardBg(c, 0, 0, size, sh, 16);
 
       var cw = cellCenter(1, size).cw, n, p, x, y, alt, base, g, gp = cw * 0.052, tw = cw - 2 * gp, rad = cw * 0.19, hs = {}, ts = {}, ls = {}, k;
@@ -3133,7 +3147,7 @@
       if (off && off.width) ctx.drawImage(off, 0, 0, size, sh0);
       if (!st) return;
       var fdt = lastF ? Math.min(3, Math.max(0.3, (now - lastF) / 16.67)) : 1; lastF = now;
-      var sp = api.speed(), cw = cellCenter(1, size).cw, baseR = Math.max(9, cw * 0.36), i, pl, c0, key, groups = {}, pt;
+      var sp = api.speed(), cw = cellCenter(1, size).cw, baseR = Math.max(11, cw * 0.43), i, pl, c0, key, groups = {}, pt;
 
       /* living board ambient weather FX */
       if (!REDUCE_SL && !ecoNow() && api.paintAmbient) api.paintAmbient(ctx, size, now, lowFx);
@@ -4757,7 +4771,7 @@
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-sl="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCnt = m === "tourn" ? 4 : cfg.count, canMix = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap 👤/🤖 to switch</span>' : (m === "local" ? 'Seats <span class="cp-hint">· tap ball for colour · 👤/🤖 Bot</span>' : 'Names <span class="cp-hint">· tap a ball to change colour</span>')) + '</div><div class="lx-g2">';
+        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap avatar / bot to switch</span>' : (m === "local" ? 'Seats <span class="cp-hint">· tap ball for colour · avatar / bot</span>' : 'Names <span class="cp-hint">· tap a ball to change colour</span>')) + '</div><div class="lx-g2">';
         for (i = 0; i < nCnt; i++) {
           var isBotI = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotI ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : "Player " + (i + 1)));
@@ -4765,7 +4779,7 @@
           cfg.names[i] = val;
           h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-sl="pick" data-k="' + i + '" aria-label="Change colour" style="--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + '"></button>' +
             '<input type="text" maxlength="14" data-sl-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
-            (canMix ? '<button type="button" class="lx-bot-tog' + (isBotI ? " bot" : "") + '" data-sl="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" title="Toggle Human / Bot">' + (isBotI ? "🤖" : "👤") + '</button>' : '') + '</div>';
+            (canMix ? '<button type="button" class="lx-bot-tog' + (isBotI ? " bot" : "") + '" data-sl="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotI ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" title="' + (isBotI ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotI ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotI, val, i, i === 0) + '</button>' : '') + '</div>';
         }
         h += '</div>';
         if (cfg.pick != null && cfg.pick < nCnt) {
@@ -4819,7 +4833,7 @@
     function slCard(idx) {
       var pl = st.players[idx], isMe = rm ? (pl.uid === rm.uid) : (idx === 0), local = slIsLocal();
       return '<div id="sl-chip-' + idx + '" class="lx-pc lx-emb sl-card' + (idx === st.turn ? " turn" : "") + (local && pl.pilot ? " is-pilot" : "") + '" style="--c:' + pl.color + ';--cd:' + shade(pl.color, -0.4) + '">' +
-        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '">' + api.avatarHTML(pl.name, idx, isMe) + '</div><div class="lx-nm">' + esc(pl.name) + '</div></div>' +
+        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot) + '</div><div class="lx-nm">' + esc(pl.name) + '</div></div>' +
         '<div class="lx-mid"><div class="sl-sq">Sq <b class="sl-pos">' + pl.pos + '</b></div><div class="sl-pbar"><i style="width:' + Math.min(100, Math.round(pl.pos / curMax * 100)) + '%"></i></div></div>' +
         slDie(idx) + '<span class="lx-tbar" aria-hidden="true"><i></i></span></div>';
     }
@@ -4844,7 +4858,7 @@
       var rowH = function (arr, top) {
         return '<div class="lx-row ' + (top ? "lx-rt" : "lx-rb") + ' lx-enter' + (arr.length === 1 ? " sl-one" : arr.length === 3 ? " sl-three" : "") + '" style="animation-delay:' + (top ? ".05" : ".15") + 's' + (arr.length === 1 ? ";justify-content:" + (P.dpos === "left" ? "start" : P.dpos === "right" ? "end" : "center") : "") + (arr.length === 3 ? ";grid-template-columns:repeat(3,1fr)" : "") + '">' + arr.map(function (i) { return slCell(i, top); }).join("") + "</div>";
       };
-      var h = '<div class="bg-box lx lx-gap lx-pdl' + (n <= 2 ? " lx-few" : "") + '" style="gap:6px">';
+      var h = '<div class="bg-box lx lx-gap lx-pdl' + (n <= 2 ? " lx-few" : "") + '" style="gap:4px">';
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-sl="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-sl="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
         '<div id="sl-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
@@ -4996,11 +5010,13 @@
         "@keyframes lxNudge{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-9deg) scale(1.12);box-shadow:0 0 18px 4px #fde047}40%{transform:rotate(8deg) scale(1.12)}60%{transform:rotate(-5deg) scale(1.06)}80%{transform:rotate(3deg)}}",
         /* ---- layout fixes: board stays inside the screen, turn-timer bar stays inside its card, race bar always readable ---- */
         "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px);overflow:visible}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 348px),calc(100vw - 12px));width:min(100%,calc(100dvh - 348px),calc(100vw - 12px));min-width:220px;max-width:100%;margin:0 auto;flex:none;position:relative;z-index:1;contain:layout paint}",
-        R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{aspect-ratio:10/5.8!important;max-width:480px}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{width:min(100%,calc((100dvh - 332px) / 0.58),calc(100vw - 12px),480px)!important}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 306px),calc(100vw - 6px));width:min(100%,calc(100dvh - 306px),calc(100vw - 6px));min-width:240px;max-width:520px;margin:0 auto;flex:none;position:relative;z-index:1;contain:layout paint}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 296px),calc(100vw - 2px));width:min(100%,calc(100dvh - 296px),calc(100vw - 2px))}",
+        R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{aspect-ratio:10/5.8!important;max-width:540px}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{width:min(100%,calc((100dvh - 296px) / 0.58),calc(100vw - 4px),540px)!important}",
         R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{box-shadow:none!important;border-radius:0!important;overflow:visible!important;background:transparent!important;border:0!important}",
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 356px),calc(100vw - 24px));width:min(100%,calc(100dvh - 356px),calc(100vw - 24px))}",
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 304px),calc(100vw - 6px));width:min(100%,calc(100dvh - 304px),calc(100vw - 6px))}",
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 294px),calc(100vw - 4px));width:min(100%,calc(100dvh - 294px),calc(100vw - 4px))}",
         R + "#ag-pane-snakes .lx-pc.lx-emb{margin-right:0;padding-right:8px;min-width:0;transition:padding-right .2s ease}",
         R + "#ag-pane-snakes .lx-pc.lx-emb.lx-has-tbar{padding-right:19px}",
         R + "#ag-pane-snakes .lx-pc.lx-emb .lx-tbar{right:5px;width:7px;top:6px;bottom:6px}",
@@ -5261,7 +5277,7 @@
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
     var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, count: 2, seatOff: 0, myName: savedName(), names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pick: null, moreShades: false };
     var st = null, rm = null, busy = false;
-    var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, dpr = 1, pad = 0;
+    var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0; /* adaptive HD: starts sharp, steps down by itself if frames get slow */
     var raf = 0, lastT = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
     var ldCam = { k: 1, x: 0, y: 0, tx: 0, ty: 0, hold: null, until: 0 }, ldTexts = [], stepGlows = [], fxCards = [], ldSlashes = [], ldComet = [], ldHitstopUntil = 0;
@@ -5292,9 +5308,9 @@
         ldCam.x += (a.x - ldCam.x) * 0.18; ldCam.y += (a.y - ldCam.y) * 0.18;
       }
       if (!a && ldCam.k < 1.004) { ldCam.k = 1; ldCam.x = 0; ldCam.y = 0; ldCam.tx = 0; ldCam.ty = 0; return; }
-      var full = size + pad * 2;
-      ldCam.tx = Math.max(full * (1 - ldCam.k), Math.min(0, full / 2 - (ldCam.x + pad) * ldCam.k));
-      ldCam.ty = Math.max(full * (1 - ldCam.k), Math.min(0, full / 2 - (ldCam.y + pad) * ldCam.k));
+      var full = fullSz || (size + padX * 2);
+      ldCam.tx = Math.max(full * (1 - ldCam.k), Math.min(0, full / 2 - (ldCam.x + padX) * ldCam.k));
+      ldCam.ty = Math.max(full * (1 - ldCam.k), Math.min(0, full / 2 - (ldCam.y + padY) * ldCam.k));
     }
     function ldPop(txt, x, y, col, dur) {
       if (!size) return;
@@ -5413,7 +5429,7 @@
         R + ".lx-mbadge.sudden{background:linear-gradient(135deg,#dc2626,#991b1b);border-color:#fca5a5;animation:slDPulse 1s ease-in-out infinite}",
         R + ".lx-pts{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(253,224,71,.7);color:#fde047;font-size:9.5px;font-weight:900;margin-top:2px}",
         R + ".lx-lock{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:999px;background:rgba(127,29,29,.88);border:1.2px solid #fca5a5;color:#fecaca!important;font-size:9.5px;line-height:1.15;font-weight:900;white-space:nowrap}",
-        R + ".lx-pfoot{display:flex;flex-direction:column;gap:3px;width:100%;min-width:0}",
+        R + ".lx-pfoot{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}",
         R + ".lx-pfoot.empty{display:none}",
         R + ".lx-pstat{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}",
         R + ".lx-pcards{display:flex;align-items:center;gap:3px;width:100%;min-width:0}",
@@ -5492,13 +5508,13 @@
         R + ".lx-pd .lx-mini{width:38px;height:38px}",
         R + ".lx-pd .lx-mini .lx-die{--s:28px;margin:5px}",
         R + ".lx-pd .lx-mini::before{width:40px;height:40px;margin:-20px 0 0 -20px}",
-        R + ".lx-bw{position:relative;width:100%;max-width:500px;margin:0 auto;aspect-ratio:1/1;overflow:hidden;border-radius:16px}",
+        R + ".lx-bw{position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:1/1;overflow:hidden;border-radius:16px}",
         R + ".lx-bw::before{content:\"\";position:absolute;inset:0;border-radius:16px;box-shadow:0 18px 38px -14px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.08)}",
         R + ".lx-bw.has-scroll{overflow:hidden;border-radius:0}",
         R + ".lx-bw.has-scroll::before{display:none}",
-        /* ---- Ludo board strictly contained inside its section (html.ag-game-on matches reliably across sibling panes!) ---- */
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 316px),calc(100vw - 16px));width:min(100%,calc(100dvh - 316px),calc(100vw - 16px));min-width:220px;max-width:500px}",
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 310px),calc(100vw - 12px));width:min(100%,calc(100dvh - 310px),calc(100vw - 12px));min-width:220px;max-width:500px}",
+        /* ---- Ludo board maximized cleanly inside viewport ---- */
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 282px),calc(100vw - 6px));width:min(100%,calc(100dvh - 282px),calc(100vw - 6px));min-width:240px;max-width:560px}",
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 272px),calc(100vw - 2px));width:min(100%,calc(100dvh - 272px),calc(100vw - 2px));min-width:240px;max-width:560px}",
         R + "#ag-pane-ludo .lx-pc.lx-emb{margin-right:0;padding-right:8px;min-width:0;transition:padding-right .2s ease}",
         R + "#ag-pane-ludo .lx-pc.lx-emb.lx-has-tbar{padding-right:19px}",
         R + "#ag-pane-ludo .lx-pc.lx-emb .lx-tbar{right:5px;width:7px;top:6px;bottom:6px}",
@@ -5509,7 +5525,7 @@
         R + "#ag-pane-ludo .lx-pdl{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}",
         /* Screenshot-accurate glossy pill cards with embedded 3D dice well & vertical green turn-timer bar */
         R + ".lx-ecell{width:100%}",
-        R + ".lx-pc.lx-emb{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:16px;border:2.5px solid rgba(255,255,255,.82);background:linear-gradient(180deg,var(--c),var(--cd));box-shadow:0 8px 18px -8px rgba(0,0,0,.72),inset 0 2px 0 rgba(255,255,255,.45);opacity:.82;transform:scale(.97);margin-right:14px;overflow:visible}",
+        R + ".lx-pc.lx-emb{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;border-radius:15px;border:2.5px solid rgba(255,255,255,.82);background:linear-gradient(180deg,var(--c),var(--cd));box-shadow:0 8px 18px -8px rgba(0,0,0,.72),inset 0 2px 0 rgba(255,255,255,.45);opacity:.82;transform:scale(.97);margin-right:14px;overflow:visible}",
         R + ".lx-pc.lx-emb.turn{opacity:1;transform:scale(1.02);border-color:#fff;box-shadow:0 0 0 2px var(--c),0 0 22px 2px var(--c),0 10px 20px -8px rgba(0,0,0,.75)}",
         R + ".lx-avw{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px;flex:none;min-width:0}",
         R + ".lx-emb .lx-av{width:36px;height:36px;font-size:15px}",
@@ -5765,16 +5781,17 @@
       var b = api.getBoard(), cols = seatColors();
       var scrKey = (api.hasScrollArt && api.hasScrollArt()) || "", hasScr = !!scrKey;
       var rq = ldRotQ();
-      var key = size + "|" + dpr + "|" + pad + "|" + rq + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|" + P.palette + "|" + cols.join(",") + "|" + scrKey + "|v52";
+      var full = fullSz || (size + padX * 2);
+      var key = size + "|" + full + "|" + dpr + "|" + padX + "|" + padY + "|" + rq + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|" + P.palette + "|" + cols.join(",") + "|" + scrKey + "|v53";
       if (key === offKey) return;
       offKey = key;
       var bw0 = q(".lx-bw", host); if (bw0) bw0.classList.toggle("has-scroll", hasScr);
-      var full = size + pad * 2;
       off.width = Math.round(full * dpr); off.height = Math.round(full * dpr);
       var c = offCtx, cw = size / 15, M = b.modern, K = !b.customColors && b.tex === "kingdom", i, j, x, y, g, sc, ypad = cw * 0.14;
-      c.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr); kMode = K;
+      c.setTransform(dpr, 0, 0, dpr, padX * dpr, padY * dpr); kMode = K;
       if (hasScr && api.drawScrollArt) {
-        api.drawScrollArt(c, -pad, -pad, full, full);
+        var ins = Math.round(full * 0.008);
+        api.drawScrollArt(c, -padX + ins, -padY + ins, full - ins * 2, full - ins * 2);
       } else {
         api.paintBoardBg(c, 0, 0, size, size, size * 0.045);
       }
@@ -6057,8 +6074,9 @@
       ldCamTick(t, camA);
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.clearRect(0, 0, cv.width, cv.height);
-      c.setTransform(dpr * ldCam.k, 0, 0, dpr * ldCam.k, (ldCam.tx + pad * ldCam.k) * dpr, (ldCam.ty + pad * ldCam.k) * dpr);
-      if (off && off.width) c.drawImage(off, -pad, -pad, size + pad * 2, size + pad * 2);
+      var full = fullSz || (size + padX * 2);
+      c.setTransform(dpr * ldCam.k, 0, 0, dpr * ldCam.k, (ldCam.tx + padX * ldCam.k) * dpr, (ldCam.ty + padY * ldCam.k) * dpr);
+      if (off && off.width) c.drawImage(off, -padX, -padY, full, full);
       if (!st) return;
 
       var curB = api.getBoard();
@@ -6161,7 +6179,7 @@
         /* Exact-Roll Finish Indicator now lives cleanly inside each player's footer tray below their dice card */
       }
 
-      var baseR = Math.max(10, cw * (P.piece === "pawn" ? 0.62 : 0.54)), groups = {}, list = [], draws = [], pl, t2, key, step, anim, activeAnim = null;
+      var baseR = Math.max(11.5, cw * (P.piece === "pawn" ? 0.68 : 0.61)), groups = {}, list = [], draws = [], pl, t2, key, step, anim, activeAnim = null;
       var introDt = st.introT0 ? (t - st.introT0) * api.speed() : 9999;
       for (i = 0; i < st.players.length; i++) {
         pl = st.players[i];
@@ -6385,12 +6403,24 @@
       if (full < 40) return;
       var effCap = ecoNow() ? 1.5 : dprCap;
       dpr = Math.min(Math.max(window.devicePixelRatio || 1, ecoNow() ? 1.25 : 2), effCap);
-      var hasScr = !!(api.hasScrollArt && api.hasScrollArt());
+      var scrKey = (api.hasScrollArt && api.hasScrollArt()) || "", hasScr = !!scrKey;
       wrap.classList.toggle("has-scroll", hasScr);
-      var np = Math.round(full * (hasScr ? 0.092 : 0.012));
-      var inner = Math.max(40, full - np * 2);
-      if (inner !== size || np !== pad || cv.width !== Math.round(full * dpr)) {
-        size = inner; pad = np;
+      var npx, npy, inner;
+      if (scrKey === "scroll") {
+        npx = Math.round(full * 0.106);
+        npy = Math.round(full * 0.100);
+        inner = Math.max(40, Math.round(full * 0.752));
+      } else if (hasScr) {
+        npx = Math.round(full * 0.116);
+        npy = Math.round(full * 0.116);
+        inner = Math.max(40, full - npx * 2);
+      } else {
+        npx = Math.round(full * 0.012);
+        npy = npx;
+        inner = Math.max(40, full - npx * 2);
+      }
+      if (inner !== size || full !== fullSz || npx !== padX || npy !== padY || cv.width !== Math.round(full * dpr)) {
+        size = inner; fullSz = full; padX = npx; padY = npy;
         wrap.style.marginTop = wrap.style.marginBottom = "0px";
         cv.style.left = cv.style.top = "0px"; cv.style.width = cv.style.height = full + "px";
         cv.width = Math.round(full * dpr); cv.height = Math.round(full * dpr); offKey = "";
@@ -7532,11 +7562,11 @@ function pickBestBotTokenOld(pl, valid, dice) {
 
     function handleBoardTap(e) {
       if (!st || st.paused || !st.awaitMove || !canActNow() || !cv || !st._rendered) return;
-      var rect = cv.getBoundingClientRect(), full = size + pad * 2;
+      var rect = cv.getBoundingClientRect(), full = fullSz || (size + padX * 2);
       var vx = (e.clientX - rect.left) * (full / rect.width);
       var vy = (e.clientY - rect.top) * (full / rect.height);
-      var x = (vx - ldCam.tx) / (ldCam.k || 1) - pad;
-      var y = (vy - ldCam.ty) / (ldCam.k || 1) - pad;
+      var x = (vx - ldCam.tx) / (ldCam.k || 1) - padX;
+      var y = (vy - ldCam.ty) / (ldCam.k || 1) - padY;
       var hitR = Math.max(18, (size / 15) * 0.65), best = -1, bestD = hitR;
       for (var i = 0; i < st._rendered.length; i++) {
         var it = st._rendered[i];
@@ -8016,7 +8046,7 @@ function pickBestBotTokenOld(pl, valid, dice) {
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-ld="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCntL = m === "tourn" ? 4 : cfg.count, seatsL = m === "tourn" ? [0, 1, 2, 3] : seats, canMixL = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap 👤/🤖 to switch</span>' : (m === "local" ? 'Seats <span class="cp-hint">· tap ball for colour · 👤/🤖 Bot</span>' : 'Names <span class="cp-hint">· tap a ball to change colour</span>')) + '</div><div class="lx-g2">';
+        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap avatar / bot to switch</span>' : (m === "local" ? 'Seats <span class="cp-hint">· tap ball for colour · avatar / bot</span>' : 'Names <span class="cp-hint">· tap a ball to change colour</span>')) + '</div><div class="lx-g2">';
         for (i = 0; i < nCntL; i++) {
           var seat = seatsL[i], isBotL = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotL ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : seatName(seat)));
@@ -8024,7 +8054,7 @@ function pickBestBotTokenOld(pl, valid, dice) {
           cfg.names[i] = val;
           h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-ld="pick" data-k="' + i + '" aria-label="Change colour" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"></button>' +
             '<input type="text" maxlength="14" data-ld-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
-            (canMixL ? '<button type="button" class="lx-bot-tog' + (isBotL ? " bot" : "") + '" data-ld="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" title="Toggle Human / Bot">' + (isBotL ? "🤖" : "👤") + '</button>' : '') + '</div>';
+            (canMixL ? '<button type="button" class="lx-bot-tog' + (isBotL ? " bot" : "") + '" data-ld="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotL ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" title="' + (isBotL ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotL ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotL, val, i, i === 0) + '</button>' : '') + '</div>';
         }
         h += '</div>';
         if (cfg.pick != null && cfg.pick < nCntL) {
@@ -8072,7 +8102,7 @@ function pickBestBotTokenOld(pl, valid, dice) {
       for (k = 0; k < pl.tokens.length; k++) dots += '<i class="lx-tk' + (pl.tokens[k] === 56 ? " done" : "") + '"></i>';
       var isMe = rm ? (pl.uid === rm.uid) : (idx === 0), local = ldIsLocal();
       return '<div id="ld-chip-' + idx + '" data-i="' + idx + '" class="lx-pc lx-emb' + (idx === st.turn ? " turn" : "") + (local && pl.pilot ? " is-pilot" : "") + '" style="--c:' + pl.color + ';--cd:' + shade(pl.color, -0.4) + '">' +
-        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '">' + api.avatarHTML(pl.name, idx, isMe) + '</div>' +
+        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot) + '</div>' +
         '<div class="lx-nm">' + esc(pl.name) + '<span class="lx-lead" style="display:none">👑</span></div></div>' +
         '<div class="lx-mid"><div class="lx-tks">' + dots + '</div>' + (st.rush ? '<span class="lx-pts">⭐ ' + (pl.pts || 0) + '</span>' : '') + (st.teams ? '<span class="lx-tbadge">🤝 Team ' + (pl.team === 0 ? "A" : "B") + '</span>' : '') + '</div>' +
         dieBlock(idx) + '<span class="lx-tbar" aria-hidden="true"><i></i></span></div>';
@@ -8085,7 +8115,7 @@ function pickBestBotTokenOld(pl, valid, dice) {
     }
     function renderGame() {
       perDie = true;   /* screenshot-accurate compact layout: every player's 3D dice lives inside their glossy corner card */
-      var cur = st.players[st.turn], h = '<div class="lx lx-gap lx-pdl' + (st.players.length <= 2 ? " lx-few" : "") + '" style="gap:6px">';
+      var cur = st.players[st.turn], h = '<div class="lx lx-gap lx-pdl' + (st.players.length <= 2 ? " lx-few" : "") + '" style="gap:4px">';
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-ld="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-ld="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
         '<div id="ld-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
@@ -9075,7 +9105,10 @@ function pickBestBotTokenOld(pl, valid, dice) {
   function refreshAllAvatars() {
     if (!root) return;
     root.querySelectorAll(".lx-av[data-av-i]").forEach(function (el) {
-      el.innerHTML = api.avatarHTML(el.getAttribute("data-av-n") || "?", +el.getAttribute("data-av-i"), el.getAttribute("data-av-me") === "1");
+      el.innerHTML = api.avatarHTML(el.getAttribute("data-av-n") || "?", +el.getAttribute("data-av-i"), el.getAttribute("data-av-me") === "1", el.getAttribute("data-av-bot") === "1");
+    });
+    root.querySelectorAll("[data-role-bot]").forEach(function (el) {
+      el.innerHTML = api.seatRoleHTML(el.getAttribute("data-role-bot") === "1", el.getAttribute("data-av-n") || "?", +el.getAttribute("data-av-i"), el.getAttribute("data-av-me") === "1");
     });
   }
   function processAvatars(im) {
@@ -10091,19 +10124,33 @@ function pickBestBotTokenOld(pl, valid, dice) {
   api.drawToken = drawToken;
   api.drawCenter = drawCenter;
   api.getChorPoliceArt = function () { return ART.cpRoleUrls; };
-  api.avatarHTML = function (name, idx, isHuman) {
+  function pickHumanAvatarUrl(name, idx, isMe) {
+    if (!ART.avatarUrls || !ART.avatarUrls.prince) return "";
+    var pool = ["prince", "princess", "cyber", "wizard", "knight", "ninja", "astro", "lion", "panda", "fox", "dragon"];
+    var baseId = (S.avatar && S.avatar !== "auto" && ART.avatarUrls[S.avatar]) ? S.avatar : "prince";
+    if (isMe) return ART.avatarUrls[baseId] || ART.avatarUrls.prince;
+    var others = pool.filter(function (x) { return x !== baseId; });
+    var h0 = 0, nm = String(name || "");
+    for (var k = 0; k < nm.length; k++) h0 = (h0 * 31 + nm.charCodeAt(k)) % 997;
+    return ART.avatarUrls[others[((idx | 0) * 3 + h0) % others.length]] || ART.avatarUrls.prince;
+  }
+  api.avatarHTML = function (name, idx, isHuman, isBot) {
+    if (isBot) {
+      var fb = (ART.avatarUrls && ART.avatarUrls.robot) ? ART.avatarUrls.robot : "";
+      return '<img class="ag-av-img ag-bot-av" src="assets/pc_pilot.png" alt="Bot" draggable="false" onerror="' + (fb ? 'this.onerror=null;this.src=\'' + fb + '\'' : 'this.outerHTML=\'🤖\'') + '">';
+    }
     var letter = '<b>' + String(name || "?").charAt(0).toUpperCase().replace(/[&<>"']/g, "") + '</b>';
     if (S.avatar === "auto" || !ART.avatarUrls || !ART.avatarUrls.prince) return letter;
-    var pool = ["prince", "princess", "cyber", "wizard", "knight", "ninja", "robot", "astro", "lion", "panda", "fox", "dragon"];
-    var id = S.avatar;
-    if (!isHuman) {
-      var others = pool.filter(function (x) { return x !== S.avatar; });
-      var h0 = 0, nm = String(name || "");
-      for (var k = 0; k < nm.length; k++) h0 = (h0 * 31 + nm.charCodeAt(k)) % 997;
-      id = others[((idx | 0) * 3 + h0) % others.length];
-    }
-    var url = ART.avatarUrls[id];
+    var url = pickHumanAvatarUrl(name, idx, isHuman);
     return url ? '<img class="ag-av-img" src="' + url + '" alt="' + String(name || "").replace(/"/g, "") + '">' : letter;
+  };
+  api.seatRoleHTML = function (isBot, name, idx, isMe) {
+    if (isBot) {
+      var fb = (ART.avatarUrls && ART.avatarUrls.robot) ? ART.avatarUrls.robot : "";
+      return '<img class="lx-bt-img bot" src="assets/pc_pilot.png" alt="Bot" draggable="false" onerror="' + (fb ? 'this.onerror=null;this.src=\'' + fb + '\'' : 'this.outerHTML=\'🤖\'') + '">';
+    }
+    var url = pickHumanAvatarUrl(name, idx, isMe);
+    return url ? '<img class="lx-bt-img" src="' + url + '" alt="Human" draggable="false">' : '👤';
   };
   api.spawnTrail = spawnTrail;
   api.paintAmbient = function (c, s, t, low) {
@@ -10587,10 +10634,11 @@ function pickBestBotTokenOld(pl, valid, dice) {
       R + ".as-avc{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:rgba(2,6,23,.35);border:1.5px solid rgba(255,255,255,.35);font-weight:900;font-size:16px}",
       R + ".ag-playing.ag-peek-cz .ag-cz{display:block!important;margin-bottom:.55rem}",
       R + ".as-midbtn{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:var(--ag-ac)!important;border:1px solid var(--ag-onb)!important;background:var(--ag-on)!important;flex:none}",
-      "#quiz-arena-root.as-fs{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;z-index:2147483000;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 6px) 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--as-fsbg,#0b1220);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
-      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 356px),calc(100vw - 24px));width:min(100%,calc(100dvh - 356px),calc(100vw - 24px));min-width:220px}",
-      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 324px),calc(100vw - 20px));width:min(100%,calc(100dvh - 324px),calc(100vw - 20px));min-width:220px;max-width:500px}",
-      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 318px),calc(100vw - 16px));width:min(100%,calc(100dvh - 318px),calc(100vw - 16px));min-width:220px;max-width:500px}",
+      "#quiz-arena-root.as-fs{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;z-index:2147483000;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 4px) 3px calc(env(safe-area-inset-bottom,0px) + 6px);background:var(--as-fsbg,#0b1220);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 304px),calc(100vw - 6px));width:min(100%,calc(100dvh - 304px),calc(100vw - 6px));min-width:240px;max-width:520px}",
+      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 294px),calc(100vw - 4px));width:min(100%,calc(100dvh - 294px),calc(100vw - 4px));min-width:240px;max-width:520px}",
+      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 282px),calc(100vw - 6px));width:min(100%,calc(100dvh - 282px),calc(100vw - 6px));min-width:240px;max-width:560px}",
+      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 272px),calc(100vw - 4px));width:min(100%,calc(100dvh - 272px),calc(100vw - 4px));min-width:240px;max-width:560px}",
       "html.as-fs-lock,html.as-fs-lock body{overflow:hidden!important}",
       R + ".as-wrap{flex-wrap:wrap}",
       R + ".as-wrap button{flex:1 1 30%}",
@@ -11228,6 +11276,6 @@ function pickBestBotTokenOld(pl, valid, dice) {
     bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.8.6", fullscreen: toggleFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette };
+  window.ArenaStudio = { version: "5.8.9", fullscreen: toggleFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();

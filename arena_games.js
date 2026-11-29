@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.8.14b (Polish: Pirate Lagoon Seamless Center & Circular Glow, Clean Center Emblem, Persisted Seat Pieces)
+/*! ITI CONNECT — Arena Games v5.8.15 (Fix Fullscreen Blank Screen, Bigger Edge-to-Edge Boards & Pieces, Zero Wasted Margins, Readable Top Bar)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -1781,7 +1781,7 @@
   (function agInjectGameCss() {
     if (document.getElementById("ag-game-mode-css-js")) return;
     var st = document.createElement("style"); st.id = "ag-game-mode-css-js";
-    st.textContent = "html.ag-game-on #top-sticky,html.ag-game-on #main-header,html.ag-game-on #search-bar-wrap,html.ag-game-on #bottom-tab-bar,html.ag-game-on nav[aria-label='Primary Sections']{display:none!important}html.ag-game-on body{padding-bottom:0!important}html.ag-game-on main,html.ag-game-on #view-quiz{padding-left:2px!important;padding-right:2px!important;padding-top:0!important;padding-bottom:0!important}html.ag-game-on #quiz-arena-root{padding-left:2px!important;padding-right:2px!important;padding-top:calc(env(safe-area-inset-top,0px) + 3px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}html.ag-game-on,html.ag-game-on body{overflow:hidden!important;overscroll-behavior:none!important}html.ag-game-on body{touch-action:none}html.ag-game-on button,html.ag-game-on canvas,html.ag-game-on [data-ld],html.ag-game-on [data-sl]{touch-action:manipulation}"+
+    st.textContent = "html.ag-game-on #top-sticky,html.ag-game-on #main-header,html.ag-game-on #search-bar-wrap,html.ag-game-on #bottom-tab-bar,html.ag-game-on nav[aria-label='Primary Sections']{display:none!important}html.ag-game-on body{padding:0!important;margin:0!important}html.ag-game-on main,html.ag-game-on #view-quiz{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}html.ag-game-on #quiz-arena-root{padding-left:0!important;padding-right:0!important;padding-top:calc(env(safe-area-inset-top,0px) + 2px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important;margin:0!important}html.ag-game-on,html.ag-game-on body{overflow:hidden!important;overscroll-behavior:none!important}html.ag-game-on body{touch-action:none}html.ag-game-on button,html.ag-game-on canvas,html.ag-game-on [data-ld],html.ag-game-on [data-sl]{touch-action:manipulation}"+
       /* in-game Studio = bottom sheet on top of the game (scrollable, board stays visible above it) */
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{display:block!important;position:fixed!important;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);margin:0!important;max-height:58vh;max-height:58dvh;overflow-y:auto!important;overflow-x:hidden;z-index:2147483100;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y!important;box-shadow:0 -10px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18)!important;border-radius:20px!important;background:var(--ag-bg2,#fff)!important}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz *{touch-action:pan-y}"+
@@ -2220,7 +2220,7 @@
       R + ".ag-playing.ag-peek-cz .ag-cz{display:block!important;margin-bottom:.55rem}",
       "html.ag-game-on " + R + ".bg-box{max-width:none}",
       R + "#ag-pane-snakes .bg-cv-wrap," + R + "#ag-pane-ludo .bg-cv-wrap{width:100%}",
-      "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));min-width:260px;background:transparent!important;border:0!important;box-shadow:none!important}",
+      "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 232px),calc(100vw - 2px));width:min(100%,calc(100dvh - 232px),calc(100vw - 2px));min-width:260px;background:transparent!important;border:0!important;box-shadow:none!important}",
       R + ".ag-playing .bg-emo{padding:.15rem 0;font-size:15px}",
       R + ".bg-cv{display:block;width:100%;height:100%;touch-action:manipulation}",
       R + ".bg-dice{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;border:2px solid var(--ag-onb);background:var(--ag-bg2);box-shadow:0 8px 20px -6px rgba(0,0,0,.45);transition:transform .15s,border-color .2s;flex:none}",
@@ -2693,18 +2693,18 @@
       var idx = n - 1, row = Math.floor(idx / 10), col = idx % 10;
       if (row % 2 === 1) col = 9 - col;
       var scr = (api.hasScrollArt && api.hasScrollArt()) || "", sh = boardH(s);
-      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.028));
-      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.944));
+      var padL = s * (scr === "scroll" ? 0.076 : (scr ? 0.088 : 0.016));
+      var inner = s * (scr === "scroll" ? 0.818 : (scr ? 0.824 : 0.968));
       var cw = inner / 10;
-      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.028)));
+      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.02 : 0)) : (s * (scr === "scroll" ? 0.106 : (scr ? 0.088 : 0.016)));
       return { x: padL + (col + 0.5) * cw, y: sh - padB - (row + 0.5) * cw, cw: cw };
     }
     function squareAtPoint(x, y, s) {
       var scr = (api.hasScrollArt && api.hasScrollArt()) || "", sh = boardH(s);
-      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.028));
-      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.944));
+      var padL = s * (scr === "scroll" ? 0.076 : (scr ? 0.088 : 0.016));
+      var inner = s * (scr === "scroll" ? 0.818 : (scr ? 0.824 : 0.968));
       var cw = inner / 10;
-      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.028)));
+      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.02 : 0)) : (s * (scr === "scroll" ? 0.106 : (scr ? 0.088 : 0.016)));
       var col = Math.floor((x - padL) / cw);
       var row = Math.floor((sh - padB - y) / cw);
       if (col < 0 || col > 9 || row < 0 || row >= curRows) return 0;
@@ -2969,7 +2969,7 @@
     function buildCache() {
       if (!size || !offCtx) return;
       var sh = boardH(size), lSig = Object.keys(LADDERS).map(function (lk) { return lk + "-" + LADDERS[lk]; }).join(",");
-      var b = api.getBoard(), key = size + "x" + sh + "|" + curMax + "|" + dpr + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|sl11|" + curDiff + "|" + lSig + "|" + snakeKeys.join(",") + "|" + (api.getLadderStyle ? api.getLadderStyle().id : "wood") + "|" + ((api.hasScrollArt && api.hasScrollArt()) || "") + "|" + ((api.hasSlArt && api.hasSlArt()) || "");
+      var b = api.getBoard(), key = size + "x" + sh + "|" + curMax + "|" + dpr + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|sl12|" + curDiff + "|" + lSig + "|" + snakeKeys.join(",") + "|" + (api.getLadderStyle ? api.getLadderStyle().id : "wood") + "|" + ((api.hasScrollArt && api.hasScrollArt()) || "") + "|" + ((api.hasSlArt && api.hasSlArt()) || "");
       if (key === offKey) return;
       offKey = key;
       var scrNow = (api.hasScrollArt && api.hasScrollArt()) || "";
@@ -3312,7 +3312,7 @@
       if (off && off.width) ctx.drawImage(off, 0, 0, size, sh0);
       if (!st) return;
       var fdt = lastF ? Math.min(3, Math.max(0.3, (now - lastF) / 16.67)) : 1; lastF = now;
-      var sp = api.speed(), cw = cellCenter(1, size).cw, baseR = Math.max(12.5, cw * 0.50), i, pl, c0, key, groups = {}, pt;
+      var sp = api.speed(), cw = cellCenter(1, size).cw, baseR = Math.max(14, cw * 0.56), i, pl, c0, key, groups = {}, pt;
 
       /* living board ambient weather FX */
       if (!REDUCE_SL && !ecoNow() && api.paintAmbient) api.paintAmbient(ctx, size, now, lowFx, sh0);
@@ -5261,13 +5261,13 @@
         "@keyframes lxNudge{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-9deg) scale(1.12);box-shadow:0 0 18px 4px #fde047}40%{transform:rotate(8deg) scale(1.12)}60%{transform:rotate(-5deg) scale(1.06)}80%{transform:rotate(3deg)}}",
         /* ---- layout fixes: board stays inside the screen, turn-timer bar stays inside its card, race bar always readable ---- */
         "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 4px);overflow:visible}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));min-width:260px;max-width:580px;margin:0 auto;flex:none;position:relative;z-index:1;contain:layout paint}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 252px),calc(100vw - 2px));width:min(100%,calc(100dvh - 252px),calc(100vw - 2px))}",
-        R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{aspect-ratio:10/5.8!important;max-width:600px}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{width:min(100%,calc((100dvh - 252px) / 0.58),calc(100vw - 2px),600px)!important}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 232px),calc(100vw - 2px));width:min(100%,calc(100dvh - 232px),calc(100vw - 2px));min-width:260px;max-width:610px;margin:0 auto;flex:none;position:relative;z-index:1;contain:layout paint}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100vw,calc(100vh - 212px));width:min(100vw,calc(100dvh - 212px));max-width:630px}",
+        R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{aspect-ratio:10/5.8!important;max-width:620px}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{width:min(100vw,calc((100dvh - 224px) / 0.58),620px)!important}",
         R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{box-shadow:none!important;border-radius:0!important;overflow:visible!important;background:transparent!important;border:0!important}",
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));max-width:580px}",
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100%,calc(100vh - 252px),calc(100vw - 2px));width:min(100%,calc(100dvh - 252px),calc(100vw - 2px));max-width:580px}",
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 224px),calc(100vw - 2px));width:min(100%,calc(100dvh - 224px),calc(100vw - 2px));max-width:610px}",
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 204px));width:min(100vw,calc(100dvh - 204px));max-width:630px}",
         R + "#ag-pane-snakes .lx-pc.lx-emb{margin-right:0;padding-right:8px;min-width:0;transition:padding-right .2s ease}",
         R + "#ag-pane-snakes .lx-pc.lx-emb.lx-has-tbar{padding-right:19px}",
         R + "#ag-pane-snakes .lx-pc.lx-emb .lx-tbar{right:5px;width:7px;top:6px;bottom:6px}",
@@ -5670,11 +5670,12 @@
         R + ".lx-wait i:nth-child(3){animation-delay:.4s}",
 
         /* in-game HUD */
-        R + ".lx-top{display:flex;align-items:center;gap:5px}",
-        R + ".lx-ib{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:var(--ag-bg2);border:1px solid var(--ag-bd);flex:none}",
+        R + ".lx-top{display:flex;align-items:center;gap:3px}",
+        R + ".lx-ib{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--ag-bg2);border:1px solid var(--ag-bd);flex:none}",
+        R + ".lx-ib .ag-i{width:14px;height:14px}",
         R + ".lx-ib.studio{color:#3b1903!important;border:1.5px solid #fef08a;background:linear-gradient(135deg,#fde68a,#f59e0b);box-shadow:0 3px 10px -3px rgba(245,158,11,.7)}",
-        R + ".lx-msg{flex:1;min-width:0;text-align:center;font-size:12px;font-weight:800;padding:.48rem .65rem;border-radius:999px;background:var(--ag-bg2);border:1px solid var(--ag-bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-        R + ".lx-pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 .62rem;border-radius:999px;font-size:11px;line-height:1;font-weight:900;white-space:nowrap;background:var(--ag-bg2);color:var(--ag-t2);border:1.5px solid var(--ag-bd);flex:none;transition:transform .12s,box-shadow .2s,background .2s}",
+        R + ".lx-msg{flex:1;min-width:0;text-align:center;font-size:11.5px;font-weight:800;padding:.38rem .5rem;border-radius:999px;background:var(--ag-bg2);border:1px solid var(--ag-bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        R + ".lx-pill{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;padding:0 .48rem;border-radius:999px;font-size:10.5px;line-height:1;font-weight:900;white-space:nowrap;background:var(--ag-bg2);color:var(--ag-t2);border:1.5px solid var(--ag-bd);flex:none;transition:transform .12s,box-shadow .2s,background .2s}",
         R + ".lx-pill:active{transform:scale(.93)}",
         R + ".lx-pill.mode-off{opacity:.88}",
         R + ".lx-pill.mode-smart," + R + ".lx-pill.on{color:#3b1903!important;background:linear-gradient(180deg,#fef08a,#f59e0b);border:1.5px solid #b45309;box-shadow:0 3px 10px -3px rgba(245,158,11,.75),inset 0 1px 0 rgba(255,255,255,.7)}",
@@ -5783,13 +5784,13 @@
         R + ".lx-pd .lx-mini{width:38px;height:38px}",
         R + ".lx-pd .lx-mini .lx-die{--s:28px;margin:5px}",
         R + ".lx-pd .lx-mini::before{width:40px;height:40px;margin:-20px 0 0 -20px}",
-        R + ".lx-bw{position:relative;width:100%;max-width:620px;margin:0 auto;aspect-ratio:1/1;overflow:hidden;border-radius:16px}",
+        R + ".lx-bw{position:relative;width:100%;max-width:650px;margin:0 auto;aspect-ratio:1/1;overflow:hidden;border-radius:16px}",
         R + ".lx-bw::before{content:\"\";position:absolute;inset:0;border-radius:16px;box-shadow:0 18px 38px -14px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.08)}",
         R + ".lx-bw.has-scroll{overflow:hidden;border-radius:0}",
         R + ".lx-bw.has-scroll::before{display:none}",
         /* ---- Ludo board maximized cleanly inside viewport ---- */
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 246px),calc(100vw - 4px));width:min(100%,calc(100dvh - 246px),calc(100vw - 4px));min-width:260px;max-width:620px}",
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 234px),calc(100vw - 2px));width:min(100%,calc(100dvh - 234px),calc(100vw - 2px));min-width:260px;max-width:620px}",
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 216px),calc(100vw - 2px));width:min(100%,calc(100dvh - 216px),calc(100vw - 2px));min-width:260px;max-width:640px}",
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{width:min(100vw,calc(100vh - 196px));width:min(100vw,calc(100dvh - 196px));min-width:260px;max-width:660px}",
         R + "#ag-pane-ludo .lx-pc.lx-emb{margin-right:0;padding-right:7px;min-width:0;transition:padding-right .2s ease}",
         R + "#ag-pane-ludo .lx-pc.lx-emb.lx-has-tbar{padding-right:18px}",
         R + "#ag-pane-ludo .lx-pc.lx-emb .lx-tbar{right:5px;width:7px;top:6px;bottom:6px}",
@@ -6722,7 +6723,7 @@
       }
 
       var curPc = api.getPiece ? api.getPiece() : P.piece;
-      var baseR = Math.max(13, cw * (curPc === "pawn" || curPc === "doll" ? 0.75 : 0.68)), groups = {}, list = [], draws = [], pl, t2, key, step, anim, activeAnim = null;
+      var baseR = Math.max(14, cw * (curPc === "pawn" || curPc === "doll" || curPc === "ship" ? 0.82 : 0.75)), groups = {}, list = [], draws = [], pl, t2, key, step, anim, activeAnim = null;
       var introDt = st.introT0 ? (t - st.introT0) * api.speed() : 9999;
       for (i = 0; i < st.players.length; i++) {
         pl = st.players[i];
@@ -6738,7 +6739,7 @@
       var stackBadges = {};
       for (i = 0; i < list.length; i++) {
         var it = list[i], itPc = it.pl.piece || null, itEffPc = itPc || curPc;
-        var itBaseR = Math.max(13, cw * (itEffPc === "pawn" || itEffPc === "doll" ? 0.75 : 0.68));
+        var itBaseR = Math.max(14, cw * (itEffPc === "pawn" || itEffPc === "doll" || itEffPc === "ship" ? 0.82 : 0.75));
         if (it.anim) {
           it.screenX = it.anim.x; it.screenY = it.anim.y;
           draws.push({ x: it.anim.x, y: it.anim.y - cw * 0.1, r: itBaseR * (it.anim.sc || 1.12), c: it.pl.color, pc: itPc, lift: cw * 0.14, sq: it.anim.sq || 0, rot: it.anim.rot || 0, z: 1e6 });
@@ -6953,15 +6954,15 @@
       wrap.classList.toggle("has-scroll", hasScr);
       var npx, npy, inner;
       if (scrKey === "scroll") {
-        npx = Math.round(full * 0.106);
-        npy = Math.round(full * 0.100);
-        inner = Math.max(40, Math.round(full * 0.752));
+        npx = Math.round(full * 0.076);
+        npy = Math.round(full * 0.076);
+        inner = Math.max(40, Math.round(full * 0.816));
       } else if (hasScr) {
-        npx = Math.round(full * 0.116);
-        npy = Math.round(full * 0.116);
+        npx = Math.round(full * 0.088);
+        npy = Math.round(full * 0.088);
         inner = Math.max(40, full - npx * 2);
       } else {
-        npx = Math.round(full * 0.012);
+        npx = Math.round(full * 0.008);
         npy = npx;
         inner = Math.max(40, full - npx * 2);
       }
@@ -11484,13 +11485,14 @@ function preview(c, cw, t) {
       R + ".as-avc{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:rgba(2,6,23,.35);border:1.5px solid rgba(255,255,255,.35);font-weight:900;font-size:16px}",
       R + ".ag-playing.ag-peek-cz .ag-cz{display:block!important;margin-bottom:.55rem}",
       R + ".as-midbtn{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:var(--ag-ac)!important;border:1px solid var(--ag-onb)!important;background:var(--ag-on)!important;flex:none}",
-      "#quiz-arena-root.as-fs{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;z-index:2147483000;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 3px) 2px calc(env(safe-area-inset-bottom,0px) + 4px)!important;background:var(--as-fsbg,#0b1220);touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+      "#quiz-arena-root.as-fs{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;z-index:2147483000!important;display:block!important;visibility:visible!important;opacity:1!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 2px) 0 calc(env(safe-area-inset-bottom,0px) + 4px)!important;background:var(--as-fsbg,#0b1220);touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
       "html.ag-game-on #quiz-arena-root.as-fs{background:transparent!important}",
-      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));min-width:260px;max-width:580px}",
-      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100%,calc(100vh - 252px),calc(100vw - 2px));width:min(100%,calc(100dvh - 252px),calc(100vw - 2px));min-width:260px;max-width:580px}",
-      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 246px),calc(100vw - 4px));width:min(100%,calc(100dvh - 246px),calc(100vw - 4px));min-width:260px;max-width:620px}",
-      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 234px),calc(100vw - 2px));width:min(100%,calc(100dvh - 234px),calc(100vw - 2px));min-width:260px;max-width:620px}",
-      "html.as-fs-lock,html.as-fs-lock body{overflow:hidden!important}",
+      "html.as-fs-lock,html.as-fs-lock body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important}",
+      "html.as-fs-lock [data-as-fs-anc='1'],html.as-fs-lock main,html.as-fs-lock #view-quiz{position:static!important;transform:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;animation:none!important;clip-path:none!important;overflow:visible!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;min-height:100vh!important;min-height:100dvh!important;opacity:1!important;visibility:visible!important}",
+      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 224px),calc(100vw - 2px));width:min(100%,calc(100dvh - 224px),calc(100vw - 2px));min-width:260px;max-width:610px}",
+      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 204px));width:min(100vw,calc(100dvh - 204px));min-width:260px;max-width:630px}",
+      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 210px),calc(100vw - 2px));width:min(100%,calc(100dvh - 210px),calc(100vw - 2px));min-width:260px;max-width:640px}",
+      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100vw,calc(100vh - 190px));width:min(100vw,calc(100dvh - 190px));min-width:260px;max-width:660px}",
       R + ".lx-ib.as-fsbtn.on{border-color:var(--ag-onb);color:var(--ag-ac)}",
       R + ".as-wrap{flex-wrap:wrap}",
       R + ".as-wrap button{flex:1 1 30%}",
@@ -11983,7 +11985,20 @@ function preview(c, cw, t) {
     }
     return bright() ? "#f8fafc" : "#0b1220";
   }
-  function fsPoke() { setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) { } }, 120); setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) { } }, 450); }
+  function fsTagAncestors(on) {
+    if (!root) return;
+    var p = root.parentElement;
+    while (p && p !== document.body && p !== document.documentElement) {
+      if (on) p.setAttribute("data-as-fs-anc", "1");
+      else p.removeAttribute("data-as-fs-anc");
+      p = p.parentElement;
+    }
+  }
+  function fsPoke() {
+    [80, 260, 560].forEach(function (ms) {
+      setTimeout(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) { } }, ms);
+    });
+  }
   function fsSyncBtns() {
     if (!root) return;
     var on = fsOn();
@@ -11998,6 +12013,7 @@ function preview(c, cw, t) {
   function enterFs() {
     if (!root || fsOn()) return;
     fsUsedApi = false;
+    fsTagAncestors(true);
     root.style.setProperty("--as-fsbg", fsBg());
     root.classList.add("as-fs");
     document.documentElement.classList.add("as-fs-lock");
@@ -12011,6 +12027,7 @@ function preview(c, cw, t) {
   function exitFs() {
     if (!root || !fsOn()) return;
     fsUsedApi = false;
+    fsTagAncestors(false);
     root.classList.remove("as-fs");
     document.documentElement.classList.remove("as-fs-lock");
     if (fsApiEl()) { try { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var pr = ex.call(document); if (pr && pr.catch) pr.catch(function () { }); } } catch (e) { } }
@@ -12167,6 +12184,6 @@ function preview(c, cw, t) {
     bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.8.14b", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.8.15", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();

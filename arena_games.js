@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.9.5 (Visual Polish Fix: S&L Tile Numbers Layered Under Snakes & Ladders, High-Contrast Frosted Dock Behind Power Cards & Pilot Trays, Anti-Tangle Shifted Snakes, Ludo Top-Row Token Headroom & Top HUD Spacing)
+/*! ITI CONNECT — Arena Games v5.9.6 (Per-Player Avatar Selection: Setup Seat Avatar Picker with Category Filters & Mix Avatars + Real-Time Online Room Firestore Sync)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -472,7 +472,7 @@
   function makeBracket(game, players4, opts) {
     var cols = getPalette();
     var ps = players4.slice(0, 4).map(function (p, i) {
-      return { id: i, name: (String(p.name || "").trim() || ("Player " + (i + 1))).slice(0, 14), bot: !!p.bot, color: p.color || cols[i % 4], piece: p.piece || "" };
+      return { id: i, name: (String(p.name || "").trim() || ("Player " + (i + 1))).slice(0, 14), bot: !!p.bot, color: p.color || cols[i % 4], piece: p.piece || "", avatar: p.avatar || "" };
     });
     return {
       game: game, opts: opts || {}, players: ps,
@@ -501,7 +501,7 @@
       var p = br.players[pid], isMeBr = pid === mePid;
       return '<div class="lx-br-p' + (won ? " win" : "") + (lost ? " lost" : "") + '">' +
         '<span class="lx-br-dot" style="background:' + p.color + '"></span>' +
-        '<span class="lx-br-role" data-role-bot="' + (p.bot ? 1 : 0) + '" data-av-i="' + pid + '" data-av-me="' + (isMeBr ? 1 : 0) + '" data-av-n="' + esc(p.name) + '">' + api.seatRoleHTML(!!p.bot, p.name, pid, isMeBr) + '</span>' +
+        '<span class="lx-br-role" data-role-bot="' + (p.bot ? 1 : 0) + '" data-av-i="' + pid + '" data-av-me="' + (isMeBr ? 1 : 0) + '" data-av-n="' + esc(p.name) + '" data-av-id="' + esc(p.avatar || "") + '">' + api.seatRoleHTML(!!p.bot, p.name, pid, isMeBr, p.avatar || "") + '</span>' +
         '<span class="lx-br-nm">' + esc(p.name) + '</span>' +
         (won ? '<span class="lx-br-chk">✓</span>' : '') + '</div>';
     };
@@ -601,6 +601,20 @@
       try { var im = new Image(); im.src = "assets/" + pair[1] + ".png"; PC_IMG[pair[0]] = im; } catch (e) { }
     });
   })();
+  /* new power card earned -> that card flies into the tray (CSS .lx-cget) */
+  function cardGainFx(ft, c) {
+    if (!ft) return;
+    c = c || {};
+    var prev = ft._cn, now = { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 };
+    ft._cn = now;
+    if (!prev) return;
+    ["gold", "shield", "nudge"].forEach(function (k) {
+      if (now[k] > prev[k]) {
+        var b = ft.querySelector('.lx-pcd[data-k="' + k + '"]');
+        if (b) { b.classList.remove("lx-cget"); void b.offsetWidth; b.classList.add("lx-cget"); }
+      }
+    });
+  }
   function seatPilotBtnHTML(ns, idx, on) {
     return '<button type="button" class="lx-pbtn' + (on ? " on" : "") + '" data-' + ns + '="seatpilot" data-k="' + idx + '" aria-pressed="' + (on ? "true" : "false") + '" title="' + (on ? "Tap to take back manual control" : "Toggle Pilot AI for this player") + '">' +
       (on ? '<i class="lx-pdot"></i>Pilot · Stop' : uiIco("pc_pilot", "🤖") + 'Pilot') + '</button>';
@@ -914,8 +928,16 @@
       R + ".cp-pcv{display:block;width:32px;height:32px;pointer-events:none}",
       R + ".cp-mix{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:999px;border:1px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10px;line-height:1.15;font-weight:800;text-transform:none;letter-spacing:0;white-space:nowrap;flex:none}",
       R + ".cp-mix:active{transform:scale(.93)}",
-      R + ".cp-lob-btn{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;border:1px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10.5px;font-weight:800}",
-      R + ".cp-lob-btn:active{transform:scale(.93)}"
+      R + ".cp-lob-btn{flex:none;display:inline-flex;align-items:center;gap:3px;padding:4px 7px;border-radius:999px;border:1px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10px;font-weight:800;white-space:nowrap}",
+      R + ".cp-lob-btn.on{background:linear-gradient(135deg,#fde047,#f59e0b);color:#1f1300!important;border-color:#fef08a}",
+      R + ".cp-lob-btn:active{transform:scale(.93)}",
+      R + ".cp-mix-row{display:inline-flex;align-items:center;gap:4px;flex:none}",
+      R + ".cp-avcats{display:flex;gap:4px;overflow-x:auto;padding-bottom:5px;margin-bottom:4px;scrollbar-width:none}",
+      R + ".cp-avcats::-webkit-scrollbar{display:none}",
+      R + ".cp-avcat{flex:none;padding:3px 8px;border-radius:999px;border:1px solid var(--ag-bd);background:var(--ag-bg);color:var(--ag-t2);font-size:9.5px;font-weight:800;transition:.14s}",
+      R + ".cp-avcat.on{background:var(--ag-on);border-color:var(--ag-onb);color:var(--ag-actx)}",
+      R + ".cp-avcv{display:block;width:32px;height:32px;border-radius:50%;pointer-events:none;background:rgba(2,6,23,.28)}",
+      R + ".cp-lob-av{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:rgba(15,23,42,.38);border:1.5px solid rgba(255,255,255,.55);font-size:11px;font-weight:900}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -946,6 +968,9 @@
       '<button type="button" class="cp-reset" data-' + ns + '="colorreset">Reset</button></div>';
     if (arguments.length >= 7 && arguments[6] !== false) {
       h += piecePickerInnerHTML(ns, arguments[6] || "", cur, false);
+    }
+    if (arguments.length >= 8 && arguments[7] !== false) {
+      h += avatarPickerInnerHTML(ns, arguments[7] || "", false, arguments[8] || "all");
     }
     h += '</div>';
     return h;
@@ -1005,9 +1030,87 @@
     }
     return out;
   }
+  function avatarLabelOf(id) {
+    if (!id) return "Studio Default";
+    if (id === "auto") return "Letter";
+    var list = (api.avatarList && api.avatarList()) || [];
+    for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i][1];
+    return id;
+  }
+  function avatarPickerInnerHTML(ns, curAv, isLobby, avCat) {
+    cpCss();
+    if (api.ensureAllAvatarPacks) api.ensureAllAvatarPacks();
+    var list = (api.avatarList && api.avatarList()) || [];
+    var act = isLobby ? "lobavatar" : "avatar";
+    var catAct = isLobby ? "lobavcat" : "avcat";
+    var catNow = avCat || "all";
+    var cats = [["all", "All"], ["classic", "Classic"], ["adv", "Adventure"], ["fantasy", "Fantasy"], ["girls", "Girls"]];
+    var h = '<div class="cp-psec' + (isLobby ? " solo" : "") + '"><div class="cp-head" style="margin-bottom:6px"><span>🎭 Avatar · <b>' + esc(avatarLabelOf(curAv)) + '</b></span>' +
+      (isLobby ? '' : '<button type="button" class="cp-mix" style="margin-left:auto" data-' + ns + '="mixavatars">🎲 Mix All</button>') + '</div>';
+    h += '<div class="cp-avcats">' + cats.map(function (ct) {
+      return '<button type="button" class="cp-avcat' + (catNow === ct[0] ? " on" : "") + '" data-' + ns + '="' + catAct + '" data-k="' + ct[0] + '">' + ct[1] + '</button>';
+    }).join("") + '</div>';
+    h += '<div class="cp-pgrid">';
+    if (catNow === "all") {
+      h += '<button type="button" class="cp-pbtn' + (!curAv ? " on" : "") + '" data-' + ns + '="' + act + '" data-k="" title="Follow Arena Studio / Auto">' +
+        '<canvas class="cp-avcv" data-av=""></canvas><span>✨ Studio</span></button>';
+    }
+    for (var i = 0; i < list.length; i++) {
+      var aid = list[i][0], anm = list[i][1], acat = list[i][2] || "classic";
+      if (catNow !== "all" && acat !== catNow) continue;
+      h += '<button type="button" class="cp-pbtn' + (curAv === aid ? " on" : "") + '" data-' + ns + '="' + act + '" data-k="' + esc(aid) + '" title="' + esc(anm) + '">' +
+        '<canvas class="cp-avcv" data-av="' + esc(aid) + '"></canvas><span>' + esc(anm) + '</span></button>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+  function paintAvatarPickers(container) {
+    cpCss();
+    var scope = container || root;
+    if (!scope) return;
+    var dpr0 = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    qa(".cp-avcv", scope).forEach(function (cv0) {
+      var s = 32, c = cv0.getContext && cv0.getContext("2d"); if (!c) return;
+      if (cv0.width !== Math.round(s * dpr0) || cv0.height !== Math.round(s * dpr0)) {
+        cv0.width = Math.round(s * dpr0); cv0.height = Math.round(s * dpr0);
+      }
+      cv0.style.width = s + "px"; cv0.style.height = s + "px";
+      c.setTransform(dpr0, 0, 0, dpr0, 0, 0);
+      c.clearRect(0, 0, s, s);
+      var av = cv0.getAttribute("data-av") || "";
+      var eff = av || (api.getAvatar ? api.getAvatar() : "");
+      var sp = (eff && eff !== "auto" && api.getAvatarSprite) ? api.getAvatarSprite(eff) : null;
+      if (sp) {
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+        c.drawImage(sp, 1, 1, s - 2, s - 2);
+      } else {
+        c.fillStyle = "rgba(255,255,255,.85)";
+        c.font = "900 13px sans-serif";
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(av === "auto" ? "A" : (av ? av.charAt(0).toUpperCase() : "✨"), s / 2, s / 2 + 0.5);
+      }
+    });
+  }
+  function mixUniqueAvatars(count) {
+    var list = ((api.avatarList && api.avatarList()) || []).map(function (x) { return x[0]; }).filter(function (id) { return id && id !== "auto" && id !== "robot"; });
+    if (!list.length) return {};
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    var out = {};
+    for (var k = 0; k < count; k++) {
+      out[k] = list[k % list.length];
+      if (api.ensureAvatarArt) api.ensureAvatarArt(out[k]);
+    }
+    return out;
+  }
   function preloadPlayerPieces(pls) {
     if (!pls || !api.ensurePieceArt) return;
     for (var i = 0; i < pls.length; i++) if (pls[i] && pls[i].piece) api.ensurePieceArt(pls[i].piece);
+  }
+  function preloadPlayerAvatars(pls) {
+    if (!pls || !api.ensureAvatarArt) return;
+    for (var i = 0; i < pls.length; i++) if (pls[i] && pls[i].avatar) api.ensureAvatarArt(pls[i].avatar);
   }
   function loadSeatPieces(key) {
     var o = loadJsonLS(key), out = {}, k;
@@ -2422,7 +2525,13 @@
     pieceList: function () { return PIECES.slice(); },
     ensurePieceArt: function () { },
     ensureAllPiecePacks: function () { },
+    avatarList: function () { return []; },
+    getAvatar: function () { return "prince"; },
+    getAvatarSprite: function () { return null; },
+    ensureAvatarArt: function () { },
+    ensureAllAvatarPacks: function () { },
     paintPiecePickers: paintPiecePickers,
+    paintAvatarPickers: paintAvatarPickers,
     paintBoardBg: paintBoardBg,
     drawToken: drawToken,
     shade: shade,
@@ -2719,8 +2828,8 @@
     function egSlitherOnFor(diff) { return !!(cfg.egSlither && cfg.egSlither[diff || cfg.diff]); }
     function egThresholds() { return curMax === 50 ? [36, 42, 46] : [75, 85, 95]; }
     var SL_BR_KEY = "iti_sl_bracket_v1", slBr = loadJsonLS(SL_BR_KEY);
-    var SL_PC_KEY = "iti_sl_pieces_v1";
-    var cfg = { mode: "ai", diff: loadDiff(), sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, count: 2, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), pick: null, lobPick: false };
+    var SL_PC_KEY = "iti_sl_pieces_v1", SL_AV_KEY = "iti_sl_avatars_v1";
+    var cfg = { mode: "ai", diff: loadDiff(), sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, count: 2, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), avatars: loadSeatPieces(SL_AV_KEY), pick: null, avCat: "all", lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, sizeH = 0, dpr = 1;
     var raf = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
@@ -4089,7 +4198,7 @@
         mode: cfg.mode, tournKey: st.tournKey || "", diff: curDiff, sprint: curMax === 50, fog: !!st.fog, finishRule: st.finishRule || "exact", egSlither: !!st.egSlither, egStage: st.egStage || 0, mapTag: curMapTag || "", count: st.players.length,
         players: st.players.map(function (p, idx) {
           var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnActor ? 1 : 0) } : { gold: 0, shield: 0, nudge: idx === pnActor ? 1 : 0 };
-          return { bid: p.bid != null ? p.bid : null, name: p.name, color: p.color, piece: p.piece || "", pos: p.pos, bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: c0 };
+          return { bid: p.bid != null ? p.bid : null, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", pos: p.pos, bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: c0 };
         }),
         turn: st.turn, dice: st.dice, force: st.force || 0, nudgeArmed: pnActor >= 0 ? false : !!st.nudgeArmed,
         turnCount: st.turnCount || 0, shiftsDone: st.shiftsDone || 0, maxShifts: st.maxShifts || 0, shiftEvery: st.shiftEvery || 999,
@@ -4118,7 +4227,7 @@
       applyLayout(cfg.diff, { sprint: !!sv.sprint, ladders: sv.ladders, snakes: sv.snakes, mapTag: sv.mapTag || "" });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
-        return { bid: p.bid != null ? p.bid : undefined, name: p.name, color: p.color, piece: p.piece || "", pos: p.pos || 1, bot: !!p.bot, anim: null, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
+        return { bid: p.bid != null ? p.bid : undefined, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", pos: p.pos || 1, bot: !!p.bot, anim: null, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
@@ -4128,7 +4237,7 @@
         shiftId: 0, cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], busy: false, winner: null, intro: true, order: ord, msg: sv.msg || turnTxt(pls[sv.turn || 0].name)
       };
       if (st.players[st.turn] && st.players[st.turn].done) { st.turn = finNext(st, st.turn); st.msg = turnTxt(st.players[st.turn].name); }
-      preloadPlayerPieces(pls); particles = []; view = "game"; render();
+      preloadPlayerPieces(pls); preloadPlayerAvatars(pls); particles = []; view = "game"; render();
     }
 
     function applyOnlineFinish(d) {
@@ -4136,7 +4245,7 @@
       if (!st) {
         var fcols = slColors();
         st = { players: d.sl.order.map(function (u, idx) {
-          return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: fcols[idx], piece: (d.players[u] && d.players[u].piece) || "", pos: 1, bot: false, anim: null };
+          return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: fcols[idx], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", pos: 1, bot: false, anim: null };
         }), turn: 0, dice: d.sl.dice || 6, rollId: d.sl.rollId || 0, busy: false, winner: null, msg: "" };
       }
       var wIdx = d.sl.winner != null ? d.sl.winner : 0;
@@ -4779,7 +4888,8 @@
           var code = String(1000 + Math.floor(Math.random() * 9000)), ref = F.doc(f.db, "battles", code);
           return F.getDoc(ref).then(function (s) { return s.exists(); }, function () { return true; }).then(function (taken) {
             if (taken) { if (++tries >= 8) throw { code: "no-code" }; return attempt(); }
-            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
+            var initAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
+            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", avatar: initAv, joinedAt: Date.now() };
             return F.setDoc(ref, {
               gameType: "snakes", status: "waiting", hostId: f.uid, maxPlayers: cfg.count,
               diff: cfg.diff, sprint: !!cfg.sprint, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), mapMode: cfg.mapMode || "classic",
@@ -4820,7 +4930,8 @@
           if (alreadyIn) {
             return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin };
           }
-          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
+          var joinAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
+          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", avatar: joinAv, joinedAt: Date.now() };
           return F.updateDoc(ref, up).then(function () { return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin }; });
         });
       }).then(function (res) {
@@ -4899,9 +5010,9 @@
           if (!st || view !== "game" || (st.round || 1) !== slRound) {
             applyLayout(sl.diff, { sprint: !!sl.sprint, ladders: sl.ladders, snakes: sl.snakes, mapTag: sl.mapTag || "" });
             var pls = sl.order.map(function (u, idx) {
-              return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: cols[idx], piece: (d.players[u] && d.players[u].piece) || "", pos: sl.positions[idx] || 1, bot: false, anim: null };
+              return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: cols[idx], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", pos: sl.positions[idx] || 1, bot: false, anim: null };
             });
-            preloadPlayerPieces(pls);
+            preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
             var mSh = diffMaxShifts(curDiff, !!sl.sprint);
             st = { round: slRound, fog: !!sl.fog, finishRule: sl.finishRule || "exact", egSlither: !!sl.egSlither, egStage: sl.egStage || 0, players: pls, stats: [], t0: Date.now(), turn: sl.turn || 0, dice: sl.dice || 6, rollId: Math.max(sl.rollId || 0, (sl.lastMove && sl.lastMove.id) || 0), turnCount: sl.turnCount || 0, shiftsDone: sl.shiftsDone || 0, maxShifts: mSh, shiftEvery: calcShiftEvery(curDiff, pls.length), shiftId: sl.shiftId || 0, busy: false, winner: null, msg: sl.msg || "" };
             gen++; rm.lastRollId = (sl.lastMove && sl.lastMove.id) || 0; rm.seenRolls = {}; if (rm.lastRollId) rm.seenRolls[rm.lastRollId] = 1; rm.lastShiftId = sl.shiftId || 0; rm.pending = []; rm.pendingShift = null;
@@ -4978,9 +5089,9 @@
       slBr.active = mk; saveJsonLS(SL_BR_KEY, slBr);
       gen++; clearTimeout(diceT); clearTimeout(botT); slTimer.stop(); clearTimeout(slPilotT); slClearSave(); rm = null; lookEnd(); applyLayout(bDiff, { sprint: bSprint, mapMode: bMap, randSeed: bSeed });
       var pls = [pa, pb].map(function (p) {
-        return { bid: p.id, name: p.name, color: p.color, piece: p.piece || "", pos: 1, bot: !!p.bot, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } };
+        return { bid: p.id, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", pos: 1, bot: !!p.bot, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } };
       });
-      preloadPlayerPieces(pls);
+      preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       var mSh0 = diffMaxShifts(curDiff, bSprint);
       st = { players: pls, tournKey: mk, fog: bFog, finishRule: bFin, egSlither: bEg, egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftEvery: calcShiftEvery(curDiff, 2), shiftId: 0, cratesOn: bCrates, crates: bCrates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3) : [], busy: false, winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
@@ -4990,7 +5101,7 @@
         var colsT = slColors(), ps4 = [];
         for (var ti = 0; ti < 4; ti++) {
           var nmT = (cfg.names[ti] || "").trim() || (cfg.bots[ti] ? "Bot " + ti : "Player " + (ti + 1));
-          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "" });
+          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "", avatar: cfg.avatars[ti] || "" });
         }
         slBr = makeBracket("snakes", ps4, { diff: cfg.diff, sprint: !!cfg.sprint, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), crates: !!cfg.crates, mapMode: cfg.mapMode || "classic", randSeed: cfg.randSeed });
         saveJsonLS(SL_BR_KEY, slBr);
@@ -5010,10 +5121,10 @@
         for (i = 0; i < cfg.count; i++) {
           var isBotS = cfg.mode === "local" ? !!cfg.localBots[i] : (cfg.mode === "ai" && i > 0);
           nm = (cfg.names[i] || "").trim() || (isBotS ? "Bot " + (i + 1) : "Player " + (i + 1));
-          pls.push({ name: nm, color: cols[i], piece: cfg.pieces[i] || "", pos: 1, bot: isBotS, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
+          pls.push({ name: nm, color: cols[i], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", pos: 1, bot: isBotS, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
         }
       }
-      preloadPlayerPieces(pls);
+      preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       var mSh0 = diffMaxShifts(curDiff, !!cfg.sprint);
       st = { players: pls, showcase: isShow, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftEvery: calcShiftEvery(curDiff, pls.length), shiftId: 0, cratesOn: !!cfg.crates, crates: cfg.crates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3) : [], busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
@@ -5054,6 +5165,7 @@
         if (ft) {
           var fh = slPlayerFootHTML(idx);
           if (ft.getAttribute("data-h") !== fh) { ft.setAttribute("data-h", fh); ft.innerHTML = fh; }
+          cardGainFx(ft, p.cards);
           ft.classList.toggle("empty", !fh);
           ft.classList.toggle("lx-idle-tray", !!(slIsLocal() && st.players.length >= 3 && !st.winner && idx !== st.turn));
         }
@@ -5150,22 +5262,25 @@
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-sl="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCnt = m === "tourn" ? 4 : cfg.count, canMix = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap piece</span>' : 'Seats <span class="cp-hint">· tap piece for colour &amp; shape</span>') + '</span><button type="button" class="cp-mix" data-sl="mixpieces" title="Give every player a unique piece">🎲 Mix Pieces</button></div><div class="lx-g2">';
+        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap seat</span>' : 'Seats <span class="cp-hint">· tap piece for colour, shape &amp; avatar</span>') + '</span><span class="cp-mix-row"><button type="button" class="cp-mix" data-sl="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix" data-sl="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div><div class="lx-g2">';
         for (i = 0; i < nCnt; i++) {
           var isBotI = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotI ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : "Player " + (i + 1)));
           var val = cfg.names[i] && cfg.names[i].indexOf("Player ") !== 0 && cfg.names[i].indexOf("Bot ") !== 0 && cfg.names[i] !== "You" ? cfg.names[i] : def;
           cfg.names[i] = val;
-          var pPcI = cfg.pieces[i] || "";
+          var pPcI = cfg.pieces[i] || "", pAvI = cfg.avatars[i] || "";
           if (pPcI && api.ensurePieceArt) api.ensurePieceArt(pPcI);
-          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-sl="pick" data-k="' + i + '" aria-label="Change colour &amp; piece" title="Tap to pick colour &amp; piece (' + esc(pieceLabelOf(pPcI)) + ')" style="--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcI) + '"></canvas></button>' +
+          if (pAvI && api.ensureAvatarArt) api.ensureAvatarArt(pAvI);
+          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-sl="pick" data-k="' + i + '" aria-label="Change colour, piece &amp; avatar" title="Tap to pick colour, piece &amp; avatar" style="--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcI) + '"></canvas></button>' +
             '<input type="text" maxlength="14" data-sl-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
-            (canMix ? '<button type="button" class="lx-bot-tog' + (isBotI ? " bot" : "") + '" data-sl="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotI ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" title="' + (isBotI ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotI ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotI, val, i, i === 0) + '</button>' : '') + '</div>';
+            (canMix
+              ? '<button type="button" class="lx-bot-tog' + (isBotI ? " bot" : "") + '" data-sl="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotI ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" data-av-id="' + esc(pAvI) + '" title="' + (isBotI ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotI ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotI, val, i, i === 0, pAvI) + '</button>'
+              : '<button type="button" class="lx-bot-tog' + (isBotI && !pAvI ? " bot" : "") + '" data-sl="pick" data-k="' + i + '" data-role-bot="' + (isBotI ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" data-av-id="' + esc(pAvI) + '" title="Tap to pick avatar (' + esc(avatarLabelOf(pAvI)) + ')" aria-label="Pick avatar">' + api.seatRoleHTML(isBotI, val, i, i === 0, pAvI) + '</button>') + '</div>';
         }
         h += '</div>';
         if (cfg.pick != null && cfg.pick < nCnt) {
           var tk = [], j; for (j = 0; j < nCnt; j++) if (j !== cfg.pick) tk.push(cols[j]);
-          h += colorPickerHTML("sl", cols[cfg.pick], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "");
+          h += colorPickerHTML("sl", cols[cfg.pick], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "", cfg.avatars[cfg.pick] || "", cfg.avCat || "all");
         }
         h += '<div style="margin-top:14px"><button type="button" class="lx-cta" data-sl="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'START GAME') + '</button></div>';
       }
@@ -5178,7 +5293,7 @@
         '<div class="sl-hero-in"><div><div class="sl-title">SNAKES<span>&amp; LADDERS</span></div>' +
         '<div class="sl-sub">Climb. Slide. Race to 100.</div></div>' +
         '<div class="sl-art"><svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="#fbbf24" stroke-linecap="round" fill="none"><path d="M14 84L38 10M30 86L54 12" stroke-width="4"/><path d="M17.6 72.9L33.6 74.9M22.4 58.1L38.4 60.1M27.2 43.3L43.2 45.3M32 28.5L48 30.5" stroke-width="3"/></g><path d="M70 12C90 24 50 36 66 52S84 72 62 84" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round"/><path d="M70 12C90 24 50 36 66 52S84 72 62 84" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="70" cy="10" r="7" fill="#16a34a"/><circle cx="67.5" cy="8" r="1.8" fill="#fff"/><circle cx="72.5" cy="8" r="1.8" fill="#fff"/><path d="M70 17v6M70 23l-2 3M70 23l2 3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></div></div></div>';
-      host.innerHTML = hero + h; icons(); paintPiecePickers(host);
+      host.innerHTML = hero + h; icons(); paintPiecePickers(host); paintAvatarPickers(host);
     }
 
     function renderLobby() {
@@ -5195,18 +5310,26 @@
       h += '<div class="space-y-1.5 text-left">';
       var myIdxL = -1;
       for (var i = 0; i < d.maxPlayers; i++) {
-        var u = uids[i], pPcL = (u && d.players[u] && d.players[u].piece) || "";
+        var u = uids[i], pPcL = (u && d.players[u] && d.players[u].piece) || "", pAvL = (u && d.players[u] && d.players[u].avatar) || "";
         if (pPcL && api.ensurePieceArt) api.ensurePieceArt(pPcL);
+        if (pAvL && api.ensureAvatarArt) api.ensureAvatarArt(pAvL);
         if (u && u === rm.uid) myIdxL = i;
+        var nmL = (u && d.players[u] && d.players[u].name) || "Player";
         h += '<div class="bg-pchip"><span class="lx-pawn" style="width:26px;height:26px;--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + ';display:grid;place-items:center">' +
-          (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcL) + '"></canvas>' : '') + '</span><span class="flex-1 truncate">' +
-          (u ? esc(d.players[u].name) + (u === rm.uid ? " (You)" : "") : '<span class="qa-t2">Waiting for friend…</span>') + '</span>' +
-          (u && u === rm.uid && !rm.spectator ? '<button type="button" class="cp-lob-btn" data-sl="lobpick">♟️ ' + esc(pPcL ? pieceLabelOf(pPcL) : "Piece") + '</button>' : '') + '</div>';
+          (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcL) + '"></canvas>' : '') + '</span>' +
+          (u ? '<span class="cp-lob-av" data-role-bot="0" data-av-i="' + i + '" data-av-me="' + (u === rm.uid ? 1 : 0) + '" data-av-n="' + esc(nmL) + '" data-av-id="' + esc(pAvL) + '">' + api.seatRoleHTML(false, nmL, i, u === rm.uid, pAvL) + '</span>' : '') +
+          '<span class="flex-1 truncate">' +
+          (u ? esc(nmL) + (u === rm.uid ? " (You)" : "") : '<span class="qa-t2">Waiting for friend…</span>') + '</span>' +
+          (u && u === rm.uid && !rm.spectator ? '<button type="button" class="cp-lob-btn' + (cfg.lobPick ? " on" : "") + '" data-sl="lobpick">♟️ ' + esc(pPcL ? pieceLabelOf(pPcL) : "Piece") + '</button><button type="button" class="cp-lob-btn' + (cfg.lobAvPick ? " on" : "") + '" data-sl="lobavpick">🎭 ' + esc(pAvL ? avatarLabelOf(pAvL) : "Avatar") + '</button>' : '') + '</div>';
       }
       h += '</div>';
       if (cfg.lobPick && myIdxL >= 0 && !rm.spectator) {
         var myPcL = (d.players[rm.uid] && d.players[rm.uid].piece) || "";
         h += '<div class="cp-wrap" style="text-align:left;margin-top:6px">' + piecePickerInnerHTML("sl", myPcL, cols[myIdxL], true) + '</div>';
+      }
+      if (cfg.lobAvPick && myIdxL >= 0 && !rm.spectator) {
+        var myAvL = (d.players[rm.uid] && d.players[rm.uid].avatar) || "";
+        h += '<div class="cp-wrap" style="text-align:left;margin-top:6px">' + avatarPickerInnerHTML("sl", myAvL, true, cfg.avCat || "all") + '</div>';
       }
       if (rm.isHost) {
         h += '<button type="button" class="bg-cta" data-sl="onstart"' + (uids.length < 2 ? " disabled" : "") + '>' + ico("play") + 'Start Match (' + uids.length + '/' + d.maxPlayers + ')</button>';
@@ -5214,7 +5337,7 @@
         h += '<div class="text-xs qa-t2">' + (rm.spectator ? "👁️ Watching lobby · match starts when host begins…" : "Waiting for host to start…") + '</div>';
       }
       h += '</div></div>';
-      host.innerHTML = h; icons(); paintPiecePickers(host);
+      host.innerHTML = h; icons(); paintPiecePickers(host); paintAvatarPickers(host);
     }
 
     function slDie(idx) {
@@ -5225,13 +5348,14 @@
     function slCard(idx) {
       var pl = st.players[idx], isMe = idx === slHumanIdx(), local = slIsLocal();
       return '<div id="sl-chip-' + idx + '" class="lx-pc lx-emb sl-card' + (idx === st.turn ? " turn" : "") + (local && pl.pilot ? " is-pilot" : "") + '" style="--c:' + pl.color + ';--cd:' + shade(pl.color, -0.4) + '">' +
-        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot) + '</div><div class="lx-nm">' + esc(pl.name) + '</div></div>' +
+        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '" data-av-id="' + esc(pl.avatar || "") + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot, pl.avatar || "") + '</div><div class="lx-nm">' + esc(pl.name) + '</div></div>' +
         '<div class="lx-mid"><div class="sl-sq">Sq <b class="sl-pos">' + pl.pos + '</b></div><div class="sl-pbar"><i style="width:' + Math.min(100, Math.round(pl.pos / curMax * 100)) + '%"></i></div></div>' +
         slDie(idx) + '<span class="lx-tbar" aria-hidden="true"><i></i></span></div>';
     }
     function slCell(idx, top) {
       if (idx < 0 || idx >= st.players.length) return '<div></div>';
-      return '<div class="lx-cell lx-ecell">' + slCard(idx) + '<div id="sl-pfoot-' + idx + '" class="lx-pfoot empty"></div></div>';
+      var ft = '<div id="sl-pfoot-' + idx + '" class="lx-pfoot empty"></div>';
+      return '<div class="lx-cell lx-ecell' + (top ? ' lx-tcell' : '') + '">' + (top ? ft + slCard(idx) : slCard(idx) + ft) + '</div>';
     }
     function renderGame() {
       resetFx();
@@ -5478,24 +5602,45 @@
             cfg.custom[cfg.pick] = newC; playSfx("click"); renderSetup();
           }
           else if (a === "cpmore") { cfg.moreShades = !cfg.moreShades; playSfx("click"); renderSetup(); }
-          else if (a === "colorreset" && cfg.pick != null) { delete cfg.custom[cfg.pick]; delete cfg.pieces[cfg.pick]; saveSeatPieces(SL_PC_KEY, cfg.pieces); playSfx("click"); renderSetup(); }
+          else if (a === "colorreset" && cfg.pick != null) { delete cfg.custom[cfg.pick]; delete cfg.pieces[cfg.pick]; delete cfg.avatars[cfg.pick]; saveSeatPieces(SL_PC_KEY, cfg.pieces); saveSeatPieces(SL_AV_KEY, cfg.avatars); playSfx("click"); renderSetup(); }
           else if (a === "piece" && cfg.pick != null) {
             if (k) { cfg.pieces[cfg.pick] = k; if (api.ensurePieceArt) api.ensurePieceArt(k); } else delete cfg.pieces[cfg.pick];
             saveSeatPieces(SL_PC_KEY, cfg.pieces);
             playSfx("click"); renderSetup();
           }
+          else if (a === "avatar" && cfg.pick != null) {
+            if (k) { cfg.avatars[cfg.pick] = k; if (api.ensureAvatarArt) api.ensureAvatarArt(k); } else delete cfg.avatars[cfg.pick];
+            saveSeatPieces(SL_AV_KEY, cfg.avatars);
+            playSfx("click"); renderSetup();
+          }
+          else if (a === "avcat") { cfg.avCat = k || "all"; playSfx("tab"); renderSetup(); }
           else if (a === "mixpieces") {
             cfg.pieces = mixUniquePieces(cfg.mode === "tourn" ? 4 : cfg.count);
             saveSeatPieces(SL_PC_KEY, cfg.pieces);
             playSfx("preset"); vibrate("tap"); renderSetup();
           }
-          else if (a === "lobpick" && rm && !rm.spectator) { cfg.lobPick = !cfg.lobPick; playSfx("click"); renderLobby(); }
+          else if (a === "mixavatars") {
+            cfg.avatars = mixUniqueAvatars(cfg.mode === "tourn" ? 4 : cfg.count);
+            saveSeatPieces(SL_AV_KEY, cfg.avatars);
+            playSfx("preset"); vibrate("tap"); renderSetup();
+          }
+          else if (a === "lobpick" && rm && !rm.spectator) { cfg.lobPick = !cfg.lobPick; if (cfg.lobPick) cfg.lobAvPick = false; playSfx("click"); renderLobby(); }
+          else if (a === "lobavpick" && rm && !rm.spectator) { cfg.lobAvPick = !cfg.lobAvPick; if (cfg.lobAvPick) cfg.lobPick = false; playSfx("click"); renderLobby(); }
+          else if (a === "lobavcat" && rm && !rm.spectator) { cfg.avCat = k || "all"; playSfx("tab"); renderLobby(); }
           else if (a === "lobpiece" && rm && !rm.spectator) {
             cfg.myPiece = k || ""; lsSet("iti_ag_mypiece_v1", cfg.myPiece);
             if (cfg.myPiece && api.ensurePieceArt) api.ensurePieceArt(cfg.myPiece);
             cfg.lobPick = false; playSfx("click");
             var puS = {}; puS["players." + rm.uid + ".piece"] = cfg.myPiece;
             rm.F.updateDoc(rm.ref, puS).catch(function () { });
+            renderLobby();
+          }
+          else if (a === "lobavatar" && rm && !rm.spectator) {
+            cfg.myAvatar = k || ""; lsSet("iti_ag_myavatar_v1", cfg.myAvatar);
+            if (cfg.myAvatar && api.ensureAvatarArt) api.ensureAvatarArt(cfg.myAvatar);
+            cfg.lobAvPick = false; playSfx("click");
+            var auS = {}; auS["players." + rm.uid + ".avatar"] = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
+            rm.F.updateDoc(rm.ref, auS).catch(function () { });
             renderLobby();
           }
           else if (a === "start") { playSfx("click"); startOfflineMatch(); }
@@ -5618,8 +5763,8 @@
             offKey = ""; resizeBoard();
           } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "theme" || key === "snake" || key === "ladder" || key === "slHeadArt" || key === "slLadderArt" || key === "pieceArt" || key === "centerArt" || key === "diceArt")) {
             offKey = ""; drawFrame();
-          } else if ((view === "setup" || view === "lobby") && (key === "style" || key === "piece" || key === "pieceArt" || key === "palette" || key === "all")) {
-            paintPiecePickers(host);
+          } else if ((view === "setup" || view === "lobby") && (key === "style" || key === "piece" || key === "pieceArt" || key === "palette" || key === "avatar" || key === "all")) {
+            paintPiecePickers(host); paintAvatarPickers(host);
           }
         });
         render();
@@ -5697,8 +5842,8 @@
     var initR = loadLdRules();
     var RUSH_ROUNDS = 15, SUDDEN_TURN = 35;
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
-    var LD_PC_KEY = "iti_ld_pieces_v1";
-    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), pick: null, moreShades: false, lobPick: false };
+    var LD_PC_KEY = "iti_ld_pieces_v1", LD_AV_KEY = "iti_ld_avatars_v1";
+    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0; /* adaptive HD: starts sharp, steps down by itself if frames get slow */
@@ -6165,6 +6310,40 @@
         R + ".lx-pcd.shield.live{opacity:1;background:linear-gradient(135deg,#38bdf8,#2563eb);border-color:#bae6fd;box-shadow:0 0 12px -2px #38bdf8}",
         R + ".lx-pcd.on{opacity:1;background:linear-gradient(135deg,#22c55e,#15803d);border-color:#fff;box-shadow:0 0 10px -1px #4ade80}",
         R + ".lx-pcd:active:not(:disabled){transform:scale(.92)}",
+        /* ---- Portrait collectible power cards (tray sits above top dice / below bottom dice) ---- */
+        R + ".lx-pfoot{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:2px 0}",
+        R + ".lx-pfoot .lx-pcards{justify-content:center;gap:5px}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd{flex:0 0 auto;width:auto;height:clamp(44px,7.2dvh,64px);aspect-ratio:3/4;flex-direction:column;justify-content:space-between;gap:1px;padding:4px 2px 2px;border-radius:9px;border-width:2px;font-size:9.5px;overflow:hidden}",
+        R + ".lx-few .lx-pfoot .lx-pcards .lx-pcd{height:clamp(54px,8.6dvh,74px)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd .lx-pci{width:58%;height:auto;aspect-ratio:1;flex:1 1 auto;min-height:0}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd b{width:calc(100% + 4px);margin:0 -2px -2px;padding:2px 0;background:rgba(0,0,0,.55);font-size:9px;text-align:center;line-height:1.1}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.zero{opacity:.55;filter:saturate(.35) brightness(.8)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.live{transform:translateY(-4px)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.on{transform:translateY(-2px)}",
+        /* ---- New PNG card art + animation ---- */
+        R + ".lx-pfoot .lx-pcards .lx-pcd{position:relative;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:100% 100%;border:0;box-shadow:0 3px 8px -2px rgba(0,0,0,.65);transition:transform .22s cubic-bezier(.2,1.4,.4,1),filter .25s,opacity .25s}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.gold{background-image:url(assets/pc_card_gold.png)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.shield{background-image:url(assets/pc_card_shield.png)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.nudge{background-image:url(assets/pc_card_nudge.png)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd .lx-pci{display:none}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd b{position:absolute;left:3px;right:3px;bottom:3px;margin:0;width:auto;border-radius:6px;padding:1.5px 0;background:rgba(0,0,0,.62);font-size:9.5px}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.has::after," + R + ".lx-pfoot .lx-pcards .lx-pcd.live::after{opacity:1;animation:lxCardShine 3.2s ease-in-out infinite}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.live{animation:lxCardFloat 1.5s ease-in-out infinite;box-shadow:0 0 14px 2px rgba(253,224,71,.85),0 4px 10px -2px rgba(0,0,0,.6)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.shield.live{box-shadow:0 0 14px 2px rgba(56,189,248,.9),0 4px 10px -2px rgba(0,0,0,.6)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.nudge.live{box-shadow:0 0 14px 2px rgba(168,85,247,.9),0 4px 10px -2px rgba(0,0,0,.6)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.on{animation:lxCardArm .45s cubic-bezier(.2,1.5,.4,1);box-shadow:0 0 16px 3px rgba(74,222,128,.95),0 4px 10px -2px rgba(0,0,0,.6)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.on b{background:linear-gradient(180deg,#22c55e,#15803d)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.zero{opacity:.5;filter:grayscale(.75) brightness(.7)}",
+        R + ".lx-tcell .lx-pcards .lx-pcd{--fy:78px}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd{--fy:-78px}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.lx-cget{animation:lxCardGet .9s cubic-bezier(.2,1.1,.3,1) both,lxCardFlash .9s ease-out}",
+        "@keyframes lxCardGet{0%{opacity:0;transform:translateY(var(--fy)) scale(.35) rotate(-16deg)}55%{opacity:1;transform:translateY(-6px) scale(1.3) rotate(5deg)}75%{transform:translateY(0) scale(.94) rotate(-2deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}",
+        "@keyframes lxCardFlash{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9) saturate(1.3)}}",
+        "@keyframes lxCardShine{0%,55%{background-position:150% 0}100%{background-position:-50% 0}}",
+        "@keyframes lxCardFloat{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-6px)}}",
+        "@keyframes lxCardArm{0%{transform:translateY(0) scale(.9) rotate(-4deg)}60%{transform:translateY(-8px) scale(1.12) rotate(3deg)}100%{transform:translateY(-2px) scale(1) rotate(0)}}",
+        "@media (prefers-reduced-motion:reduce){" + R + ".lx-pfoot .lx-pcards .lx-pcd," + R + ".lx-pfoot .lx-pcards .lx-pcd::after{animation:none!important}}",
         "@keyframes lxPcd{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}",
         R + ".lx-util{flex-wrap:nowrap;padding:4px 8px;gap:6px}",
         R + ".lx-util-c{justify-content:center;width:fit-content!important;margin:0 auto!important;padding:3px 10px!important;border-radius:999px!important}",
@@ -7600,7 +7779,7 @@
         mode: cfg.mode, tournKey: st.tournKey || "", turbo: !!cfg.turbo, teams: !!st.teams, rush: !!st.rush, capUnlock: !!st.capUnlock, blockade: !!st.blockade, suddenDeath: !!st.suddenDeath, suddenActive: !!st.suddenActive, cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), diff: cfg.diff || "normal", count: st.players.length,
         players: st.players.map(function (p, idx) {
           var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnTurn ? 1 : 0) } : { gold: 0, shield: 0, nudge: idx === pnTurn ? 1 : 0 };
-          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, color: p.color, piece: p.piece || "", tokens: p.tokens.slice(), bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: c0 };
+          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: p.tokens.slice(), bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: c0 };
         }),
         turn: st.turn, dice: st.dice, sixes: savedSixes, turns: st.turns || 0,
         force: st.force || 0, nudgeArmed: pnTurn >= 0 ? false : !!st.nudgeArmed, undos: st.undos == null ? 3 : st.undos,
@@ -7627,7 +7806,7 @@
       cfg.mode = sv.mode || "ai"; cfg.turbo = !!sv.turbo; cfg.teams = !!sv.teams; cfg.rush = !!sv.rush; cfg.capUnlock = !!sv.capUnlock; cfg.blockade = !!sv.blockade; cfg.suddenDeath = !!sv.suddenDeath; cfg.crates = !!sv.cratesOn; cfg.diff = sv.diff || "normal"; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
-        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, color: p.color, piece: p.piece || "", tokens: (p.tokens || [-1, -1]).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
+        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: (p.tokens || [-1, -1]).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
@@ -7638,7 +7817,7 @@
         msg: sv.msg || turnTxt(pls[sv.turn || 0].name)
       };
       if (st.players[st.turn] && st.players[st.turn].done) { st.turn = finNext(st, st.turn); st.msg = turnTxt(st.players[st.turn].name); }
-      preloadPlayerPieces(pls); particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
+      preloadPlayerPieces(pls); preloadPlayerAvatars(pls); particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
 
     function endTurn(bonus, isActor) {
@@ -8688,7 +8867,8 @@ function preview(c, cw, t) {
           var code = String(1000 + Math.floor(Math.random() * 9000)), ref = F.doc(f.db, "battles", code);
           return F.getDoc(ref).then(function (s) { return s.exists(); }, function () { return true; }).then(function (taken) {
             if (taken) { if (++tries >= 8) throw { code: "no-code" }; return attempt(); }
-            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
+            var initAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
+            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", avatar: initAv, joinedAt: Date.now() };
             return F.setDoc(ref, {
               gameType: "ludo", status: "waiting", hostId: f.uid, maxPlayers: cfg.count, turbo: !!cfg.turbo, teams: !!(cfg.count === 4 && cfg.teams), rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath,
               expireAt: F.Timestamp.fromMillis(Date.now() + EXPIRE_MS), players: pl
@@ -8728,7 +8908,8 @@ function preview(c, cw, t) {
           if (alreadyIn) {
             return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin };
           }
-          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
+          var joinAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
+          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", avatar: joinAv, joinedAt: Date.now() };
           return F.updateDoc(ref, up).then(function () { return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin }; });
         });
       }).then(function (res) {
@@ -8815,7 +8996,7 @@ function preview(c, cw, t) {
         var fseats = seatMap(d.ld.order.length, true), fcols = seatColors();
         st = { teams: !!d.ld.teams, rush: !!d.ld.rush, players: d.ld.order.map(function (u, idx) {
           var seat = fseats[idx];
-          return { uid: u, seat: seat, team: seat % 2, pts: (d.ld.scores && d.ld.scores[idx]) || 0, name: (d.players && d.players[u] && d.players[u].name) || seatName(seat), color: fcols[seat], piece: (d.players && d.players[u] && d.players[u].piece) || "", tokens: [-1, -1], bot: false, anims: [] };
+          return { uid: u, seat: seat, team: seat % 2, pts: (d.ld.scores && d.ld.scores[idx]) || 0, name: (d.players && d.players[u] && d.players[u].name) || seatName(seat), color: fcols[seat], piece: (d.players && d.players[u] && d.players[u].piece) || "", avatar: (d.players && d.players[u] && d.players[u].avatar) || "", tokens: [-1, -1], bot: false, anims: [] };
         }), turn: 0, dice: d.ld.dice || 6, sixes: 0, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: "" };
       }
       var wIdx = d.ld.winner != null ? d.ld.winner : 0;
@@ -8846,9 +9027,9 @@ function preview(c, cw, t) {
           if (!st || view !== "game" || (st.round || 1) !== ldRound) {
             var pls = ld.order.map(function (u, idx) {
               var seat = seats[idx], toks = ((ld.tokens[idx] && ld.tokens[idx].t) || [-1, -1]).slice();
-              return { uid: u, seat: seat, team: seat % 2, done: useTeams && toks.every(function (v) { return v === 56; }), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), name: (d.players[u] && d.players[u].name) || seatName(seat), color: cols[seat], piece: (d.players[u] && d.players[u].piece) || "", tokens: toks, bot: false, anims: [] };
+              return { uid: u, seat: seat, team: seat % 2, done: useTeams && toks.every(function (v) { return v === 56; }), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), name: (d.players[u] && d.players[u].name) || seatName(seat), color: cols[seat], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", tokens: toks, bot: false, anims: [] };
             });
-            preloadPlayerPieces(pls);
+            preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
             st = { round: ldRound, teams: useTeams, rush: !!ld.rush, capUnlock: !!ld.capUnlock, blockade: !!ld.blockade, suddenDeath: !!ld.suddenDeath, suddenActive: !!ld.suddenActive, turns: ld.turns || 0, players: pls, stats: [], t0: Date.now(), turn: ld.turn || 0, dice: ld.dice || 6, sixes: ld.sixes || 0, moveId: ld.moveId || 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: ld.msg || "" };
             gen++; rm.lastMoveId = (ld.lastMove && ld.lastMove.id) || 0; rm.lastSkipId = (ld.lastSkip && ld.lastSkip.id) || 0; rm.pending = []; rm.pendingFinish = null;
             particles = []; view = "game"; render();
@@ -8928,9 +9109,9 @@ function preview(c, cw, t) {
       gen++; clearTimeout(diceT); clearTimeout(botT); ldTimer.stop(); clearTimeout(ldPilotT); ldClearSave(); rm = null; lookEnd();
       var seats = seatMap(2), pls = [pa, pb].map(function (p, i) {
         var seat = seats[i];
-        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, color: p.color, piece: p.piece || "", tokens: bTurbo ? [0, -1] : [-1, -1, -1, -1], bot: !!p.bot, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } };
+        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: bTurbo ? [0, -1] : [-1, -1, -1, -1], bot: !!p.bot, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } };
       });
-      preloadPlayerPieces(pls);
+      preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       st = { players: pls, tournKey: mk, teams: false, rush: bRush, capUnlock: bCapU, blockade: bBlk, suddenDeath: bSD, suddenActive: false, cratesOn: bCrates, crates: bCrates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: bracketMatchLabel(mk) + " · Winner advances!", turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
@@ -8939,7 +9120,7 @@ function preview(c, cw, t) {
         var colsT = seatColors(), ps4 = [];
         for (var ti = 0; ti < 4; ti++) {
           var nmT = (cfg.names[ti] || "").trim() || (cfg.bots[ti] ? "Bot " + ti : seatName(ti));
-          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "" });
+          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "", avatar: cfg.avatars[ti] || "" });
         }
         ldBr = makeBracket("ludo", ps4, { turbo: !!cfg.turbo, diff: cfg.diff || "normal", rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, crates: !!cfg.crates });
         saveJsonLS(LD_BR_KEY, ldBr);
@@ -8962,10 +9143,10 @@ function preview(c, cw, t) {
           seat = seats[i];
           var isBotL = cfg.mode === "local" ? !!cfg.localBots[i] : (cfg.mode === "ai" && i > 0);
           nm = (cfg.names[i] || "").trim() || (isBotL ? "Bot " + (cfg.mode === "ai" ? i : (i + 1)) : seatName(seat));
-          pls.push({ seat: seat, team: seat % 2, name: nm, color: cols[seat], piece: cfg.pieces[i] || "", tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: isBotL, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
+          pls.push({ seat: seat, team: seat % 2, name: nm, color: cols[seat], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: isBotL, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
         }
       }
-      preloadPlayerPieces(pls);
+      preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       st = { players: pls, showcase: isShow, teams: useTeams, rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, suddenActive: false, cratesOn: !!cfg.crates, crates: cfg.crates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: isShow ? "📺 4-Bot Live Showcase at 2× speed!" : (cfg.rush ? "⚡ 15-Turn Points Rush! Score big to win!" : "🎴 Capture or get home to earn power cards!"), turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
@@ -8997,6 +9178,7 @@ function preview(c, cw, t) {
         if (ft) {
           var fh = ldPlayerFootHTML(idx);
           if (ft.getAttribute("data-h") !== fh) { ft.setAttribute("data-h", fh); ft.innerHTML = fh; }
+          cardGainFx(ft, p.cards);
           ft.classList.toggle("empty", !fh);
           ft.classList.toggle("lx-idle-tray", !!(ldIsLocal() && st.players.length >= 3 && !st.winner && idx !== st.turn));
         }
@@ -9132,27 +9314,30 @@ function preview(c, cw, t) {
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-ld="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCntL = m === "tourn" ? 4 : cfg.count, seatsL = m === "tourn" ? [0, 1, 2, 3] : seats, canMixL = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap piece</span>' : 'Seats <span class="cp-hint">· tap piece for colour &amp; shape</span>') + '</span><button type="button" class="cp-mix" data-ld="mixpieces" title="Give every player a unique piece">🎲 Mix Pieces</button></div><div class="lx-g2">';
+        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap seat</span>' : 'Seats <span class="cp-hint">· tap piece for colour, shape &amp; avatar</span>') + '</span><span class="cp-mix-row"><button type="button" class="cp-mix" data-ld="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix" data-ld="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div><div class="lx-g2">';
         for (i = 0; i < nCntL; i++) {
           var seat = seatsL[i], isBotL = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotL ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : seatName(seat)));
           var val = cfg.names[i] && cfg.names[i].indexOf("Bot ") !== 0 && !isColorName(cfg.names[i]) && cfg.names[i] !== "You" ? cfg.names[i] : def;
           cfg.names[i] = val;
-          var pPcL0 = cfg.pieces[i] || "";
+          var pPcL0 = cfg.pieces[i] || "", pAvL0 = cfg.avatars[i] || "";
           if (pPcL0 && api.ensurePieceArt) api.ensurePieceArt(pPcL0);
-          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-ld="pick" data-k="' + i + '" aria-label="Change colour &amp; piece" title="Tap to pick colour &amp; piece (' + esc(pieceLabelOf(pPcL0)) + ')" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcL0) + '"></canvas></button>' +
+          if (pAvL0 && api.ensureAvatarArt) api.ensureAvatarArt(pAvL0);
+          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-ld="pick" data-k="' + i + '" aria-label="Change colour, piece &amp; avatar" title="Tap to pick colour, piece &amp; avatar" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcL0) + '"></canvas></button>' +
             '<input type="text" maxlength="14" data-ld-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
-            (canMixL ? '<button type="button" class="lx-bot-tog' + (isBotL ? " bot" : "") + '" data-ld="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotL ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" title="' + (isBotL ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotL ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotL, val, i, i === 0) + '</button>' : '') + '</div>';
+            (canMixL
+              ? '<button type="button" class="lx-bot-tog' + (isBotL ? " bot" : "") + '" data-ld="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotL ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" data-av-id="' + esc(pAvL0) + '" title="' + (isBotL ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotL ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotL, val, i, i === 0, pAvL0) + '</button>'
+              : '<button type="button" class="lx-bot-tog' + (isBotL && !pAvL0 ? " bot" : "") + '" data-ld="pick" data-k="' + i + '" data-role-bot="' + (isBotL ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" data-av-id="' + esc(pAvL0) + '" title="Tap to pick avatar (' + esc(avatarLabelOf(pAvL0)) + ')" aria-label="Pick avatar">' + api.seatRoleHTML(isBotL, val, i, i === 0, pAvL0) + '</button>') + '</div>';
         }
         h += '</div>';
         if (cfg.pick != null && cfg.pick < nCntL) {
           var tk = [], j; for (j = 0; j < nCntL; j++) if (j !== cfg.pick) tk.push(cols[seatsL[j]]);
-          h += colorPickerHTML("ld", cols[seatsL[cfg.pick]], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "");
+          h += colorPickerHTML("ld", cols[seatsL[cfg.pick]], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "", cfg.avatars[cfg.pick] || "", cfg.avCat || "all");
         }
         h += '<div style="margin-top:14px"><button type="button" class="lx-cta" data-ld="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'START GAME') + '</button></div>';
       }
       h += '</div></div>';
-      host.innerHTML = h; icons(); paintPiecePickers(host);
+      host.innerHTML = h; icons(); paintPiecePickers(host); paintAvatarPickers(host);
     }
 
     function renderLobby() {
@@ -9167,24 +9352,32 @@ function preview(c, cw, t) {
       h += '<div style="display:flex;flex-direction:column;gap:8px;text-align:left">';
       var mySeatL = -1;
       for (var i = 0; i < d.maxPlayers; i++) {
-        var u = uids[i], seat = seats[i], pPcLd = (u && d.players[u] && d.players[u].piece) || "";
+        var u = uids[i], seat = seats[i], pPcLd = (u && d.players[u] && d.players[u].piece) || "", pAvLd = (u && d.players[u] && d.players[u].avatar) || "";
         if (pPcLd && api.ensurePieceArt) api.ensurePieceArt(pPcLd);
+        if (pAvLd && api.ensureAvatarArt) api.ensureAvatarArt(pAvLd);
         if (u && u === rm.uid) mySeatL = seat;
+        var nmLd = (u && d.players[u] && d.players[u].name) || "Player";
         h += '<div class="lx-slot' + (u === rm.uid ? " me" : "") + '"><span class="lx-pawn" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + ';display:grid;place-items:center">' +
-          (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcLd) + '"></canvas>' : '') + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-          (u ? esc(d.players[u].name) + (u === rm.uid ? " (You)" : "") : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span>' +
-          (u && u === rm.uid && !rm.spectator ? '<button type="button" class="cp-lob-btn" data-ld="lobpick">♟️ ' + esc(pPcLd ? pieceLabelOf(pPcLd) : "Piece") + '</button>' : '') + '</div>';
+          (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcLd) + '"></canvas>' : '') + '</span>' +
+          (u ? '<span class="cp-lob-av" data-role-bot="0" data-av-i="' + i + '" data-av-me="' + (u === rm.uid ? 1 : 0) + '" data-av-n="' + esc(nmLd) + '" data-av-id="' + esc(pAvLd) + '">' + api.seatRoleHTML(false, nmLd, i, u === rm.uid, pAvLd) + '</span>' : '') +
+          '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+          (u ? esc(nmLd) + (u === rm.uid ? " (You)" : "") : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span>' +
+          (u && u === rm.uid && !rm.spectator ? '<button type="button" class="cp-lob-btn' + (cfg.lobPick ? " on" : "") + '" data-ld="lobpick">♟️ ' + esc(pPcLd ? pieceLabelOf(pPcLd) : "Piece") + '</button><button type="button" class="cp-lob-btn' + (cfg.lobAvPick ? " on" : "") + '" data-ld="lobavpick">🎭 ' + esc(pAvLd ? avatarLabelOf(pAvLd) : "Avatar") + '</button>' : '') + '</div>';
       }
       h += '</div>';
       if (cfg.lobPick && mySeatL >= 0 && !rm.spectator) {
         var myPcLd = (d.players[rm.uid] && d.players[rm.uid].piece) || "";
         h += '<div class="cp-wrap" style="text-align:left;margin-top:8px">' + piecePickerInnerHTML("ld", myPcLd, cols[mySeatL], true) + '</div>';
       }
+      if (cfg.lobAvPick && mySeatL >= 0 && !rm.spectator) {
+        var myAvLd = (d.players[rm.uid] && d.players[rm.uid].avatar) || "";
+        h += '<div class="cp-wrap" style="text-align:left;margin-top:8px">' + avatarPickerInnerHTML("ld", myAvLd, true, cfg.avCat || "all") + '</div>';
+      }
       h += '<div style="margin-top:14px">';
       if (rm.isHost) h += '<button type="button" class="lx-cta" data-ld="onstart"' + (uids.length < 2 ? " disabled" : "") + '>' + ico("play") + 'START MATCH (' + uids.length + '/' + d.maxPlayers + ')</button>';
       else h += '<div style="font-size:12px;font-weight:700;color:var(--ag-t2)">' + (rm.spectator ? "👁️ Watching lobby · match starts soon" : "Waiting for host to start") + ' <span class="lx-wait"><i></i><i></i><i></i></span></div>';
       h += '</div></div></div>';
-      host.innerHTML = h; icons(); paintPiecePickers(host);
+      host.innerHTML = h; icons(); paintPiecePickers(host); paintAvatarPickers(host);
     }
 
     function dieBlock(idx) {
@@ -9200,16 +9393,17 @@ function preview(c, cw, t) {
       for (k = 0; k < pl.tokens.length; k++) dots += '<i class="lx-tk' + (pl.tokens[k] === 56 ? " done" : "") + '"></i>';
       var isMe = idx === ldHumanIdx(), local = ldIsLocal();
       return '<div id="ld-chip-' + idx + '" data-i="' + idx + '" class="lx-pc lx-emb' + (idx === st.turn ? " turn" : "") + (local && pl.pilot ? " is-pilot" : "") + '" style="--c:' + pl.color + ';--cd:' + shade(pl.color, -0.4) + '">' +
-        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot) + '</div>' +
+        '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '" data-av-id="' + esc(pl.avatar || "") + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot, pl.avatar || "") + '</div>' +
         '<div class="lx-nm">' + esc(pl.name) + '<span class="lx-lead" style="display:none">👑</span></div></div>' +
         '<div class="lx-mid"><div class="lx-tks">' + dots + '</div>' + (st.rush ? '<span class="lx-pts">⭐ ' + (pl.pts || 0) + '</span>' : '') + (st.teams ? '<span class="lx-tbadge">🤝 Team ' + (pl.team === 0 ? "A" : "B") + '</span>' : '') + '</div>' +
         dieBlock(idx) + '<span class="lx-tbar" aria-hidden="true"><i></i></span></div>';
     }
-    function ldCell(seat) {
+    function ldCell(seat, top) {
       var idx = -1, i;
       for (i = 0; i < st.players.length; i++) if (st.players[i].seat === seat) idx = i;
       if (idx < 0) return '<div></div>';
-      return '<div class="lx-cell lx-ecell">' + ldCard(seat) + '<div id="ld-pfoot-' + idx + '" class="lx-pfoot empty"></div></div>';
+      var ft = '<div id="ld-pfoot-' + idx + '" class="lx-pfoot empty"></div>';
+      return '<div class="lx-cell lx-ecell' + (top ? ' lx-tcell' : '') + '">' + (top ? ft + ldCard(seat) : ldCard(seat) + ft) + '</div>';
     }
     function renderGame() {
       perDie = true;   /* screenshot-accurate compact layout: every player's 3D dice lives inside their glossy corner card */
@@ -9223,7 +9417,7 @@ function preview(c, cw, t) {
         fsBtnHTML() +
         ((rm && rm.spectator) || st.showcase || (!rm && !st.players.some(function (pp) { return !pp.bot; })) ? "" : autoPillHTML("ld", "ld-auto-btn", ldIsLocal())) + '</div>';
       var rq0 = ldRotQ();
-      h += '<div class="lx-row lx-rt lx-enter" style="animation-delay:.04s">' + ldCell((0 - rq0 + 4) % 4) + ldCell((1 - rq0 + 4) % 4) + '</div>';
+      h += '<div class="lx-row lx-rt lx-enter" style="animation-delay:.04s">' + ldCell((0 - rq0 + 4) % 4, true) + ldCell((1 - rq0 + 4) % 4, true) + '</div>';
       h += '<div class="lx-bw lx-enter" style="animation-delay:.08s"><canvas id="ld-canvas" class="lx-cv"></canvas><div id="ld-toast" class="lx-toast"></div></div>';
       h += '<div class="lx-row lx-rb lx-enter" style="animation-delay:.12s">' + ldCell((3 - rq0 + 4) % 4) + ldCell((2 - rq0 + 4) % 4) + '</div>';
       h += raceHTML();
@@ -9411,25 +9605,48 @@ function preview(c, cw, t) {
           else if (a === "colorreset" && cfg.pick != null) {
             if (cfg.mode !== "tourn" && cfg.pick === 0) cfg.seatOff = 0;
             var smR = cfg.mode === "tourn" ? [0, 1, 2, 3] : seatMap(cfg.count);
-            delete cfg.custom[smR[cfg.pick]]; delete cfg.pieces[cfg.pick]; saveSeatPieces(LD_PC_KEY, cfg.pieces); playSfx("click"); renderSetup();
+            delete cfg.custom[smR[cfg.pick]]; delete cfg.pieces[cfg.pick]; delete cfg.avatars[cfg.pick];
+            saveSeatPieces(LD_PC_KEY, cfg.pieces); saveSeatPieces(LD_AV_KEY, cfg.avatars);
+            playSfx("click"); renderSetup();
           }
           else if (a === "piece" && cfg.pick != null) {
             if (k) { cfg.pieces[cfg.pick] = k; if (api.ensurePieceArt) api.ensurePieceArt(k); } else delete cfg.pieces[cfg.pick];
             saveSeatPieces(LD_PC_KEY, cfg.pieces);
             playSfx("click"); renderSetup();
           }
+          else if (a === "avatar" && cfg.pick != null) {
+            if (k) { cfg.avatars[cfg.pick] = k; if (api.ensureAvatarArt) api.ensureAvatarArt(k); } else delete cfg.avatars[cfg.pick];
+            saveSeatPieces(LD_AV_KEY, cfg.avatars);
+            playSfx("click"); renderSetup();
+          }
+          else if (a === "avcat") { cfg.avCat = k || "all"; playSfx("tab"); renderSetup(); }
           else if (a === "mixpieces") {
             cfg.pieces = mixUniquePieces(cfg.mode === "tourn" ? 4 : cfg.count);
             saveSeatPieces(LD_PC_KEY, cfg.pieces);
             playSfx("preset"); vibrate("tap"); renderSetup();
           }
-          else if (a === "lobpick" && rm && !rm.spectator) { cfg.lobPick = !cfg.lobPick; playSfx("click"); renderLobby(); }
+          else if (a === "mixavatars") {
+            cfg.avatars = mixUniqueAvatars(cfg.mode === "tourn" ? 4 : cfg.count);
+            saveSeatPieces(LD_AV_KEY, cfg.avatars);
+            playSfx("preset"); vibrate("tap"); renderSetup();
+          }
+          else if (a === "lobpick" && rm && !rm.spectator) { cfg.lobPick = !cfg.lobPick; if (cfg.lobPick) cfg.lobAvPick = false; playSfx("click"); renderLobby(); }
+          else if (a === "lobavpick" && rm && !rm.spectator) { cfg.lobAvPick = !cfg.lobAvPick; if (cfg.lobAvPick) cfg.lobPick = false; playSfx("click"); renderLobby(); }
+          else if (a === "lobavcat" && rm && !rm.spectator) { cfg.avCat = k || "all"; playSfx("tab"); renderLobby(); }
           else if (a === "lobpiece" && rm && !rm.spectator) {
             cfg.myPiece = k || ""; lsSet("iti_ag_mypiece_v1", cfg.myPiece);
             if (cfg.myPiece && api.ensurePieceArt) api.ensurePieceArt(cfg.myPiece);
             cfg.lobPick = false; playSfx("click");
             var puL = {}; puL["players." + rm.uid + ".piece"] = cfg.myPiece;
             rm.F.updateDoc(rm.ref, puL).catch(function () { });
+            renderLobby();
+          }
+          else if (a === "lobavatar" && rm && !rm.spectator) {
+            cfg.myAvatar = k || ""; lsSet("iti_ag_myavatar_v1", cfg.myAvatar);
+            if (cfg.myAvatar && api.ensureAvatarArt) api.ensureAvatarArt(cfg.myAvatar);
+            cfg.lobAvPick = false; playSfx("click");
+            var auL = {}; auL["players." + rm.uid + ".avatar"] = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
+            rm.F.updateDoc(rm.ref, auL).catch(function () { });
             renderLobby();
           }
           else if (a === "start") { playSfx("click"); startOfflineMatch(); }
@@ -9575,8 +9792,8 @@ function preview(c, cw, t) {
             offKey = ""; resizeBoard();
           } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "center" || key === "pieceArt" || key === "centerArt" || key === "diceArt" || key === "hints" || key === "theme")) {
             offKey = ""; drawFrame();
-          } else if ((view === "setup" || view === "lobby") && (key === "style" || key === "piece" || key === "pieceArt" || key === "palette" || key === "all")) {
-            paintPiecePickers(host);
+          } else if ((view === "setup" || view === "lobby") && (key === "style" || key === "piece" || key === "pieceArt" || key === "palette" || key === "avatar" || key === "all")) {
+            paintPiecePickers(host); paintAvatarPickers(host);
           }
         });
         if (!resizeBound) {
@@ -10366,11 +10583,12 @@ function preview(c, cw, t) {
   function refreshAllAvatars() {
     if (!root) return;
     root.querySelectorAll(".lx-av[data-av-i]").forEach(function (el) {
-      el.innerHTML = api.avatarHTML(el.getAttribute("data-av-n") || "?", +el.getAttribute("data-av-i"), el.getAttribute("data-av-me") === "1", el.getAttribute("data-av-bot") === "1");
+      el.innerHTML = api.avatarHTML(el.getAttribute("data-av-n") || "?", +el.getAttribute("data-av-i"), el.getAttribute("data-av-me") === "1", el.getAttribute("data-av-bot") === "1", el.getAttribute("data-av-id") || "");
     });
     root.querySelectorAll("[data-role-bot]").forEach(function (el) {
-      el.innerHTML = api.seatRoleHTML(el.getAttribute("data-role-bot") === "1", el.getAttribute("data-av-n") || "?", +el.getAttribute("data-av-i"), el.getAttribute("data-av-me") === "1");
+      el.innerHTML = api.seatRoleHTML(el.getAttribute("data-role-bot") === "1", el.getAttribute("data-av-n") || "?", +el.getAttribute("data-av-i"), el.getAttribute("data-av-me") === "1", el.getAttribute("data-av-id") || "");
     });
+    if (api.paintAvatarPickers) api.paintAvatarPickers(root);
   }
   function processAvatarPack(im, ids) {
     try {
@@ -11890,17 +12108,30 @@ function preview(c, cw, t) {
     if (!others.length) others = pool;
     return ART.avatarUrls[others[(Math.abs(idx | 0) * 3) % others.length]] || ART.avatarUrls[baseId] || "";
   }
-  api.avatarHTML = function (name, idx, isHuman, isBot) {
+  api.avatarHTML = function (name, idx, isHuman, isBot, customAv) {
+    var letter = '<b>' + String(name || "?").charAt(0).toUpperCase().replace(/[&<>"']/g, "") + '</b>';
+    var safeAlt = String(name || "").replace(/"/g, "");
+    if (customAv) {
+      if (customAv === "auto") return letter;
+      var cUrl = ART.avatarUrls && ART.avatarUrls[customAv];
+      if (cUrl) return '<img class="ag-av-img" src="' + cUrl + '" alt="' + safeAlt + '">';
+      ensureAvatarArt(customAv);
+    }
     if (isBot) {
       var fb = (ART.avatarUrls && ART.avatarUrls.robot) ? ART.avatarUrls.robot : "";
       return '<img class="ag-av-img ag-bot-av" src="assets/pc_pilot.png" alt="Bot" draggable="false" onerror="' + (fb ? 'this.onerror=null;this.src=\'' + fb + '\'' : 'this.outerHTML=\'🤖\'') + '">';
     }
-    var letter = '<b>' + String(name || "?").charAt(0).toUpperCase().replace(/[&<>"']/g, "") + '</b>';
     if (S.avatar === "auto" || !ART.avatarUrls) return letter;
     var url = pickHumanAvatarUrl(name, idx, isHuman);
-    return url ? '<img class="ag-av-img" src="' + url + '" alt="' + String(name || "").replace(/"/g, "") + '">' : letter;
+    return url ? '<img class="ag-av-img" src="' + url + '" alt="' + safeAlt + '">' : letter;
   };
-  api.seatRoleHTML = function (isBot, name, idx, isMe) {
+  api.seatRoleHTML = function (isBot, name, idx, isMe, customAv) {
+    if (customAv) {
+      if (customAv === "auto") return isBot ? '🤖' : '👤';
+      var cUrl = ART.avatarUrls && ART.avatarUrls[customAv];
+      if (cUrl) return '<img class="lx-bt-img" src="' + cUrl + '" alt="' + String(name || "Player").replace(/"/g, "") + '" draggable="false">';
+      ensureAvatarArt(customAv);
+    }
     if (isBot) {
       var fb = (ART.avatarUrls && ART.avatarUrls.robot) ? ART.avatarUrls.robot : "";
       return '<img class="lx-bt-img bot" src="assets/pc_pilot.png" alt="Bot" draggable="false" onerror="' + (fb ? 'this.onerror=null;this.src=\'' + fb + '\'' : 'this.outerHTML=\'🤖\'') + '">';
@@ -12022,6 +12253,11 @@ function preview(c, cw, t) {
   api.pieceList = function () { return PIECES.slice(); };
   api.ensurePieceArt = ensurePieceArt;
   api.ensureAllPiecePacks = ensureAllPiecePacks;
+  api.avatarList = function () { return AVATARS.slice(); };
+  api.getAvatar = function () { return S.avatar || "prince"; };
+  api.getAvatarSprite = function (id) { return (ART.avatars && id) ? ART.avatars[id] : null; };
+  api.ensureAvatarArt = ensureAvatarArt;
+  api.ensureAllAvatarPacks = ensureAllAvatarPacks;
   api.subscribe = function (fn) {
     subList.push(fn);
     var unsub = origSubscribe(fn);
@@ -12866,6 +13102,7 @@ function preview(c, cw, t) {
     if (!root) return;
     var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3), pal = getPalette();
     if (api.paintPiecePickers) api.paintPiecePickers(root);
+    if (api.paintAvatarPickers) api.paintAvatarPickers(root);
     root.querySelectorAll(".as-thumb").forEach(function (cv, idx) {
       var s = 46, c = cv.getContext && cv.getContext("2d"); if (!c) return;
       if (cv.width !== s * dpr) { cv.width = s * dpr; cv.height = s * dpr; cv.style.width = s + "px"; cv.style.height = s + "px"; }
@@ -13350,6 +13587,6 @@ function preview(c, cw, t) {
     syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.9.5", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.9.6", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();

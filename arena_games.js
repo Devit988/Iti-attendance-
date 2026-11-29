@@ -3098,9 +3098,9 @@
     function biteState(now) {
       var b = biteFx; if (!b) return null;
       var e = (now - b.t0) * api.speed(), s = 0, open = 0, sh = 0, u;
-      if (e < 260) { u = e / 260; u = 1 - (1 - u) * (1 - u); s = -0.42 * u; open = 0.55 * u; }
-      else if (e < 380) { u = (e - 260) / 120; s = -0.42 + 0.6 * u; open = 0.55 + 0.45 * u; }
-      else if (e < 760) { u = (e - 380) / 380; s = 0.18 - 0.12 * Math.min(1, u * 3); open = Math.max(0.1, 1 - u * 4); sh = Math.sin(e * 0.09) * (1 - u); }
+      if (e < 260) { u = e / 260; u = 1 - (1 - u) * (1 - u); s = -0.62 * u; open = 0.7 * u; }
+      else if (e < 380) { u = (e - 260) / 120; u = u * u * (3 - 2 * u); s = -0.62 + 1.05 * u; open = 0.7 + 0.3 * u; }
+      else if (e < 760) { u = (e - 380) / 380; s = 0.43 - 0.37 * Math.min(1, u * 3); open = Math.max(0.1, 1 - u * 3.2); sh = Math.sin(e * 0.13) * 1.8 * (1 - u); }
       else { s = 0.06 * (1 - Math.min(1, (e - 760) / 300)); open = 0.08; }
       return { s: s, open: open, sh: sh, e: e };
     }
@@ -3945,7 +3945,7 @@
     /* snake: head rears back, STRIKES, bites, then swallows the piece and slides it down the body */
     function animateSnake(pl, dest, onDone) {
       var g0 = gen, k = pl.pos, c0 = cellCenter(k, size), cw = c0.cw, sp = api.speed(), t0 = performance.now(), pLast = 0;
-      var BITE_END = 760, SLIDE = 1150, POP = 300, struck = false, slid = false, popped = false, tailPos = cellCenter(dest, size);
+      var trailT = 0, BITE_END = 760, SLIDE = 1150, POP = 300, struck = false, slid = false, popped = false, tailPos = cellCenter(dest, size);
       biteFx = { k: k, t0: t0, pos: { x: c0.x, y: c0.y } };
       playSfx("bite"); vibrate([45, 30, 70]);
       popText("SSSS…", c0.x, c0.y - cw * 0.95, "#bbf7d0", cw * 0.4, 800);
@@ -3964,13 +3964,15 @@
             if (k - dest >= bossDropMin()) { flashBoard("239,68,68", 0.75, 900); addRing(c0.x, c0.y, "#fb923c", cw * 2.6, 760); spawnBurst(c0.x, c0.y, ["#fb923c", "#ef4444", "#fde047"], 30, { sp: 2.2, spr: 4, g: 0.05 }); }
             playSfx("chomp"); vibrate([100, 40, 150, 40, 220]);
           }
-          pl.anim = { x: c0.x, y: c0.y, s: 1, lift: 0.4, sq: e >= 380 ? 0.24 * Math.sin((e - 380) * 0.07) : 0, tint: e >= 380 ? 1 : 0 };
+          var shv = e < 380 ? Math.sin(e * 0.11) * cw * 0.05 * (e / 380) : Math.sin(e * 0.2) * cw * 0.03 * Math.max(0, 1 - (e - 380) / 380);
+          pl.anim = { x: c0.x + shv, y: c0.y, s: e < 260 ? 1 + 0.06 * (e / 260) : 1, lift: 0.4 + (e < 380 ? 0.25 * (e / 380) : 0), sq: e >= 380 ? 0.3 * Math.sin((e - 380) * 0.07) : 0, tint: e >= 380 ? 1 : 0 };
           window.requestAnimationFrame(tick);
         } else if (e < BITE_END + SLIDE) {
-          if (!slid) { slid = true; playSfx("swallow"); }
+          if (!slid) { slid = true; playSfx("swallow"); flashBoard("34,197,94", 0.2, 520); vibrate([20, 30, 20]); }
           u = easeIO((e - BITE_END) / SLIDE); p = pointAt(geo(k, now), u);
           swallowFx = { k: k, u: u };
-          pl.anim = { x: p[0], y: p[1], s: 0.5, lift: 0 };
+          pl.anim = { x: p[0], y: p[1], s: 0.5 - 0.06 * Math.sin(e * 0.03), lift: 0, sq: 0.14 * Math.sin(e * 0.045), tint: 1 };
+          if (now - (trailT || 0) > 55) { trailT = now; spawnBurst(p[0], p[1], ["#4ade80", "#bbf7d0", "#facc15"], 3, { sp: 0.9, spr: 2.2, g: 0.02 }); }
           window.requestAnimationFrame(tick);
         } else if (e < BITE_END + SLIDE + POP) {
           if (!popped) {
@@ -3978,6 +3980,7 @@
             addRing(tailPos.x, tailPos.y, "#86efac", cw * 1.5, 560);
             spawnBurst(tailPos.x, tailPos.y, ["#4ade80", "#bbf7d0", "#ffffff"], 22, { sp: 1.6, spr: 3.2, g: 0.05 });
             popText("-" + (k - dest) + " DOWN", tailPos.x, tailPos.y - cw * 0.6, "#fca5a5", cw * 0.55, 1100);
+            popText("💫", tailPos.x, tailPos.y - cw * 1.25, "#fde047", cw * 0.5, 900); vibrate([30, 40, 60]);
           }
           u = (e - BITE_END - SLIDE) / POP;
           pl.anim = { x: tailPos.x, y: tailPos.y, s: 0.5 + 0.5 * u + 0.35 * Math.sin(u * Math.PI), lift: 2 * Math.sin(u * Math.PI) };

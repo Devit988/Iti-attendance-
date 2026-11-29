@@ -2,6 +2,8 @@
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
+/* one-time: move users still on the old default "Lofi" to the new per-game music */
+try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && j.track === "chill") { j.track = "auto"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_music_mig1", "1"); } } catch (e) { }
 (function () {
   "use strict";
 
@@ -69,7 +71,7 @@
     ["scifi", "Sci-Fi"]
   ];
 
-  var MUS_TRACKS = [["chill", "Lofi"], ["epic", "Epic"], ["arcade", "Arcade"], ["zen", "Zen"], ["space", "Space"]];
+  var MUS_TRACKS = [["auto", "Per game ★"], ["palace", "Ludo · Palace"], ["festival", "Ludo · Festival"], ["jungle", "Snakes · Jungle"], ["serpent", "Snakes · Serpent"], ["chill", "Lofi"], ["epic", "Epic"], ["arcade", "Arcade"], ["zen", "Zen"], ["space", "Space"]];
 
   var BOARD_IDS = ["auto", "wood", "felt", "cyber", "ocean", "gold", "sakura", "lava", "aurora", "retro", "glacier", "galaxy", "candy", "matrix"];
   var BOARDS = {
@@ -106,8 +108,8 @@
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, wildSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
-    sfx: "arcade", track: "chill", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
+    powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
+    sfx: "arcade", track: "auto", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
   var P = loadPrefs();
@@ -808,6 +810,7 @@
       if (typeof s.powerCards === "boolean") p.powerCards = s.powerCards;
       if (typeof s.cinematicFx === "boolean") p.cinematicFx = s.cinematicFx;
       if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
+      if (typeof s.monsterSnakes === "boolean") p.monsterSnakes = s.monsterSnakes;
       if (typeof s.audioDyn === "boolean") p.audioDyn = s.audioDyn;
       if (typeof s.autoRotate === "boolean") p.autoRotate = s.autoRotate;
       if (typeof s.wakeLock === "boolean") p.wakeLock = s.wakeLock;
@@ -1505,8 +1508,34 @@
   }
   function musicBar() {
     var a = audio(); if (!a || !MUSIC) return;
-    var t = a.currentTime + 0.06, n = musStep++, tr = P.track || "chill", i, ch;
-    if (tr === "epic") {
+    var t = a.currentTime + 0.06, n = musStep++, tr = P.track || "auto", i, ch;
+    if (tr === "auto") tr = P.tab === "snakes" ? "jungle" : (P.tab === "ludo" ? "palace" : "chill");
+    if (tr === "palace") {            /* LUDO · royal raga: drone, sitar-pluck melody, tabla pulse */
+      var PS = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33];
+      var PH = [[0, 2, 3, 4, 3, 2, 1, 0], [4, 5, 4, 3, 2, 3, 1, 0], [2, 3, 4, 6, 5, 4, 3, 2], [7, 6, 5, 4, 3, 2, 1, 0]][n % 4];
+      mNote(73.42, t, 3.8, "sawtooth", 0.018, 0.3); mNote(110, t, 3.8, "sine", 0.04, 0.3);
+      for (i = 0; i < 8; i++) { mNote(PS[PH[i]], t + i * 0.45, 0.6, "triangle", 0.07, 0.006); if (i % 2 === 0) mNote(PS[PH[i]] * 2, t + i * 0.45 + 0.02, 0.25, "sine", 0.025, 0.004); }
+      mNote(95, t, 0.22, "sine", 0.12, 0.004); mNote(95, t + 1.8, 0.22, "sine", 0.12, 0.004); mNote(140, t + 0.9, 0.12, "sine", 0.07, 0.004); mNote(140, t + 2.7, 0.12, "sine", 0.07, 0.004);
+    } else if (tr === "festival") {   /* LUDO · bouncy party groove */
+      var FR = [[130.81, 261.63, 329.63, 392], [98, 196, 246.94, 293.66], [110, 220, 261.63, 329.63], [87.31, 174.61, 220, 261.63]][n % 4];
+      var FM = [0, 2, 1, 3, 2, 1, 3, 2];
+      for (i = 0; i < 8; i++) {
+        if (i % 2 === 0) mNote(FR[0], t + i * 0.45, 0.4, "triangle", 0.1, 0.01);
+        else { mNote(FR[1], t + i * 0.45, 0.16, "square", 0.016, 0.005); mNote(FR[2], t + i * 0.45, 0.16, "square", 0.014, 0.005); mNote(FR[3], t + i * 0.45, 0.16, "square", 0.014, 0.005); }
+        mNote(FR[FM[i] === 0 ? 1 : FM[i]] * (i % 4 === 3 ? 4 : 2), t + i * 0.45 + 0.225, 0.22, "sine", 0.05, 0.005);
+      }
+    } else if (tr === "jungle") {     /* SNAKES · marimba pentatonic + tribal toms */
+      var JN = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
+      var JP = [[0, 2, 4, 2, 3, 1, 2, 4], [1, 3, 4, 5, 4, 3, 2, 0], [2, 4, 5, 6, 5, 4, 3, 2], [4, 3, 2, 1, 2, 0, 1, 3]][n % 4];
+      mNote(110, t, 3.8, "sine", 0.04, 0.4);
+      for (i = 0; i < 8; i++) { mNote(JN[JP[i]], t + i * 0.45, 0.38, "sine", 0.085, 0.004); mNote(JN[JP[i]] * 2, t + i * 0.45, 0.12, "triangle", 0.03, 0.002); if (i % 2) mNote(1100, t + i * 0.45 + 0.22, 0.04, "square", 0.012, 0.002); }
+      [0, 0.9, 1.35, 2.25, 2.7, 3.15].forEach(function (d, k) { mNote(k % 2 ? 82 : 98, t + d, 0.2, "sine", 0.14, 0.004); });
+    } else if (tr === "serpent") {    /* SNAKES · creeping minor bass, eerie hiss-tone */
+      var SB = [[110, 130.81, 123.47, 98], [103.83, 123.47, 116.54, 92.5], [98, 116.54, 110, 87.31], [110, 138.59, 130.81, 98]][n % 4];
+      var SQ = [0, 1, 2, 1, 0, 2, 3, 1];
+      for (i = 0; i < 8; i++) { mNote(SB[SQ[i]], t + i * 0.45, 0.32, "triangle", 0.1, 0.008); if (i % 3 === 1) mNote(SB[0] * 4, t + i * 0.45 + 0.2, 0.1, "square", 0.014, 0.003); }
+      mNote(440, t + 0.4, 3.2, "sine", 0.025, 1.4); mNote(446, t + 0.4, 3.2, "sine", 0.02, 1.4); mNote(69.3, t, 3.8, "sine", 0.05, 0.3);
+    } else if (tr === "epic") {
       ch = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]][n % 4];
       ch.forEach(function (f) { mNote(f / 2, t, 3.7, "sawtooth", 0.022); });
       for (i = 0; i < 8; i++) { mNote(ch[0] / 4, t + i * 0.45, 0.4, "triangle", 0.09); mNote(ch[i % 3] * 2, t + i * 0.45 + 0.225, 0.35, "square", 0.02, 0.01); }
@@ -1849,7 +1878,7 @@
     if (key === "cam") val = normCam(val);
     if (key === "camPow") val = normCamPow(val);
     if (key === "biteStyle" && ["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(val) < 0) return false;
-    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "wildSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
+    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
@@ -3124,14 +3153,18 @@
       var f = cellCenter(k, size), t = cellCenter(SNAKES[k], size), cw = f.cw;
       var dx = t.x - f.x, dy = t.y - f.y, len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len, ny = dx / len;
       var si = snakeKeys.indexOf(k), dir = si % 2 ? -1 : 1;
-      var half = Math.max(2, Math.min(9, Math.round(len / (cw * 1.5))));
-      var amp = cw * 0.44 * dir, N = (lowFx || ecoNow()) ? 24 : 40, pts = [], i, tt, env, w, cum = [0];
+      var MON = P.monsterSnakes !== false;
+      var half = MON ? Math.max(3, Math.min(12, Math.round(len / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(len / (cw * 1.5))));
+      var amp = (MON ? cw * Math.min(1.45, 0.55 + len / (cw * 5)) : cw * 0.44) * dir, N = (lowFx || ecoNow()) ? 24 : 40, pts = [], i, tt, env, w, cum = [0];
       var fast = swallowFx && swallowFx.k === k ? 2.6 : (isStirring() ? 2.2 : 1);
       var ph = REDUCE_SL ? 0 : Math.sin(now * 0.0032 * fast + si * 1.7) * 0.9;
       for (i = 0; i <= N; i++) {
         tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.55);
         w = Math.sin(tt * Math.PI * half + ph) * amp * env;
-        pts.push([f.x + dx * tt + nx * w, f.y + dy * tt + ny * w]);
+        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + ph * 1.4 + si) * amp * 0.16 * env;   /* coiling second wave: much longer path */
+        var px = f.x + dx * tt + nx * w, py = f.y + dy * tt + ny * w;
+        if (MON) { px = Math.max(cw * 0.32, Math.min(size - cw * 0.32, px)); py = Math.max(cw * 0.32, Math.min(boardH(size) - cw * 0.32, py)); }
+        pts.push([px, py]);
       }
       var open = 0, bs = biteState(now), spc0 = speciesOf(si);
       if (!(bs && biteFx && biteFx.k === k)) bs = null;
@@ -3429,6 +3462,79 @@
       var pl = st && st.players[st.turn];
       return !!(pl && !st.winner && !st.busy && k - pl.pos >= 1 && k - pl.pos <= 6);
     }
+    /* ===== VENOM HEADS: menacing species-specific snake heads (arrowhead skull, glowing slit eyes, fangs, venom drip, hoods & horns) ===== */
+    var VENOM_HEADS = true;
+    function drawVenomHead(c, spc, col, isBoss, hr, hh, open, thr, fl, lx, ly, cw, now) {
+      var dark = shade(col, -0.5), lite = shade(col, 0.38), sd, i, lw = Math.max(1.4, cw * 0.042);
+      var EYE = { viper: "#facc15", cobra: "#fbbf24", wraith: "#67e8f9", inferno: "#fb923c", volt: "#fef08a" }, eyeC = isBoss ? "#f87171" : (EYE[spc] || "#facc15");
+      c.lineJoin = "round"; c.lineCap = "round";
+      /* hood: cobras & mega-snakes */
+      if (spc === "cobra" || isBoss) {
+        var hg = c.createRadialGradient(-hr * 0.5, 0, hr * 0.1, -hr * 0.5, 0, hr * 1.5);
+        hg.addColorStop(0, lite); hg.addColorStop(0.65, col); hg.addColorStop(1, dark);
+        c.fillStyle = hg; c.strokeStyle = isBoss ? "#fde047" : dark; c.lineWidth = lw;
+        c.beginPath(); c.moveTo(hr * 0.1, -hh * 0.8); c.bezierCurveTo(-hr * 0.5, -hh * 2.7, -hr * 1.5, -hh * 2.1, -hr * 1.6, 0);
+        c.bezierCurveTo(-hr * 1.5, hh * 2.1, -hr * 0.5, hh * 2.7, hr * 0.1, hh * 0.8); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = isBoss ? "#fde047" : "rgba(255,247,214,.85)"; c.lineWidth = Math.max(1.2, cw * 0.03);
+        c.beginPath(); c.arc(-hr * 0.7, -hh * 0.55, hh * 0.58, 0.5, 3.7); c.stroke();
+        c.beginPath(); c.arc(-hr * 0.7, hh * 0.55, hh * 0.58, -3.7, -0.5); c.stroke();
+      }
+      /* horns / spikes */
+      if (spc === "inferno" || spc === "volt" || isBoss) {
+        c.fillStyle = spc === "volt" ? "#fde047" : (isBoss ? "#fde68a" : "#fed7aa"); c.strokeStyle = dark; c.lineWidth = Math.max(1, lw * 0.6);
+        [-1, 1].forEach(function (d) {
+          c.beginPath(); c.moveTo(-hr * 0.05, d * hh * 0.7); c.quadraticCurveTo(-hr * 0.55, d * hh * 1.9, -hr * 1.15, d * hh * 1.45);
+          c.quadraticCurveTo(-hr * 0.55, d * hh * 1.1, -hr * 0.5, d * hh * 0.5); c.closePath(); c.fill(); c.stroke();
+        });
+      }
+      /* forked tongue */
+      if ((fl > 0.05 && open < 0.5) || open > 0.05) {
+        var tl = hr * (0.7 + 0.9 * Math.min(1, fl + open));
+        c.strokeStyle = "#ef4444"; c.lineWidth = Math.max(1.4, cw * 0.034);
+        c.beginPath(); c.moveTo(hr * 0.9, 0); c.lineTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, -tl * 0.3); c.moveTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, tl * 0.3); c.stroke();
+      }
+      /* arrowhead skull */
+      if (spc === "inferno" || spc === "volt" || spc === "wraith") { c.save(); c.shadowColor = spc === "inferno" ? "#f97316" : (spc === "volt" ? "#facc15" : "#67e8f9"); c.shadowBlur = hr * (thr ? 0.9 : 0.45); }
+      var bg = c.createLinearGradient(0, -hh * 1.3, 0, hh * 1.3); bg.addColorStop(0, lite); bg.addColorStop(0.5, col); bg.addColorStop(1, dark);
+      c.fillStyle = bg; c.strokeStyle = dark; c.lineWidth = lw;
+      c.beginPath(); c.moveTo(hr * 1.1, 0); c.quadraticCurveTo(hr * 0.72, -hh * 0.95, hr * 0.1, -hh * 1.3); c.quadraticCurveTo(-hr * 0.55, -hh * 1.25, -hr * 0.88, -hh * 0.55);
+      c.lineTo(-hr * 0.88, hh * 0.55); c.quadraticCurveTo(-hr * 0.55, hh * 1.25, hr * 0.1, hh * 1.3); c.quadraticCurveTo(hr * 0.72, hh * 0.95, hr * 1.1, 0); c.closePath(); c.fill(); c.stroke();
+      if (spc === "inferno" || spc === "volt" || spc === "wraith") c.restore();
+      /* species markings */
+      c.lineWidth = Math.max(1.2, cw * 0.034);
+      if (spc === "volt") { c.strokeStyle = "#fde047"; c.beginPath(); c.moveTo(-hr * 0.8, 0); c.lineTo(-hr * 0.45, -hh * 0.35); c.lineTo(-hr * 0.2, hh * 0.3); c.lineTo(hr * 0.15, -hh * 0.25); c.lineTo(hr * 0.4, 0); c.stroke(); }
+      else if (spc === "inferno") { c.strokeStyle = "#fb923c"; c.beginPath(); c.moveTo(-hr * 0.8, -hh * 0.2); c.lineTo(-hr * 0.35, -hh * 0.5); c.moveTo(-hr * 0.8, hh * 0.2); c.lineTo(-hr * 0.35, hh * 0.5); c.moveTo(-hr * 0.5, 0); c.lineTo(hr * 0.1, 0); c.stroke(); }
+      else if (spc === "wraith") { c.strokeStyle = "rgba(224,242,254,.8)"; c.beginPath(); c.moveTo(-hr * 0.2, -hh * 0.2); c.lineTo(hr * 0.15, 0); c.lineTo(-hr * 0.2, hh * 0.2); c.moveTo(-hr * 0.7, -hh * 0.4); c.lineTo(-hr * 0.7, hh * 0.4); c.stroke(); }
+      else { c.strokeStyle = alpha(dark, 0.75); c.beginPath(); c.moveTo(-hr * 0.8, 0); c.lineTo(-hr * 0.35, -hh * 0.55); c.lineTo(hr * 0.05, 0); c.lineTo(-hr * 0.35, hh * 0.55); c.closePath(); c.stroke(); }
+      c.fillStyle = "rgba(255,255,255,.28)"; c.beginPath(); c.ellipse(hr * 0.1, -hh * 0.55, hr * 0.5, hh * 0.14, 0, 0, TAU); c.fill();
+      /* open jaw: blood-red mouth (never black) */
+      if (open > 0.06) {
+        var mg = c.createRadialGradient(hr * 0.55, 0, 0, hr * 0.55, 0, hr * 0.6); mg.addColorStop(0, "#fca5a5"); mg.addColorStop(0.55, "#dc2626"); mg.addColorStop(1, "#7f1d1d");
+        c.fillStyle = mg; c.beginPath(); c.ellipse(hr * 0.55, 0, hr * 0.55, hh * 0.95 * Math.min(1, open * 1.1), 0, 0, TAU); c.fill();
+      }
+      /* fangs + venom drip */
+      var fgl = hh * (0.42 + 0.7 * Math.min(1, open * 1.3));
+      [-1, 1].forEach(function (d) {
+        c.fillStyle = "#fff"; c.strokeStyle = "#cbd5e1"; c.lineWidth = 0.8;
+        c.beginPath(); c.moveTo(hr * 0.68, d * hh * 0.26); c.lineTo(hr * 1.0, d * hh * 0.24); c.lineTo(hr * 0.92, d * (hh * 0.26 + fgl)); c.closePath(); c.fill(); c.stroke();
+        if (thr || open > 0.2) { c.fillStyle = "#86efac"; c.beginPath(); c.arc(hr * 0.92, d * (hh * 0.26 + fgl + hh * 0.14 + 0.1 * hh * Math.sin(now * 0.01)), Math.max(1, hh * 0.09), 0, TAU); c.fill(); }
+      });
+      c.fillStyle = dark; [-1, 1].forEach(function (d) { c.beginPath(); c.arc(hr * 0.92, d * hh * 0.12, Math.max(0.8, cw * 0.016), 0, TAU); c.fill(); });
+      /* glowing slit eyes with angry brow */
+      for (i = -1; i <= 1; i += 2) {
+        var ex = hr * 0.22, ey = i * hh * 0.62;
+        c.save(); c.shadowColor = eyeC; c.shadowBlur = hh * (thr ? 1.1 : 0.55);
+        c.fillStyle = eyeC; c.beginPath(); c.ellipse(ex, ey, hh * 0.4, hh * 0.25, i * 0.42, 0, TAU); c.fill(); c.restore();
+        c.strokeStyle = dark; c.lineWidth = 1; c.beginPath(); c.ellipse(ex, ey, hh * 0.4, hh * 0.25, i * 0.42, 0, TAU); c.stroke();
+        c.fillStyle = "#2a0a0a"; c.beginPath(); c.ellipse(ex + lx * hh * 0.08, ey + ly * hh * 0.05, hh * 0.07, hh * 0.22, 0, 0, TAU); c.fill();
+        c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.arc(ex - hh * 0.1, ey - i * hh * 0.07, hh * 0.05, 0, TAU); c.fill();
+        c.strokeStyle = dark; c.lineWidth = Math.max(1.6, cw * 0.05);
+        c.beginPath(); c.moveTo(ex - hh * 0.42, ey + i * hh * 0.4); c.lineTo(ex + hh * 0.46, ey + i * hh * 0.02); c.stroke();
+      }
+      /* crown of spikes on mega snakes */
+      if (isBoss) { c.fillStyle = "#fde047"; c.strokeStyle = "#78350f"; c.lineWidth = 1; for (i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-hr * 0.05 + i * hr * 0.3, -hh * 0.18); c.lineTo(hr * 0.1 + i * hr * 0.3, 0); c.lineTo(-hr * 0.05 + i * hr * 0.3, hh * 0.18); c.closePath(); c.fill(); c.stroke(); } }
+      return true;
+    }
     function drawHead(c, k, now, customGeo, customBoss) {
       var g = customGeo || geo(k, now), P0 = g.pts[0], P1 = g.pts[4], cw = g.cw, col = snCol(g.si);
       var dark = shade(col, -0.5), ang = Math.atan2(P0[1] - P1[1], P0[0] - P1[0]), isBoss = customBoss != null ? customBoss : (k - SNAKES[k] >= bossDropMin()), thr = customGeo ? false : snThreat(k);
@@ -3442,6 +3548,10 @@
       if (api.drawSnakeHeadArt && api.drawSnakeHeadArt(c, col, isBoss, hr, hh, open, thr, fl0, ang, now)) {
         c.restore();
         return;
+      }
+      if (VENOM_HEADS) {
+        var spcV = speciesOf(g.si) || "viper", flV = REDUCE_SL ? 0 : Math.pow(Math.max(0, Math.sin(now * (thr ? 0.013 : 0.0065) + g.si * 2.1)), thr ? 4 : 8);
+        if (drawVenomHead(c, spcV, col, isBoss, hr, hh, open, thr, flV, lx, ly, cw, now)) { c.restore(); return; }
       }
       /* Boss Cobra Hood & Horns for MEGA snakes (e.g. Hard mode 99 -> 41) */
       if (isBoss) {
@@ -3496,25 +3606,50 @@
       if (pl) { if (pl.anim) return pl.anim; return cellCenter(pl.pos, size); }
       return { x: size / 2, y: size / 2 };
     }
+    /* ===== MONSTER BODY: bone spines, rib scars, glowing belly seams & a barbed tail ===== */
+    function drawMonsterBody(c, g, col, now, bw) {
+      var pts = g.pts, cw = g.cw, N = pts.length - 1, dark = shade(col, -0.55), i, d, tt, th, ang, sx, sy;
+      var BONE = ["#f5ead0", "#fde68a", "#bae6fd", "#fdba74", "#fde047"][((g.si % 5) + 5) % 5];
+      c.save(); c.lineCap = "round"; c.lineJoin = "round";
+      for (i = 3; i < N - 1; i++) {
+        tt = i / N; th = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
+        ang = Math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0]); sx = pts[i][0]; sy = pts[i][1];
+        c.save(); c.translate(sx, sy); c.rotate(ang);
+        if (i % 2 === 0) { c.strokeStyle = "rgba(15,10,30,.38)"; c.lineWidth = Math.max(1, cw * 0.02); c.beginPath(); c.moveTo(0, -th * 0.42); c.lineTo(0, th * 0.42); c.stroke(); }   /* rib scar */
+        if (i % 3 === 0) {                                                                 /* lateral bone spines */
+          var sl = th * (0.85 - 0.45 * tt);
+          c.fillStyle = BONE; c.strokeStyle = dark; c.lineWidth = Math.max(0.8, cw * 0.016);
+          for (d = -1; d <= 1; d += 2) { c.beginPath(); c.moveTo(-th * 0.12, d * th * 0.42); c.lineTo(-sl * 0.9, d * (th * 0.42 + sl)); c.lineTo(th * 0.3, d * th * 0.46); c.closePath(); c.fill(); c.stroke(); }
+        }
+        if (i % 2 === 1) { c.fillStyle = dark; c.beginPath(); c.moveTo(th * 0.28, 0); c.lineTo(-th * 0.22, -th * 0.15); c.lineTo(-th * 0.22, th * 0.15); c.closePath(); c.fill(); }   /* dorsal ridge */
+        c.restore();
+      }
+      /* barbed tail tip */
+      var ta = Math.atan2(pts[N][1] - pts[N - 2][1], pts[N][0] - pts[N - 2][0]), bl = cw * 0.4;
+      c.save(); c.translate(pts[N][0], pts[N][1]); c.rotate(ta);
+      c.fillStyle = BONE; c.strokeStyle = dark; c.lineWidth = Math.max(0.8, cw * 0.018);
+      c.beginPath(); c.moveTo(bl, 0); c.lineTo(-bl * 0.1, -bl * 0.3); c.lineTo(bl * 0.1, 0); c.lineTo(-bl * 0.1, bl * 0.3); c.closePath(); c.fill(); c.stroke();
+      c.restore(); c.restore();
+    }
     function drawSnake(c, k, now, skipHead) {
       var g = geo(k, now), pts = g.pts, cw = g.cw, N = pts.length - 1, col = snCol(g.si), i, tt, wd;
-      var dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), a, b2, thr = snThreat(k);
+      var dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), a, b2, thr = snThreat(k), bw = P.monsterSnakes !== false ? 1.3 : 1;
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
       if (speciesOf(g.si) === "wraith" && !REDUCE_SL) c.globalAlpha = (Math.sin(now * 0.0007 + g.si * 2) > 0.965) ? 0.28 : 0.74 + 0.2 * Math.sin(now * 0.004 + g.si);
       c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = cw * 0.18;
       c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.06, pts[i][1] + cw * 0.1); c.stroke();
       for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)); a = pts[i - 1]; b2 = pts[i];
+        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
         var rx = (thr && !REDUCE_SL && i > N - 5) ? Math.sin(now * 0.055 + i) * cw * 0.06 : 0;
         c.strokeStyle = dark; c.lineWidth = wd + cw * 0.055; c.beginPath(); c.moveTo(a[0] + rx, a[1]); c.lineTo(b2[0] + rx, b2[1]); c.stroke();
       }
       for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)); a = pts[i - 1]; b2 = pts[i];
+        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
         var rx2 = (thr && !REDUCE_SL && i > N - 5) ? Math.sin(now * 0.055 + i) * cw * 0.06 : 0;
         c.strokeStyle = (Math.floor(i / 3) % 2) ? mid : col; c.lineWidth = wd; c.beginPath(); c.moveTo(a[0] + rx2, a[1]); c.lineTo(b2[0] + rx2, b2[1]); c.stroke();
       }
       for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)); a = pts[i - 1]; b2 = pts[i];
+        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
         c.strokeStyle = lite; c.lineWidth = wd * 0.28; c.beginPath(); c.moveTo(a[0], a[1] - wd * 0.2); c.lineTo(b2[0], b2[1] - wd * 0.2); c.stroke();
       }
       /* diamond dorsal scale lozenges */
@@ -3526,6 +3661,7 @@
         c.beginPath(); c.moveTo(sr * 1.25, 0); c.lineTo(0, -sr * 0.68); c.lineTo(-sr * 1.25, 0); c.lineTo(0, sr * 0.68); c.closePath(); c.fill();
         c.restore();
       }
+      if (bw > 1) drawMonsterBody(c, g, col, now, bw);
       drawSpecies(c, g, now, k);
       if (swallowFx && swallowFx.k === k) {
         var bp = pointAt(g, swallowFx.u), br = cw * (0.27 + 0.03 * Math.sin(now * 0.02));
@@ -5861,7 +5997,7 @@
           if (key === "dpos" && st && view === "game" && !st.busy && !st.winner) { renderGame(); }
           if (view === "game" && (key === "board" || key === "frameArt" || key === "all")) {
             offKey = ""; resizeBoard();
-          } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "theme" || key === "snake" || key === "ladder" || key === "slHeadArt" || key === "slLadderArt" || key === "pieceArt" || key === "centerArt" || key === "diceArt")) {
+          } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "theme" || key === "snake" || key === "ladder" || key === "monsterSnakes" || key === "slHeadArt" || key === "slLadderArt" || key === "pieceArt" || key === "centerArt" || key === "diceArt")) {
             offKey = ""; drawFrame();
           } else if ((view === "setup" || view === "lobby") && (key === "style" || key === "piece" || key === "pieceArt" || key === "palette" || key === "avatar" || key === "all")) {
             paintPiecePickers(host); paintAvatarPickers(host);
@@ -10257,14 +10393,14 @@ function preview(c, cw, t) {
     ["arcade", "Arcade"], ["soft", "Soft Zen"], ["retro", "8-Bit"],
     ["crystal", "Crystal"], ["wood", "Wood Tap"], ["scifi", "Sci-Fi"]
   ];
-  var MUS_TRACKS = [["chill", "Lofi"], ["epic", "Epic"], ["arcade", "Arcade"], ["zen", "Zen"], ["space", "Space"]];
+  var MUS_TRACKS = [["auto", "Per game ★"], ["palace", "Ludo · Palace"], ["festival", "Ludo · Festival"], ["jungle", "Snakes · Jungle"], ["serpent", "Snakes · Serpent"], ["chill", "Lofi"], ["epic", "Epic"], ["arcade", "Arcade"], ["zen", "Zen"], ["space", "Space"]];
 
   var DEFAULTS = {
     open: false, czTab: "presets",
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
-    speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "chill", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, wildSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, boardColors: null
+    speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
+    powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -10291,6 +10427,7 @@ function preview(c, cw, t) {
       if (typeof base.powerCards === "boolean") s.powerCards = base.powerCards;
       if (typeof base.cinematicFx === "boolean") s.cinematicFx = base.cinematicFx;
       if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
+      if (typeof base.monsterSnakes === "boolean") s.monsterSnakes = base.monsterSnakes;
       if (typeof base.audioDyn === "boolean") s.audioDyn = base.audioDyn;
       if (typeof base.autoRotate === "boolean") s.autoRotate = base.autoRotate;
       if (typeof base.wakeLock === "boolean") s.wakeLock = base.wakeLock;
@@ -10337,6 +10474,7 @@ function preview(c, cw, t) {
       if (typeof saved.powerCards === "boolean") s.powerCards = saved.powerCards;
       if (typeof saved.cinematicFx === "boolean") s.cinematicFx = saved.cinematicFx;
       if (typeof saved.wildSnakes === "boolean") s.wildSnakes = saved.wildSnakes;
+      if (typeof saved.monsterSnakes === "boolean") s.monsterSnakes = saved.monsterSnakes;
       if (typeof saved.audioDyn === "boolean") s.audioDyn = saved.audioDyn;
       if (typeof saved.autoRotate === "boolean") s.autoRotate = saved.autoRotate;
       if (typeof saved.wakeLock === "boolean") s.wakeLock = saved.wakeLock;
@@ -10389,7 +10527,7 @@ function preview(c, cw, t) {
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "wildSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -12173,9 +12311,17 @@ function preview(c, cw, t) {
     c.restore();
     return true;
   };
+  function brightenHeadCol(col) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(col || "").trim()); if (!m) return col;
+    var r = parseInt(m[1].substr(0, 2), 16), g = parseInt(m[1].substr(2, 2), 16), b = parseInt(m[1].substr(4, 2), 16), mx = Math.max(r, g, b, 1);
+    if (mx >= 170) return col;
+    var k = 200 / mx; return "rgb(" + Math.min(255, Math.round(r * k)) + "," + Math.min(255, Math.round(g * k)) + "," + Math.min(255, Math.round(b * k)) + ")";
+  }
   api.drawSnakeHeadArt = function (c, col, isBoss, hr, hh, open, thr, fl, ang) {
     if (!S.slHeadArt || !ART.slHeads) return false;
-    var sp = (isBoss && ART.slBossHead) ? ART.slBossHead : pickQuadSprite(ART.slHeads, col);
+    /* never pick the near-black "lava" head just because the snake colour is dark: lift dark colours first and skip lava */
+    var hpool = ART.slHeads.filter(function (x) { return x.key !== "lava"; });
+    var sp = (isBoss && ART.slBossHead) ? ART.slBossHead : pickQuadSprite(hpool.length ? hpool : ART.slHeads, brightenHeadCol(col));
     if (!sp) return false;
     if ((fl > 0.05 && open < 0.45) || (open > 0.05 && open < 0.55)) {
       var tl = hr * (0.95 + 0.9 * Math.min(1, fl + open));
@@ -12183,7 +12329,9 @@ function preview(c, cw, t) {
       c.beginPath(); c.moveTo(hr * 0.72, 0); c.lineTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, -tl * 0.28); c.moveTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, tl * 0.28); c.stroke();
     }
     if (open > 0.24) {
-      c.fillStyle = "#450a0a"; c.beginPath(); c.ellipse(hr * 0.62, 0, hr * 0.55, hh * 0.9 * open, 0, 0, TAU); c.fill();
+      var mg = c.createRadialGradient(hr * 0.62, 0, 0, hr * 0.62, 0, hr * 0.55);
+      mg.addColorStop(0, "#f87171"); mg.addColorStop(0.65, "#dc2626"); mg.addColorStop(1, "rgba(153,27,27,0)");   /* soft red mouth, no black blob */
+      c.fillStyle = mg; c.beginPath(); c.ellipse(hr * 0.62, 0, hr * 0.5, hh * 0.75 * open, 0, 0, TAU); c.fill();
       c.fillStyle = "#ffffff"; var fh = hh * 0.55 * open, fy = hh * 0.82 * open;
       c.beginPath(); c.moveTo(hr * 0.66, -fy); c.lineTo(hr * 0.88, -fy); c.lineTo(hr * 0.77, -fy + fh); c.closePath(); c.fill();
       c.beginPath(); c.moveTo(hr * 0.66, fy); c.lineTo(hr * 0.88, fy); c.lineTo(hr * 0.77, fy - fh); c.closePath(); c.fill();
@@ -12192,7 +12340,7 @@ function preview(c, cw, t) {
     if (Math.cos(ang) < 0) c.scale(1, -1);
     var dh = hr * (isBoss ? 2.85 : 2.38), dw = dh * (sp.width / sp.height);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
-    c.shadowColor = thr ? "rgba(254,240,138,.7)" : "rgba(15,23,42,.42)"; c.shadowBlur = hr * (thr ? 0.5 : 0.28);
+    c.shadowColor = thr ? "rgba(254,240,138,.7)" : "rgba(15,23,42,.22)"; c.shadowBlur = hr * (thr ? 0.5 : 0.16);
     c.drawImage(sp, -dw * 0.42, -dh * 0.52, dw, dh);
     c.restore();
     return true;
@@ -12757,6 +12905,7 @@ function preview(c, cw, t) {
     if (key === "powerCards" || key === "all") push("powerCards", S.powerCards);
     if (key === "cinematicFx" || key === "all") push("cinematicFx", S.cinematicFx);
     if (key === "wildSnakes" || key === "all") push("wildSnakes", S.wildSnakes);
+    if (key === "monsterSnakes" || key === "all") push("monsterSnakes", S.monsterSnakes);
     if (key === "audioDyn" || key === "all") push("audioDyn", S.audioDyn);
     if (key === "autoRotate" || key === "all") push("autoRotate", S.autoRotate);
     if (key === "wakeLock" || key === "all") push("wakeLock", S.wakeLock);
@@ -13137,6 +13286,7 @@ function preview(c, cw, t) {
       '<div class="ag-two"><div><div class="ag-lbl">Zoom intensity</div><div class="ag-seg">' + seg("camPow", "subtle", "Subtle") + seg("camPow", "normal", "Normal") + seg("camPow", "cine", "Cinema") + '</div></div>' +
       '<div><div class="ag-lbl">Eco FX (Battery)</div><div class="ag-seg">' + seg("eco", "false", "Off") + seg("eco", "true", "Eco") + '</div></div></div>' +
       '<div class="ag-lbl">🐍 Snake bite style</div><div class="ag-seg">' + seg("biteStyle", "classic", "Classic") + seg("biteStyle", "dramatic", "Dramatic") + seg("biteStyle", "cartoon", "Cartoon") + seg("biteStyle", "horror", "Horror") + seg("biteStyle", "quick", "Quick") + '</div><div class="ag-seg" style="margin-top:4px">' + seg("biteStyle", "venom", "☣️ Venom") + seg("biteStyle", "inferno", "🔥 Inferno") + seg("biteStyle", "electric", "⚡ Electric") + seg("biteStyle", "frost", "❄️ Frost") + '</div>' +
+      '<div class="ag-lbl">Monster snakes · longer, scary bodies</div><div class="ag-seg">' + seg("monsterSnakes", "true", "On") + seg("monsterSnakes", "false", "Off") + '</div>' +
       '<div class="ag-lbl">Dangerous snake species</div><div class="ag-seg">' + seg("wildSnakes", "true", "On") + seg("wildSnakes", "false", "Off") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Power Cards</div><div class="ag-seg">' + seg("powerCards", "true", "On") + seg("powerCards", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Cinematic FX</div><div class="ag-seg">' + seg("cinematicFx", "true", "On") + seg("cinematicFx", "false", "Off") + '</div></div></div>' +
@@ -13706,4 +13856,128 @@ function preview(c, cw, t) {
 
   window.ArenaStudio = { version: "5.9.6", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
+})();
+
+/* ================= ARENA WOW UI v1 — "Neon Glass" redesign overlay =================
+ * Pure presentation layer. No game logic touched. Appended after Arena Studio PRO.
+ * - Decluttered setup: numbered steps, bigger tiles, house rules collapsed behind one toggle
+ * - Studio: sticky live preview + tab rail, scrolls inside itself, clear selected states
+ * - Glow switcher, aurora backdrop, sticky START button
+ * Remove this whole block to return to the previous look. */
+(function () {
+  "use strict";
+  if (window.__arenaWow) return; window.__arenaWow = 1;
+  var root = document.getElementById("quiz-arena-root"); if (!root) return;
+  var H = "html #quiz-arena-root ";
+  var css = [
+    "#quiz-arena-root{--w-ac:#fbbf24;--w-v:#8b5cf6;--w-c:#22d3ee;--w-r:20px;position:relative;isolation:isolate}",
+    /* aurora backdrop */
+    "#quiz-arena-root::before{content:'';position:absolute;inset:-20px -10px;z-index:-1;pointer-events:none;border-radius:32px;background:radial-gradient(60% 40% at 12% 0%,rgba(139,92,246,.30),transparent 70%),radial-gradient(50% 35% at 95% 10%,rgba(34,211,238,.22),transparent 70%),radial-gradient(60% 40% at 50% 100%,rgba(251,191,36,.14),transparent 70%);animation:wowAur 14s ease-in-out infinite alternate}",
+    "@keyframes wowAur{to{transform:translateY(10px) scale(1.04);opacity:.8}}",
+    H + ".ag-glass{border-radius:var(--w-r);border-color:rgba(255,255,255,.10);background:linear-gradient(180deg,rgba(30,27,75,.62),rgba(15,23,42,.72));box-shadow:0 18px 40px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.10)}",
+    "html.bright-mode " + H + ".ag-glass{background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(241,245,249,.86))}",
+
+    /* ---- game switcher ---- */
+    H + ".ag-bar{padding:6px;border-radius:24px;margin-bottom:14px}",
+    H + ".ag-bar::before{top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/var(--n));border-radius:18px;box-shadow:0 12px 28px -8px var(--tc),inset 0 1px 0 rgba(255,255,255,.5)}",
+    H + ".ag-tab{min-height:62px;font-size:11px;letter-spacing:.02em;border-radius:18px}",
+
+    /* ---- Studio header ---- */
+    H + ".ag-cz{border:0;border-radius:24px;position:relative;margin-bottom:14px;background:linear-gradient(#171433,#0f172a) padding-box,conic-gradient(from var(--wa,0deg),#fbbf24,#ec4899,#8b5cf6,#22d3ee,#fbbf24) border-box;border:1.5px solid transparent;animation:wowSpin 8s linear infinite}",
+    "@property --wa{syntax:'<angle>';inherits:false;initial-value:0deg}",
+    "@keyframes wowSpin{to{--wa:360deg}}",
+    "html.bright-mode " + H + ".ag-cz{background:linear-gradient(#fff,#f8fafc) padding-box,conic-gradient(from var(--wa,0deg),#f59e0b,#ec4899,#8b5cf6,#0ea5e9,#f59e0b) border-box}",
+    H + ".ag-cz:not(.open){animation-duration:14s}",
+    H + ".ag-cz-h{padding:13px 14px;background:none}",
+    H + ".ag-cz-ic{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#fbbf24,#ec4899 60%,#8b5cf6);color:#fff;border:0;box-shadow:0 8px 20px -6px rgba(236,72,153,.7)}",
+    H + ".ag-cz-t{font-size:15px;letter-spacing:.01em}",
+    H + ".ag-cz-s{font-size:11.5px}",
+    H + ".ag-badge,#quiz-arena-root .as-badge{background:linear-gradient(135deg,#fde047,#f59e0b);color:#1f1300;border-radius:8px;padding:2px 7px}",
+
+    /* ---- Studio body: scrolls inside, preview + tabs stay pinned ---- */
+    H + ".ag-wrap:not(.ag-playing) .ag-cz.open .ag-cz-in{overflow-y:auto;overscroll-behavior:contain;max-height:min(76vh,640px);scrollbar-width:thin}",
+    H + ".ag-cz-pad{padding:0 12px 16px;border-top:0}",
+    H + ".wow-stk{position:sticky;top:0;z-index:5;padding:8px 0 8px;margin:0 -12px 8px;padding-left:12px;padding-right:12px;background:linear-gradient(#0f172a 82%,rgba(15,23,42,0));backdrop-filter:blur(8px)}",
+    "html.bright-mode " + H + ".wow-stk{background:linear-gradient(#f8fafc 82%,rgba(248,250,252,0))}",
+    H + ".as-pv,#quiz-arena-root .ag-pv-box{margin:0 0 8px;border-radius:18px;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 30px -14px #000}",
+    H + ".as-pv-cv,#quiz-arena-root .ag-pv-cv{height:96px}",
+    H + ".as-tabs,#quiz-arena-root .ag-cz-tabs{display:flex!important;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px;border-radius:16px;margin:0}",
+    H + ".as-tabs::-webkit-scrollbar{display:none}",
+    H + ".as-tb,#quiz-arena-root .ag-cz-tb{flex:1 0 auto;flex-direction:row!important;gap:6px;padding:9px 13px!important;border-radius:12px;font-size:12px!important;white-space:nowrap}",
+    H + ".as-tb.on,#quiz-arena-root .ag-cz-tb.on{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f1300;border-color:transparent;box-shadow:0 6px 16px -6px rgba(245,158,11,.8)}",
+    H + ".ag-lbl{display:flex;align-items:center;gap:8px;margin:18px 0 9px;font-size:11px;letter-spacing:.12em;color:var(--ag-tx)}",
+    H + ".ag-lbl::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--ag-bd),transparent)}",
+    H + ".ag-seg{border-radius:14px;padding:4px;gap:4px;flex-wrap:wrap}",
+    H + ".ag-seg button{border-radius:10px;padding:.6rem .5rem;font-size:12px}",
+    H + ".ag-seg button.on{background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(245,158,11,.14))}",
+    /* choice cards */
+    H + ".as-boards button,#quiz-arena-root .as-pieces button,#quiz-arena-root .as-pal,#quiz-arena-root .as-dskin,#quiz-arena-root .as-avb,#quiz-arena-root .as-pr{position:relative;border-radius:16px;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,border-color .2s}",
+    H + ".as-boards button:active,#quiz-arena-root .as-pr:active,#quiz-arena-root .as-dskin:active{transform:scale(.94)}",
+    H + ".as-boards button.on,#quiz-arena-root .as-pal.on,#quiz-arena-root .as-dskin.on,#quiz-arena-root .as-avb.on,#quiz-arena-root [data-p='piece'].on{border-color:#fbbf24;box-shadow:0 0 0 2px #fbbf24,0 12px 24px -10px rgba(251,191,36,.8);transform:translateY(-2px)}",
+    H + ".as-boards button.on::after,#quiz-arena-root .as-pal.on::after,#quiz-arena-root .as-dskin.on::after,#quiz-arena-root .as-avb.on::after,#quiz-arena-root [data-p='piece'].on::after{content:'✓';position:absolute;top:-6px;right:-6px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font:900 11px/1 sans-serif;color:#1f1300;background:#fbbf24;box-shadow:0 2px 6px rgba(0,0,0,.5)}",
+    H + ".as-pr{min-height:78px;border-radius:18px}",
+    H + ".as-pr.on{box-shadow:0 0 0 2.5px #fff,0 14px 28px -10px rgba(251,191,36,.9)}",
+    H + ".ag-reset{padding:.6rem 1.1rem;border-style:dashed}",
+
+    /* ---- Setup screens (Ludo + Snakes) ---- */
+    H + ".lx-hero,#quiz-arena-root .sl-hero{border-radius:28px;padding:22px 20px;min-height:130px;box-shadow:0 24px 50px -22px rgba(139,92,246,.9),inset 0 1px 0 rgba(255,255,255,.25)}",
+    H + ".lx-title{font-size:46px}",
+    H + ".sl-title{font-size:42px}",
+    H + ".lx-card{padding:16px 14px 18px;counter-reset:wowstep}",
+    H + ".lx-card>.lx-lbl{counter-increment:wowstep;display:flex;align-items:center;gap:9px;margin:22px 0 10px!important;font-size:12px;letter-spacing:.08em;color:var(--ag-tx)}",
+    H + ".lx-card>.lx-lbl:first-child{margin-top:2px!important}",
+    H + ".lx-card>.lx-lbl::before{content:counter(wowstep);flex:none;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;font:900 11px/1 sans-serif;color:#1f1300;background:linear-gradient(135deg,#fde68a,#f59e0b)}",
+    H + ".lx-card>.lx-lbl::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--ag-bd),transparent)}",
+    H + ".lx-g2,#quiz-arena-root .lx-g3{gap:10px}",
+    H + ".lx-tile{padding:14px 6px 12px;border-radius:20px;gap:5px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}",
+    H + ".lx-tile .ic{width:42px;height:42px;border-radius:14px}",
+    H + ".lx-tile .t{font-size:13px}",
+    H + ".lx-tile.on{background:linear-gradient(160deg,rgba(251,191,36,.26),rgba(139,92,246,.18));border-color:#fbbf24;box-shadow:0 0 0 1px #fbbf24,0 16px 30px -14px rgba(251,191,36,.85);transform:translateY(-2px)}",
+    H + ".lx-tile.on .ic{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f1300}",
+    H + ".lx-tile.on::after{content:'✓';position:absolute;top:7px;right:8px;font:900 11px/1 sans-serif;color:#fbbf24}",
+    /* house rules: collapsed behind one tidy toggle */
+    H + ".wow-rules-h{cursor:pointer;user-select:none}",
+    H + ".wow-rules-h .wow-chev{margin-left:auto;font-size:11px;opacity:.7;transition:transform .25s}",
+    H + ".wow-rules-h.wow-open .wow-chev{transform:rotate(180deg)}",
+    H + ".wow-rules-h+.lx-rules-row{display:none}",
+    H + ".wow-rules-h.wow-open+.lx-rules-row{display:grid;animation:wowIn .25s ease}",
+    "@keyframes wowIn{from{opacity:0;transform:translateY(-6px)}}",
+    H + ".lx-rtog{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;border-radius:16px}",
+    H + ".lx-rtog small{width:100%;font-size:10px;opacity:.75}",
+    H + ".lx-rtog.on{border-color:#34d399;background:rgba(16,185,129,.16);box-shadow:inset 0 0 0 1px rgba(52,211,153,.5)}",
+    /* seats */
+    H + ".lx-nr{padding:8px 10px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--ag-bd);margin-bottom:8px}",
+    /* START: sticky glowing call-to-action */
+    H + "div:has(>.lx-cta){position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:6;margin-top:18px!important;padding-top:8px;background:linear-gradient(transparent,rgba(15,23,42,.85) 40%)}",
+    H + ".lx-cta{padding:1.05rem 1rem;border-radius:20px;font-size:16px;letter-spacing:.08em;box-shadow:0 18px 34px -10px rgba(245,158,11,.85),0 0 0 1px rgba(255,255,255,.35) inset}",
+    "@media(prefers-reduced-motion:reduce){#quiz-arena-root::before,#quiz-arena-root .ag-cz{animation:none!important}}"
+  ].join("\n");
+  var st = document.createElement("style"); st.id = "wow-style"; st.textContent = css; document.head.appendChild(st);
+
+  var rulesOpen = false, busy = false;
+  function decorate() {
+    if (busy) return; busy = true;
+    try {
+      /* pin preview + tab rail together */
+      var pad = root.querySelector(".ag-cz-pad");
+      if (pad && !pad.querySelector(".wow-stk")) {
+        var pv = pad.querySelector(".as-pv,.ag-pv-box"), tb = pad.querySelector(".as-tabs,.ag-cz-tabs");
+        if (pv && tb) { var w = document.createElement("div"); w.className = "wow-stk"; pad.insertBefore(w, pv); w.appendChild(pv); w.appendChild(tb); }
+      }
+      /* collapse house rules */
+      var rr = root.querySelector(".lx-rules-row"), lbl = rr && rr.previousElementSibling;
+      if (lbl && lbl.classList.contains("lx-lbl") && !lbl.classList.contains("wow-rules-h")) {
+        lbl.classList.add("wow-rules-h"); if (rulesOpen) lbl.classList.add("wow-open");
+        var n = rr.querySelectorAll(".lx-rtog.on").length;
+        lbl.insertAdjacentHTML("beforeend", (n ? '<b style="margin-left:6px;color:#34d399">' + n + ' on</b>' : "") + '<span class="wow-chev">▼</span>');
+      }
+    } catch (e) { }
+    busy = false;
+  }
+  root.addEventListener("click", function (e) {
+    var h = e.target.closest && e.target.closest(".wow-rules-h");
+    if (h) { rulesOpen = !rulesOpen; h.classList.toggle("wow-open", rulesOpen); }
+  });
+  new MutationObserver(decorate).observe(root, { childList: true, subtree: true });
+  decorate();
 })();

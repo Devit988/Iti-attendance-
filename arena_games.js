@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.8.11 (36-Fix Studio Ownership, Online Integrity, Gameplay & Lazy Art Sweep)
+/*! ITI CONNECT — Arena Games v5.8.13 (12-Fix Fullscreen Overhaul: Backdrop, Modals, Notch, Back-Swipe & Zero-Jump Toolbar)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -289,6 +289,11 @@
   window.addEventListener("popstate", function () {
     if (bgSelfPop) { bgSelfPop = false; return; }
     if (!bgActive || !document.documentElement.classList.contains("ag-game-on")) return;
+    if (root && root.classList.contains("as-fs") && window.ArenaStudio && window.ArenaStudio.exitFs) {
+      window.ArenaStudio.exitFs();
+      try { history.pushState({ agGuard: 1 }, ""); } catch (e) { }
+      return;
+    }
     if (!P.backGuard) { bgActive = false; if (bgExitFn) { try { bgExitFn(); } catch (e) { } } return; }
     var now = Date.now();
     if (now - bgArmedAt < 2500) {
@@ -564,6 +569,11 @@
   function autoPillHTML(ns, id, localOnly) {
     var m = autoModeNow(localOnly), o = autoPillMeta(m, localOnly);
     return '<button type="button" id="' + id + '" class="lx-pill ' + o.cls + '" data-' + ns + '="automode" title="' + o.tip + '">' + o.html + '</button>';
+  }
+  function fsBtnHTML() {
+    var on = !!(root && root.classList.contains("as-fs"));
+    var ttl = on ? "Exit full screen" : "Full screen";
+    return '<button type="button" class="lx-ib as-fsbtn' + (on ? " on" : "") + '" data-as="fs" aria-label="' + ttl + '" title="' + ttl + '">' + ico(on ? "minimize" : "maximize") + '</button>';
   }
   function syncAutoBtn(el, localOnly) {
     if (!el) return;
@@ -1679,9 +1689,9 @@
   (function agInjectGameCss() {
     if (document.getElementById("ag-game-mode-css-js")) return;
     var st = document.createElement("style"); st.id = "ag-game-mode-css-js";
-    st.textContent = "html.ag-game-on #top-sticky,html.ag-game-on #main-header,html.ag-game-on #search-bar-wrap,html.ag-game-on #bottom-tab-bar,html.ag-game-on nav[aria-label='Primary Sections']{display:none!important}html.ag-game-on body{padding-bottom:0!important}html.ag-game-on,html.ag-game-on body{overflow:hidden!important;overscroll-behavior:none!important}html.ag-game-on body{touch-action:none}html.ag-game-on button,html.ag-game-on canvas,html.ag-game-on [data-ld],html.ag-game-on [data-sl]{touch-action:manipulation}"+
+    st.textContent = "html.ag-game-on #top-sticky,html.ag-game-on #main-header,html.ag-game-on #search-bar-wrap,html.ag-game-on #bottom-tab-bar,html.ag-game-on nav[aria-label='Primary Sections']{display:none!important}html.ag-game-on body{padding-bottom:0!important}html.ag-game-on main,html.ag-game-on #view-quiz{padding-left:2px!important;padding-right:2px!important;padding-top:0!important;padding-bottom:0!important}html.ag-game-on #quiz-arena-root{padding-left:2px!important;padding-right:2px!important;padding-top:calc(env(safe-area-inset-top,0px) + 3px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}html.ag-game-on,html.ag-game-on body{overflow:hidden!important;overscroll-behavior:none!important}html.ag-game-on body{touch-action:none}html.ag-game-on button,html.ag-game-on canvas,html.ag-game-on [data-ld],html.ag-game-on [data-sl]{touch-action:manipulation}"+
       /* in-game Studio = bottom sheet on top of the game (scrollable, board stays visible above it) */
-      "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{display:block!important;position:fixed!important;left:8px;right:8px;bottom:8px;margin:0!important;max-height:58vh;max-height:58dvh;overflow-y:auto!important;overflow-x:hidden;z-index:2147483000;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y!important;box-shadow:0 -10px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18)!important;border-radius:20px!important;background:var(--ag-bg2,#fff)!important}"+
+      "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{display:block!important;position:fixed!important;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);margin:0!important;max-height:58vh;max-height:58dvh;overflow-y:auto!important;overflow-x:hidden;z-index:2147483100;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y!important;box-shadow:0 -10px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18)!important;border-radius:20px!important;background:var(--ag-bg2,#fff)!important}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz *{touch-action:pan-y}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz button,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz canvas{touch-action:manipulation}"+
       "html.ag-game-on #quiz-arena-root:has(.ag-playing.ag-peek-cz) .lx-tbar i.lx-trun{animation-play-state:paused!important}";
@@ -2075,8 +2085,8 @@
       "@media (min-width:720px) and (orientation:landscape){" +
         "html.ag-game-on " + R + ".lx.lx-pdl{display:grid!important;grid-template-columns:minmax(188px,240px) auto minmax(188px,240px);grid-template-rows:auto 1fr 1fr auto auto;column-gap:12px;row-gap:6px;align-items:center;justify-content:center;max-width:1120px!important;margin:0 auto;height:calc(100dvh - 14px);padding-bottom:4px}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-top{grid-column:1 / -1;grid-row:1}" +
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw,html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 106px),calc(100vw - 420px),600px)!important;max-width:600px;margin:0 auto}" +
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 132px),calc(100vw - 420px),580px)!important;max-width:580px;margin:0 auto}" +
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw,html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 88px),calc(100vw - 390px),650px)!important;max-width:650px!important;margin:0 auto}" +
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{grid-column:2;grid-row:2 / 4;width:min(calc(100dvh - 114px),calc(100vw - 390px),620px)!important;max-width:620px!important;margin:0 auto}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-rt:not(.sl-three),html.ag-game-on " + R + ".lx.lx-pdl > .lx-rb:not(.sl-three){display:contents!important}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-rt:not(.sl-three) > *:nth-child(1){grid-column:1;grid-row:2;align-self:start}" +
         "html.ag-game-on " + R + ".lx.lx-pdl > .lx-rt:not(.sl-three) > *:nth-child(2){grid-column:3;grid-row:2;align-self:start}" +
@@ -2089,7 +2099,7 @@
         "html.ag-game-on " + R + "#ag-pane-snakes .sl-bar-row{grid-column:2;grid-row:4;max-width:540px}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .sl-util{grid-column:2;grid-row:5;max-width:540px}" +
       "}",
-      ".ag-flash{position:fixed;inset:0;z-index:99998;pointer-events:none;background:var(--fc,#fff);opacity:0;will-change:opacity;animation:agFlash .5s ease-out forwards}",
+      ".ag-flash{position:fixed;inset:0;z-index:2147483550;pointer-events:none;background:var(--fc,#fff);opacity:0;will-change:opacity;animation:agFlash .5s ease-out forwards}",
       "@keyframes agFlash{0%{opacity:0}14%{opacity:.35}100%{opacity:0}}",
       "@keyframes agDiePulse{0%,100%{filter:drop-shadow(0 0 5px var(--dc,#fbbf24))}50%{filter:drop-shadow(0 0 14px var(--dc,#fbbf24)) drop-shadow(0 0 26px var(--dc,#fbbf24))}}",
       R + ".lx-dock .lx-die.ready{animation:agDiePulse 1.1s ease-in-out infinite}",
@@ -2113,12 +2123,12 @@
       R + ".bg-sec{display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.6rem .8rem;border-radius:.9rem;font-weight:700;font-size:12px;background:var(--ag-bg2);border:1px solid var(--ag-bd)}",
       R + ".bg-pill{padding:.32rem .65rem;border-radius:999px;font-size:11px;font-weight:700;background:var(--ag-bg2);border:1px solid var(--ag-bd)}",
       R + ".bg-pill.on{color:var(--ag-actx);background:var(--ag-on);border-color:var(--ag-onb)}",
-      R + ".bg-cv-wrap{position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:1/1;border-radius:16px;overflow:hidden}",
+      R + ".bg-cv-wrap{position:relative;width:100%;max-width:580px;margin:0 auto;aspect-ratio:1/1;border-radius:16px;overflow:hidden}",
       R + ".ag-playing .ag-bar," + R + ".ag-playing:not(.ag-peek-cz) .ag-cz," + R + ".ag-playing .ag-speed-tag{display:none!important}",
       R + ".ag-playing.ag-peek-cz .ag-cz{display:block!important;margin-bottom:.55rem}",
       "html.ag-game-on " + R + ".bg-box{max-width:none}",
       R + "#ag-pane-snakes .bg-cv-wrap," + R + "#ag-pane-ludo .bg-cv-wrap{width:100%}",
-      "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 304px),calc(100vw - 6px));width:min(100%,calc(100dvh - 304px),calc(100vw - 6px));min-width:240px;background:transparent!important;border:0!important;box-shadow:none!important}",
+      "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));min-width:260px;background:transparent!important;border:0!important;box-shadow:none!important}",
       R + ".ag-playing .bg-emo{padding:.15rem 0;font-size:15px}",
       R + ".bg-cv{display:block;width:100%;height:100%;touch-action:manipulation}",
       R + ".bg-dice{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;border:2px solid var(--ag-onb);background:var(--ag-bg2);box-shadow:0 8px 20px -6px rgba(0,0,0,.45);transition:transform .15s,border-color .2s;flex:none}",
@@ -2586,18 +2596,18 @@
       var idx = n - 1, row = Math.floor(idx / 10), col = idx % 10;
       if (row % 2 === 1) col = 9 - col;
       var scr = (api.hasScrollArt && api.hasScrollArt()) || "", sh = boardH(s);
-      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.045));
-      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.91));
+      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.028));
+      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.944));
       var cw = inner / 10;
-      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.045)));
+      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.028)));
       return { x: padL + (col + 0.5) * cw, y: sh - padB - (row + 0.5) * cw, cw: cw };
     }
     function squareAtPoint(x, y, s) {
       var scr = (api.hasScrollArt && api.hasScrollArt()) || "", sh = boardH(s);
-      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.045));
-      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.91));
+      var padL = s * (scr === "scroll" ? 0.104 : (scr ? 0.115 : 0.028));
+      var inner = s * (scr === "scroll" ? 0.754 : (scr ? 0.77 : 0.944));
       var cw = inner / 10;
-      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.045)));
+      var padB = curRows === 5 ? ((sh - 5 * cw) / 2 + (scr === "scroll" ? sh * 0.024 : 0)) : (s * (scr === "scroll" ? 0.144 : (scr ? 0.115 : 0.028)));
       var col = Math.floor((x - padL) / cw);
       var row = Math.floor((sh - padB - y) / cw);
       if (col < 0 || col > 9 || row < 0 || row >= curRows) return 0;
@@ -2870,7 +2880,7 @@
       if (wrap0) { wrap0.classList.toggle("has-scroll", !!scrNow); wrap0.classList.toggle("sl-sprint", curRows === 5); }
       off.width = Math.round(size * dpr); off.height = Math.round(sh * dpr);
       var c = offCtx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (scrNow) { var ins = Math.round(size * 0.008); api.paintBoardBg(c, ins, ins, size - ins * 2, sh - ins * 2, 16); }
+      if (scrNow) { var ins = Math.round(size * 0.002); api.paintBoardBg(c, ins, ins, size - ins * 2, sh - ins * 2, 16); }
       else api.paintBoardBg(c, 0, 0, size, sh, 16);
 
       var cw = cellCenter(1, size).cw, n, p, x, y, alt, base, g, gp = cw * 0.052, tw = cw - 2 * gp, rad = cw * 0.19, hs = {}, ts = {}, ls = {}, k;
@@ -2935,7 +2945,7 @@
       c.restore();
 
       c.textAlign = "left"; c.textBaseline = "top";
-      c.font = "800 " + Math.max(8, Math.round(cw * 0.25)) + "px sans-serif";
+      c.font = "800 " + Math.max(9, Math.round(cw * 0.27)) + "px sans-serif";
       c.fillStyle = alpha(b.text, 0.84);
       for (n = 1; n <= curMax; n++) { p = cellCenter(n, size); c.fillText(String(n), p.x - cw / 2 + cw * 0.11, p.y - cw / 2 + cw * 0.09); }
       c.textAlign = "center"; c.textBaseline = "middle";
@@ -3205,7 +3215,7 @@
       if (off && off.width) ctx.drawImage(off, 0, 0, size, sh0);
       if (!st) return;
       var fdt = lastF ? Math.min(3, Math.max(0.3, (now - lastF) / 16.67)) : 1; lastF = now;
-      var sp = api.speed(), cw = cellCenter(1, size).cw, baseR = Math.max(11, cw * 0.43), i, pl, c0, key, groups = {}, pt;
+      var sp = api.speed(), cw = cellCenter(1, size).cw, baseR = Math.max(12.5, cw * 0.50), i, pl, c0, key, groups = {}, pt;
 
       /* living board ambient weather FX */
       if (!REDUCE_SL && !ecoNow() && api.paintAmbient) api.paintAmbient(ctx, size, now, lowFx, sh0);
@@ -3329,7 +3339,7 @@
       for (i = 0; i < st.players.length; i++) {
         pl = st.players[i]; if (pl.anim) continue;
         c0 = cellCenter(pl.pos, size); var grp = groups[String(pl.pos)], idx = grp.indexOf(i), len = grp.length, tox = 0, toy = 0, sc = 1;
-        if (len > 1) { var ang = (idx / len) * TAU - Math.PI / 4, dist = cw * 0.22; tox = Math.cos(ang) * dist; toy = Math.sin(ang) * dist; sc = 0.82; }
+        if (len > 1) { var ang = (idx / len) * TAU - Math.PI / 4, dist = cw * 0.24; tox = Math.cos(ang) * dist; toy = Math.sin(ang) * dist; sc = 0.86; }
         if (pl._ox == null) { pl._ox = tox; pl._oy = toy; }
         pl._ox += (tox - pl._ox) * 0.22; pl._oy += (toy - pl._oy) * 0.22;
         var ox = pl._ox, oy = pl._oy;
@@ -4985,13 +4995,14 @@
       var rowH = function (arr, top) {
         return '<div class="lx-row ' + (top ? "lx-rt" : "lx-rb") + ' lx-enter' + (arr.length === 1 ? " sl-one" : arr.length === 3 ? " sl-three" : "") + '" style="animation-delay:' + (top ? ".05" : ".15") + 's' + (arr.length === 1 ? ";justify-content:" + (P.dpos === "left" ? "start" : P.dpos === "right" ? "end" : "center") : "") + (arr.length === 3 ? ";grid-template-columns:repeat(3,1fr)" : "") + '">' + arr.map(function (i) { return slCell(i, top); }).join("") + "</div>";
       };
-      var h = '<div class="bg-box lx lx-gap lx-pdl' + (n <= 2 ? " lx-few" : "") + '" style="gap:4px">';
+      var h = '<div class="bg-box lx lx-gap lx-pdl' + (n <= 2 ? " lx-few" : "") + '" style="gap:3px">';
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-sl="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-sl="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
         '<div id="sl-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
         (rm ? '<span id="sl-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<span id="sl-dbadge" class="sl-dbadge sl-d-' + curDiff + '">' + DIFFS[curDiff].name.toUpperCase() + (st.maxShifts > 0 ? ' · 🐍' + Math.max(0, st.maxShifts - (st.shiftsDone || 0)) : '') + '</span>' +
         '<button type="button" class="lx-ib" data-sl="rules" aria-label="Rules" title="How to Play">' + ico("help-circle") + '</button>' +
         '<button type="button" class="lx-ib studio" data-sl="studio" aria-label="Arena Studio" title="Arena Studio">' + ico("sparkles") + '</button>' +
+        fsBtnHTML() +
         ((rm && rm.spectator) || st.showcase ? "" : autoPillHTML("sl", "sl-auto-btn", slIsLocal())) + '</div>';
       h += rowH(topRow, true);
       h += '<div class="bg-cv-wrap ag-glass lx-enter' + (curRows === 5 ? " sl-sprint" : "") + '" style="animation-delay:.1s"><canvas id="sl-canvas" class="bg-cv"></canvas></div>';
@@ -5137,14 +5148,14 @@
         R + ".lx-dwrap:not(.lx-well).lx-nudge{animation:lxNudge .8s ease-in-out 3}",
         "@keyframes lxNudge{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-9deg) scale(1.12);box-shadow:0 0 18px 4px #fde047}40%{transform:rotate(8deg) scale(1.12)}60%{transform:rotate(-5deg) scale(1.06)}80%{transform:rotate(3deg)}}",
         /* ---- layout fixes: board stays inside the screen, turn-timer bar stays inside its card, race bar always readable ---- */
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px);overflow:visible}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 306px),calc(100vw - 6px));width:min(100%,calc(100dvh - 306px),calc(100vw - 6px));min-width:240px;max-width:520px;margin:0 auto;flex:none;position:relative;z-index:1;contain:layout paint}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 296px),calc(100vw - 2px));width:min(100%,calc(100dvh - 296px),calc(100vw - 2px))}",
-        R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{aspect-ratio:10/5.8!important;max-width:540px}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{width:min(100%,calc((100dvh - 296px) / 0.58),calc(100vw - 4px),540px)!important}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 4px);overflow:visible}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));min-width:260px;max-width:580px;margin:0 auto;flex:none;position:relative;z-index:1;contain:layout paint}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 252px),calc(100vw - 2px));width:min(100%,calc(100dvh - 252px),calc(100vw - 2px))}",
+        R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{aspect-ratio:10/5.8!important;max-width:600px}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{width:min(100%,calc((100dvh - 252px) / 0.58),calc(100vw - 2px),600px)!important}",
         R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{box-shadow:none!important;border-radius:0!important;overflow:visible!important;background:transparent!important;border:0!important}",
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 304px),calc(100vw - 6px));width:min(100%,calc(100dvh - 304px),calc(100vw - 6px))}",
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 294px),calc(100vw - 4px));width:min(100%,calc(100dvh - 294px),calc(100vw - 4px))}",
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));max-width:580px}",
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100%,calc(100vh - 252px),calc(100vw - 2px));width:min(100%,calc(100dvh - 252px),calc(100vw - 2px));max-width:580px}",
         R + "#ag-pane-snakes .lx-pc.lx-emb{margin-right:0;padding-right:8px;min-width:0;transition:padding-right .2s ease}",
         R + "#ag-pane-snakes .lx-pc.lx-emb.lx-has-tbar{padding-right:19px}",
         R + "#ag-pane-snakes .lx-pc.lx-emb .lx-tbar{right:5px;width:7px;top:6px;bottom:6px}",
@@ -5155,7 +5166,7 @@
         R + "#ag-pane-snakes .lx-few .lx-pc.lx-emb.lx-has-tbar{padding-right:22px}",
         R + "#ag-pane-snakes .lx-few .lx-tbar{right:7px}",
         R + "#ag-pane-snakes .lx-emb .lx-nm{font-size:9px}",
-        R + "#ag-pane-snakes .lx-row{padding:0 2px;max-width:100%;box-sizing:border-box}",
+        R + "#ag-pane-snakes .lx-top," + R + "#ag-pane-snakes .lx-row{padding:0 4px;max-width:100%;box-sizing:border-box}",
         R + "#ag-pane-snakes .sl-bar-row{position:relative;z-index:5;flex:none;box-sizing:border-box;max-width:min(100%,calc(100vw - 8px))}",
         R + "#ag-pane-snakes .sl-race{height:18px;min-width:96px}",
         R + "#ag-pane-snakes .sl-race>div{min-width:22px;overflow:hidden;font-size:9.5px;white-space:nowrap}",
@@ -5563,14 +5574,14 @@
         R + ".lx-pfoot.empty{display:none}",
         R + ".lx-pstat{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}",
         R + ".lx-pcards{display:flex;align-items:center;gap:3px;width:100%;min-width:0}",
-        R + ".lx-pcards .lx-pcd{flex:1 1 0;min-width:0;padding:3px 4px;border-radius:9px;font-size:10px;gap:3px}",
-        R + ".lx-pcards .lx-pci{width:13px;height:13px}",
+        R + ".lx-pcards .lx-pcd{flex:1 1 0;min-width:0;padding:2px 3px;border-radius:8px;font-size:9.5px;gap:2px}",
+        R + ".lx-pcards .lx-pci{width:12px;height:12px}",
         R + ".lx-need{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:999px;background:rgba(15,23,42,.86);border:1.5px solid #fde047;color:#fde047!important;font-size:9.5px;line-height:1.15;font-weight:900;white-space:nowrap;box-shadow:0 2px 8px -2px rgba(251,191,36,.55)}",
         R + ".lx-buff{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:999px;font-size:9.5px;line-height:1.15;font-weight:900;white-space:nowrap;color:#fff!important;border:1px solid rgba(255,255,255,.5)}",
         R + ".lx-buff.sh{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#bae6fd}",
         R + ".lx-buff.gd{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde047}",
         R + ".lx-buff .lx-pci{width:11px;height:11px}",
-        R + ".lx-pbtn{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:2px 7px;margin-top:0;border-radius:999px;border:1.2px solid rgba(255,255,255,.45);background:rgba(15,23,42,.78);color:#fff!important;font-size:9.5px;line-height:1.15;font-weight:900;white-space:nowrap;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.45);transition:transform .12s,background .2s,box-shadow .2s}",
+        R + ".lx-pbtn{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:1.5px 6px;margin-top:0;border-radius:999px;border:1.2px solid rgba(255,255,255,.45);background:rgba(15,23,42,.78);color:#fff!important;font-size:9px;line-height:1.15;font-weight:900;white-space:nowrap;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.45);transition:transform .12s,background .2s,box-shadow .2s}",
         R + ".lx-pbtn:active{transform:scale(.9)}",
         R + ".lx-pbtn.on{background:linear-gradient(180deg,#34d399,#059669);border-color:#a7f3d0;box-shadow:0 0 10px -1px rgba(16,185,129,.9),inset 0 1px 0 rgba(255,255,255,.45)}",
         R + ".lx-pbtn .lx-pdot{width:5px;height:5px}",
@@ -5619,7 +5630,7 @@
         R + ".lx-mini .lx-sh{display:none}",
         R + ".lx-mini::before{width:50px;height:50px;margin:-25px 0 0 -25px}",
         R + ".lx-mini .lx-die:disabled{opacity:.8}",
-        R + ".lx-cell{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}",
+        R + ".lx-cell{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}",
         R + ".lx-cell > .lx-pc{width:100%;box-sizing:border-box;position:relative;z-index:3}",
         R + ".lx-big{position:relative;z-index:1}",
         R + ".lx-big .lx-die.ready{filter:drop-shadow(0 5px 6px rgba(0,0,0,.4)) drop-shadow(0 0 12px var(--dc))}",
@@ -5638,36 +5649,36 @@
         R + ".lx-pd .lx-mini{width:38px;height:38px}",
         R + ".lx-pd .lx-mini .lx-die{--s:28px;margin:5px}",
         R + ".lx-pd .lx-mini::before{width:40px;height:40px;margin:-20px 0 0 -20px}",
-        R + ".lx-bw{position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:1/1;overflow:hidden;border-radius:16px}",
+        R + ".lx-bw{position:relative;width:100%;max-width:620px;margin:0 auto;aspect-ratio:1/1;overflow:hidden;border-radius:16px}",
         R + ".lx-bw::before{content:\"\";position:absolute;inset:0;border-radius:16px;box-shadow:0 18px 38px -14px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.08)}",
         R + ".lx-bw.has-scroll{overflow:hidden;border-radius:0}",
         R + ".lx-bw.has-scroll::before{display:none}",
         /* ---- Ludo board maximized cleanly inside viewport ---- */
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 282px),calc(100vw - 6px));width:min(100%,calc(100dvh - 282px),calc(100vw - 6px));min-width:240px;max-width:560px}",
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 272px),calc(100vw - 2px));width:min(100%,calc(100dvh - 272px),calc(100vw - 2px));min-width:240px;max-width:560px}",
-        R + "#ag-pane-ludo .lx-pc.lx-emb{margin-right:0;padding-right:8px;min-width:0;transition:padding-right .2s ease}",
-        R + "#ag-pane-ludo .lx-pc.lx-emb.lx-has-tbar{padding-right:19px}",
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 246px),calc(100vw - 4px));width:min(100%,calc(100dvh - 246px),calc(100vw - 4px));min-width:260px;max-width:620px}",
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 234px),calc(100vw - 2px));width:min(100%,calc(100dvh - 234px),calc(100vw - 2px));min-width:260px;max-width:620px}",
+        R + "#ag-pane-ludo .lx-pc.lx-emb{margin-right:0;padding-right:7px;min-width:0;transition:padding-right .2s ease}",
+        R + "#ag-pane-ludo .lx-pc.lx-emb.lx-has-tbar{padding-right:18px}",
         R + "#ag-pane-ludo .lx-pc.lx-emb .lx-tbar{right:5px;width:7px;top:6px;bottom:6px}",
         R + "#ag-pane-ludo .lx-few .lx-pc.lx-emb{margin-right:0;padding-right:12px}",
         R + "#ag-pane-ludo .lx-few .lx-pc.lx-emb.lx-has-tbar{padding-right:22px}",
         R + "#ag-pane-ludo .lx-few .lx-tbar{right:7px}",
-        R + "#ag-pane-ludo .lx-row{padding:0 2px;max-width:100%;box-sizing:border-box}",
-        R + "#ag-pane-ludo .lx-pdl{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}",
+        R + "#ag-pane-ludo .lx-top," + R + "#ag-pane-ludo .lx-row{padding:0 4px;max-width:100%;box-sizing:border-box}",
+        R + "#ag-pane-ludo .lx-pdl{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 4px)}",
         /* Screenshot-accurate glossy pill cards with embedded 3D dice well & vertical green turn-timer bar */
         R + ".lx-ecell{width:100%}",
-        R + ".lx-pc.lx-emb{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;border-radius:15px;border:2.5px solid rgba(255,255,255,.82);background:linear-gradient(180deg,var(--c),var(--cd));box-shadow:0 8px 18px -8px rgba(0,0,0,.72),inset 0 2px 0 rgba(255,255,255,.45);opacity:.82;transform:scale(.97);margin-right:14px;overflow:visible}",
+        R + ".lx-pc.lx-emb{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:3px 6px;border-radius:15px;border:2.5px solid rgba(255,255,255,.82);background:linear-gradient(180deg,var(--c),var(--cd));box-shadow:0 8px 18px -8px rgba(0,0,0,.72),inset 0 2px 0 rgba(255,255,255,.45);opacity:.82;transform:scale(.97);margin-right:14px;overflow:visible}",
         R + ".lx-pc.lx-emb.turn{opacity:1;transform:scale(1.02);border-color:#fff;box-shadow:0 0 0 2px var(--c),0 0 22px 2px var(--c),0 10px 20px -8px rgba(0,0,0,.75)}",
-        R + ".lx-avw{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px;flex:none;min-width:0}",
-        R + ".lx-emb .lx-av{width:36px;height:36px;font-size:15px}",
+        R + ".lx-avw{display:flex;flex-direction:column;align-items:center;gap:1.5px;width:42px;flex:none;min-width:0}",
+        R + ".lx-emb .lx-av{width:34px;height:34px;font-size:15px}",
         R + ".lx-emb .lx-av::after{border-radius:10px;border:2px solid #fff;background:linear-gradient(160deg,#fff,#f8fafc)}",
-        R + ".lx-emb .lx-nm{width:100%;font-size:9.5px;line-height:1.1;font-weight:800;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-        R + ".lx-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;flex:1}",
-        R + ".lx-well{position:relative;flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.55);box-shadow:inset 0 2px 6px rgba(0,0,0,.22);transition:box-shadow .22s,border-color .22s}",
+        R + ".lx-emb .lx-nm{width:100%;font-size:9px;line-height:1.1;font-weight:800;text-align:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        R + ".lx-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;flex:1}",
+        R + ".lx-well{position:relative;flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:11px;overflow:hidden;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.55);box-shadow:inset 0 2px 6px rgba(0,0,0,.22);transition:box-shadow .22s,border-color .22s}",
         R + ".lx-well::before{display:none}",
         R + ".lx-well.ready{border-color:#fff;box-shadow:inset 0 0 12px rgba(255,255,255,.45),0 0 12px -1px var(--dc,#fde047);animation:lxWellGlow 1.35s ease-in-out infinite}",
         R + ".lx-well.dice-gold{border-color:#fde047!important;box-shadow:inset 0 0 14px rgba(253,224,71,.55),0 0 16px #fbbf24!important}",
         R + ".lx-well.dice-hot{border-color:#fb923c!important;box-shadow:inset 0 0 14px rgba(249,115,22,.55),0 0 16px #ef4444!important}",
-        R + ".lx-well .lx-die{--s:28px}",
+        R + ".lx-well .lx-die{--s:26px}",
         R + ".lx-well .lx-die.ready{animation:lxWellReady 1.4s ease-in-out infinite;filter:drop-shadow(0 0 5px var(--dc))}",
         R + ".lx-well .lx-die.jump{animation:lxWellRoll var(--jd,1s) cubic-bezier(.25,.65,.35,1)}",
         R + ".lx-well .lx-die.land{animation:lxWellLand .38s ease-out}",
@@ -5841,8 +5852,8 @@
         R + ".lx-pcd.on{opacity:1;background:linear-gradient(135deg,#22c55e,#15803d);border-color:#fff;box-shadow:0 0 10px -1px #4ade80}",
         R + ".lx-pcd:active:not(:disabled){transform:scale(.92)}",
         "@keyframes lxPcd{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}",
-        R + ".lx-util{flex-wrap:nowrap;padding:5px 8px;gap:6px}",
-        R + ".lx-util-c{justify-content:center}",
+        R + ".lx-util{flex-wrap:nowrap;padding:4px 8px;gap:6px}",
+        R + ".lx-util-c{justify-content:center;width:fit-content!important;margin:0 auto!important;padding:3px 10px!important;border-radius:999px!important}",
         R + ".lx-utools{display:flex;align-items:center;gap:5px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none}",
         R + ".lx-util-c .lx-utools{flex:0 1 auto;justify-content:center}",
         R + ".lx-utools::-webkit-scrollbar{display:none}",
@@ -5920,7 +5931,7 @@
       var c = offCtx, cw = size / 15, M = b.modern, K = !b.customColors && b.tex === "kingdom", i, j, x, y, g, sc, ypad = cw * 0.14;
       c.setTransform(dpr, 0, 0, dpr, padX * dpr, padY * dpr); kMode = K;
       if (hasScr && api.drawScrollArt) {
-        var ins = Math.round(full * 0.008);
+        var ins = Math.round(full * 0.002);
         api.drawScrollArt(c, -padX + ins, -padY + ins, full - ins * 2, full - ins * 2);
       } else {
         api.paintBoardBg(c, 0, 0, size, size, size * 0.045);
@@ -6325,7 +6336,7 @@
       }
 
       var curPc = api.getPiece ? api.getPiece() : P.piece;
-      var baseR = Math.max(11.5, cw * (curPc === "pawn" ? 0.68 : 0.61)), groups = {}, list = [], draws = [], pl, t2, key, step, anim, activeAnim = null;
+      var baseR = Math.max(13, cw * (curPc === "pawn" || curPc === "doll" ? 0.75 : 0.68)), groups = {}, list = [], draws = [], pl, t2, key, step, anim, activeAnim = null;
       var introDt = st.introT0 ? (t - st.introT0) * api.speed() : 9999;
       for (i = 0; i < st.players.length; i++) {
         pl = st.players[i];
@@ -7727,7 +7738,7 @@ function preview(c, cw, t) {
       var vy = (e.clientY - rect.top) * (full / rect.height);
       var x = (vx - ldCam.tx) / (ldCam.k || 1) - padX;
       var y = (vy - ldCam.ty) / (ldCam.k || 1) - padY;
-      var hitR = Math.max(18, (size / 15) * 0.65), best = -1, bestD = hitR;
+      var hitR = Math.max(22, (size / 15) * 0.78), best = -1, bestD = hitR;
       for (var i = 0; i < st._rendered.length; i++) {
         var it = st._rendered[i];
         if (it.pIdx !== st.turn || st.validTokens.indexOf(it.tIdx) < 0) continue;
@@ -8298,13 +8309,14 @@ function preview(c, cw, t) {
     }
     function renderGame() {
       perDie = true;   /* screenshot-accurate compact layout: every player's 3D dice lives inside their glossy corner card */
-      var cur = st.players[st.turn], h = '<div class="lx lx-gap lx-pdl' + (st.players.length <= 2 ? " lx-few" : "") + '" style="gap:4px">';
+      var cur = st.players[st.turn], h = '<div class="lx lx-gap lx-pdl' + (st.players.length <= 2 ? " lx-few" : "") + '" style="gap:3px">';
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-ld="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-ld="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
         '<div id="ld-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
         (rm ? '<span id="ld-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<span id="ld-mode-badge" class="lx-mbadge" style="display:none"></span>' +
         '<button type="button" class="lx-ib" data-ld="rules" aria-label="Rules" title="How to Play">' + ico("help-circle") + '</button>' +
         '<button type="button" class="lx-ib studio" data-ld="studio" aria-label="Arena Studio" title="Live Theme &amp; Piece Studio">' + ico("sparkles") + '</button>' +
+        fsBtnHTML() +
         ((rm && rm.spectator) || st.showcase ? "" : autoPillHTML("ld", "ld-auto-btn", ldIsLocal())) + '</div>';
       var rq0 = ldRotQ();
       h += '<div class="lx-row lx-rt lx-enter" style="animation-delay:.04s">' + ldCell((0 - rq0 + 4) % 4) + ldCell((1 - rq0 + 4) % 4) + '</div>';
@@ -10373,9 +10385,7 @@ function preview(c, cw, t) {
     var baseId = (S.avatar && S.avatar !== "auto" && ART.avatarUrls[S.avatar]) ? S.avatar : "prince";
     if (isMe) return ART.avatarUrls[baseId] || ART.avatarUrls.prince;
     var others = pool.filter(function (x) { return x !== baseId; });
-    var h0 = 0, nm = String(name || "");
-    for (var k = 0; k < nm.length; k++) h0 = (h0 * 31 + nm.charCodeAt(k)) % 997;
-    return ART.avatarUrls[others[((idx | 0) * 3 + h0) % others.length]] || ART.avatarUrls.prince;
+    return ART.avatarUrls[others[(Math.abs(idx | 0) * 3) % others.length]] || ART.avatarUrls.prince;
   }
   api.avatarHTML = function (name, idx, isHuman, isBot) {
     if (isBot) {
@@ -10884,12 +10894,14 @@ function preview(c, cw, t) {
       R + ".as-avc{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:rgba(2,6,23,.35);border:1.5px solid rgba(255,255,255,.35);font-weight:900;font-size:16px}",
       R + ".ag-playing.ag-peek-cz .ag-cz{display:block!important;margin-bottom:.55rem}",
       R + ".as-midbtn{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:var(--ag-ac)!important;border:1px solid var(--ag-onb)!important;background:var(--ag-on)!important;flex:none}",
-      "#quiz-arena-root.as-fs{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;z-index:2147483000;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 4px) 3px calc(env(safe-area-inset-bottom,0px) + 6px);background:var(--as-fsbg,#0b1220);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
-      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 304px),calc(100vw - 6px));width:min(100%,calc(100dvh - 304px),calc(100vw - 6px));min-width:240px;max-width:520px}",
-      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100%,calc(100vh - 294px),calc(100vw - 4px));width:min(100%,calc(100dvh - 294px),calc(100vw - 4px));min-width:240px;max-width:520px}",
-      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 282px),calc(100vw - 6px));width:min(100%,calc(100dvh - 282px),calc(100vw - 6px));min-width:240px;max-width:560px}",
-      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 272px),calc(100vw - 4px));width:min(100%,calc(100dvh - 272px),calc(100vw - 4px));min-width:240px;max-width:560px}",
+      "#quiz-arena-root.as-fs{position:fixed;top:0;left:0;right:0;bottom:0;width:auto;max-width:none;z-index:2147483000;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 3px) 2px calc(env(safe-area-inset-bottom,0px) + 4px)!important;background:var(--as-fsbg,#0b1220);touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
+      "html.ag-game-on #quiz-arena-root.as-fs{background:transparent!important}",
+      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 266px),calc(100vw - 4px));width:min(100%,calc(100dvh - 266px),calc(100vw - 4px));min-width:260px;max-width:580px}",
+      "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100%,calc(100vh - 252px),calc(100vw - 2px));width:min(100%,calc(100dvh - 252px),calc(100vw - 2px));min-width:260px;max-width:580px}",
+      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 246px),calc(100vw - 4px));width:min(100%,calc(100dvh - 246px),calc(100vw - 4px));min-width:260px;max-width:620px}",
+      "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100%,calc(100vh - 234px),calc(100vw - 2px));width:min(100%,calc(100dvh - 234px),calc(100vw - 2px));min-width:260px;max-width:620px}",
       "html.as-fs-lock,html.as-fs-lock body{overflow:hidden!important}",
+      R + ".lx-ib.as-fsbtn.on{border-color:var(--ag-onb);color:var(--ag-ac)}",
       R + ".as-wrap{flex-wrap:wrap}",
       R + ".as-wrap button{flex:1 1 30%}",
       "#quiz-arena-root[data-as-dice='jade'] .lx-f{background:linear-gradient(145deg,#d1fae5,#34d399 55%,#047857);border-color:#a7f3d0;box-shadow:inset 0 0 calc(var(--s)*.2) rgba(255,255,255,.55),inset 0 0 0 calc(var(--s)*.035) #065f46}",
@@ -11378,6 +11390,7 @@ function preview(c, cw, t) {
     if (!root) return;
     var on = fsOn();
     Array.prototype.forEach.call(root.querySelectorAll("[data-as='fs']"), function (b) {
+      b.classList.toggle("on", on);
       b.innerHTML = ico(on ? "minimize" : "maximize");
       b.title = on ? "Exit full screen" : "Full screen";
       b.setAttribute("aria-label", b.title);
@@ -11386,24 +11399,32 @@ function preview(c, cw, t) {
   }
   function enterFs() {
     if (!root || fsOn()) return;
+    fsUsedApi = false;
     root.style.setProperty("--as-fsbg", fsBg());
     root.classList.add("as-fs");
     document.documentElement.classList.add("as-fs-lock");
-    var f = root.requestFullscreen || root.webkitRequestFullscreen;
-    if (f) { try { var pr = f.call(root); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { } }
+    var tgt = document.documentElement || root;
+    var f = tgt.requestFullscreen || tgt.webkitRequestFullscreen || root.requestFullscreen || root.webkitRequestFullscreen;
+    if (f) { try { var pr = f.call(tgt.requestFullscreen || tgt.webkitRequestFullscreen ? tgt : root); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { } }
     try { window.scrollTo(0, 0); root.scrollTop = 0; } catch (e) { }
+    bdKey = ""; paintBackdrop();
     fsSyncBtns(); fsPoke();
   }
   function exitFs() {
     if (!root || !fsOn()) return;
+    fsUsedApi = false;
     root.classList.remove("as-fs");
     document.documentElement.classList.remove("as-fs-lock");
     if (fsApiEl()) { try { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var pr = ex.call(document); if (pr && pr.catch) pr.catch(function () { }); } } catch (e) { } }
+    bdKey = ""; paintBackdrop();
     fsSyncBtns(); fsPoke();
     try { root.scrollIntoView({ block: "start" }); } catch (e) { }
   }
   function toggleFs() { if (fsOn()) exitFs(); else enterFs(); }
-  function onFsChange() { if (fsOn() && !fsApiEl() && fsUsedApi) exitFs(); }
+  function onFsChange() {
+    bdKey = ""; paintBackdrop(); fsPoke();
+    if (fsOn() && !fsApiEl() && fsUsedApi) exitFs();
+  }
   var fsUsedApi = false;
   ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
     document.addEventListener(ev, function () { if (fsApiEl()) fsUsedApi = true; onFsChange(); });
@@ -11420,7 +11441,7 @@ function preview(c, cw, t) {
   }
   function mkFsBtn() {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "as-midbtn as-fsbtn"; b.setAttribute("data-as", "fs");
+    b.type = "button"; b.className = "lx-ib as-fsbtn" + (fsOn() ? " on" : ""); b.setAttribute("data-as", "fs");
     b.innerHTML = ico(fsOn() ? "minimize" : "maximize");
     b.title = fsOn() ? "Exit full screen" : "Full screen"; b.setAttribute("aria-label", b.title);
     return b;
@@ -11548,6 +11569,6 @@ function preview(c, cw, t) {
     bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.8.11", fullscreen: toggleFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.8.13", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();

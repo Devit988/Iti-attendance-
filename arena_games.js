@@ -63,15 +63,32 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
   ];
 
   var SFX_PACKS = [
-    ["arcade", "Arcade"],
-    ["soft", "Soft Zen"],
-    ["retro", "8-Bit"],
-    ["crystal", "Crystal"],
-    ["wood", "Wood Tap"],
-    ["scifi", "Sci-Fi"]
+    ["arcade", "Arcade"], ["soft", "Soft Zen"], ["retro", "8-Bit"], ["crystal", "Crystal"], ["wood", "Wood Tap"], ["scifi", "Sci-Fi"],
+    ["harp", "Harp"], ["toy", "Toy Piano"],
+    ["royal", "Royal Bell"], ["marimba", "Marimba"], ["tabla", "Tabla"],
+    ["jungle", "Bamboo"], ["bubble", "Bubble"], ["cartoon", "Boing"], ["spooky", "Spooky"]
   ];
+  /* which packs each game offers (the first 8 are shared, the rest are exclusive to one game) */
+  var SFX_LUDO_IDS = ["arcade", "soft", "retro", "crystal", "wood", "scifi", "harp", "toy", "royal", "marimba", "tabla"];
+  var SFX_SNAKE_IDS = ["arcade", "soft", "retro", "crystal", "wood", "scifi", "harp", "toy", "jungle", "bubble", "cartoon", "spooky"];
+  var LADDER_SFX = [["classic", "🎵 Classic"], ["harp", "🪕 Harp Run"], ["xylo", "🎹 Xylophone"], ["bamboo", "🎋 Bamboo"], ["magic", "✨ Magic"], ["boing", "🌀 Spring"], ["whoosh", "💨 Whoosh"], ["fanfare", "🎺 Fanfare"]];
+  var SNAKE_SFX = [["classic", "🐍 Classic"], ["hiss", "💨 Hiss"], ["cartoon", "🤪 Cartoon"], ["horror", "👻 Horror"], ["growl", "🐯 Growl"], ["gulp", "🫧 Gulp"], ["sting", "🎻 Sting"], ["zap", "⚡ Zap"]];
 
-  var MUS_TRACKS = [["auto", "Per game ★"], ["palace", "Ludo · Palace"], ["festival", "Ludo · Festival"], ["jungle", "Snakes · Jungle"], ["serpent", "Snakes · Serpent"], ["chill", "Lofi"], ["epic", "Epic"], ["arcade", "Arcade"], ["zen", "Zen"], ["space", "Space"]];
+  var MUS_TRACKS = [
+    ["auto", "Auto ★"],
+    ["palace", "🏰 Palace"], ["festival", "🎉 Festival"], ["mehfil", "🪘 Mehfil"], ["carnival", "🎪 Carnival"], ["baroque", "🎼 Baroque"], ["bazaar", "🛍️ Bazaar"], ["holi", "🎨 Holi"],
+    ["jungle", "🌴 Jungle"], ["serpent", "🐍 Serpent"], ["cobra", "🪈 Charmer"], ["swamp", "🐸 Swamp"], ["temple", "🛕 Temple"], ["stealth", "🌙 Night Hunt"], ["monsoon", "🌧️ Monsoon"],
+    ["chill", "☕ Lofi"], ["epic", "⚔️ Epic"], ["arcade", "🕹️ Arcade"], ["zen", "🧘 Zen"], ["space", "🚀 Space"], ["synthwave", "🌆 Synthwave"], ["jazz", "🎷 Jazz"], ["musicbox", "🎁 Music Box"], ["tropical", "🥥 Tropical"], ["folk", "🎸 Folk"]
+  ];
+  var MUS_SHARED_IDS = ["chill", "epic", "arcade", "zen", "space", "synthwave", "jazz", "musicbox", "tropical", "folk"];
+  var MUS_LUDO_IDS = ["palace", "festival", "mehfil", "carnival", "baroque", "bazaar", "holi"].concat(MUS_SHARED_IDS);
+  var MUS_SNAKE_IDS = ["jungle", "serpent", "cobra", "swamp", "temple", "stealth", "monsoon"].concat(MUS_SHARED_IDS);
+  function pairsOf(list, ids, withAuto) { var o = withAuto ? [list[0]] : []; ids.forEach(function (id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) o.push(list[i]); }); return o; }
+  var SND = {
+    tracks: MUS_TRACKS, tracksLudo: pairsOf(MUS_TRACKS, MUS_LUDO_IDS, true), tracksSnakes: pairsOf(MUS_TRACKS, MUS_SNAKE_IDS, true),
+    sfx: SFX_PACKS, sfxLudo: pairsOf(SFX_PACKS, SFX_LUDO_IDS), sfxSnakes: pairsOf(SFX_PACKS, SFX_SNAKE_IDS),
+    ladder: LADDER_SFX, snake: SNAKE_SFX
+  };
 
   var BOARD_IDS = ["auto", "wood", "felt", "cyber", "ocean", "gold", "sakura", "lava", "aurora", "retro", "glacier", "galaxy", "candy", "matrix"];
   var BOARDS = {
@@ -109,7 +126,7 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
-    sfx: "arcade", track: "auto", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
+    sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
   var P = loadPrefs();
@@ -797,6 +814,14 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
       if (has(CENTERS, s.center)) p.center = s.center;
       if (has(SFX_PACKS, s.sfx)) p.sfx = s.sfx;
       if (has(MUS_TRACKS, s.track)) p.track = s.track;
+      [["L", MUS_LUDO_IDS], ["S", MUS_SNAKE_IDS]].forEach(function (g) {   /* per-game music / sound pack (old single choice is carried over once) */
+        var v = s["track" + g[0]];
+        if (v === undefined) v = (s.track && s.track !== "auto" && g[1].indexOf(s.track) >= 0) ? s.track : "auto";
+        if (has(MUS_TRACKS, v)) p["track" + g[0]] = v;
+        var sv = s["sfx" + g[0]]; if (sv === "auto" || has(SFX_PACKS, sv)) p["sfx" + g[0]] = sv;
+      });
+      if (has(LADDER_SFX, s.ladderSfx)) p.ladderSfx = s.ladderSfx;
+      if (has(SNAKE_SFX, s.snakeSfx)) p.snakeSfx = s.snakeSfx;
       if (s.hpow === "soft" || s.hpow === "normal" || s.hpow === "strong") p.hpow = s.hpow;
       if (s.speed === 1 || s.speed === 1.5 || s.speed === 2) p.speed = s.speed;
       if (typeof s.mute === "boolean") p.mute = s.mute;
@@ -1499,7 +1524,28 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
   function unlockAudio() { var a = audio(); if (a && a.state === "suspended" && a.resume) { try { a.resume(); } catch (e) { } } }
   /* background music: soft generated loop with its own volume (0 = off) */
   var musT = 0, musStep = 0, MUS_CH = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 196, 246.94]];
-  function musicGain() { return 1.5 * Math.min(100, +P.music || 0) / 100; }
+  var musPrevUntil = 0;
+  function musPrev() { return Date.now() < musPrevUntil; }
+  function musicGain() { var m = +P.music || 0; if (!m && musPrev()) m = 35; return 1.5 * Math.min(100, m) / 100; }
+  function gameKey() { return P.tab === "snakes" ? "S" : (P.tab === "ludo" ? "L" : ""); }
+  function trackNow() {
+    var g = gameKey(), v = g ? P["track" + g] : P.track;
+    if (!v || !has(MUS_TRACKS, v)) v = "auto";
+    if (v === "auto") v = g === "S" ? "jungle" : (g === "L" ? "palace" : "chill");
+    return v;
+  }
+  function sfxNow() {
+    var g = gameKey(), v = g ? P["sfx" + g] : "auto";
+    if (!v || v === "auto" || !has(SFX_PACKS, v)) v = P.sfx;
+    return has(SFX_PACKS, v) ? v : "arcade";
+  }
+  function previewTrack() {   /* a short taste of the chosen track, even when no game is running */
+    if (P.mute) return;
+    var a = audio(); if (!a) return;
+    unlockAudio();
+    var had = !!musT; musStep = 0; musPrevUntil = Date.now() + 7600;
+    musicSync(); if (had) musicBar();
+  }
   function mNote(f, t, d, type, v, att) {
     var a = AC, o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.value = f;
@@ -1508,8 +1554,7 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
   }
   function musicBar() {
     var a = audio(); if (!a || !MUSIC) return;
-    var t = a.currentTime + 0.06, n = musStep++, tr = P.track || "auto", i, ch;
-    if (tr === "auto") tr = P.tab === "snakes" ? "jungle" : (P.tab === "ludo" ? "palace" : "chill");
+    var t = a.currentTime + 0.06, n = musStep++, tr = trackNow(), i, ch;
     if (tr === "palace") {            /* LUDO · royal raga: drone, sitar-pluck melody, tabla pulse */
       var PS = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33];
       var PH = [[0, 2, 3, 4, 3, 2, 1, 0], [4, 5, 4, 3, 2, 3, 1, 0], [2, 3, 4, 6, 5, 4, 3, 2], [7, 6, 5, 4, 3, 2, 1, 0]][n % 4];
@@ -1535,6 +1580,82 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
       var SQ = [0, 1, 2, 1, 0, 2, 3, 1];
       for (i = 0; i < 8; i++) { mNote(SB[SQ[i]], t + i * 0.45, 0.32, "triangle", 0.1, 0.008); if (i % 3 === 1) mNote(SB[0] * 4, t + i * 0.45 + 0.2, 0.1, "square", 0.014, 0.003); }
       mNote(440, t + 0.4, 3.2, "sine", 0.025, 1.4); mNote(446, t + 0.4, 3.2, "sine", 0.02, 1.4); mNote(69.3, t, 3.8, "sine", 0.05, 0.3);
+    } else if (tr === "mehfil") {     /* LUDO · harmonium drone + tabla */
+      var MF = [261.63, 277.18, 311.13, 349.23, 392, 415.3, 466.16, 523.25];
+      var MFP = [[4, 3, 2, 3, 0, 2, 3, 4], [5, 4, 3, 2, 3, 2, 0, 0], [4, 5, 6, 5, 4, 3, 2, 3], [3, 2, 3, 0, 2, 1, 0, 0]][n % 4];
+      mNote(65.41, t, 3.8, "sawtooth", 0.02, 0.5); mNote(98, t, 3.8, "sawtooth", 0.014, 0.5);
+      for (i = 0; i < 8; i++) {
+        mNote(MF[MFP[i]], t + i * 0.45, 0.5, "sawtooth", 0.03, 0.03); mNote(MF[MFP[i]] * 2, t + i * 0.45, 0.3, "sine", 0.02, 0.01);
+        if (i % 4 === 0) mNote(92, t + i * 0.45, 0.3, "sine", 0.13, 0.004); else if (i % 2 === 0) mNote(330, t + i * 0.45, 0.08, "triangle", 0.07, 0.002);
+      }
+    } else if (tr === "carnival") {   /* LUDO · oom-pah polka */
+      var CRr = [130.81, 98, 87.31, 98][n % 4], CRc = [[261.63, 329.63, 392], [246.94, 293.66, 392], [220, 261.63, 349.23], [246.94, 293.66, 392]][n % 4];
+      var CRm = [523.25, 587.33, 659.25, 698.46, 783.99, 880], CRp = [0, 2, 4, 2, 1, 3, 2, 0];
+      for (i = 0; i < 8; i++) {
+        if (i % 2 === 0) mNote(CRr, t + i * 0.45, 0.28, "triangle", 0.11, 0.005);
+        else CRc.forEach(function (f) { mNote(f, t + i * 0.45, 0.16, "square", 0.014, 0.004); });
+        mNote(CRm[CRp[i]], t + i * 0.45 + 0.22, 0.2, "square", 0.028, 0.005);
+      }
+    } else if (tr === "baroque") {    /* LUDO · harpsichord arpeggios */
+      ch = [[220, 261.63, 329.63], [196, 246.94, 293.66], [174.61, 220, 261.63], [164.81, 207.65, 246.94]][n % 4];
+      for (i = 0; i < 16; i++) { var bf = ch[[0, 1, 2, 1][i % 4]] * (i % 8 > 3 ? 4 : 2); mNote(bf, t + i * 0.225, 0.22, "triangle", 0.05, 0.003); mNote(bf * 2, t + i * 0.225, 0.08, "sawtooth", 0.008, 0.002); }
+      mNote(ch[0] / 2, t, 1.6, "triangle", 0.07, 0.01); mNote(ch[2] / 2, t + 1.8, 1.6, "triangle", 0.06, 0.01);
+    } else if (tr === "bazaar") {     /* LUDO · phrygian plucks + 3-3-2 hand drum */
+      var BZ = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33], BZP = [[0, 1, 2, 1, 0, 2, 3, 2], [4, 3, 2, 1, 2, 1, 0, 0], [2, 3, 4, 5, 4, 3, 2, 1], [5, 4, 3, 2, 1, 2, 0, 0]][n % 4];
+      mNote(73.42, t, 3.8, "sine", 0.05, 0.4);
+      for (i = 0; i < 8; i++) mNote(BZ[BZP[i]], t + i * 0.45, 0.4, "triangle", 0.07, 0.004);
+      [0, 3, 6].forEach(function (b) { mNote(105, t + b * 0.45, 0.2, "sine", 0.14, 0.004); });
+      [1.5, 2.5, 4.5, 5.5, 7].forEach(function (b) { mNote(420, t + b * 0.45, 0.07, "triangle", 0.06, 0.002); });
+    } else if (tr === "holi") {       /* LUDO · bright pentatonic dance */
+      var HL = [392, 440, 493.88, 587.33, 659.25, 783.99, 880, 987.77], HP = [[0, 2, 4, 2, 3, 5, 4, 2], [1, 3, 5, 3, 4, 6, 5, 3], [2, 4, 6, 4, 5, 7, 6, 4], [0, 3, 5, 3, 2, 4, 1, 0]][n % 4];
+      for (i = 0; i < 8; i++) {
+        mNote(HL[HP[i]], t + i * 0.45, 0.3, "triangle", 0.06, 0.004); mNote(HL[HP[i]] / 2, t + i * 0.45 + 0.225, 0.18, "square", 0.012, 0.004);
+        if (i % 2 === 0) mNote(70, t + i * 0.45, 0.2, "sine", 0.14, 0.004); else mNote(900, t + i * 0.45, 0.05, "triangle", 0.05, 0.002);
+      }
+    } else if (tr === "cobra") {      /* SNAKES · snake-charmer pungi */
+      var CB = [329.63, 349.23, 415.3, 440, 493.88, 523.25, 587.33, 659.25], CBP = [[0, 2, 3, 2], [4, 3, 2, 1], [2, 3, 4, 3], [5, 4, 2, 0]][n % 4];
+      mNote(82.41, t, 3.8, "sine", 0.05, 0.4);
+      for (i = 0; i < 4; i++) { var cf = CB[CBP[i]]; mNote(cf, t + i * 0.9, 0.95, "sawtooth", 0.024, 0.08); mNote(cf * 1.007, t + i * 0.9, 0.95, "square", 0.012, 0.08); mNote(cf * 2, t + i * 0.9 + 0.3, 0.5, "sine", 0.02, 0.1); }
+      mNote(100, t, 0.25, "sine", 0.1, 0.004); mNote(100, t + 1.8, 0.25, "sine", 0.1, 0.004); mNote(150, t + 2.7, 0.15, "sine", 0.06, 0.004);
+    } else if (tr === "swamp") {      /* SNAKES · murky drone, bubbles & croaks */
+      mNote(55, t, 3.8, "sine", 0.07, 0.5); mNote(82.41, t, 3.8, "sine", 0.035, 0.8);
+      for (i = 0; i < 6; i++) mNote(300 + Math.random() * 700, t + 0.1 + Math.random() * 3.3, 0.09, "sine", 0.04, 0.006);
+      if (n % 2) mNote(110, t + 1 + Math.random() * 1.5, 0.18, "square", 0.04, 0.01);
+      mNote(98, t + 0.5, 0.5, "triangle", 0.05, 0.05); mNote(87.31, t + 2.3, 0.7, "triangle", 0.05, 0.05);
+    } else if (tr === "temple") {     /* SNAKES · gong & bells */
+      var TM = [523.25, 587.33, 698.46, 783.99, 880, 1046.5];
+      mNote(98, t, 3.6, "sine", 0.1, 0.005); mNote(270, t, 2.4, "sine", 0.04, 0.005); mNote(49, t, 3.8, "sine", 0.05, 0.3);
+      [0.9, 1.8, 2.7].forEach(function (d, k) { var bf2 = TM[(n * 2 + k * 2) % TM.length]; mNote(bf2, t + d, 1.6, "sine", 0.05, 0.004); mNote(bf2 * 2.76, t + d, 0.5, "sine", 0.012, 0.004); });
+    } else if (tr === "stealth") {    /* SNAKES · tense staccato pulse */
+      var ST0 = [55, 55, 58.27, 49][n % 4];
+      for (i = 0; i < 8; i++) { mNote(ST0 * (i % 4 === 3 ? 1.5 : 1), t + i * 0.45, 0.16, "triangle", 0.11, 0.004); if (i % 2) mNote(1800, t + i * 0.45 + 0.22, 0.03, "square", 0.012, 0.002); }
+      mNote(ST0 * 8, t + 2.7, 0.9, "sine", 0.03, 0.4); mNote(ST0 * 8.5, t + 2.7, 0.9, "sine", 0.025, 0.4);
+    } else if (tr === "monsoon") {    /* SNAKES · rain, pad & sparse plucks */
+      var MN = [293.66, 349.23, 392, 440, 523.25, 587.33];
+      mNote(110, t, 3.8, "sine", 0.04, 0.6); mNote(164.81, t, 3.8, "sine", 0.025, 0.6);
+      for (i = 0; i < 16; i++) mNote(1500 + Math.random() * 2600, t + Math.random() * 3.5, 0.05, "sine", 0.008, 0.002);
+      for (i = 0; i < 3; i++) mNote(MN[Math.floor(Math.random() * MN.length)], t + 0.4 + i * 1.1, 1.4, "triangle", 0.05, 0.006);
+    } else if (tr === "synthwave") {  /* neon 80s drive */
+      var SW = [[55, [220, 261.63, 329.63]], [43.65, [174.61, 220, 261.63]], [65.41, [261.63, 329.63, 392]], [49, [196, 246.94, 293.66]]][n % 4];
+      for (i = 0; i < 16; i++) { mNote(SW[0] * (i % 4 === 2 ? 2 : 1), t + i * 0.225, 0.2, "sawtooth", 0.05, 0.004); if (i % 2) mNote(SW[1][[0, 1, 2, 1][(i >> 1) % 4] % 3] * 2, t + i * 0.225, 0.18, "square", 0.018, 0.004); }
+      SW[1].forEach(function (f) { mNote(f, t, 3.7, "sine", 0.03, 0.8); });
+    } else if (tr === "jazz") {       /* lounge ii-V-I walk */
+      var JZ = [[73.42, [293.66, 349.23, 440, 523.25]], [98, [246.94, 293.66, 349.23, 392]], [65.41, [261.63, 329.63, 392, 493.88]], [55, [277.18, 329.63, 392, 440]]][n % 4];
+      for (i = 0; i < 4; i++) { mNote(JZ[0] * [1, 1.25, 1.5, 1.33][i], t + i * 0.9, 0.8, "triangle", 0.09, 0.01); mNote(JZ[1][Math.floor(Math.random() * 4)] * 2, t + 0.45 + i * 0.9, 0.5, "sine", 0.04, 0.01); }
+      [0.675, 2.475].forEach(function (d) { JZ[1].forEach(function (f) { mNote(f, t + d, 0.4, "triangle", 0.022, 0.01); }); });
+    } else if (tr === "musicbox") {   /* celesta lullaby */
+      var MB = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66], MBP = [[0, 2, 4, 2, 3, 1, 2, 0], [1, 3, 5, 3, 4, 2, 3, 1], [2, 4, 6, 4, 5, 3, 4, 2], [0, 3, 4, 3, 2, 1, 0, 0]][n % 4];
+      mNote(130.81, t, 3.8, "sine", 0.03, 0.5);
+      for (i = 0; i < 8; i++) { mNote(MB[MBP[i]], t + i * 0.45, 1.1, "sine", 0.05, 0.004); mNote(MB[MBP[i]] * 3, t + i * 0.45, 0.22, "sine", 0.012, 0.002); }
+    } else if (tr === "tropical") {   /* steel-drum calypso */
+      var TR = [523.25, 587.33, 659.25, 783.99, 880, 1046.5], TRP = [[0, 2, 4, 2, 3, 1, 2, 4], [1, 3, 5, 4, 3, 2, 1, 2], [4, 3, 2, 3, 4, 5, 4, 2], [0, 1, 2, 4, 3, 2, 1, 0]][n % 4];
+      for (i = 0; i < 8; i++) { var tf = TR[TRP[i]]; mNote(tf, t + i * 0.45, 0.35, "sine", 0.06, 0.004); mNote(tf * 2, t + i * 0.45, 0.14, "triangle", 0.025, 0.003); }
+      [0, 1.5, 3, 4, 5.5, 7].forEach(function (b) { mNote(b % 3 ? 98 : 130.81, t + b * 0.45, 0.3, "triangle", 0.1, 0.006); });
+      [1, 3, 5, 7].forEach(function (b) { mNote(1200, t + b * 0.45, 0.04, "square", 0.012, 0.002); });
+    } else if (tr === "folk") {       /* acoustic strum */
+      var FK = [[196, 246.94, 293.66, 392], [196, 261.63, 329.63, 392], [146.83, 220, 293.66, 369.99], [164.81, 246.94, 329.63, 392]][n % 4];
+      [0, 2, 3, 5, 6].forEach(function (b) { FK.forEach(function (f, k) { mNote(f, t + b * 0.45 + k * 0.022, 0.7, "triangle", 0.035, 0.004); }); });
+      mNote(FK[0] / 2, t, 0.5, "sine", 0.09, 0.01); mNote(FK[0] / 2, t + 1.8, 0.5, "sine", 0.08, 0.01);
     } else if (tr === "epic") {
       ch = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]][n % 4];
       ch.forEach(function (f) { mNote(f / 2, t, 3.7, "sawtooth", 0.022); });
@@ -1589,7 +1710,8 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
   }
   function musicSync() {
     var a = audio(); if (!a || !MUSIC) return;
-    var want = (+P.music || 0) > 0 && !P.mute && !agPaused && !document.hidden && document.documentElement.classList.contains("ag-game-on");
+    var gameOn = document.documentElement.classList.contains("ag-game-on"), prev = musPrev() && !gameOn;
+    var want = ((+P.music || 0) > 0 || prev) && !P.mute && !agPaused && !document.hidden && (gameOn || prev);
     var wantMs = (agEndgame && audioDynOn()) ? 2950 : 3600;
     try { MUSIC.gain.setTargetAtTime(want ? musicGain() : 0, a.currentTime, 0.2); } catch (e) { }
     if (want && (!musT || musInterval !== wantMs)) {
@@ -1605,19 +1727,111 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     return v;
   }
   setInterval(function () { if (AC) musicSync(); }, 1000);
+  var forcePack = null, NOISE = null;
+  var PARTIAL_PK = { harp: 1, toy: 1, royal: 1, marimba: 1, tabla: 1, jungle: 1, bubble: 1, cartoon: 1, spooky: 1 };
+  /* layered-partial voices for the extra sound packs: [freq ratio, wave, gain, decay multiplier] */
+  function toneP(pk, f, ms, type, vol, delay, to) {
+    var a = AC, k = 1 / effSpeed(), t = a.currentTime + ((delay || 0) * k) / 1000, d = (ms * k) / 1000, v = vol || 0.2, parts, gm = 1, i, o, g, p, dd, pv;
+    switch (pk) {
+      case "harp": parts = [[1, "triangle", 1, 1], [2, "sine", 0.3, 0.55]]; d = Math.max(d, 0.32); gm = 0.9; break;
+      case "toy": parts = [[1, "sine", 1, 0.8], [4.2, "sine", 0.3, 0.25]]; f *= 1.25; if (to) to *= 1.25; d = Math.max(d * 0.85, 0.12); break;
+      case "royal": parts = [[1, "sine", 1, 1.5], [2.76, "sine", 0.4, 0.8], [5.4, "sine", 0.16, 0.4]]; d = Math.max(d, 0.3); gm = 0.8; break;
+      case "marimba": parts = [[1, "sine", 1, 0.9], [4, "sine", 0.3, 0.22]]; f *= 0.8; if (to) to *= 0.8; d = Math.min(Math.max(d, 0.1), 0.34); break;
+      case "tabla": parts = [[1, "sine", 1, 1], [2.3, "triangle", 0.25, 0.25]]; f *= 0.45; to = f * 0.55; d = Math.min(Math.max(d * 0.8, 0.09), 0.3); gm = 1.3; break;
+      case "jungle": parts = [[1, "triangle", 1, 0.55], [3, "sine", 0.25, 0.2]]; f *= 0.85; if (to) to *= 0.85; d = Math.max(d * 0.6, 0.08); break;
+      case "bubble": parts = [[1, "sine", 1, 1]]; to = f * 1.9; d = Math.min(Math.max(d, 0.08), 0.2); break;
+      case "cartoon": parts = [[1, "triangle", 1, 1], [1.5, "sine", 0.22, 0.6]]; if (!to) to = f * 1.5; break;
+      default: parts = [[1, "sine", 1, 1.3], [1.012, "sine", 0.8, 1.3]]; f *= 0.75; if (to) to *= 0.75; d *= 1.3; gm = 0.9;   /* spooky */
+    }
+    for (i = 0; i < parts.length; i++) {
+      p = parts[i]; dd = d * p[3];
+      o = a.createOscillator(); g = a.createGain(); o.type = p[1]; o.frequency.setValueAtTime(f * p[0], t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to * p[0], t + dd);
+      pv = Math.max(v * p[2] * gm, 0.0002);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pv, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dd);
+      o.connect(g); g.connect(MASTER); o.start(t); o.stop(t + dd + 0.04);
+    }
+  }
+  /* filtered noise burst (hiss, whoosh, rustle) */
+  function noise(ms, vol, delay, f0, f1, q, ftype) {
+    var a = audio(); if (!a || !MASTER) return;
+    var k = 1 / effSpeed(), t = a.currentTime + ((delay || 0) * k) / 1000, d = (ms * k) / 1000;
+    if (!NOISE) { var n = Math.floor(a.sampleRate * 1.2), dat; NOISE = a.createBuffer(1, n, a.sampleRate); dat = NOISE.getChannelData(0); for (var j = 0; j < n; j++) dat[j] = Math.random() * 2 - 1; }
+    var s0 = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+    s0.buffer = NOISE; s0.loop = true;
+    bp.type = ftype || "bandpass"; bp.Q.value = q || 1; bp.frequency.setValueAtTime(f0, t); if (f1) bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + Math.min(0.03, d / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s0.connect(bp); bp.connect(g); g.connect(MASTER); s0.start(t, Math.random() * 0.4); s0.stop(t + d + 0.05);
+  }
+  function RP(pk, f, ms, type, vol, delay, to) { forcePack = pk; try { tone(f, ms, type, vol, delay, to); } finally { forcePack = null; } }
+  function R(f, ms, type, vol, delay, to) { RP("arcade", f, ms, type, vol, delay, to); }   /* raw voice: ignores the chosen sound pack */
+  var PENT5 = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1568, 1760];
+  var LADDER_SND = {
+    harp: function () { for (var i = 0; i < 10; i++) RP("harp", PENT5[i], 320, "triangle", 0.13, i * 115); RP("harp", 3136, 520, "sine", 0.08, 1230); },
+    xylo: function () { var X = [392, 440, 493.88, 523.25, 587.33, 659.25, 739.99, 783.99]; for (var i = 0; i < 8; i++) RP("marimba", X[i], 200, "sine", 0.16, i * 150); RP("marimba", 1046.5, 400, "sine", 0.16, 1250); RP("marimba", 1318.5, 400, "sine", 0.12, 1250); },
+    bamboo: function () { for (var i = 0; i < 7; i++) { RP("wood", 260 + i * 55, 70, "triangle", 0.17, i * 170); noise(40, 0.1, i * 170, 1800, 900, 3); } RP("wood", 700, 160, "triangle", 0.18, 1250); },
+    magic: function () { var S0 = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36]; for (var i = 0; i < S0.length; i++) RP("royal", 523.25 * Math.pow(2, S0[i] / 12), 260, "sine", 0.07, i * 105); noise(700, 0.05, 900, 6000, 10000, 1, "highpass"); },
+    boing: function () { R(220, 420, "triangle", 0.2, 0, 880); R(440, 320, "sine", 0.12, 380, 1320); R(1760, 160, "sine", 0.1, 760, 2200); },
+    whoosh: function () { noise(1100, 0.22, 0, 400, 5000, 0.8); R(300, 1000, "sine", 0.07, 0, 1600); },
+    fanfare: function () { [392, 523.25, 659.25].forEach(function (f, k) { R(f, 140, "sawtooth", 0.07, k * 150); R(f * 2, 140, "square", 0.025, k * 150); }); R(784, 520, "sawtooth", 0.09, 450); R(1568, 520, "square", 0.03, 450); R(523.25, 520, "sawtooth", 0.05, 450); }
+  };
+  /* snake attack = strike (bite) -> crunch (chomp) -> gulp as the piece slides down (swallow) */
+  var SNAKE_SND = {
+    hiss: {
+      bite: function () { noise(520, 0.24, 0, 3500, 7500, 0.6); R(1800, 60, "square", 0.05, 0, 900); },
+      chomp: function () { R(260, 90, "square", 0.18, 0, 80); noise(130, 0.2, 0, 1800, 400, 1.2); },
+      swallow: function () { R(300, 420, "sine", 0.14, 0, 110); R(210, 300, "sine", 0.12, 320, 90); noise(500, 0.08, 0, 1500, 600, 0.8); }
+    },
+    cartoon: {
+      bite: function () { R(900, 260, "sine", 0.14, 0, 200); R(1200, 120, "triangle", 0.08, 0, 300); },
+      chomp: function () { R(130, 110, "square", 0.2, 0, 70); R(520, 80, "triangle", 0.14, 40, 260); },
+      swallow: function () { R(500, 500, "triangle", 0.14, 0, 1100); R(300, 90, "square", 0.1, 520, 200); }
+    },
+    horror: {
+      bite: function () { R(1500, 500, "sawtooth", 0.07, 0, 380); R(1507, 500, "sawtooth", 0.06, 0, 380); },
+      chomp: function () { R(80, 260, "sawtooth", 0.2, 0, 40); noise(300, 0.2, 0, 500, 150, 1.5); },
+      swallow: function () { R(70, 120, "sine", 0.2, 0, 50); R(70, 120, "sine", 0.16, 220, 50); R(60, 600, "sawtooth", 0.06, 500, 40); }
+    },
+    growl: {
+      bite: function () { R(95, 600, "sawtooth", 0.14, 0, 70); R(98.5, 600, "sawtooth", 0.12, 0, 72); },
+      chomp: function () { R(150, 120, "square", 0.2, 0, 60); noise(140, 0.16, 0, 900, 300, 1); },
+      swallow: function () { R(110, 700, "sawtooth", 0.1, 0, 55); R(113, 700, "sawtooth", 0.08, 0, 56); }
+    },
+    gulp: {
+      bite: function () { R(600, 70, "sine", 0.15, 0, 900); R(900, 70, "sine", 0.1, 90, 1300); },
+      chomp: function () { for (var i = 0; i < 3; i++) R(300, 60, "sine", 0.18, i * 80, 600); },
+      swallow: function () { for (var i = 0; i < 4; i++) R(420 - i * 60, 110, "sine", 0.16, i * 150, 160 - i * 20); }
+    },
+    sting: {
+      bite: function () { R(311, 380, "sawtooth", 0.09, 0, 300); R(330, 380, "sawtooth", 0.09, 0, 320); R(466, 380, "sawtooth", 0.07, 0, 440); },
+      chomp: function () { R(110, 300, "sawtooth", 0.18, 0, 90); R(220, 300, "square", 0.1, 0, 170); },
+      swallow: function () { R(330, 700, "sawtooth", 0.1, 0, 80); R(165, 700, "square", 0.05, 0, 60); }
+    },
+    zap: {
+      bite: function () { R(2400, 160, "sawtooth", 0.08, 0, 300); noise(160, 0.2, 0, 5000, 1200, 2); },
+      chomp: function () { R(1200, 120, "square", 0.12, 0, 150); R(90, 200, "sawtooth", 0.18, 0, 50); },
+      swallow: function () { R(900, 600, "sawtooth", 0.09, 0, 100); R(450, 600, "square", 0.05, 0, 60); }
+    }
+  };
+  function previewSfx(kind) {
+    if (kind === "ladderSfx") { playSfx("climb"); return; }
+    playSfx("bite"); setTimeout(function () { playSfx("chomp"); }, 380); setTimeout(function () { playSfx("swallow"); }, 800);
+  }
   function tone(f, ms, type, vol, delay, to) {
     var a = audio(); if (!a) return;
+    var pk = forcePack || sfxNow();
+    if (PARTIAL_PK[pk]) { toneP(pk, f, ms, type, vol, delay, to); return; }
     var k = 1 / effSpeed(), t = a.currentTime + ((delay || 0) * k) / 1000, d = (ms * k) / 1000;
     var o = a.createOscillator(), g = a.createGain();
     var wv = type || "sine";
-    if (P.sfx === "soft") wv = "sine";
-    else if (P.sfx === "crystal") { wv = "sine"; f *= 1.5; if (to) to *= 1.5; }
-    else if (P.sfx === "wood") { wv = "triangle"; f *= 0.7; if (to) to *= 0.7; d *= 0.55; }
-    else if (P.sfx === "scifi") { wv = "sawtooth"; if (!to) to = f * 1.35; }
-    else if (P.sfx === "retro") wv = "square";
+    if (pk === "soft") wv = "sine";
+    else if (pk === "crystal") { wv = "sine"; f *= 1.5; if (to) to *= 1.5; }
+    else if (pk === "wood") { wv = "triangle"; f *= 0.7; if (to) to *= 0.7; d *= 0.55; }
+    else if (pk === "scifi") { wv = "sawtooth"; if (!to) to = f * 1.35; }
+    else if (pk === "retro") wv = "square";
     o.type = wv; o.frequency.setValueAtTime(f, t);
     if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
-    var v = (vol || 0.2) * (P.sfx === "soft" ? 0.85 : P.sfx === "retro" ? 0.65 : P.sfx === "scifi" ? 0.55 : 1);
+    var v = (vol || 0.2) * (pk === "soft" ? 0.85 : pk === "retro" ? 0.65 : pk === "scifi" ? 0.55 : 1);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(MASTER); o.start(t); o.stop(t + d + 0.04);
   }
@@ -1627,6 +1841,8 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     unlockAudio();
     try {
       var i;
+      if (type === "climb" && P.ladderSfx !== "classic" && LADDER_SND[P.ladderSfx]) { LADDER_SND[P.ladderSfx](); return true; }
+      if ((type === "bite" || type === "chomp" || type === "swallow") && P.snakeSfx !== "classic" && SNAKE_SND[P.snakeSfx]) { SNAKE_SND[P.snakeSfx][type](); return true; }
       switch (type) {
         case "tab": tone(520, 60, "sine", 0.1); break;
         case "preset": tone(523, 80, "triangle", 0.14); tone(659, 80, "triangle", 0.14, 65); tone(880, 140, "triangle", 0.16, 130); break;
@@ -1769,7 +1985,7 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     var cv = q("#ag-live-cv"); if (!cv) return;
     var w = Math.floor(cv.clientWidth), h = Math.floor(cv.clientHeight);
     if (w < 40 || h < 40) { pvRaf = window.requestAnimationFrame(drawPreview); return; }
-    var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
     if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
     var c = cv.getContext("2d"); if (!c) return;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1872,6 +2088,10 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     if (key === "center" && !has(CENTERS, val)) return false;
     if (key === "sfx" && !has(SFX_PACKS, val)) return false;
     if (key === "track" && !has(MUS_TRACKS, val)) return false;
+    if ((key === "trackL" || key === "trackS") && !has(MUS_TRACKS, val)) return false;
+    if ((key === "sfxL" || key === "sfxS") && val !== "auto" && !has(SFX_PACKS, val)) return false;
+    if (key === "ladderSfx" && !has(LADDER_SFX, val)) return false;
+    if (key === "snakeSfx" && !has(SNAKE_SFX, val)) return false;
     if (key === "hpow" && ["soft", "normal", "strong"].indexOf(val) < 0) return false;
     if (key === "speed") { val = +val; if (val !== 1 && val !== 1.5 && val !== 2) return false; }
     if (key === "autoMode") { if (val !== "off" && val !== "smart" && val !== "pilot") return false; P.autoMove = val !== "off"; }
@@ -1883,7 +2103,7 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
     if (P[key] === val) return true;
-    P[key] = val; if (key === "volume" && MASTER) { try { MASTER.gain.value = volGain(); } catch (e) { } } commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if (key === "track" && musT) { musStep = 0; musicBar(); } if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
+    P[key] = val; if (key === "volume" && MASTER) { try { MASTER.gain.value = volGain(); } catch (e) { } } commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if ((key === "track" || key === "trackL" || key === "trackS") && musT) { musStep = 0; musicBar(); } if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
   }
   function applyPreset(id) {
     for (var i = 0; i < PRESETS.length; i++) {
@@ -1927,7 +2147,7 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     var st = document.createElement("style"); st.id = "ag-game-mode-css-js";
     st.textContent = "html.ag-game-on #top-sticky,html.ag-game-on #main-header,html.ag-game-on #search-bar-wrap,html.ag-game-on #bottom-tab-bar,html.ag-game-on nav[aria-label='Primary Sections']{display:none!important}html.ag-game-on body{padding:0!important;margin:0!important}html.ag-game-on main,html.ag-game-on #view-quiz{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}html.ag-game-on #quiz-arena-root{padding-left:0!important;padding-right:0!important;padding-top:calc(env(safe-area-inset-top,0px) + 2px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important;margin:0!important}html.ag-game-on,html.ag-game-on body{overflow:hidden!important;overscroll-behavior:none!important}html.ag-game-on body{touch-action:none}html.ag-game-on button,html.ag-game-on canvas,html.ag-game-on [data-ld],html.ag-game-on [data-sl]{touch-action:manipulation}"+
       /* in-game Studio = bottom sheet on top of the game (scrollable, board stays visible above it) */
-      "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{display:block!important;position:fixed!important;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);margin:0!important;max-height:58vh;max-height:58dvh;overflow-y:auto!important;overflow-x:hidden;z-index:2147483100;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y!important;box-shadow:0 -10px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18)!important;border-radius:20px!important;background:var(--ag-bg2,#fff)!important}"+
+      "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{display:block!important;position:fixed!important;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);margin:0!important;max-height:62vh;max-height:min(62dvh,560px);overflow-y:auto!important;overflow-x:hidden;z-index:2147483100;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y!important;box-shadow:0 -10px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18)!important;border-radius:20px!important;background:var(--ag-bg2,#fff)!important}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz *{touch-action:pan-y}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz button,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz canvas{touch-action:manipulation}"+
       "html.ag-game-on #quiz-arena-root:has(.ag-playing.ag-peek-cz) .lx-tbar i.lx-trun{animation-play-state:paused!important}";
@@ -2569,6 +2789,9 @@ try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as
     shade: shade,
     alpha: alpha,
     playSfx: playSfx,
+    SND: SND,
+    previewTrack: previewTrack,
+    previewSfx: previewSfx,
     vibrate: vibrate,
     toggleStudio: toggleInGameStudio,
     speed: function () { return agShowcaseFast ? 2 : P.speed; },
@@ -10389,17 +10612,15 @@ function preview(c, cw, t) {
     if (!pr.cat) pr.cat = PR_CATS[pr.id] || "storybook";
   });
 
-  var SFX_PACKS = [
-    ["arcade", "Arcade"], ["soft", "Soft Zen"], ["retro", "8-Bit"],
-    ["crystal", "Crystal"], ["wood", "Wood Tap"], ["scifi", "Sci-Fi"]
-  ];
-  var MUS_TRACKS = [["auto", "Per game ★"], ["palace", "Ludo · Palace"], ["festival", "Ludo · Festival"], ["jungle", "Snakes · Jungle"], ["serpent", "Snakes · Serpent"], ["chill", "Lofi"], ["epic", "Epic"], ["arcade", "Arcade"], ["zen", "Zen"], ["space", "Space"]];
+  var SND = api.SND || { tracks: [["auto", "Auto"]], tracksLudo: [], tracksSnakes: [], sfx: [["arcade", "Arcade"]], sfxLudo: [], sfxSnakes: [], ladder: [["classic", "Classic"]], snake: [["classic", "Classic"]] };
+  var SFX_PACKS = SND.sfx, MUS_TRACKS = SND.tracks;
+  function okSfx(v) { return v === "auto" || has(SFX_PACKS, v); }
 
   var DEFAULTS = {
     open: false, czTab: "presets",
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
-    speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
+    speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, boardColors: null
   };
 
@@ -10439,6 +10660,12 @@ function preview(c, cw, t) {
       if (base.hpow === "soft" || base.hpow === "normal" || base.hpow === "strong") s.hpow = base.hpow;
       if (has(SFX_PACKS, base.sfx)) s.sfx = base.sfx;
       if (has(MUS_TRACKS, base.track)) s.track = base.track;
+      if (has(MUS_TRACKS, base.trackL)) s.trackL = base.trackL;
+      if (has(MUS_TRACKS, base.trackS)) s.trackS = base.trackS;
+      if (okSfx(base.sfxL)) s.sfxL = base.sfxL;
+      if (okSfx(base.sfxS)) s.sfxS = base.sfxS;
+      if (has(SND.ladder, base.ladderSfx)) s.ladderSfx = base.ladderSfx;
+      if (has(SND.snake, base.snakeSfx)) s.snakeSfx = base.snakeSfx;
       if (typeof base.hints === "boolean") s.hints = base.hints;
     }
     try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { saved = null; }
@@ -10483,6 +10710,12 @@ function preview(c, cw, t) {
       if (typeof saved.music === "number" && saved.music >= 0 && saved.music <= 100) s.music = Math.round(saved.music);
       if (has(SFX_PACKS, saved.sfx)) s.sfx = saved.sfx;
       if (has(MUS_TRACKS, saved.track)) s.track = saved.track;
+      if (has(MUS_TRACKS, saved.trackL)) s.trackL = saved.trackL;
+      if (has(MUS_TRACKS, saved.trackS)) s.trackS = saved.trackS;
+      if (okSfx(saved.sfxL)) s.sfxL = saved.sfxL;
+      if (okSfx(saved.sfxS)) s.sfxS = saved.sfxS;
+      if (has(SND.ladder, saved.ladderSfx)) s.ladderSfx = saved.ladderSfx;
+      if (has(SND.snake, saved.snakeSfx)) s.snakeSfx = saved.snakeSfx;
       if (typeof saved.hints === "boolean") s.hints = saved.hints;
     }
     return s;
@@ -12896,6 +13129,12 @@ function preview(c, cw, t) {
     if (key === "music" || key === "all") api.setMusic(S.music);
     if (key === "sfx" || key === "all") push("sfx", S.sfx);
     if (key === "track" || key === "all") push("track", S.track);
+    if (key === "trackL" || key === "all") push("trackL", S.trackL);
+    if (key === "trackS" || key === "all") push("trackS", S.trackS);
+    if (key === "sfxL" || key === "all") push("sfxL", S.sfxL);
+    if (key === "sfxS" || key === "all") push("sfxS", S.sfxS);
+    if (key === "ladderSfx" || key === "all") push("ladderSfx", S.ladderSfx);
+    if (key === "snakeSfx" || key === "all") push("snakeSfx", S.snakeSfx);
     if (key === "hints" || key === "all") push("hints", S.hints);
     if (key === "dpos" || key === "all") push("dpos", S.dpos);
     if (key === "cam" || key === "all") push("cam", S.cam);
@@ -12985,7 +13224,7 @@ function preview(c, cw, t) {
       R + ".ag-wrap .as-tabs .as-tb{font-size:10px;line-height:1.15;font-weight:800;min-width:0;padding:6px 1px;white-space:nowrap;letter-spacing:-.01em}",
       R + ".ag-wrap .as-tabs .as-tb span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       R + ".ag-wrap .as-tabs .as-tb .ag-i{width:14px;height:14px}",
-      R + ".as-presets{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;max-height:260px;overflow-y:auto;padding:2px}",
+      R + ".as-presets{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;padding:2px}",
       R + ".as-pr{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 10px 9px;border-radius:14px;border:1.5px solid rgba(255,255,255,.22);color:#fff!important;text-align:left;box-shadow:0 8px 18px -10px rgba(0,0,0,.65);transition:transform .15s,box-shadow .2s,border-color .2s}",
       R + ".as-pr:active{transform:scale(.97)}",
       R + ".as-pr.on{border-color:#fde047;box-shadow:0 0 0 2px #fde047,0 10px 22px -8px rgba(251,191,36,.65)}",
@@ -13024,7 +13263,7 @@ function preview(c, cw, t) {
       R + ".as-centers button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 3px 6px;border-radius:.82rem;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);transition:.18s}",
       R + ".as-centers button.on{border-color:var(--ag-onb);background:var(--ag-on);box-shadow:0 0 0 1px var(--ag-onb)}",
       R + ".as-cpc{display:grid;place-items:center;width:40px;height:40px;border-radius:.7rem;border:1px solid var(--ag-bd);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.16),rgba(15,23,42,.22))}",
-      R + ".as-avs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:248px;overflow-y:auto;padding:2px 2px 2px 0;touch-action:pan-y;-webkit-overflow-scrolling:touch}",
+      R + ".as-avs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:2px 2px 2px 0}",
       R + ".as-avb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px 5px;border-radius:.82rem;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);transition:.18s}",
       R + ".as-avb.on{border-color:var(--ag-onb);background:var(--ag-on);box-shadow:0 0 0 1px var(--ag-onb)}",
       R + ".as-avc{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:rgba(2,6,23,.35);border:1.5px solid rgba(255,255,255,.35);font-weight:900;font-size:16px}",
@@ -13276,8 +13515,12 @@ function preview(c, cw, t) {
       '<div class="ag-vol">' + ico("volume-1") + '<input type="range" id="ag-vol" data-as-vol="1" min="0" max="100" step="5" value="' + S.volume + '" aria-label="Sound volume">' + ico("volume-2") + '</div>' +
       '<div class="ag-lbl ag-vol-l"><span>Music volume</span><b id="ag-mus-n">' + (S.music ? S.music + '%' : 'Off') + '</b></div>' +
       '<div class="ag-vol">' + ico("music") + '<input type="range" id="ag-mus" min="0" max="100" step="5" value="' + S.music + '" aria-label="Music volume">' + ico("music-2") + '</div>' +
-      '<div class="ag-lbl">Music style</div><div class="ag-seg">' + MUS_TRACKS.map(function (m0) { return seg("track", m0[0], m0[1]); }).join("") + '</div>' +
-      '<div class="ag-lbl">Sound pack</div><div class="ag-seg as-wrap">' + SFX_PACKS.map(function (sf) { return seg("sfx", sf[0], sf[1]); }).join("") + '</div>' +
+      '<div data-g="ludo"><div class="ag-lbl">🎲 Ludo music</div><div class="ag-seg">' + SND.tracksLudo.map(function (m0) { return seg("trackL", m0[0], m0[1]); }).join("") + '</div>' +
+      '<div class="ag-lbl">🎲 Ludo sound pack</div><div class="ag-seg">' + seg("sfxL", "auto", "Preset ★") + SND.sfxLudo.map(function (sf) { return seg("sfxL", sf[0], sf[1]); }).join("") + '</div></div>' +
+      '<div data-g="snakes" class="ag-off"><div class="ag-lbl">🐍 Snakes &amp; Ladders music</div><div class="ag-seg">' + SND.tracksSnakes.map(function (m0) { return seg("trackS", m0[0], m0[1]); }).join("") + '</div>' +
+      '<div class="ag-lbl">🐍 Snakes &amp; Ladders sound pack</div><div class="ag-seg">' + seg("sfxS", "auto", "Preset ★") + SND.sfxSnakes.map(function (sf) { return seg("sfxS", sf[0], sf[1]); }).join("") + '</div>' +
+      '<div class="ag-lbl">🪜 Ladder climb sound</div><div class="ag-seg">' + SND.ladder.map(function (x) { return seg("ladderSfx", x[0], x[1]); }).join("") + '</div>' +
+      '<div class="ag-lbl">🐍 Snake bite sound</div><div class="ag-seg">' + SND.snake.map(function (x) { return seg("snakeSfx", x[0], x[1]); }).join("") + '</div></div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Haptic buzz</div><div class="ag-seg">' + seg("haptic", "true", "On") + seg("haptic", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Move hints</div><div class="ag-seg">' + seg("hints", "true", "On") + seg("hints", "false", "Off") + '</div></div></div>' +
       '<div class="ag-lbl">Haptic strength</div><div class="ag-seg">' + seg("hpow", "soft", "Soft") + seg("hpow", "normal", "Normal") + seg("hpow", "strong", "Strong") + '</div>' +
@@ -13492,9 +13735,11 @@ function preview(c, cw, t) {
     var vq0 = document.getElementById("view-quiz");
     if (vq0 && vq0.classList.contains("hidden")) return;
     var cv = root.querySelector("#as-live-cv"); if (!cv) return;
+    var pvr = cv.getBoundingClientRect();
+    if (pvr.bottom < 0 || pvr.top > (window.innerHeight || 800)) { pvRaf = window.requestAnimationFrame(drawPreview); return; }   /* scrolled out of view: skip the paint so scrolling stays smooth */
     var w = Math.floor(cv.clientWidth), h = Math.floor(cv.clientHeight);
     if (w < 40 || h < 40) { pvRaf = window.requestAnimationFrame(drawPreview); return; }
-    var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
     if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
     var c = cv.getContext("2d"); if (!c) return;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
@@ -13796,6 +14041,7 @@ function preview(c, cw, t) {
       } else if (a === "preset") {
         for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === k) {
           var st = PRESETS[i].set, pk; for (pk in st) S[pk] = st[pk];
+          if ("sfx" in st) { S.sfxL = "auto"; S.sfxS = "auto"; }   /* a preset sound pack applies to both games again */
           S.boardColors = null;
           commit("all"); api.playSfx("home"); buzz(18); break;
         }
@@ -13816,6 +14062,9 @@ function preview(c, cw, t) {
         var p = b.getAttribute("data-p"), v = k === "true" ? true : k === "false" ? false : (p === "speed" ? +k : k);
         S[p] = v; if (p === "board") S.boardColors = null;
         commit(p); api.playSfx("click"); buzz(10);
+        if (p === "trackL" || p === "trackS") api.previewTrack();
+        else if (p === "ladderSfx" || p === "snakeSfx") setTimeout(function () { api.previewSfx(p); }, 140);
+        else if (p === "sfxL" || p === "sfxS") setTimeout(function () { api.playSfx("home"); }, 140);
       } else if (a === "snd") {
         S.mute = b.getAttribute("data-m") === "1"; commit("mute"); api.playSfx("click");
       } else if (a === "lb") {
@@ -13854,7 +14103,7 @@ function preview(c, cw, t) {
     syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.9.6", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.9.7", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();
 
@@ -13894,13 +14143,13 @@ function preview(c, cw, t) {
     H + ".ag-badge,#quiz-arena-root .as-badge{background:linear-gradient(135deg,#fde047,#f59e0b);color:#1f1300;border-radius:8px;padding:2px 7px}",
 
     /* ---- Studio body: scrolls inside, preview + tabs stay pinned ---- */
-    H + ".ag-wrap:not(.ag-playing) .ag-cz.open .ag-cz-in{overflow-y:auto;overscroll-behavior:contain;max-height:min(76vh,640px);scrollbar-width:thin}",
+    H + ".ag-wrap:not(.ag-playing) .ag-cz.open .ag-cz-in{overflow-y:auto;overflow-x:hidden;overscroll-behavior:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;max-height:min(76vh,640px);scrollbar-width:thin}",
     H + ".ag-cz-pad{padding:0 12px 16px;border-top:0}",
     H + ".wow-stk{position:sticky;top:0;z-index:5;padding:8px 0 8px;margin:0 -12px 8px;padding-left:12px;padding-right:12px;background:linear-gradient(#0f172a 82%,rgba(15,23,42,0));backdrop-filter:blur(8px)}",
     "html.bright-mode #quiz-arena-root " + ".wow-stk{background:linear-gradient(#f8fafc 82%,rgba(248,250,252,0))}",
     H + ".as-pv,#quiz-arena-root .ag-pv-box{margin:0 0 8px;border-radius:18px;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 30px -14px #000}",
     H + ".as-pv-cv,#quiz-arena-root .ag-pv-cv{height:84px}",
-    H + ".as-tabs,#quiz-arena-root .ag-cz-tabs{display:flex!important;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px;border-radius:16px;margin:0}",
+    H + ".as-tabs,#quiz-arena-root .ag-cz-tabs{display:flex!important;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px;border-radius:16px;margin:0}",
     H + ".as-tabs::-webkit-scrollbar{display:none}",
     H + ".as-tb,#quiz-arena-root .ag-cz-tb{flex:1 0 auto;flex-direction:row!important;gap:6px;padding:9px 13px!important;border-radius:12px;font-size:12px!important;white-space:nowrap}",
     H + ".as-tb.on,#quiz-arena-root .ag-cz-tb.on{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f1300;border-color:transparent;box-shadow:0 6px 16px -6px rgba(245,158,11,.8)}",
@@ -13985,4 +14234,81 @@ function preview(c, cw, t) {
   });
   new MutationObserver(decorate).observe(root, { childList: true, subtree: true });
   decorate();
+})();
+
+/* ================= ARENA STUDIO SCROLL & LAYOUT FIX v1 =================
+ * - panel height follows the real space between the app header and bottom nav
+ * - on short / landscape phones only the tab rail is pinned (preview scrolls away)
+ * - in-game sheet: real scroll area, side sheet in landscape, tap outside to close
+ * - opening the panel scrolls it into view; switching tabs resets scroll + centres the tab */
+(function () {
+  "use strict";
+  if (window.__arenaStudioFix) return; window.__arenaStudioFix = 1;
+  var root = document.getElementById("quiz-arena-root"); if (!root) return;
+  var css = [
+    "html #quiz-arena-root .ag-wrap:not(.ag-playing) .ag-cz.open .ag-cz-in{max-height:clamp(260px,calc(100vh - var(--as-top,0px) - var(--as-bot,0px) - 96px),680px);max-height:clamp(260px,calc(100dvh - var(--as-top,0px) - var(--as-bot,0px) - 96px),680px)}",
+    "@media (max-height:720px){",
+    "  html #quiz-arena-root .wow-stk{display:contents}",
+    "  html #quiz-arena-root .ag-cz-pad .as-tabs{position:sticky;top:0;z-index:5;margin:0 0 8px;background:#1c1a3d;box-shadow:0 8px 10px -8px rgba(0,0,0,.55)}",
+    "  html.bright-mode #quiz-arena-root .ag-cz-pad .as-tabs{background:#e2e8f0}",
+    "}",
+    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .ag-cz-in{overflow:visible}",
+    "@media (orientation:landscape) and (max-height:520px){html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{left:auto;right:8px;width:min(430px,62vw);max-height:88vh;max-height:88dvh}}"
+  ].join("\n");
+  var st = document.createElement("style"); st.id = "as-fix-style"; st.textContent = css; document.head.appendChild(st);
+
+  function $(s) { return root.querySelector(s); }
+  function setVars(t, b) { root.style.setProperty("--as-top", t + "px"); root.style.setProperty("--as-bot", b + "px"); }
+  var raf = 0;
+  function bars() {
+    raf = 0;
+    try {
+      if (document.documentElement.classList.contains("ag-game-on")) { setVars(0, 0); return; }
+      var vh = window.innerHeight || 800, top = 0, bot = 0;
+      var t = document.getElementById("top-sticky"), b = document.getElementById("bottom-tab-bar");
+      if (t) { var r = t.getBoundingClientRect(); if (r.height > 0) top = Math.max(0, Math.min(r.bottom, vh * 0.4)); }
+      if (b) { var r2 = b.getBoundingClientRect(); if (r2.height > 0) bot = Math.max(0, Math.min(vh - r2.top, vh * 0.25)); }
+      setVars(Math.round(top), Math.round(bot));
+    } catch (e) { }
+  }
+  function queueBars() { if (!raf) raf = window.requestAnimationFrame(bars); }
+  ["resize", "orientationchange", "scroll"].forEach(function (ev) { window.addEventListener(ev, queueBars, { passive: true }); });
+  bars();
+
+  /* open: bring the panel under the app header so it fits */
+  root.addEventListener("click", function (e) {
+    if (!(e.target.closest && e.target.closest("#ag-cz-h"))) return;
+    setTimeout(function () {
+      var cz = $("#ag-cz"), w = $(".ag-wrap");
+      if (!cz || !cz.classList.contains("open") || (w && w.classList.contains("ag-playing"))) return;
+      bars();
+      var top = parseFloat(root.style.getPropertyValue("--as-top")) || 0, r = cz.getBoundingClientRect();
+      if (r.top < top + 4 || r.top > (window.innerHeight || 800) * 0.45) window.scrollBy({ top: r.top - top - 8, behavior: "smooth" });
+    }, 80);
+  });
+
+  /* tab switch: content back to top, selected tab centred in the rail */
+  root.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-as='cztab']"); if (!b) return;
+    setTimeout(function () {
+      var cz = $("#ag-cz"); if (!cz) return;
+      var inner = cz.querySelector(".ag-cz-in");
+      [inner, cz].forEach(function (el) { if (el && el.scrollHeight > el.clientHeight) el.scrollTop = 0; });
+      var rail = b.parentNode;
+      if (rail && rail.scrollWidth > rail.clientWidth) {
+        var br = b.getBoundingClientRect(), rr = rail.getBoundingClientRect();
+        rail.scrollLeft += (br.left + br.width / 2) - (rr.left + rr.width / 2);
+      }
+    }, 0);
+  });
+
+  /* in-game sheet: first tap outside closes it (and does not hit the game underneath) */
+  document.addEventListener("click", function (e) {
+    var w = $(".ag-wrap");
+    if (!w || !w.classList.contains("ag-playing") || !w.classList.contains("ag-peek-cz")) return;
+    var t = e.target; if (!t || !t.closest || !root.contains(t)) return;
+    if (t.closest("#ag-cz,.lx-top,.as-fsbtn,.as-midbtn,[data-as='mid'],[data-sl='studio'],[data-ld='studio']")) return;
+    e.preventDefault(); e.stopPropagation();
+    try { window.ArenaStudio && window.ArenaStudio.toggle(); } catch (err) { }
+  }, true);
 })();

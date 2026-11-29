@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.8.13 (12-Fix Fullscreen Overhaul: Backdrop, Modals, Notch, Back-Swipe & Zero-Jump Toolbar)
+/*! ITI CONNECT — Arena Games v5.8.14b (Polish: Pirate Lagoon Seamless Center & Circular Glow, Clean Center Emblem, Persisted Seat Pieces)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -338,7 +338,7 @@
     cannons += '</div>';
     var steps = slots.map(function (sl) {
       return '<div class="lx-pod-col ' + sl.cls + '" style="--pc:' + sl.p.color + ';--pcd:' + shade(sl.p.color, -0.38) + '">' +
-        '<div class="lx-pod-tok"><canvas class="lx-pod-cv" data-col="' + esc(sl.p.color) + '" width="96" height="96"></canvas></div>' +
+        '<div class="lx-pod-tok"><canvas class="lx-pod-cv" data-col="' + esc(sl.p.color) + '" data-pc="' + esc(sl.p.piece || "") + '" width="96" height="96"></canvas></div>' +
         '<div class="lx-pod-nm">' + esc(sl.p.name) + '</div>' +
         '<div class="lx-pod-step"><span class="lx-pod-m">' + sl.m + '</span><span class="lx-pod-sub">' + esc(subFn(sl.p)) + '</span></div></div>';
     }).join("");
@@ -356,7 +356,9 @@
       cv0.style.width = s + "px"; cv0.style.height = s + "px";
       c.setTransform(dpr0, 0, 0, dpr0, 0, 0);
       c.clearRect(0, 0, s, s);
-      api.drawToken(c, s / 2, s / 2 + 2, 18, cv0.getAttribute("data-col") || "#fbbf24", null, null, 0);
+      var pc0 = cv0.getAttribute("data-pc") || null;
+      if (pc0 && api.ensurePieceArt) api.ensurePieceArt(pc0);
+      api.drawToken(c, s / 2, s / 2 + 2, 18, cv0.getAttribute("data-col") || "#fbbf24", pc0, null, 0);
     });
   }
   /* ---- Weekly Batch Leaderboard (Firestore battles/lb_{week} + local fallback) ---- */
@@ -463,7 +465,7 @@
   function makeBracket(game, players4, opts) {
     var cols = getPalette();
     var ps = players4.slice(0, 4).map(function (p, i) {
-      return { id: i, name: (String(p.name || "").trim() || ("Player " + (i + 1))).slice(0, 14), bot: !!p.bot, color: p.color || cols[i % 4] };
+      return { id: i, name: (String(p.name || "").trim() || ("Player " + (i + 1))).slice(0, 14), bot: !!p.bot, color: p.color || cols[i % 4], piece: p.piece || "" };
     });
     return {
       game: game, opts: opts || {}, players: ps,
@@ -891,7 +893,22 @@
       R + ".cp-pawn{border:0;padding:0;cursor:pointer;transition:transform .15s}",
       R + ".cp-pawn:active{transform:scale(.85)}",
       R + ".cp-pawn.sel{outline:3px solid var(--ag-ac,#f59e0b);outline-offset:2px}",
-      R + ".cp-hint{text-transform:none;letter-spacing:0;font-weight:600;opacity:.7}"
+      R + ".cp-hint{text-transform:none;letter-spacing:0;font-weight:600;opacity:.7}",
+      R + ".cp-pawn{position:relative;display:grid;place-items:center;overflow:visible}",
+      R + ".cp-row-cv{display:block;width:26px;height:26px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}",
+      R + ".cp-psec{margin-top:10px;padding-top:9px;border-top:1px solid var(--ag-bd)}",
+      R + ".cp-psec.solo{margin-top:0;padding-top:0;border-top:0}",
+      R + ".cp-pgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-height:178px;overflow-y:auto;padding:2px 1px;touch-action:pan-y;-webkit-overflow-scrolling:touch}",
+      R + ".cp-pbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 3px;border-radius:11px;border:1.5px solid var(--ag-bd);background:var(--ag-bg);min-width:0;transition:transform .12s,border-color .16s,background .16s}",
+      R + ".cp-pbtn:active{transform:scale(.92)}",
+      R + ".cp-pbtn.on{border-color:var(--ag-onb);background:var(--ag-on);box-shadow:0 0 0 1px var(--ag-onb)}",
+      R + ".cp-pbtn span{font-size:8.5px;line-height:1.1;font-weight:800;color:var(--ag-t2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      R + ".cp-pbtn.on span{color:var(--ag-actx)}",
+      R + ".cp-pcv{display:block;width:32px;height:32px;pointer-events:none}",
+      R + ".cp-mix{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;border:1px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10px;font-weight:800;text-transform:none;letter-spacing:0}",
+      R + ".cp-mix:active{transform:scale(.93)}",
+      R + ".cp-lob-btn{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;border:1px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10.5px;font-weight:800}",
+      R + ".cp-lob-btn:active{transform:scale(.93)}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -919,8 +936,83 @@
       h += '<label class="cp-sw cp-custom" title="Pick any colour"><input type="color" data-' + ns + '-cc="1" value="' + cur + '"><span>+</span></label></div>';
     }
     h += '<div class="cp-foot"><button type="button" class="cp-more" data-' + ns + '="cpmore">' + (moreOpen ? "Hide shades ▴" : "More shades &amp; wheel ▾") + '</button>' +
-      '<button type="button" class="cp-reset" data-' + ns + '="colorreset">Reset</button></div></div>';
+      '<button type="button" class="cp-reset" data-' + ns + '="colorreset">Reset</button></div>';
+    if (arguments.length >= 7 && arguments[6] !== false) {
+      h += piecePickerInnerHTML(ns, arguments[6] || "", cur, false);
+    }
+    h += '</div>';
     return h;
+  }
+  function pieceLabelOf(id) {
+    if (!id) return "Studio Default";
+    var list = (api.pieceList && api.pieceList()) || PIECES;
+    for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i][1];
+    return id;
+  }
+  function piecePickerInnerHTML(ns, curPiece, curColor, isLobby) {
+    cpCss();
+    if (api.ensureAllPiecePacks) api.ensureAllPiecePacks();
+    var list = (api.pieceList && api.pieceList()) || PIECES;
+    var act = isLobby ? "lobpiece" : "piece";
+    var h = '<div class="cp-psec' + (isLobby ? " solo" : "") + '"><div class="cp-head" style="margin-bottom:7px"><span>♟️ Piece · <b>' + esc(pieceLabelOf(curPiece)) + '</b></span>' +
+      (isLobby ? '' : '<button type="button" class="cp-mix" style="margin-left:auto" data-' + ns + '="mixpieces">🎲 Mix All</button>') + '</div>';
+    h += '<div class="cp-pgrid">';
+    h += '<button type="button" class="cp-pbtn' + (!curPiece ? " on" : "") + '" data-' + ns + '="' + act + '" data-k="" title="Follow Arena Studio default">' +
+      '<canvas class="cp-pcv" data-pc="" data-col="' + esc(curColor) + '"></canvas><span>✨ Studio</span></button>';
+    for (var i = 0; i < list.length; i++) {
+      var pid = list[i][0], pnm = list[i][1];
+      h += '<button type="button" class="cp-pbtn' + (curPiece === pid ? " on" : "") + '" data-' + ns + '="' + act + '" data-k="' + esc(pid) + '" title="' + esc(pnm) + '">' +
+        '<canvas class="cp-pcv" data-pc="' + esc(pid) + '" data-col="' + esc(curColor) + '"></canvas><span>' + esc(pnm) + '</span></button>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+  function paintPiecePickers(container) {
+    var scope = container || root;
+    if (!scope) return;
+    var dpr0 = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+    qa(".cp-pcv,.cp-row-cv", scope).forEach(function (cv0) {
+      var isRow = cv0.classList.contains("cp-row-cv");
+      var s = isRow ? 26 : 32, c = cv0.getContext && cv0.getContext("2d"); if (!c) return;
+      if (cv0.width !== Math.round(s * dpr0) || cv0.height !== Math.round(s * dpr0)) {
+        cv0.width = Math.round(s * dpr0); cv0.height = Math.round(s * dpr0);
+      }
+      c.setTransform(dpr0, 0, 0, dpr0, 0, 0);
+      c.clearRect(0, 0, s, s);
+      var pc = cv0.getAttribute("data-pc") || null;
+      var col = cv0.getAttribute("data-col") || "#38bdf8";
+      api.drawToken(c, s / 2, s / 2 + 1, isRow ? 9.5 : 12, col, pc, null, 0);
+    });
+  }
+  function mixUniquePieces(count) {
+    var list = ((api.pieceList && api.pieceList()) || PIECES).map(function (x) { return x[0]; });
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    var out = {};
+    for (var k = 0; k < count; k++) {
+      out[k] = list[k % list.length];
+      if (api.ensurePieceArt) api.ensurePieceArt(out[k]);
+    }
+    return out;
+  }
+  function preloadPlayerPieces(pls) {
+    if (!pls || !api.ensurePieceArt) return;
+    for (var i = 0; i < pls.length; i++) if (pls[i] && pls[i].piece) api.ensurePieceArt(pls[i].piece);
+  }
+  function loadSeatPieces(key) {
+    var o = loadJsonLS(key), out = {}, k;
+    if (o && typeof o === "object") {
+      for (k in o) if (/^[0-3]$/.test(k) && typeof o[k] === "string" && o[k]) out[+k] = o[k];
+    }
+    return out;
+  }
+  function saveSeatPieces(key, obj) {
+    var clean = {}, k;
+    if (obj && typeof obj === "object") {
+      for (k in obj) if (/^[0-3]$/.test(k) && typeof obj[k] === "string" && obj[k]) clean[k] = obj[k];
+    }
+    saveJsonLS(key, Object.keys(clean).length ? clean : null);
   }
 
   function getPalette(id) {
@@ -2316,6 +2408,10 @@
     getPalette: getPalette,
     boards: function () { return BOARD_IDS.slice(); },
     pieces: function () { return PIECES.map(function (p) { return p[0]; }); },
+    pieceList: function () { return PIECES.slice(); },
+    ensurePieceArt: function () { },
+    ensureAllPiecePacks: function () { },
+    paintPiecePickers: paintPiecePickers,
     paintBoardBg: paintBoardBg,
     drawToken: drawToken,
     shade: shade,
@@ -2576,7 +2672,8 @@
     function egSlitherOnFor(diff) { return !!(cfg.egSlither && cfg.egSlither[diff || cfg.diff]); }
     function egThresholds() { return curMax === 50 ? [36, 42, 46] : [75, 85, 95]; }
     var SL_BR_KEY = "iti_sl_bracket_v1", slBr = loadJsonLS(SL_BR_KEY);
-    var cfg = { mode: "ai", diff: loadDiff(), sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, count: 2, myName: savedName(), names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pick: null };
+    var SL_PC_KEY = "iti_sl_pieces_v1";
+    var cfg = { mode: "ai", diff: loadDiff(), sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, count: 2, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), pick: null, lobPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, sizeH = 0, dpr = 1;
     var raf = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
@@ -2884,7 +2981,7 @@
       else api.paintBoardBg(c, 0, 0, size, sh, 16);
 
       var cw = cellCenter(1, size).cw, n, p, x, y, alt, base, g, gp = cw * 0.052, tw = cw - 2 * gp, rad = cw * 0.19, hs = {}, ts = {}, ls = {}, k;
-      var K = !b.customColors && (b.tex === "kingdom" || b.tex === "pirate" || b.tex === "autumn");
+      var K = !b.customColors && b.tex === "kingdom";
       var kPal = [["#fbefd2", "#eed7a8"], ["#f8cb86", "#e8a556"], ["#fff5de", "#f2ddb4"], ["#f6d296", "#e5ad62"]];
       for (k in SNAKES) { hs[k] = 1; ts[SNAKES[k]] = 1; }
       for (k in LADDERS) ls[k] = 1;
@@ -3193,13 +3290,13 @@
       c.restore();
       drawHead(c, pair.nk, now, { pts: pts, cw: cw, open: 0.12, si: pair.si }, pair.isBoss);
     }
-    function putToken(c, x, y, r, col, lift, an) {
+    function putToken(c, x, y, r, col, lift, an, pc) {
       if (an && (an.sq || an.a != null)) {
         c.save(); if (an.a != null) c.globalAlpha = an.a;
         c.translate(x, y); if (an.sq) c.scale(1 + an.sq, 1 - an.sq);
-        api.drawToken(c, 0, 0, r, col, null, null, lift);
+        api.drawToken(c, 0, 0, r, col, pc || null, null, lift);
         c.restore();
-      } else api.drawToken(c, x, y, r, col, null, null, lift);
+      } else api.drawToken(c, x, y, r, col, pc || null, null, lift);
     }
 
     function drawFrame(now) {
@@ -3348,7 +3445,7 @@
           ctx.save(); ctx.strokeStyle = pl.color; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 260);
           ctx.beginPath(); ctx.arc(c0.x + ox, c0.y + oy + baseR * 0.3, baseR * sc * 0.95 * rp, 0, TAU); ctx.stroke(); ctx.restore();
         }
-        api.drawToken(ctx, c0.x + ox, c0.y + oy, baseR * sc, pl.color, null, null, REDUCE_SL ? 0 : Math.max(0, Math.sin(now / 420 + i) * cw * 0.035));
+        api.drawToken(ctx, c0.x + ox, c0.y + oy, baseR * sc, pl.color, pl.piece || null, null, REDUCE_SL ? 0 : Math.max(0, Math.sin(now / 420 + i) * cw * 0.035));
         if (pl.shield > 0) {
           var shP = REDUCE_SL ? 0.5 : 0.5 + 0.5 * Math.sin(now / 250 + i);
           ctx.save(); ctx.strokeStyle = "rgba(125,211,252," + (0.6 + 0.35 * shP).toFixed(2) + ")"; ctx.fillStyle = "rgba(56,189,248," + (0.12 + 0.08 * shP).toFixed(2) + ")"; ctx.lineWidth = 2.2;
@@ -3364,7 +3461,7 @@
       for (i = 0; i < st.players.length; i++) {
         pl = st.players[i]; if (!pl.anim) continue;
         var an = pl.anim, sc2 = an.s || 1;
-        putToken(ctx, an.x, an.y, baseR * 1.12 * sc2, pl.color, cw * 0.14 * (an.lift == null ? 1 : an.lift), an);
+        putToken(ctx, an.x, an.y, baseR * 1.12 * sc2, pl.color, cw * 0.14 * (an.lift == null ? 1 : an.lift), an, pl.piece || null);
         if (an.tint) { ctx.save(); ctx.strokeStyle = "rgba(239,68,68," + (0.5 + 0.4 * Math.sin(now / 50)).toFixed(2) + ")"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(an.x, an.y, baseR * 1.2, 0, TAU); ctx.stroke(); ctx.restore(); }
       }
       if (biting >= 0) drawHead(ctx, biting, now);
@@ -3879,7 +3976,7 @@
         mode: cfg.mode, tournKey: st.tournKey || "", diff: curDiff, sprint: curMax === 50, fog: !!st.fog, finishRule: st.finishRule || "exact", egSlither: !!st.egSlither, egStage: st.egStage || 0, mapTag: curMapTag || "", count: st.players.length,
         players: st.players.map(function (p, idx) {
           var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnActor ? 1 : 0) } : { gold: 0, shield: 0, nudge: idx === pnActor ? 1 : 0 };
-          return { bid: p.bid != null ? p.bid : null, name: p.name, color: p.color, pos: p.pos, bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: c0 };
+          return { bid: p.bid != null ? p.bid : null, name: p.name, color: p.color, piece: p.piece || "", pos: p.pos, bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: c0 };
         }),
         turn: st.turn, dice: st.dice, force: st.force || 0, nudgeArmed: pnActor >= 0 ? false : !!st.nudgeArmed,
         turnCount: st.turnCount || 0, shiftsDone: st.shiftsDone || 0, maxShifts: st.maxShifts || 0, shiftEvery: st.shiftEvery || 999,
@@ -3908,7 +4005,7 @@
       applyLayout(cfg.diff, { sprint: !!sv.sprint, ladders: sv.ladders, snakes: sv.snakes, mapTag: sv.mapTag || "" });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
-        return { bid: p.bid != null ? p.bid : undefined, name: p.name, color: p.color, pos: p.pos || 1, bot: !!p.bot, anim: null, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
+        return { bid: p.bid != null ? p.bid : undefined, name: p.name, color: p.color, piece: p.piece || "", pos: p.pos || 1, bot: !!p.bot, anim: null, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
@@ -3918,7 +4015,7 @@
         shiftId: 0, cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], busy: false, winner: null, intro: true, order: ord, msg: sv.msg || (turnTxt(pls[sv.turn || 0].name) + " — Tap dice!")
       };
       if (st.players[st.turn] && st.players[st.turn].done) { st.turn = finNext(st, st.turn); st.msg = turnTxt(st.players[st.turn].name) + " — Tap dice!"; }
-      particles = []; view = "game"; render();
+      preloadPlayerPieces(pls); particles = []; view = "game"; render();
     }
 
     function applyOnlineFinish(d) {
@@ -3926,7 +4023,7 @@
       if (!st) {
         var fcols = slColors();
         st = { players: d.sl.order.map(function (u, idx) {
-          return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: fcols[idx], pos: 1, bot: false, anim: null };
+          return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: fcols[idx], piece: (d.players[u] && d.players[u].piece) || "", pos: 1, bot: false, anim: null };
         }), turn: 0, dice: d.sl.dice || 6, rollId: d.sl.rollId || 0, busy: false, winner: null, msg: "" };
       }
       var wIdx = d.sl.winner != null ? d.sl.winner : 0;
@@ -4555,7 +4652,7 @@
           var code = String(1000 + Math.floor(Math.random() * 9000)), ref = F.doc(f.db, "battles", code);
           return F.getDoc(ref).then(function (s) { return s.exists(); }, function () { return true; }).then(function (taken) {
             if (taken) { if (++tries >= 8) throw { code: "no-code" }; return attempt(); }
-            var pl = {}; pl[f.uid] = { name: name, joinedAt: Date.now() };
+            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
             return F.setDoc(ref, {
               gameType: "snakes", status: "waiting", hostId: f.uid, maxPlayers: cfg.count,
               diff: cfg.diff, sprint: !!cfg.sprint, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), mapMode: cfg.mapMode || "classic",
@@ -4596,7 +4693,7 @@
           if (alreadyIn) {
             return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin };
           }
-          var up = {}; up["players." + f.uid] = { name: name, joinedAt: Date.now() };
+          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
           return F.updateDoc(ref, up).then(function () { return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin }; });
         });
       }).then(function (res) {
@@ -4675,8 +4772,9 @@
           if (!st || view !== "game" || (st.round || 1) !== slRound) {
             applyLayout(sl.diff, { sprint: !!sl.sprint, ladders: sl.ladders, snakes: sl.snakes, mapTag: sl.mapTag || "" });
             var pls = sl.order.map(function (u, idx) {
-              return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: cols[idx], pos: sl.positions[idx] || 1, bot: false, anim: null };
+              return { uid: u, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: cols[idx], piece: (d.players[u] && d.players[u].piece) || "", pos: sl.positions[idx] || 1, bot: false, anim: null };
             });
+            preloadPlayerPieces(pls);
             var mSh = diffMaxShifts(curDiff, !!sl.sprint);
             st = { round: slRound, fog: !!sl.fog, finishRule: sl.finishRule || "exact", egSlither: !!sl.egSlither, egStage: sl.egStage || 0, players: pls, stats: [], t0: Date.now(), turn: sl.turn || 0, dice: sl.dice || 6, rollId: Math.max(sl.rollId || 0, (sl.lastMove && sl.lastMove.id) || 0), turnCount: sl.turnCount || 0, shiftsDone: sl.shiftsDone || 0, maxShifts: mSh, shiftEvery: calcShiftEvery(curDiff, pls.length), shiftId: sl.shiftId || 0, busy: false, winner: null, msg: sl.msg || "" };
             gen++; rm.lastRollId = (sl.lastMove && sl.lastMove.id) || 0; rm.lastShiftId = sl.shiftId || 0; rm.pending = null; rm.pendingShift = null;
@@ -4737,8 +4835,9 @@
       slBr.active = mk; saveJsonLS(SL_BR_KEY, slBr);
       gen++; clearTimeout(diceT); clearTimeout(botT); slTimer.stop(); clearTimeout(slPilotT); slClearSave(); rm = null; lookEnd(); applyLayout(cfg.diff, { sprint: !!cfg.sprint, mapMode: cfg.mapMode, randSeed: cfg.randSeed });
       var pls = [pa, pb].map(function (p) {
-        return { bid: p.id, name: p.name, color: p.color, pos: 1, bot: !!p.bot, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } };
+        return { bid: p.id, name: p.name, color: p.color, piece: p.piece || "", pos: 1, bot: !!p.bot, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } };
       });
+      preloadPlayerPieces(pls);
       var mSh0 = diffMaxShifts(curDiff, !!cfg.sprint);
       st = { players: pls, tournKey: mk, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftEvery: calcShiftEvery(curDiff, 2), shiftId: 0, cratesOn: !!cfg.crates, crates: cfg.crates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3) : [], busy: false, winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
@@ -4748,7 +4847,7 @@
         var colsT = slColors(), ps4 = [];
         for (var ti = 0; ti < 4; ti++) {
           var nmT = (cfg.names[ti] || "").trim() || (cfg.bots[ti] ? "Bot " + ti : "Player " + (ti + 1));
-          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti] });
+          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "" });
         }
         slBr = makeBracket("snakes", ps4, { diff: cfg.diff, crates: !!cfg.crates });
         saveJsonLS(SL_BR_KEY, slBr);
@@ -4759,17 +4858,19 @@
       var isShow = !!cfg.showcase, cols = slColors(), pls = [], i, nm;
       if (isShow) {
         showcaseSpeedOn();
+        var shPcs = mixUniquePieces(4);
         for (i = 0; i < 4; i++) {
-          pls.push({ name: SHOWCASE_NAMES[i], color: cols[i], pos: 1, bot: true, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
+          pls.push({ name: SHOWCASE_NAMES[i], color: cols[i], piece: shPcs[i] || "", pos: 1, bot: true, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
         }
       } else {
         showcaseSpeedOff();
         for (i = 0; i < cfg.count; i++) {
           var isBotS = cfg.mode === "local" ? !!cfg.localBots[i] : (cfg.mode === "ai" && i > 0);
           nm = (cfg.names[i] || "").trim() || (isBotS ? "Bot " + (i + 1) : "Player " + (i + 1));
-          pls.push({ name: nm, color: cols[i], pos: 1, bot: isBotS, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
+          pls.push({ name: nm, color: cols[i], piece: cfg.pieces[i] || "", pos: 1, bot: isBotS, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
         }
       }
+      preloadPlayerPieces(pls);
       var mSh0 = diffMaxShifts(curDiff, !!cfg.sprint);
       st = { players: pls, showcase: isShow, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftEvery: calcShiftEvery(curDiff, pls.length), shiftId: 0, cratesOn: !!cfg.crates, crates: cfg.crates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3) : [], busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : (turnTxt(pls[0].name) + (pls[0].bot ? "" : " — Tap dice!")) };
       particles = []; view = "game"; render();
@@ -4906,20 +5007,22 @@
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-sl="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCnt = m === "tourn" ? 4 : cfg.count, canMix = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap avatar / bot to switch</span>' : (m === "local" ? 'Seats <span class="cp-hint">· tap ball for colour · avatar / bot</span>' : 'Names <span class="cp-hint">· tap a ball to change colour</span>')) + '</div><div class="lx-g2">';
+        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap piece</span>' : 'Seats <span class="cp-hint">· tap piece for colour &amp; shape</span>') + '</span><button type="button" class="cp-mix" data-sl="mixpieces" title="Give every player a unique piece">🎲 Mix Pieces</button></div><div class="lx-g2">';
         for (i = 0; i < nCnt; i++) {
           var isBotI = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotI ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : "Player " + (i + 1)));
           var val = cfg.names[i] && cfg.names[i].indexOf("Player ") !== 0 && cfg.names[i].indexOf("Bot ") !== 0 && cfg.names[i] !== "You" ? cfg.names[i] : def;
           cfg.names[i] = val;
-          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-sl="pick" data-k="' + i + '" aria-label="Change colour" style="--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + '"></button>' +
+          var pPcI = cfg.pieces[i] || "";
+          if (pPcI && api.ensurePieceArt) api.ensurePieceArt(pPcI);
+          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-sl="pick" data-k="' + i + '" aria-label="Change colour &amp; piece" title="Tap to pick colour &amp; piece (' + esc(pieceLabelOf(pPcI)) + ')" style="--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcI) + '"></canvas></button>' +
             '<input type="text" maxlength="14" data-sl-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
             (canMix ? '<button type="button" class="lx-bot-tog' + (isBotI ? " bot" : "") + '" data-sl="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotI ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" title="' + (isBotI ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotI ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotI, val, i, i === 0) + '</button>' : '') + '</div>';
         }
         h += '</div>';
         if (cfg.pick != null && cfg.pick < nCnt) {
           var tk = [], j; for (j = 0; j < nCnt; j++) if (j !== cfg.pick) tk.push(cols[j]);
-          h += colorPickerHTML("sl", cols[cfg.pick], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades);
+          h += colorPickerHTML("sl", cols[cfg.pick], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "");
         }
         h += '<div style="margin-top:14px"><button type="button" class="lx-cta" data-sl="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'START GAME') + '</button></div>';
       }
@@ -4932,7 +5035,7 @@
         '<div class="sl-hero-in"><div><div class="sl-title">SNAKES<span>&amp; LADDERS</span></div>' +
         '<div class="sl-sub">Climb. Slide. Race to 100.</div></div>' +
         '<div class="sl-art"><svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="#fbbf24" stroke-linecap="round" fill="none"><path d="M14 84L38 10M30 86L54 12" stroke-width="4"/><path d="M17.6 72.9L33.6 74.9M22.4 58.1L38.4 60.1M27.2 43.3L43.2 45.3M32 28.5L48 30.5" stroke-width="3"/></g><path d="M70 12C90 24 50 36 66 52S84 72 62 84" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round"/><path d="M70 12C90 24 50 36 66 52S84 72 62 84" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="70" cy="10" r="7" fill="#16a34a"/><circle cx="67.5" cy="8" r="1.8" fill="#fff"/><circle cx="72.5" cy="8" r="1.8" fill="#fff"/><path d="M70 17v6M70 23l-2 3M70 23l2 3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></div></div></div>';
-      host.innerHTML = hero + h; icons();
+      host.innerHTML = hero + h; icons(); paintPiecePickers(host);
     }
 
     function renderLobby() {
@@ -4947,19 +5050,28 @@
       h += '<div class="grid grid-cols-2 gap-2"><button type="button" class="bg-sec" data-sl="copy">' + ico("copy") + 'Copy Code</button>' +
         '<a class="bg-sec" style="text-decoration:none" target="_blank" rel="noopener" href="' + wa + '">' + ico("send") + 'WhatsApp</a></div>';
       h += '<div class="space-y-1.5 text-left">';
+      var myIdxL = -1;
       for (var i = 0; i < d.maxPlayers; i++) {
-        var u = uids[i];
-        h += '<div class="bg-pchip"><span class="bg-dot" style="background:' + cols[i] + '"></span><span class="flex-1 truncate">' +
-          (u ? esc(d.players[u].name) + (u === rm.uid ? " (You)" : "") : '<span class="qa-t2">Waiting for friend…</span>') + '</span></div>';
+        var u = uids[i], pPcL = (u && d.players[u] && d.players[u].piece) || "";
+        if (pPcL && api.ensurePieceArt) api.ensurePieceArt(pPcL);
+        if (u && u === rm.uid) myIdxL = i;
+        h += '<div class="bg-pchip"><span class="lx-pawn" style="width:26px;height:26px;--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + ';display:grid;place-items:center">' +
+          (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcL) + '"></canvas>' : '') + '</span><span class="flex-1 truncate">' +
+          (u ? esc(d.players[u].name) + (u === rm.uid ? " (You)" : "") : '<span class="qa-t2">Waiting for friend…</span>') + '</span>' +
+          (u && u === rm.uid && !rm.spectator ? '<button type="button" class="cp-lob-btn" data-sl="lobpick">♟️ ' + esc(pPcL ? pieceLabelOf(pPcL) : "Piece") + '</button>' : '') + '</div>';
       }
       h += '</div>';
+      if (cfg.lobPick && myIdxL >= 0 && !rm.spectator) {
+        var myPcL = (d.players[rm.uid] && d.players[rm.uid].piece) || "";
+        h += '<div class="cp-wrap" style="text-align:left;margin-top:6px">' + piecePickerInnerHTML("sl", myPcL, cols[myIdxL], true) + '</div>';
+      }
       if (rm.isHost) {
         h += '<button type="button" class="bg-cta" data-sl="onstart"' + (uids.length < 2 ? " disabled" : "") + '>' + ico("play") + 'Start Match (' + uids.length + '/' + d.maxPlayers + ')</button>';
       } else {
         h += '<div class="text-xs qa-t2">' + (rm.spectator ? "👁️ Watching lobby · match starts when host begins…" : "Waiting for host to start…") + '</div>';
       }
       h += '</div></div>';
-      host.innerHTML = h; icons();
+      host.innerHTML = h; icons(); paintPiecePickers(host);
     }
 
     function slDie(idx) {
@@ -5222,7 +5334,26 @@
             cfg.custom[cfg.pick] = newC; playSfx("click"); renderSetup();
           }
           else if (a === "cpmore") { cfg.moreShades = !cfg.moreShades; playSfx("click"); renderSetup(); }
-          else if (a === "colorreset" && cfg.pick != null) { delete cfg.custom[cfg.pick]; playSfx("click"); renderSetup(); }
+          else if (a === "colorreset" && cfg.pick != null) { delete cfg.custom[cfg.pick]; delete cfg.pieces[cfg.pick]; saveSeatPieces(SL_PC_KEY, cfg.pieces); playSfx("click"); renderSetup(); }
+          else if (a === "piece" && cfg.pick != null) {
+            if (k) { cfg.pieces[cfg.pick] = k; if (api.ensurePieceArt) api.ensurePieceArt(k); } else delete cfg.pieces[cfg.pick];
+            saveSeatPieces(SL_PC_KEY, cfg.pieces);
+            playSfx("click"); renderSetup();
+          }
+          else if (a === "mixpieces") {
+            cfg.pieces = mixUniquePieces(cfg.mode === "tourn" ? 4 : cfg.count);
+            saveSeatPieces(SL_PC_KEY, cfg.pieces);
+            playSfx("preset"); vibrate("tap"); renderSetup();
+          }
+          else if (a === "lobpick" && rm && !rm.spectator) { cfg.lobPick = !cfg.lobPick; playSfx("click"); renderLobby(); }
+          else if (a === "lobpiece" && rm && !rm.spectator) {
+            cfg.myPiece = k || ""; lsSet("iti_ag_mypiece_v1", cfg.myPiece);
+            if (cfg.myPiece && api.ensurePieceArt) api.ensurePieceArt(cfg.myPiece);
+            cfg.lobPick = false; playSfx("click");
+            var puS = {}; puS["players." + rm.uid + ".piece"] = cfg.myPiece;
+            rm.F.updateDoc(rm.ref, puS).catch(function () { });
+            renderLobby();
+          }
           else if (a === "start") { playSfx("click"); startOfflineMatch(); }
           else if (a === "create") { playSfx("click"); createOnlineRoom(); }
           else if (a === "join") { playSfx("click"); joinOnlineRoom((q("#sl-code-in", host) || {}).value, false); }
@@ -5339,6 +5470,8 @@
           if (key === "dpos" && st && view === "game" && !st.busy && !st.winner) { renderGame(); }
           if (view === "game" && (key === "style" || key === "board" || key === "piece" || key === "palette" || key === "theme" || key === "snake" || key === "ladder" || key === "slHeadArt" || key === "slLadderArt" || key === "pieceArt" || key === "frameArt" || key === "centerArt" || key === "diceArt" || key === "all")) {
             offKey = ""; drawFrame();
+          } else if ((view === "setup" || view === "lobby") && (key === "style" || key === "piece" || key === "pieceArt" || key === "palette" || key === "all")) {
+            paintPiecePickers(host);
           }
         });
         render();
@@ -5416,7 +5549,8 @@
     var initR = loadLdRules();
     var RUSH_ROUNDS = 15, SUDDEN_TURN = 35;
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
-    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, count: 2, seatOff: 0, myName: savedName(), names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pick: null, moreShades: false };
+    var LD_PC_KEY = "iti_ld_pieces_v1";
+    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), pick: null, moreShades: false, lobPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0; /* adaptive HD: starts sharp, steps down by itself if frames get slow */
@@ -5871,8 +6005,66 @@
         var a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.46 : r;
         if (i) c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); else c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
       }
-      c.closePath(); c.fillStyle = fill; c.fill();
-      if (stroke) { c.strokeStyle = stroke; c.lineWidth = Math.max(1, r * 0.1); c.stroke(); }
+      c.closePath();
+      if (fill && fill !== "none") { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = Math.max(1.2, r * 0.14); c.stroke(); }
+      c.restore();
+    }
+    function drawAnchorIcon(c, cx, cy, r) {
+      c.save(); c.translate(cx, cy);
+      c.lineCap = "round"; c.lineJoin = "round";
+      c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = Math.max(2.6, r * 0.34);
+      c.beginPath();
+      c.moveTo(0, -r * 0.56); c.lineTo(0, r * 0.68);
+      c.moveTo(-r * 0.46, -r * 0.25); c.lineTo(r * 0.46, -r * 0.25);
+      c.moveTo(-r * 0.68, r * 0.2); c.quadraticCurveTo(-r * 0.45, r * 0.78, 0, r * 0.68);
+      c.quadraticCurveTo(r * 0.45, r * 0.78, r * 0.68, r * 0.2);
+      c.stroke();
+      c.strokeStyle = "#334155"; c.lineWidth = Math.max(1.8, r * 0.22); c.stroke();
+      c.fillStyle = "#94a3b8"; c.strokeStyle = "#1e293b"; c.lineWidth = Math.max(1.2, r * 0.14);
+      c.beginPath(); c.arc(0, -r * 0.72, r * 0.2, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = "#475569";
+      [[-r * 0.68, r * 0.2, -0.5], [r * 0.68, r * 0.2, 0.5]].forEach(function (f) {
+        c.save(); c.translate(f[0], f[1]); c.rotate(f[2]);
+        c.beginPath(); c.moveTo(0, -r * 0.22); c.lineTo(-r * 0.16, r * 0.12); c.lineTo(r * 0.16, r * 0.12); c.closePath(); c.fill();
+        c.restore();
+      });
+      c.restore();
+    }
+    function drawPalmTop(c, x, y, r, rot) {
+      c.save(); c.translate(x, y); c.rotate(rot || 0);
+      c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.arc(r * 0.1, r * 0.14, r * 0.72, 0, TAU); c.fill();
+      for (var k = 0; k < 7; k++) {
+        c.save(); c.rotate(k * TAU / 7);
+        var g = c.createLinearGradient(0, 0, r, 0);
+        g.addColorStop(0, "#15803d"); g.addColorStop(0.65, "#22c55e"); g.addColorStop(1, "#86efac");
+        c.fillStyle = g; c.strokeStyle = "#14532d"; c.lineWidth = Math.max(0.8, r * 0.06);
+        c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * 0.45, -r * 0.34, r, -r * 0.04);
+        c.quadraticCurveTo(r * 0.45, r * 0.3, 0, 0); c.fill(); c.stroke();
+        c.restore();
+      }
+      c.fillStyle = "#78350f"; c.beginPath(); c.arc(0, 0, r * 0.16, 0, TAU); c.fill();
+      c.restore();
+    }
+    function drawHibiscus(c, x, y, r, col) {
+      c.save(); c.translate(x, y);
+      for (var k = 0; k < 5; k++) {
+        c.save(); c.rotate(k * TAU / 5);
+        c.fillStyle = col || "#fb7185"; c.strokeStyle = "rgba(120,20,40,.35)"; c.lineWidth = 0.8;
+        c.beginPath(); c.ellipse(r * 0.45, 0, r * 0.46, r * 0.3, 0, 0, TAU); c.fill(); c.stroke();
+        c.restore();
+      }
+      c.fillStyle = "#fde047"; c.beginPath(); c.arc(0, 0, r * 0.22, 0, TAU); c.fill();
+      c.restore();
+    }
+    function drawMapleLeaf(c, x, y, r, rot, col) {
+      c.save(); c.translate(x, y); c.rotate(rot || 0);
+      c.fillStyle = col; c.strokeStyle = "rgba(90,25,5,.45)"; c.lineWidth = Math.max(0.7, r * 0.09);
+      c.beginPath();
+      c.moveTo(0, -r); c.lineTo(r * 0.24, -r * 0.35); c.lineTo(r * 0.85, -r * 0.42);
+      c.lineTo(r * 0.42, r * 0.05); c.lineTo(r * 0.65, r * 0.55); c.lineTo(0, r * 0.35);
+      c.lineTo(-r * 0.65, r * 0.55); c.lineTo(-r * 0.42, r * 0.05); c.lineTo(-r * 0.85, -r * 0.42);
+      c.lineTo(-r * 0.24, -r * 0.35); c.closePath(); c.fill(); c.stroke();
       c.restore();
     }
     function arrow(c, px, py, dx, dy, s, col) {
@@ -5923,14 +6115,22 @@
       var scrKey = (api.hasScrollArt && api.hasScrollArt()) || "", hasScr = !!scrKey;
       var rq = ldRotQ();
       var full = fullSz || (size + padX * 2);
-      var key = size + "|" + full + "|" + dpr + "|" + padX + "|" + padY + "|" + rq + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|" + (api.getPaletteId ? api.getPaletteId() : P.palette) + "|" + cols.join(",") + "|" + scrKey + "|v53";
+      var key = size + "|" + full + "|" + dpr + "|" + padX + "|" + padY + "|" + rq + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|" + (api.getPaletteId ? api.getPaletteId() : P.palette) + "|" + cols.join(",") + "|" + scrKey + "|v55";
       if (key === offKey) return;
       offKey = key;
       var bw0 = q(".lx-bw", host); if (bw0) bw0.classList.toggle("has-scroll", hasScr);
       off.width = Math.round(full * dpr); off.height = Math.round(full * dpr);
-      var c = offCtx, cw = size / 15, M = b.modern, K = !b.customColors && b.tex === "kingdom", i, j, x, y, g, sc, ypad = cw * 0.14;
+      var c = offCtx, cw = size / 15, M = b.modern, K = !b.customColors && b.tex === "kingdom";
+      var P_LAG = !b.customColors && b.tex === "pirate", A_MDW = !b.customColors && b.tex === "autumn", T_RFT = !b.customColors && b.tex === "raft";
+      var i, j, x, y, g, sc, ypad = cw * 0.14;
       c.setTransform(dpr, 0, 0, dpr, padX * dpr, padY * dpr); kMode = K;
-      if (hasScr && api.drawScrollArt) {
+      if (P_LAG) {
+        /* Translucent turquoise ocean board so the lagoon backdrop blends seamlessly */
+        c.clearRect(-padX, -padY, full, full);
+        var og = c.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.72);
+        og.addColorStop(0, "rgba(34,211,238,.28)"); og.addColorStop(0.6, "rgba(6,155,195,.2)"); og.addColorStop(1, "rgba(3,105,161,.1)");
+        rr(c, 0, 0, size, size, size * 0.04); c.fillStyle = og; c.fill();
+      } else if (hasScr && api.drawScrollArt) {
         var ins = Math.round(full * 0.002);
         api.drawScrollArt(c, -padX + ins, -padY + ins, full - ins * 2, full - ins * 2);
       } else {
@@ -5942,6 +6142,128 @@
       // 1. corner yards
       for (i = 0; i < 4; i++) {
         sc = cols[i]; x = YARDS[i][0] * cw; y = YARDS[i][1] * cw;
+        if (P_LAG) {
+          /* Pirate Lagoon: U-shaped sandy tropical island cove with open harbor mouth, palms & wooden dock */
+          var cxY = x + cw * 3, cyY = y + cw * 3, covR = cw * 2.58;
+          var mouthAng = [Math.PI * 0.76, Math.PI * 1.24, -Math.PI * 0.24, Math.PI * 0.24][i];
+          /* aqua foam shallow-water halo */
+          c.save();
+          var sg0 = c.createRadialGradient(cxY, cyY, covR * 0.55, cxY, cyY, covR * 1.18);
+          sg0.addColorStop(0, "rgba(103,232,249,.42)"); sg0.addColorStop(0.75, "rgba(165,243,252,.28)"); sg0.addColorStop(1, "rgba(34,211,238,0)");
+          c.fillStyle = sg0; c.beginPath(); c.arc(cxY, cyY, covR * 1.16, 0, TAU); c.fill();
+          /* inner lagoon water */
+          c.fillStyle = "rgba(34,211,238,.26)"; c.beginPath(); c.arc(cxY, cyY, covR * 0.84, 0, TAU); c.fill();
+          /* thick sandy crescent berm with open harbor mouth */
+          c.lineCap = "round";
+          c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = cw * 0.82;
+          c.beginPath(); c.arc(cxY, cyY, covR * 0.86, mouthAng + 0.42, mouthAng + TAU - 0.42); c.stroke();
+          var sandG = c.createLinearGradient(x, y, x + cw * 6, y + cw * 6);
+          sandG.addColorStop(0, "#fde68a"); sandG.addColorStop(0.5, "#f59e0b"); sandG.addColorStop(1, "#b45309");
+          c.strokeStyle = sandG; c.lineWidth = cw * 0.66;
+          c.beginPath(); c.arc(cxY, cyY, covR * 0.86, mouthAng + 0.42, mouthAng + TAU - 0.42); c.stroke();
+          c.strokeStyle = "#fef3c7"; c.lineWidth = cw * 0.22;
+          c.beginPath(); c.arc(cxY, cyY, covR * 0.88, mouthAng + 0.46, mouthAng + TAU - 0.46); c.stroke();
+          /* miniature wooden pier dock jutting into the cove */
+          var dkAng = mouthAng + Math.PI;
+          c.save(); c.translate(cxY + Math.cos(dkAng) * covR * 0.84, cyY + Math.sin(dkAng) * covR * 0.84); c.rotate(dkAng);
+          c.fillStyle = "#78350f"; c.strokeStyle = "#451a03"; c.lineWidth = 1.2;
+          rr(c, -cw * 0.42, -cw * 0.24, cw * 0.72, cw * 0.48, cw * 0.06); c.fill(); c.stroke();
+          for (var dp = -1; dp <= 1; dp++) { c.beginPath(); c.moveTo(-cw * 0.42, dp * cw * 0.14); c.lineTo(cw * 0.3, dp * cw * 0.14); c.stroke(); }
+          c.restore();
+          /* lush green palm trees perched on the sandy island arc */
+          [0.85, 2.05, 3.35, 4.75].forEach(function (offA, pi2) {
+            var pa = mouthAng + offA;
+            drawPalmTop(c, cxY + Math.cos(pa) * covR * 0.88, cyY + Math.sin(pa) * covR * 0.88, cw * (pi2 % 2 ? 0.56 : 0.46), pa);
+          });
+          /* team-colored mooring rings at the 4 ship spots */
+          for (j = 0; j < 4; j++) {
+            var spP = YARD_SPOTS[i][j], sxP = spP[0] * cw, syP = spP[1] * cw;
+            c.fillStyle = alpha(sc, 0.24); c.strokeStyle = alpha(sc, 0.78); c.lineWidth = 1.8;
+            c.beginPath(); c.arc(sxP, syP, cw * 0.42, 0, TAU); c.fill(); c.stroke();
+            c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1;
+            c.beginPath(); c.arc(sxP, syP, cw * 0.54, 0, TAU); c.stroke();
+          }
+          c.restore();
+          continue;
+        }
+        if (A_MDW) {
+          /* Autumn Meadow: rich team corner + cream circular clearing ringed by painted autumn maple leaves */
+          c.save();
+          rr(c, x + cw * 0.06, y + cw * 0.06, cw * 5.88, cw * 5.88, cw * 0.28);
+          g = c.createLinearGradient(x, y, x + cw * 6, y + cw * 6);
+          g.addColorStop(0, shade(sc, 0.18)); g.addColorStop(0.55, sc); g.addColorStop(1, shade(sc, -0.28));
+          c.fillStyle = g; c.fill(); c.strokeStyle = shade(sc, -0.45); c.lineWidth = 1.8; c.stroke();
+          var cxA = x + cw * 3, cyA = y + cw * 3, clrR = cw * 2.42;
+          /* autumn leaf wreath around the clearing */
+          var leafCols = ["#f97316", "#ea580c", "#facc15", "#dc2626", "#fb923c"];
+          for (var li = 0; li < 26; li++) {
+            var la = (li / 26) * TAU + i * 0.35;
+            var lr = clrR + ((li % 3) - 1) * cw * 0.12;
+            drawMapleLeaf(c, cxA + Math.cos(la) * lr, cyA + Math.sin(la) * lr, cw * (0.34 + (li % 2) * 0.08), la + Math.PI / 2, leafCols[(li + i) % leafCols.length]);
+          }
+          /* soft painterly cream circular clearing */
+          var cgA = c.createRadialGradient(cxA - cw * 0.4, cyA - cw * 0.4, cw * 0.2, cxA, cyA, clrR);
+          cgA.addColorStop(0, "#fffdf5"); cgA.addColorStop(0.76, "#fbf0d4"); cgA.addColorStop(1, "#e8d5a8");
+          c.beginPath(); c.arc(cxA, cyA, clrR * 0.94, 0, TAU); c.fillStyle = cgA; c.fill();
+          c.strokeStyle = "rgba(180,100,30,.28)"; c.lineWidth = 2; c.stroke();
+          for (j = 0; j < 4; j++) {
+            var spA = YARD_SPOTS[i][j], sxA = spA[0] * cw, syA = spA[1] * cw;
+            c.fillStyle = alpha(sc, 0.16); c.strokeStyle = alpha(sc, 0.5); c.lineWidth = 1.6;
+            c.beginPath(); c.arc(sxA, syA, cw * 0.44, 0, TAU); c.fill(); c.stroke();
+          }
+          c.restore();
+          continue;
+        }
+        if (T_RFT) {
+          /* Tropical Raft: sparkling water corner with palm fronds + tilted wooden plank raft + hibiscus flowers + bullseye spots */
+          c.save();
+          rr(c, x + cw * 0.05, y + cw * 0.05, cw * 5.9, cw * 5.9, cw * 0.24);
+          var wgR = c.createLinearGradient(x, y, x + cw * 6, y + cw * 6);
+          wgR.addColorStop(0, "#22d3ee"); wgR.addColorStop(0.55, "#06b6d4"); wgR.addColorStop(1, "#0284c7");
+          c.fillStyle = wgR; c.fill(); c.clip();
+          /* water caustic highlights inside yard corner */
+          c.strokeStyle = "rgba(255,255,255,.32)"; c.lineWidth = 1.4;
+          for (var wr = 0; wr < 4; wr++) {
+            c.beginPath(); c.arc(x + cw * (1 + wr * 1.4), y + cw * (1 + (wr % 2) * 3.5), cw * 1.15, 0, TAU); c.stroke();
+          }
+          /* corner palm foliage */
+          drawPalmTop(c, x + cw * 0.5, y + cw * 0.5, cw * 1.15, 0.4);
+          drawPalmTop(c, x + cw * 5.5, y + cw * 5.5, cw * 1.15, 3.6);
+          drawPalmTop(c, x + cw * 5.4, y + cw * 0.6, cw * 0.9, 2.2);
+          drawPalmTop(c, x + cw * 0.6, y + cw * 5.4, cw * 0.9, -0.9);
+          /* floating tilted wooden plank raft */
+          var cxR = x + cw * 3, cyR = y + cw * 3, rAng = (i % 2 ? 1 : -1) * 0.09, rw = cw * 4.55;
+          c.save(); c.translate(cxR, cyR); c.rotate(rAng);
+          c.shadowColor = "rgba(8,47,73,.48)"; c.shadowBlur = cw * 0.32; c.shadowOffsetY = cw * 0.16;
+          var pg = c.createLinearGradient(-rw / 2, -rw / 2, rw / 2, rw / 2);
+          pg.addColorStop(0, "#fdba74"); pg.addColorStop(0.45, "#ea8c38"); pg.addColorStop(1, "#c2621a");
+          rr(c, -rw / 2, -rw / 2, rw, rw, cw * 0.24); c.fillStyle = pg; c.fill(); c.shadowBlur = 0;
+          c.strokeStyle = "#7c2d12"; c.lineWidth = 2; c.stroke();
+          /* wooden plank seams & nails */
+          c.strokeStyle = "rgba(124,45,18,.52)"; c.lineWidth = 1.5;
+          for (var plk = 1; plk < 4; plk++) {
+            var pxR = -rw / 2 + (rw * plk) / 4;
+            c.beginPath(); c.moveTo(pxR, -rw / 2); c.lineTo(pxR, rw / 2); c.stroke();
+          }
+          c.fillStyle = "#b45309"; c.fillRect(-rw / 2 + cw * 0.08, -rw / 2 + cw * 0.2, rw - cw * 0.16, cw * 0.22);
+          c.fillRect(-rw / 2 + cw * 0.08, rw / 2 - cw * 0.42, rw - cw * 0.16, cw * 0.22);
+          /* hibiscus blooms tucked on raft corners */
+          drawHibiscus(c, -rw * 0.42, -rw * 0.42, cw * 0.38, "#fb7185");
+          drawHibiscus(c, rw * 0.42, rw * 0.42, cw * 0.38, "#facc15");
+          drawHibiscus(c, rw * 0.42, -rw * 0.4, cw * 0.32, "#f43f5e");
+          c.restore();
+          /* bold concentric team-colored bullseye target rings at the exact 4 yard spots */
+          for (j = 0; j < 4; j++) {
+            var spR = YARD_SPOTS[i][j], sxR = spR[0] * cw, syR = spR[1] * cw;
+            c.fillStyle = sc; c.strokeStyle = shade(sc, -0.45); c.lineWidth = 2;
+            c.beginPath(); c.arc(sxR, syR, cw * 0.54, 0, TAU); c.fill(); c.stroke();
+            c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.8;
+            c.beginPath(); c.arc(sxR, syR, cw * 0.34, 0, TAU); c.stroke();
+            c.fillStyle = shade(sc, 0.26); c.beginPath(); c.arc(sxR, syR, cw * 0.18, 0, TAU); c.fill();
+          }
+          c.restore();
+          continue;
+        }
         c.save(); rr(c, x + ypad, y + ypad, cw * 6 - ypad * 2, cw * 6 - ypad * 2, cw * 0.45);
         if (M) {
           c.fillStyle = alpha(sc, 0.22); c.fill(); c.shadowColor = sc; c.shadowBlur = cw * 0.45;
@@ -5984,32 +6306,79 @@
       }
 
       // 2. outer track tiles
-      var tTop = M ? alpha(b.cellA, 0.94) : shade(b.track, 0.12), tBot = M ? alpha(b.cellB, 0.94) : shade(b.track, -0.1), tLn = alpha(b.line, 0.52);
-      for (i = 0; i < 52; i++) { if (K) { var kp = [["#fbefd2", "#f0dbb0"], ["#f8c982", "#ecaa5c"], ["#fff4dc", "#f4e0ba"], ["#f6d194", "#eab46a"]][(i * 7 + (i > 25 ? 1 : 0)) % 4]; tile(c, TRACK[i][0], TRACK[i][1], cw, kp[0], kp[1], "rgba(110,64,26,.35)"); } else tile(c, TRACK[i][0], TRACK[i][1], cw, tTop, tBot, tLn); }
+      var tTop = P_LAG ? "rgba(186,230,253,.2)" : (A_MDW ? "#faf0d2" : (T_RFT ? "#fffdf2" : (M ? alpha(b.cellA, 0.94) : shade(b.track, 0.12))));
+      var tBot = P_LAG ? "rgba(14,165,233,.16)" : (A_MDW ? "#ebdca8" : (T_RFT ? "#f8edc8" : (M ? alpha(b.cellB, 0.94) : shade(b.track, -0.1))));
+      var tLn = P_LAG ? "rgba(3,105,161,.72)" : (A_MDW ? "rgba(110,75,30,.45)" : (T_RFT ? "rgba(30,41,59,.55)" : alpha(b.line, 0.52)));
+      for (i = 0; i < 52; i++) {
+        if (P_LAG) {
+          c.fillStyle = i % 2 ? tTop : tBot;
+          c.fillRect(TRACK[i][0] * cw, TRACK[i][1] * cw, cw, cw);
+          c.strokeStyle = tLn; c.lineWidth = 1.3;
+          c.strokeRect(TRACK[i][0] * cw, TRACK[i][1] * cw, cw, cw);
+        } else if (K) {
+          var kp = [["#fbefd2", "#f0dbb0"], ["#f8c982", "#ecaa5c"], ["#fff4dc", "#f4e0ba"], ["#f6d194", "#eab46a"]][(i * 7 + (i > 25 ? 1 : 0)) % 4];
+          tile(c, TRACK[i][0], TRACK[i][1], cw, kp[0], kp[1], "rgba(110,64,26,.35)");
+        } else tile(c, TRACK[i][0], TRACK[i][1], cw, tTop, tBot, tLn);
+      }
 
-      // 3. home lanes + start tiles (with crisp white inner-bevel borders)
+      // 3. home lanes + start tiles (with crisp white inner-bevel borders & theme texture)
       for (i = 0; i < 4; i++) {
         sc = cols[i];
-        var cTop = M ? alpha(sc, 0.76) : shade(sc, 0.25), cBot = M ? alpha(sc, 0.45) : shade(sc, -0.16);
+        var cTop = P_LAG ? alpha(sc, 0.58) : (M ? alpha(sc, 0.76) : shade(sc, 0.25));
+        var cBot = P_LAG ? alpha(sc, 0.34) : (M ? alpha(sc, 0.45) : shade(sc, -0.16));
         for (j = 0; j < 5; j++) {
           var hc = HOME_LANES[i][j], nx = j < 4 ? HOME_LANES[i][j + 1] : [7, 7], dx = nx[0] - hc[0], dy = nx[1] - hc[1];
-          tile(c, hc[0], hc[1], cw, cTop, cBot, tLn, "rgba(255,255,255,.55)");
-          arrow(c, (hc[0] + 0.5) * cw, (hc[1] + 0.5) * cw, dx === 0 ? 0 : (dx > 0 ? 1 : -1), dy === 0 ? 0 : (dy > 0 ? 1 : -1), cw * 0.2, "rgba(255,255,255,.78)");
+          if (P_LAG) {
+            var hgP = c.createLinearGradient(hc[0] * cw, hc[1] * cw, (hc[0] + 1) * cw, (hc[1] + 1) * cw);
+            hgP.addColorStop(0, cTop); hgP.addColorStop(1, cBot);
+            c.fillStyle = hgP; c.fillRect(hc[0] * cw, hc[1] * cw, cw, cw);
+            c.strokeStyle = tLn; c.lineWidth = 1.3; c.strokeRect(hc[0] * cw, hc[1] * cw, cw, cw);
+          } else {
+            tile(c, hc[0], hc[1], cw, cTop, cBot, tLn, "rgba(255,255,255,.55)");
+            if (A_MDW) {
+              /* subtle sparkling glitter specks on Autumn Meadow home lanes */
+              c.save(); c.fillStyle = "rgba(255,255,255,.55)";
+              for (var gl = 0; gl < 6; gl++) {
+                var gx = (hc[0] + 0.18 + ((gl * 37 + j * 19 + i * 11) % 64) / 100) * cw;
+                var gy = (hc[1] + 0.18 + ((gl * 53 + j * 29 + i * 17) % 64) / 100) * cw;
+                c.beginPath(); c.arc(gx, gy, Math.max(0.9, cw * 0.045), 0, TAU); c.fill();
+              }
+              c.restore();
+            }
+          }
+          arrow(c, (hc[0] + 0.5) * cw, (hc[1] + 0.5) * cw, dx === 0 ? 0 : (dx > 0 ? 1 : -1), dy === 0 ? 0 : (dy > 0 ? 1 : -1), cw * 0.2, "rgba(255,255,255,.8)");
         }
         var s0 = TRACK[START_IDX[i]];
-        tile(c, s0[0], s0[1], cw, M ? alpha(sc, 0.88) : shade(sc, 0.22), M ? alpha(sc, 0.62) : shade(sc, -0.2), tLn, "rgba(255,255,255,.68)");
+        if (P_LAG) {
+          c.fillStyle = alpha(sc, 0.55); c.fillRect(s0[0] * cw, s0[1] * cw, cw, cw);
+          c.strokeStyle = tLn; c.lineWidth = 1.3; c.strokeRect(s0[0] * cw, s0[1] * cw, cw, cw);
+        } else {
+          tile(c, s0[0], s0[1], cw, M ? alpha(sc, 0.88) : shade(sc, 0.22), M ? alpha(sc, 0.62) : shade(sc, -0.2), tLn, "rgba(255,255,255,.68)");
+        }
       }
 
-      // 4. safe stars + embossed medallions
+      // 4. safe stars / anchors + embossed medallions
       for (i = 0; i < SAFE_TRACK.length; i++) {
         var sq = TRACK[SAFE_TRACK[i]], isStart = START_IDX.indexOf(SAFE_TRACK[i]) >= 0;
-        if (K && !isStart) tile(c, sq[0], sq[1], cw, "#e98a3b", "#b8571c", "rgba(70,30,8,.65)", "rgba(255,232,190,.35)");
-        drawStarFill(c, (sq[0] + 0.5) * cw, (sq[1] + 0.5) * cw, cw * 0.34,
-          isStart ? "rgba(255,255,255,.96)" : (K ? "#5c240a" : (M ? "#fde047" : "#f59e0b")), isStart ? "rgba(0,0,0,.3)" : (K ? "rgba(255,220,160,.45)" : (M ? "rgba(0,0,0,.25)" : "#92400e")));
+        if (P_LAG) {
+          if (!isStart) drawAnchorIcon(c, (sq[0] + 0.5) * cw, (sq[1] + 0.5) * cw, cw * 0.34);
+          else drawStarFill(c, (sq[0] + 0.5) * cw, (sq[1] + 0.5) * cw, cw * 0.3, "rgba(255,255,255,.88)", "rgba(3,105,161,.45)");
+        } else if (A_MDW) {
+          drawStarFill(c, (sq[0] + 0.5) * cw, (sq[1] + 0.5) * cw, cw * 0.35,
+            isStart ? "rgba(255,255,255,.92)" : "#b09a76", isStart ? "rgba(0,0,0,.25)" : "#8c7450");
+        } else if (T_RFT) {
+          if (!isStart) tile(c, sq[0], sq[1], cw, "#cbd5e1", "#94a3b8", "rgba(30,41,59,.55)", "rgba(255,255,255,.45)");
+          drawStarFill(c, (sq[0] + 0.5) * cw, (sq[1] + 0.5) * cw, cw * 0.34,
+            isStart ? "none" : "#ffffff", isStart ? "#ffffff" : "rgba(71,85,105,.35)");
+        } else {
+          if (K && !isStart) tile(c, sq[0], sq[1], cw, "#e98a3b", "#b8571c", "rgba(70,30,8,.65)", "rgba(255,232,190,.35)");
+          drawStarFill(c, (sq[0] + 0.5) * cw, (sq[1] + 0.5) * cw, cw * 0.34,
+            isStart ? "rgba(255,255,255,.96)" : (K ? "#5c240a" : (M ? "#fde047" : "#f59e0b")), isStart ? "rgba(0,0,0,.3)" : (K ? "rgba(255,220,160,.45)" : (M ? "rgba(0,0,0,.25)" : "#92400e")));
+        }
       }
 
-      // 4b. 2.5D wooden plank gates/bridges beside each corner yard exit (storybook/wood/pirate/autumn)
-      if (K || b.tex === "wood" || b.tex === "pirate" || b.tex === "autumn") {
+      // 4b. 2.5D wooden plank gates/bridges beside each corner yard exit (storybook/wood)
+      if (K || b.tex === "wood") {
         var drawGate = function (gx, gy, horiz) {
           var gw = horiz ? cw * 1.48 : cw * 0.54, gh = horiz ? cw * 0.54 : cw * 1.48;
           c.save(); c.translate(gx - gw / 2, gy - gh / 2);
@@ -6037,24 +6406,36 @@
         drawGate(5.95 * cw, 12.85 * cw, false);
       }
 
-      // 5. centre finish triangles
+      // 5. centre finish triangles (Pirate Lagoon uses seamless shallow aqua halo under Treasure Island)
       var ctr = 7.5 * cw, tris = [
         [[6 * cw, 6 * cw], [6 * cw, 9 * cw], [6 * cw, 7.5 * cw]],
         [[6 * cw, 6 * cw], [9 * cw, 6 * cw], [7.5 * cw, 6 * cw]],
         [[9 * cw, 6 * cw], [9 * cw, 9 * cw], [9 * cw, 7.5 * cw]],
         [[6 * cw, 9 * cw], [9 * cw, 9 * cw], [7.5 * cw, 9 * cw]]
       ];
-      for (i = 0; i < 4; i++) {
-        sc = cols[i];
-        g = c.createLinearGradient(tris[i][2][0], tris[i][2][1], ctr, ctr);
-        g.addColorStop(0, M ? alpha(shade(sc, 0.2), 0.95) : shade(sc, 0.16)); g.addColorStop(1, M ? alpha(sc, 0.55) : shade(sc, -0.18));
-        c.beginPath(); c.moveTo(ctr, ctr); c.lineTo(tris[i][0][0], tris[i][0][1]); c.lineTo(tris[i][1][0], tris[i][1][1]); c.closePath();
-        c.fillStyle = g; c.fill(); c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = Math.max(1.8, cw * 0.06); c.stroke();
+      if (P_LAG) {
+        var lgCtr = c.createRadialGradient(ctr, ctr, cw * 0.4, ctr, ctr, cw * 1.75);
+        lgCtr.addColorStop(0, "rgba(186,230,253,.55)"); lgCtr.addColorStop(0.62, "rgba(103,232,249,.28)"); lgCtr.addColorStop(1, "rgba(34,211,238,0)");
+        c.fillStyle = lgCtr; c.beginPath(); c.arc(ctr, ctr, cw * 1.75, 0, TAU); c.fill();
+        /* subtle compass-rose corner ticks matching nautical lagoon aesthetic */
+        c.strokeStyle = "rgba(12,74,110,.35)"; c.lineWidth = Math.max(1.4, cw * 0.05);
+        [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75].forEach(function (ca) {
+          c.beginPath(); c.moveTo(ctr + Math.cos(ca) * cw * 1.12, ctr + Math.sin(ca) * cw * 1.12);
+          c.lineTo(ctr + Math.cos(ca) * cw * 1.65, ctr + Math.sin(ca) * cw * 1.65); c.stroke();
+        });
+      } else {
+        for (i = 0; i < 4; i++) {
+          sc = cols[i];
+          g = c.createLinearGradient(tris[i][2][0], tris[i][2][1], ctr, ctr);
+          g.addColorStop(0, M ? alpha(shade(sc, 0.2), 0.95) : shade(sc, 0.16)); g.addColorStop(1, M ? alpha(sc, 0.55) : shade(sc, -0.18));
+          c.beginPath(); c.moveTo(ctr, ctr); c.lineTo(tris[i][0][0], tris[i][0][1]); c.lineTo(tris[i][1][0], tris[i][1][1]); c.closePath();
+          c.fillStyle = g; c.fill(); c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = Math.max(1.8, cw * 0.06); c.stroke();
+        }
       }
 
       c.restore();
       kMode = false;
-      if (!hasScr) {
+      if (!hasScr && !P_LAG) {
         if (K && api.noisePattern) { var kp = api.noisePattern(c); if (kp) { c.save(); rr(c, 0, 0, size, size, size * 0.045); c.clip(); c.globalAlpha = 0.24; c.fillStyle = kp; c.fillRect(0, 0, size, size); c.restore(); } }
         c.save(); rr(c, 0, 0, size, size, size * 0.045); c.clip();
         g = c.createLinearGradient(0, 0, size, size);
@@ -6290,12 +6671,17 @@
 
       if (!st.winner && st.players[st.turn]) {
         var ap = st.players[st.turn], yy = YARDS[(ap.seat + rq) % 4];
-        c.save(); rr(c, yy[0] * cw + cw * 0.14, yy[1] * cw + cw * 0.14, cw * 6 - cw * 0.28, cw * 6 - cw * 0.28, cw * 0.6);
+        c.save();
+        if (!curB.customColors && curB.tex === "pirate") {
+          c.beginPath(); c.arc((yy[0] + 3) * cw, (yy[1] + 3) * cw, cw * 2.58, 0, TAU);
+        } else {
+          rr(c, yy[0] * cw + cw * 0.14, yy[1] * cw + cw * 0.14, cw * 6 - cw * 0.28, cw * 6 - cw * 0.28, cw * 0.6);
+        }
         c.strokeStyle = alpha(ap.color, 0.5 + 0.45 * slow); c.lineWidth = cw * 0.12;
         c.shadowColor = ap.color; c.shadowBlur = cw * (0.4 + 0.7 * slow); c.stroke(); c.restore();
       }
 
-      (api.drawCenter || drawCenterEmblem)(c, size / 2, size / 2, cw * 0.68, t);
+      (api.drawCenter || drawCenterEmblem)(c, size / 2, size / 2, cw * (curB.tex === "pirate" ? 1.05 : 0.68), t);
 
       // destination markers for movable pieces (respecting hints toggle)
       if (P.hints && st.awaitMove && st.validTokens.length && st.players[st.turn]) {
@@ -6351,10 +6737,11 @@
       }
       var stackBadges = {};
       for (i = 0; i < list.length; i++) {
-        var it = list[i];
+        var it = list[i], itPc = it.pl.piece || null, itEffPc = itPc || curPc;
+        var itBaseR = Math.max(13, cw * (itEffPc === "pawn" || itEffPc === "doll" ? 0.75 : 0.68));
         if (it.anim) {
           it.screenX = it.anim.x; it.screenY = it.anim.y;
-          draws.push({ x: it.anim.x, y: it.anim.y - cw * 0.1, r: baseR * (it.anim.sc || 1.12), c: it.pl.color, lift: cw * 0.14, sq: it.anim.sq || 0, rot: it.anim.rot || 0, z: 1e6 });
+          draws.push({ x: it.anim.x, y: it.anim.y - cw * 0.1, r: itBaseR * (it.anim.sc || 1.12), c: it.pl.color, pc: itPc, lift: cw * 0.14, sq: it.anim.sq || 0, rot: it.anim.rot || 0, z: 1e6 });
           continue;
         }
         var pos = tokenCoords(it.pl.seat, it.tIdx, it.step, size);
@@ -6388,7 +6775,7 @@
           c.restore();
         }
         it.drawY = it.screenY - cw * 0.12 - lift * 0.5;
-        draws.push({ x: it.screenX, y: it.screenY - cw * 0.12, r: baseR * sc2, c: it.pl.color, lift: lift, sq: introSq, rot: 0, z: it.screenY });
+        draws.push({ x: it.screenX, y: it.screenY - cw * 0.12, r: itBaseR * sc2, c: it.pl.color, pc: itPc, lift: lift, sq: introSq, rot: 0, z: it.screenY });
       }
       draws.sort(function (p, q3) { return p.z - q3.z; });
       for (i = 0; i < draws.length; i++) {
@@ -6397,9 +6784,9 @@
           c.save(); c.translate(d0.x, d0.y);
           if (d0.rot) c.rotate(d0.rot);
           if (d0.sq) c.scale(1 + d0.sq, 1 - d0.sq);
-          api.drawToken(c, 0, 0, d0.r, d0.c, null, null, d0.lift);
+          api.drawToken(c, 0, 0, d0.r, d0.c, d0.pc || null, null, d0.lift);
           c.restore();
-        } else api.drawToken(c, d0.x, d0.y, d0.r, d0.c, null, null, d0.lift);
+        } else api.drawToken(c, d0.x, d0.y, d0.r, d0.c, d0.pc || null, null, d0.lift);
       }
       /* stack x2 / x3 pill badges + armored blockade wall frame */
       for (var sbk in stackBadges) {
@@ -6822,7 +7209,7 @@
         mode: cfg.mode, tournKey: st.tournKey || "", turbo: !!cfg.turbo, teams: !!st.teams, rush: !!st.rush, capUnlock: !!st.capUnlock, blockade: !!st.blockade, suddenDeath: !!st.suddenDeath, suddenActive: !!st.suddenActive, cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), diff: cfg.diff || "normal", count: st.players.length,
         players: st.players.map(function (p, idx) {
           var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnTurn ? 1 : 0) } : { gold: 0, shield: 0, nudge: idx === pnTurn ? 1 : 0 };
-          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, color: p.color, tokens: p.tokens.slice(), bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: c0 };
+          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, color: p.color, piece: p.piece || "", tokens: p.tokens.slice(), bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: c0 };
         }),
         turn: st.turn, dice: st.dice, sixes: savedSixes, turns: st.turns || 0,
         force: st.force || 0, nudgeArmed: pnTurn >= 0 ? false : !!st.nudgeArmed, undos: st.undos == null ? 3 : st.undos,
@@ -6849,7 +7236,7 @@
       cfg.mode = sv.mode || "ai"; cfg.turbo = !!sv.turbo; cfg.teams = !!sv.teams; cfg.diff = sv.diff || "normal"; cfg.count = sv.players.length;
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
-        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, color: p.color, tokens: (p.tokens || [-1, -1]).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
+        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, color: p.color, piece: p.piece || "", tokens: (p.tokens || [-1, -1]).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
@@ -6860,7 +7247,7 @@
         msg: sv.msg || (turnTxt(pls[sv.turn || 0].name) + " — tap the dice!")
       };
       if (st.players[st.turn] && st.players[st.turn].done) { st.turn = finNext(st, st.turn); st.msg = turnTxt(st.players[st.turn].name) + " — tap the dice!"; }
-      particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
+      preloadPlayerPieces(pls); particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
 
     function endTurn(bonus, isActor) {
@@ -7830,7 +8217,7 @@ function preview(c, cw, t) {
           var code = String(1000 + Math.floor(Math.random() * 9000)), ref = F.doc(f.db, "battles", code);
           return F.getDoc(ref).then(function (s) { return s.exists(); }, function () { return true; }).then(function (taken) {
             if (taken) { if (++tries >= 8) throw { code: "no-code" }; return attempt(); }
-            var pl = {}; pl[f.uid] = { name: name, joinedAt: Date.now() };
+            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
             return F.setDoc(ref, {
               gameType: "ludo", status: "waiting", hostId: f.uid, maxPlayers: cfg.count, turbo: !!cfg.turbo, teams: !!(cfg.count === 4 && cfg.teams), rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath,
               expireAt: F.Timestamp.fromMillis(Date.now() + EXPIRE_MS), players: pl
@@ -7870,7 +8257,7 @@ function preview(c, cw, t) {
           if (alreadyIn) {
             return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin };
           }
-          var up = {}; up["players." + f.uid] = { name: name, joinedAt: Date.now() };
+          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", joinedAt: Date.now() };
           return F.updateDoc(ref, up).then(function () { return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin }; });
         });
       }).then(function (res) {
@@ -7950,7 +8337,7 @@ function preview(c, cw, t) {
         var fseats = seatMap(d.ld.order.length, true), fcols = seatColors();
         st = { teams: !!d.ld.teams, rush: !!d.ld.rush, players: d.ld.order.map(function (u, idx) {
           var seat = fseats[idx];
-          return { uid: u, seat: seat, team: seat % 2, pts: (d.ld.scores && d.ld.scores[idx]) || 0, name: (d.players && d.players[u] && d.players[u].name) || seatName(seat), color: fcols[seat], tokens: [-1, -1], bot: false, anims: [] };
+          return { uid: u, seat: seat, team: seat % 2, pts: (d.ld.scores && d.ld.scores[idx]) || 0, name: (d.players && d.players[u] && d.players[u].name) || seatName(seat), color: fcols[seat], piece: (d.players && d.players[u] && d.players[u].piece) || "", tokens: [-1, -1], bot: false, anims: [] };
         }), turn: 0, dice: d.ld.dice || 6, sixes: 0, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: "" };
       }
       var wIdx = d.ld.winner != null ? d.ld.winner : 0;
@@ -7981,8 +8368,9 @@ function preview(c, cw, t) {
           if (!st || view !== "game" || (st.round || 1) !== ldRound) {
             var pls = ld.order.map(function (u, idx) {
               var seat = seats[idx], toks = ((ld.tokens[idx] && ld.tokens[idx].t) || [-1, -1]).slice();
-              return { uid: u, seat: seat, team: seat % 2, done: useTeams && toks.every(function (v) { return v === 56; }), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), name: (d.players[u] && d.players[u].name) || seatName(seat), color: cols[seat], tokens: toks, bot: false, anims: [] };
+              return { uid: u, seat: seat, team: seat % 2, done: useTeams && toks.every(function (v) { return v === 56; }), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), name: (d.players[u] && d.players[u].name) || seatName(seat), color: cols[seat], piece: (d.players[u] && d.players[u].piece) || "", tokens: toks, bot: false, anims: [] };
             });
+            preloadPlayerPieces(pls);
             st = { round: ldRound, teams: useTeams, rush: !!ld.rush, capUnlock: !!ld.capUnlock, blockade: !!ld.blockade, suddenDeath: !!ld.suddenDeath, suddenActive: !!ld.suddenActive, turns: ld.turns || 0, players: pls, stats: [], t0: Date.now(), turn: ld.turn || 0, dice: ld.dice || 6, sixes: ld.sixes || 0, moveId: ld.moveId || 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: ld.msg || "" };
             gen++; rm.lastMoveId = (ld.lastMove && ld.lastMove.id) || 0; rm.pending = []; rm.pendingFinish = null;
             particles = []; view = "game"; render();
@@ -8039,8 +8427,9 @@ function preview(c, cw, t) {
       gen++; clearTimeout(diceT); clearTimeout(botT); ldTimer.stop(); clearTimeout(ldPilotT); ldClearSave(); rm = null; lookEnd();
       var seats = seatMap(2), pls = [pa, pb].map(function (p, i) {
         var seat = seats[i];
-        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, color: p.color, tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: !!p.bot, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } };
+        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, color: p.color, piece: p.piece || "", tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: !!p.bot, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } };
       });
+      preloadPlayerPieces(pls);
       st = { players: pls, tournKey: mk, teams: false, rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, suddenActive: false, cratesOn: !!cfg.crates, crates: cfg.crates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: bracketMatchLabel(mk) + " · Winner advances!", turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
@@ -8049,7 +8438,7 @@ function preview(c, cw, t) {
         var colsT = seatColors(), ps4 = [];
         for (var ti = 0; ti < 4; ti++) {
           var nmT = (cfg.names[ti] || "").trim() || (cfg.bots[ti] ? "Bot " + ti : seatName(ti));
-          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti] });
+          ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "" });
         }
         ldBr = makeBracket("ludo", ps4, { turbo: !!cfg.turbo, diff: cfg.diff || "normal" });
         saveJsonLS(LD_BR_KEY, ldBr);
@@ -8061,9 +8450,10 @@ function preview(c, cw, t) {
       var effCnt = isShow ? 4 : cfg.count, seats = seatMap(effCnt), useTeams = !!(effCnt === 4 && cfg.teams);
       if (isShow) {
         showcaseSpeedOn();
+        var shPcsL = mixUniquePieces(4);
         for (i = 0; i < 4; i++) {
           seat = seats[i];
-          pls.push({ seat: seat, team: seat % 2, name: SHOWCASE_NAMES[i], color: cols[seat], tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: true, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
+          pls.push({ seat: seat, team: seat % 2, name: SHOWCASE_NAMES[i], color: cols[seat], piece: shPcsL[i] || "", tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: true, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
         }
       } else {
         showcaseSpeedOff();
@@ -8071,9 +8461,10 @@ function preview(c, cw, t) {
           seat = seats[i];
           var isBotL = cfg.mode === "local" ? !!cfg.localBots[i] : (cfg.mode === "ai" && i > 0);
           nm = (cfg.names[i] || "").trim() || (isBotL ? "Bot " + (cfg.mode === "ai" ? i : (i + 1)) : seatName(seat));
-          pls.push({ seat: seat, team: seat % 2, name: nm, color: cols[seat], tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: isBotL, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
+          pls.push({ seat: seat, team: seat % 2, name: nm, color: cols[seat], piece: cfg.pieces[i] || "", tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: isBotL, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
         }
       }
+      preloadPlayerPieces(pls);
       st = { players: pls, showcase: isShow, teams: useTeams, rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, suddenActive: false, cratesOn: !!cfg.crates, crates: cfg.crates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: isShow ? "📺 4-Bot Live Showcase at 2× speed!" : (cfg.rush ? "⚡ 15-Turn Points Rush! Score big to win!" : "🎴 Capture or get home to earn power cards!"), turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : (turnTxt(pls[0].name) + (pls[0].bot ? "" : " — tap the dice!")) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
@@ -8240,25 +8631,27 @@ function preview(c, cw, t) {
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-ld="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCntL = m === "tourn" ? 4 : cfg.count, seatsL = m === "tourn" ? [0, 1, 2, 3] : seats, canMixL = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap avatar / bot to switch</span>' : (m === "local" ? 'Seats <span class="cp-hint">· tap ball for colour · avatar / bot</span>' : 'Names <span class="cp-hint">· tap a ball to change colour</span>')) + '</div><div class="lx-g2">';
+        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap piece</span>' : 'Seats <span class="cp-hint">· tap piece for colour &amp; shape</span>') + '</span><button type="button" class="cp-mix" data-ld="mixpieces" title="Give every player a unique piece">🎲 Mix Pieces</button></div><div class="lx-g2">';
         for (i = 0; i < nCntL; i++) {
           var seat = seatsL[i], isBotL = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotL ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : seatName(seat)));
           var val = cfg.names[i] && cfg.names[i].indexOf("Bot ") !== 0 && !isColorName(cfg.names[i]) && cfg.names[i] !== "You" ? cfg.names[i] : def;
           cfg.names[i] = val;
-          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-ld="pick" data-k="' + i + '" aria-label="Change colour" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"></button>' +
+          var pPcL0 = cfg.pieces[i] || "";
+          if (pPcL0 && api.ensurePieceArt) api.ensurePieceArt(pPcL0);
+          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-ld="pick" data-k="' + i + '" aria-label="Change colour &amp; piece" title="Tap to pick colour &amp; piece (' + esc(pieceLabelOf(pPcL0)) + ')" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcL0) + '"></canvas></button>' +
             '<input type="text" maxlength="14" data-ld-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
             (canMixL ? '<button type="button" class="lx-bot-tog' + (isBotL ? " bot" : "") + '" data-ld="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotL ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" title="' + (isBotL ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotL ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotL, val, i, i === 0) + '</button>' : '') + '</div>';
         }
         h += '</div>';
         if (cfg.pick != null && cfg.pick < nCntL) {
           var tk = [], j; for (j = 0; j < nCntL; j++) if (j !== cfg.pick) tk.push(cols[seatsL[j]]);
-          h += colorPickerHTML("ld", cols[seatsL[cfg.pick]], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades);
+          h += colorPickerHTML("ld", cols[seatsL[cfg.pick]], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "");
         }
         h += '<div style="margin-top:14px"><button type="button" class="lx-cta" data-ld="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'START GAME') + '</button></div>';
       }
       h += '</div></div>';
-      host.innerHTML = h; icons();
+      host.innerHTML = h; icons(); paintPiecePickers(host);
     }
 
     function renderLobby() {
@@ -8271,16 +8664,26 @@ function preview(c, cw, t) {
       h += '<div class="lx-g2" style="margin:12px 0"><button type="button" class="bg-sec" style="border-radius:14px" data-ld="copy">' + ico("copy") + '<span class="lx-t">Copy Code</span></button>' +
         '<a class="bg-sec" style="text-decoration:none;border-radius:14px" target="_blank" rel="noopener" href="' + wa + '">' + ico("send") + 'WhatsApp</a></div>';
       h += '<div style="display:flex;flex-direction:column;gap:8px;text-align:left">';
+      var mySeatL = -1;
       for (var i = 0; i < d.maxPlayers; i++) {
-        var u = uids[i], seat = seats[i];
-        h += '<div class="lx-slot' + (u === rm.uid ? " me" : "") + '"><span class="lx-pawn" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-          (u ? esc(d.players[u].name) + (u === rm.uid ? " (You)" : "") : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span></div>';
+        var u = uids[i], seat = seats[i], pPcLd = (u && d.players[u] && d.players[u].piece) || "";
+        if (pPcLd && api.ensurePieceArt) api.ensurePieceArt(pPcLd);
+        if (u && u === rm.uid) mySeatL = seat;
+        h += '<div class="lx-slot' + (u === rm.uid ? " me" : "") + '"><span class="lx-pawn" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + ';display:grid;place-items:center">' +
+          (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcLd) + '"></canvas>' : '') + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+          (u ? esc(d.players[u].name) + (u === rm.uid ? " (You)" : "") : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span>' +
+          (u && u === rm.uid && !rm.spectator ? '<button type="button" class="cp-lob-btn" data-ld="lobpick">♟️ ' + esc(pPcLd ? pieceLabelOf(pPcLd) : "Piece") + '</button>' : '') + '</div>';
       }
-      h += '</div><div style="margin-top:14px">';
+      h += '</div>';
+      if (cfg.lobPick && mySeatL >= 0 && !rm.spectator) {
+        var myPcLd = (d.players[rm.uid] && d.players[rm.uid].piece) || "";
+        h += '<div class="cp-wrap" style="text-align:left;margin-top:8px">' + piecePickerInnerHTML("ld", myPcLd, cols[mySeatL], true) + '</div>';
+      }
+      h += '<div style="margin-top:14px">';
       if (rm.isHost) h += '<button type="button" class="lx-cta" data-ld="onstart"' + (uids.length < 2 ? " disabled" : "") + '>' + ico("play") + 'START MATCH (' + uids.length + '/' + d.maxPlayers + ')</button>';
       else h += '<div style="font-size:12px;font-weight:700;color:var(--ag-t2)">' + (rm.spectator ? "👁️ Watching lobby · match starts soon" : "Waiting for host to start") + ' <span class="lx-wait"><i></i><i></i><i></i></span></div>';
       h += '</div></div></div>';
-      host.innerHTML = h; icons();
+      host.innerHTML = h; icons(); paintPiecePickers(host);
     }
 
     function dieBlock(idx) {
@@ -8506,7 +8909,26 @@ function preview(c, cw, t) {
           else if (a === "colorreset" && cfg.pick != null) {
             if (cfg.mode !== "tourn" && cfg.pick === 0) cfg.seatOff = 0;
             var smR = cfg.mode === "tourn" ? [0, 1, 2, 3] : seatMap(cfg.count);
-            delete cfg.custom[smR[cfg.pick]]; playSfx("click"); renderSetup();
+            delete cfg.custom[smR[cfg.pick]]; delete cfg.pieces[cfg.pick]; saveSeatPieces(LD_PC_KEY, cfg.pieces); playSfx("click"); renderSetup();
+          }
+          else if (a === "piece" && cfg.pick != null) {
+            if (k) { cfg.pieces[cfg.pick] = k; if (api.ensurePieceArt) api.ensurePieceArt(k); } else delete cfg.pieces[cfg.pick];
+            saveSeatPieces(LD_PC_KEY, cfg.pieces);
+            playSfx("click"); renderSetup();
+          }
+          else if (a === "mixpieces") {
+            cfg.pieces = mixUniquePieces(cfg.mode === "tourn" ? 4 : cfg.count);
+            saveSeatPieces(LD_PC_KEY, cfg.pieces);
+            playSfx("preset"); vibrate("tap"); renderSetup();
+          }
+          else if (a === "lobpick" && rm && !rm.spectator) { cfg.lobPick = !cfg.lobPick; playSfx("click"); renderLobby(); }
+          else if (a === "lobpiece" && rm && !rm.spectator) {
+            cfg.myPiece = k || ""; lsSet("iti_ag_mypiece_v1", cfg.myPiece);
+            if (cfg.myPiece && api.ensurePieceArt) api.ensurePieceArt(cfg.myPiece);
+            cfg.lobPick = false; playSfx("click");
+            var puL = {}; puL["players." + rm.uid + ".piece"] = cfg.myPiece;
+            rm.F.updateDoc(rm.ref, puL).catch(function () { });
+            renderLobby();
           }
           else if (a === "start") { playSfx("click"); startOfflineMatch(); }
           else if (a === "create") { playSfx("click"); createOnlineRoom(); }
@@ -8646,6 +9068,8 @@ function preview(c, cw, t) {
             offKey = ""; resizeBoard();
           } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "center" || key === "pieceArt" || key === "centerArt" || key === "diceArt" || key === "hints" || key === "theme")) {
             offKey = ""; drawFrame();
+          } else if ((view === "setup" || view === "lobby") && (key === "style" || key === "piece" || key === "pieceArt" || key === "palette" || key === "all")) {
+            paintPiecePickers(host);
           }
         });
         if (!resizeBound) {
@@ -8717,7 +9141,9 @@ function preview(c, cw, t) {
     ["dino",   "Dino Roar"],
     ["fox",    "Fox Trot"],
     ["alien",  "Alien Pal"],
-    ["dragon", "Baby Dragon"]
+    ["dragon", "Baby Dragon"],
+    ["ship",   "Pirate Ship"],
+    ["slime",  "Jelly Slime"]
   ];
 
   var PALETTE_IDS = ["storybook", "classic", "neon", "pastel", "royal", "sunset"];
@@ -8768,7 +9194,9 @@ function preview(c, cw, t) {
     ["flower", "Happy Bloom"],
     ["planet", "Ringed Planet"],
     ["trophy", "Gold Trophy"],
-    ["sun",    "Royal Sun"]
+    ["sun",    "Royal Sun"],
+    ["island", "Treasure Island"],
+    ["none",   "Clean"]
   ];
 
   var AVATARS = [
@@ -8787,16 +9215,17 @@ function preview(c, cw, t) {
     ["dragon",   "Dragon"]
   ];
 
-  var BOARD_IDS = ["auto", "kingdom", "marble", "pirate", "diwali", "disco", "jade", "cloud", "steampunk", "autumn", "classic", "grass", "wood", "felt", "cyber", "ocean", "gold", "sakura", "lava", "aurora", "retro", "jungle", "glacier", "desert", "toxic", "galaxy"];
+  var BOARD_IDS = ["auto", "kingdom", "pirate", "autumn", "raft", "marble", "diwali", "disco", "jade", "cloud", "steampunk", "classic", "grass", "wood", "felt", "cyber", "ocean", "gold", "sakura", "lava", "aurora", "retro", "jungle", "glacier", "desert", "toxic", "galaxy"];
   var BOARDS = {
     marble:     { name: "Marble Luxe",    base: "#f8fafc", base2: "#e2e8f0", cellA: "#ffffff", cellB: "#f1f5f9", track: "#fffbeb", line: "#d97706", frame: "#b45309", text: "#1e293b", accent: "#f59e0b", glow: "#fde68a", dark: false, tex: "marble" },
-    pirate:     { name: "Pirate Cove",    base: "#452715", base2: "#2c170b", cellA: "#e6cfa8", cellB: "#c9a673", track: "#f3e2c3", line: "#5c3419", frame: "#291408", text: "#2e1608", accent: "#f59e0b", glow: "#38bdf8", dark: false, tex: "pirate" },
+    pirate:     { name: "Pirate Lagoon",  base: "#0891b2", base2: "#0369a1", cellA: "#cffafe", cellB: "#a5f3fc", track: "#e0f2fe", line: "#0369a1", frame: "#0c4a6e", text: "#0c4a6e", accent: "#f59e0b", glow: "#38bdf8", dark: false, tex: "pirate" },
+    raft:       { name: "Tropical Raft",  base: "#06b6d4", base2: "#0284c7", cellA: "#fffdf2", cellB: "#fef3c7", track: "#fffbeb", line: "#475569", frame: "#c2621a", text: "#1e293b", accent: "#fbbf24", glow: "#67e8f9", dark: false, tex: "raft" },
     diwali:     { name: "Diwali Glow",    base: "#170b3b", base2: "#2e1065", cellA: "#31156e", cellB: "#220d52", track: "#fef3c7", line: "#f59e0b", frame: "#b45309", text: "#fef3c7", accent: "#fbbf24", glow: "#fb923c", dark: true,  tex: "diwali" },
     disco:      { name: "Disco Y2K",      base: "#0f0728", base2: "#1e1b4b", cellA: "#27274a", cellB: "#1a1a36", track: "#312e81", line: "#e879f9", frame: "#6366f1", text: "#f5d0fe", accent: "#22d3ee", glow: "#f472b6", dark: true,  tex: "disco" },
     jade:       { name: "Jade Dynasty",   base: "#052e23", base2: "#065f46", cellA: "#0d7a5f", cellB: "#095c47", track: "#d1fae5", line: "#fbbf24", frame: "#78350f", text: "#ecfdf5", accent: "#fbbf24", glow: "#34d399", dark: true,  tex: "jade" },
     cloud:      { name: "Cloud Temple",   base: "#dbeafe", base2: "#eff6ff", cellA: "#ffffff", cellB: "#e0f2fe", track: "#ffffff", line: "#60a5fa", frame: "#3b82f6", text: "#1e3a8a", accent: "#38bdf8", glow: "#bae6fd", dark: false, tex: "cloud" },
     steampunk:  { name: "Steampunk Brass",base: "#1f120b", base2: "#3b2112", cellA: "#4a2c18", cellB: "#381f10", track: "#f5e3c6", line: "#d97706", frame: "#78350f", text: "#fef3c7", accent: "#f59e0b", glow: "#fb923c", dark: true,  tex: "steampunk" },
-    autumn:     { name: "Autumn Maple",   base: "#451408", base2: "#7c2d12", cellA: "#fed7aa", cellB: "#fdba74", track: "#fff7ed", line: "#9a3412", frame: "#431407", text: "#431407", accent: "#ef4444", glow: "#fb923c", dark: false, tex: "autumn" },
+    autumn:     { name: "Autumn Meadow",  base: "#6b3e1b", base2: "#4a270e", cellA: "#faf0d2", cellB: "#ebdca8", track: "#fdf6e0", line: "#8a5a30", frame: "#5c3114", text: "#3b2210", accent: "#f59e0b", glow: "#4ade80", dark: false, tex: "autumn" },
     kingdom:    { name: "Royal Kingdom",  base: "#7a4a2b", base2: "#5b3520", cellA: "#f8e8c8", cellB: "#f3c77f", track: "#f8e8c8", line: "#8a5a30", frame: "#d9a98a", text: "#3b2210", accent: "#fbbf24", glow: "#c084fc", dark: false, tex: "kingdom" },
     auto_dark:  { name: "Auto",           base: "#0f172a", base2: "#1e293b", cellA: "#1e293b", cellB: "#172033", track: "#334155", line: "#475569", frame: "#0b1220", text: "#e2e8f0", accent: "#fbbf24", glow: "#fbbf24", dark: true,  tex: "grid" },
     auto_light: { name: "Auto",           base: "#f1f5f9", base2: "#e2e8f0", cellA: "#ffffff", cellB: "#e2e8f0", track: "#ffffff", line: "#94a3b8", frame: "#cbd5e1", text: "#1e293b", accent: "#d97706", glow: "#f59e0b", dark: false, tex: "none" },
@@ -8821,13 +9250,14 @@ function preview(c, cw, t) {
   var PRESETS = [
     { id: "kingdom",   cat: "storybook", name: "Royal Kingdom",  emoji: "👸", sub: "2.5D storybook scroll · crown dolls · wooden gates", grad: "linear-gradient(135deg,#4c1d95,#9333ea,#f59e0b)", set: { style: "classic", board: "kingdom",   piece: "doll",   palette: "storybook", dice: "ivory",    trail: "star",    center: "crown"  } },
     { id: "marble",    cat: "luxury",    isNew: 1, name: "Marble Luxe",     emoji: "🏛️", sub: "White & gold marble · royal pawns",    grad: "linear-gradient(135deg,#cbd5e1,#f59e0b,#78350f)", set: { style: "classic", board: "marble",    piece: "pawn",   palette: "royal",     dice: "gold",     trail: "star",    center: "trophy" } },
-    { id: "pirate",    cat: "storybook", isNew: 1, name: "Pirate Cove",     emoji: "🏴‍☠️", sub: "Ship planks · rope ladders · crest",   grad: "linear-gradient(135deg,#2c170b,#78350f,#0284c7)", set: { style: "classic", board: "pirate",    piece: "shield", palette: "classic",   dice: "wood",     trail: "spark",   center: "star"   } },
+    { id: "pirate",    cat: "storybook", isNew: 1, name: "Pirate Lagoon",   emoji: "🏴‍☠️", sub: "Island coves · pirate ships · treasure", grad: "linear-gradient(135deg,#0284c7,#06b6d4,#f59e0b)", set: { style: "classic", board: "pirate",    piece: "ship",   palette: "classic",   dice: "wood",     trail: "bubbles", center: "island" } },
+    { id: "raft",      cat: "storybook", isNew: 1, name: "Tropical Raft",   emoji: "🏝️", sub: "Lagoon caustics · wood rafts · pawns",  grad: "linear-gradient(135deg,#0ea5e9,#22d3ee,#f59e0b)", set: { style: "classic", board: "raft",      piece: "pawn",   palette: "classic",   dice: "ivory",    trail: "bubbles", center: "none"   } },
     { id: "diwali",    cat: "luxury",    isNew: 1, name: "Diwali Glow",     emoji: "🪔", sub: "Indigo brass · lotus · warm embers",   grad: "linear-gradient(135deg,#1e1b4b,#b45309,#fbbf24)", set: { style: "modern",  board: "diwali",    piece: "lotus",  palette: "sunset",    dice: "gold",     trail: "embers",  center: "crown"  } },
     { id: "disco",     cat: "neon",      isNew: 1, name: "Disco Y2K",       emoji: "🪩", sub: "Chrome grid · prism lights · gems",    grad: "linear-gradient(135deg,#312e81,#e879f9,#22d3ee)", set: { style: "modern",  board: "disco",     piece: "orb",    palette: "neon",      dice: "neon",     trail: "rainbow", center: "jewel"  } },
     { id: "jadedyn",   cat: "luxury",    isNew: 1, name: "Jade Dynasty",    emoji: "🐉", sub: "Emerald jade · baby dragon · magic",   grad: "linear-gradient(135deg,#022c22,#059669,#f59e0b)", set: { style: "classic", board: "jade",      piece: "dragon", palette: "storybook", dice: "jade",     trail: "magic",   center: "crown"  } },
     { id: "cloud",     cat: "cute",      isNew: 1, name: "Cloud Temple",    emoji: "☁️", sub: "Sky marble · crown dolls · snow",      grad: "linear-gradient(135deg,#38bdf8,#bae6fd,#f0f9ff)", set: { style: "modern",  board: "cloud",     piece: "doll",   palette: "pastel",    dice: "crystal",  trail: "snow",    center: "flower" } },
     { id: "steampunk", cat: "storybook", isNew: 1, name: "Steampunk Brass", emoji: "⚙️", sub: "Mahogany & copper gears · robo",       grad: "linear-gradient(135deg,#1f120b,#92400e,#d97706)", set: { style: "classic", board: "steampunk", piece: "robot",  palette: "royal",     dice: "obsidian", trail: "spark",   center: "star"   } },
-    { id: "autumn",    cat: "storybook", isNew: 1, name: "Autumn Maple",    emoji: "🍁", sub: "Amber cedar · fox · drifting leaves",  grad: "linear-gradient(135deg,#451408,#ea580c,#fbbf24)", set: { style: "classic", board: "autumn",    piece: "fox",    palette: "sunset",    dice: "ruby",     trail: "leaves",  center: "heart"  } },
+    { id: "autumn",    cat: "cute",      isNew: 1, name: "Autumn Meadow",   emoji: "🍁", sub: "Sunlit grass · leaf wreaths · slimes", grad: "linear-gradient(135deg,#15803d,#f97316,#facc15)", set: { style: "classic", board: "autumn",    piece: "slime",  palette: "classic",   dice: "meadow",   trail: "leaves",  center: "none"   } },
     { id: "classic",  name: "Classic Ludo", emoji: "🎲", sub: "Iconic bright board · traditional pawns · ivory dice", grad: "linear-gradient(135deg,#dc2626,#d97706 52%,#15803d)", set: { style: "classic", board: "classic", piece: "pawn",   palette: "classic", dice: "ivory",    trail: "none",    center: "crown" } },
     { id: "cyber",    name: "Cyber Neon",   emoji: "⚡", sub: "Synthwave glow",       grad: "linear-gradient(135deg,#0b0220,#6d28d9,#06b6d4)",   set: { style: "modern",  board: "cyber",   piece: "hex",    palette: "neon",    dice: "neon",     trail: "rainbow", center: "jewel" } },
     { id: "maharaja", name: "Maharaja",     emoji: "👑", sub: "Royal purple & gold",  grad: "linear-gradient(135deg,#2b123f,#b45309,#fbbf24)",   set: { style: "classic", board: "gold",    piece: "crown",  palette: "royal",   dice: "gold",     trail: "star",    center: "crown" } },
@@ -9081,7 +9511,7 @@ function preview(c, cw, t) {
 
   /* ---------- Real Painted Art Engine v5.6 (All Art + 12 Avatars + 8th Emblem + Chor-Police Role Cards) ---------- */
   var ART = {
-    bgRoyal: null, bgJungle: null, bgPalace: null, bgCyber: null, bgSakura: null, bgForge: null, bgOcean: null,
+    bgRoyal: null, bgJungle: null, bgPalace: null, bgCyber: null, bgSakura: null, bgForge: null, bgOcean: null, bgLagoon: null, bgMeadow: null, bgRaft: null,
     scroll: null, palace: null, cyber: null, sakura: null, forge: null, ocean: null,
     pieces: {}, diceCv: {}, diceUrl: {}, centers: {},
     slHeads: null, slBossHead: null, slLadders: null,
@@ -9092,6 +9522,12 @@ function preview(c, cw, t) {
     ["green",  [62, 207, 142]],
     ["yellow", [251, 191, 36]],
     ["red",    [239, 68, 68]],
+    ["blue",   [59, 156, 245]]
+  ];
+  var QUAD_RGYB = [
+    ["red",    [239, 68, 68]],
+    ["green",  [62, 207, 142]],
+    ["yellow", [251, 191, 36]],
     ["blue",   [59, 156, 245]]
   ];
   function loadArtFile(stem, onOk, prefExt) {
@@ -9203,12 +9639,12 @@ function preview(c, cw, t) {
     c.fillStyle = "#ffffff"; c.fillRect(Math.floor(sz * 0.915), Math.floor(sz * 0.915), Math.ceil(sz * 0.085), Math.ceil(sz * 0.085));
     return cv0;
   }
-  function processQuadSprites(im, shapeKey) {
+  function processQuadSprites(im, shapeKey, colOrder) {
     try {
       var sz = 520, sheet = prepareCleanSheet(im, sz), hw = sz / 2;
-      var pos = [[0, 0], [hw, 0], [0, hw], [hw, hw]], out = [];
+      var pos = [[0, 0], [hw, 0], [0, hw], [hw, hw]], cols0 = colOrder || TEAM_COLS, out = [];
       for (var i = 0; i < 4; i++) {
-        out.push({ key: TEAM_COLS[i][0], rgb: TEAM_COLS[i][1], cv: cutWhiteCell(sheet, pos[i][0], pos[i][1], hw, hw, 220) });
+        out.push({ key: cols0[i][0], rgb: cols0[i][1], cv: cutWhiteCell(sheet, pos[i][0], pos[i][1], hw, hw, 220) });
       }
       ART.pieces[shapeKey] = out;
       drawThumbs(); notifyGames("all");
@@ -9310,6 +9746,13 @@ function preview(c, cw, t) {
       drawThumbs(); notifyGames("all");
     } catch (e) { }
   }
+  function processSingleCenter(im, cid) {
+    try {
+      var sz = 420, sheet = prepareCleanSheet(im, sz);
+      ART.centers[cid] = cutWhiteCell(sheet, 0, 0, sz, sz, 220);
+      drawThumbs(); notifyGames("all");
+    } catch (e) { }
+  }
   function refreshAllAvatars() {
     if (!root) return;
     root.querySelectorAll(".lx-av[data-av-i]").forEach(function (el) {
@@ -9388,7 +9831,7 @@ function preview(c, cw, t) {
       notifyGames("all");
     } catch (e) { }
   }
-  var ART_BG_FILE = { bgRoyal: "bg_royal", bgJungle: "bg_jungle", bgPalace: "bg_palace", bgCyber: "bg_cyber", bgSakura: "bg_sakura", bgForge: "bg_forge", bgOcean: "bg_ocean" };
+  var ART_BG_FILE = { bgRoyal: "bg_royal", bgJungle: "bg_jungle", bgPalace: "bg_palace", bgCyber: "bg_cyber", bgSakura: "bg_sakura", bgForge: "bg_forge", bgOcean: "bg_ocean", bgLagoon: "bg_lagoon", bgMeadow: "bg_meadow", bgRaft: "bg_raft" };
   var ART_FR_FILE = { scroll: "board_scroll", palace: "board_palace", cyber: "board_cyber", sakura: "board_sakura", forge: "board_forge", ocean: "board_ocean" };
   var ART_BOARD_BG = {
     kingdom: "bgRoyal", wood: "bgRoyal", classic: "bgRoyal",
@@ -9396,11 +9839,12 @@ function preview(c, cw, t) {
     gold: "bgPalace", diwali: "bgPalace", marble: "bgPalace", desert: "bgPalace", jade: "bgPalace", felt: "bgPalace",
     cyber: "bgCyber", disco: "bgCyber", retro: "bgCyber", aurora: "bgCyber", galaxy: "bgCyber", toxic: "bgCyber",
     sakura: "bgSakura", cloud: "bgSakura",
-    lava: "bgForge", pirate: "bgForge", steampunk: "bgForge", autumn: "bgForge",
-    ocean: "bgOcean", glacier: "bgOcean"
+    lava: "bgForge", steampunk: "bgForge",
+    ocean: "bgOcean", glacier: "bgOcean",
+    pirate: "bgLagoon", autumn: "bgMeadow", raft: "bgRaft"
   };
   var ART_BOARD_FR = {
-    kingdom: "scroll", pirate: "scroll", wood: "scroll", autumn: "scroll", jungle: "scroll",
+    kingdom: "scroll", wood: "scroll", jungle: "scroll",
     gold: "palace", diwali: "palace", marble: "palace", desert: "palace", jade: "palace", felt: "palace",
     cyber: "cyber", disco: "cyber", retro: "cyber", aurora: "cyber", galaxy: "cyber", toxic: "cyber",
     sakura: "sakura", cloud: "sakura",
@@ -9426,6 +9870,10 @@ function preview(c, cw, t) {
       loadArtOnce("pc_" + shape, "tokens_" + shape, function (im) { processQuadSprites(im, shape); }, ".jpg");
       return;
     }
+    if (shape === "ship" || shape === "slime") {
+      loadArtOnce("pc_" + shape, "tokens_" + shape, function (im) { processQuadSprites(im, shape, QUAD_RGYB); }, ".jpg");
+      return;
+    }
     for (var i = 0; i < ART_PACKS.length; i++) {
       if (ART_PACKS[i][1].indexOf(shape) >= 0) {
         (function (pk) { loadArtOnce("pk_" + pk[0], pk[0], function (im) { processGridSprites(im, pk[1]); }, ".jpg"); })(ART_PACKS[i]);
@@ -9434,7 +9882,7 @@ function preview(c, cw, t) {
     }
   }
   function ensureAllPiecePacks() {
-    ["doll", "pawn", "crown"].forEach(ensurePieceArt);
+    ["doll", "pawn", "crown", "ship", "slime"].forEach(ensurePieceArt);
     ART_PACKS.forEach(function (pk) { loadArtOnce("pk_" + pk[0], pk[0], function (im) { processGridSprites(im, pk[1]); }, ".jpg"); });
   }
   function ensureBoardArt(boardId) {
@@ -9449,6 +9897,7 @@ function preview(c, cw, t) {
     if (ART.booted) return; ART.booted = true;
     loadArtOnce("dice_skins", "dice_skins", processDiceSkins, ".png");
     loadArtOnce("center_emblems", "center_emblems", processCenterEmblems, ".png");
+    loadArtOnce("center_island", "center_island", function (im) { processSingleCenter(im, "island"); }, ".png");
     loadArtOnce("sl_heads", "sl_heads", processSlHeads, ".png");
     loadArtOnce("sl_ladders", "sl_ladders", processSlLadders, ".png");
     loadArtOnce("avatars", "avatars", processAvatars, ".png");
@@ -9474,7 +9923,7 @@ function preview(c, cw, t) {
   function frameArtInfo(b) {
     var id = String((b && b.id) || "").split("_")[0];
     var MAP = {
-      kingdom: "scroll", pirate: "scroll", wood: "scroll", autumn: "scroll", jungle: "scroll",
+      kingdom: "scroll", wood: "scroll", jungle: "scroll",
       gold: "palace", diwali: "palace", marble: "palace", desert: "palace", jade: "palace", felt: "palace",
       cyber: "cyber", disco: "cyber", retro: "cyber", aurora: "cyber", galaxy: "cyber", toxic: "cyber",
       sakura: "sakura", cloud: "sakura",
@@ -9580,13 +10029,15 @@ function preview(c, cw, t) {
       ctx.strokeStyle = "rgba(217,119,6,0.45)"; ctx.lineWidth = Math.max(1.5, w * 0.005);
       rr(ctx, x + w * 0.022, y + h * 0.022, w * 0.956, h * 0.956, r * 0.78); ctx.stroke();
     } else if (b.tex === "pirate") {
-      for (i = 0; i < 8; i++) {
-        ctx.fillStyle = i % 2 ? "rgba(0,0,0,0.14)" : "rgba(255,210,150,0.06)";
-        ctx.fillRect(x, y + i * (h / 8), w, h / 8);
-        ctx.fillStyle = "rgba(20,8,2,0.45)"; ctx.fillRect(x, y + i * (h / 8), w, Math.max(1, h * 0.003));
+      /* Pirate Lagoon sunlit ocean waves & subtle foam sparkles */
+      ctx.strokeStyle = "rgba(186,230,253,0.28)"; ctx.lineWidth = Math.max(1.3, w * 0.004);
+      for (i = 1; i < 8; i++) {
+        var pwy = y + (i / 8) * h; ctx.beginPath();
+        for (j = 0; j <= 14; j++) { var pwx = x + (j / 14) * w, poy = Math.sin(j * 0.95 + i * 1.1) * h * 0.016; if (j) ctx.lineTo(pwx, pwy + poy); else ctx.moveTo(pwx, pwy + poy); }
+        ctx.stroke();
       }
-      ctx.strokeStyle = "rgba(245,158,11,0.38)"; ctx.lineWidth = Math.max(1.4, w * 0.004); ctx.setLineDash([7, 5]);
-      rr(ctx, x + w * 0.026, y + h * 0.026, w * 0.948, h * 0.948, r * 0.72); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(253,224,71,0.34)"; ctx.lineWidth = Math.max(1.4, w * 0.004);
+      rr(ctx, x + w * 0.022, y + h * 0.022, w * 0.956, h * 0.956, r * 0.76); ctx.stroke();
     } else if (b.tex === "diwali") {
       g = ctx.createRadialGradient(x + w / 2, y + h / 2, w * 0.04, x + w / 2, y + h / 2, w * 0.65);
       g.addColorStop(0, "rgba(251,191,36,0.3)"); g.addColorStop(1, "rgba(251,191,36,0)");
@@ -9619,9 +10070,21 @@ function preview(c, cw, t) {
       });
       rr(ctx, x + w * 0.024, y + h * 0.024, w * 0.952, h * 0.952, r * 0.74); ctx.stroke();
     } else if (b.tex === "autumn") {
-      for (i = 0; i < 10; i++) {
-        ctx.fillStyle = i % 2 ? "rgba(251,146,60,0.12)" : "rgba(124,45,18,0.14)";
-        ctx.fillRect(x + i * (w / 10), y, w / 10, h);
+      /* Autumn Meadow chunky 3D wooden board base */
+      ctx.strokeStyle = "rgba(40,18,4,0.22)"; ctx.lineWidth = Math.max(1.2, w * 0.005);
+      for (i = 0; i < 12; i++) {
+        var ayy = y + (i / 12) * h;
+        ctx.beginPath(); ctx.moveTo(x, ayy); ctx.lineTo(x + w, ayy + Math.sin(i) * h * 0.01); ctx.stroke();
+      }
+      ctx.strokeStyle = "#9a5b2c"; ctx.lineWidth = Math.max(4, w * 0.018);
+      rr(ctx, x + w * 0.012, y + h * 0.012, w * 0.976, h * 0.976, r * 0.85); ctx.stroke();
+    } else if (b.tex === "raft") {
+      /* Tropical Raft sparkling turquoise caustic water */
+      ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = Math.max(1.4, w * 0.004);
+      for (i = 0; i < 12; i++) {
+        ctx.beginPath();
+        ctx.arc(x + ((i * 0.37 + 0.08) % 1) * w, y + ((i * 0.61 + 0.12) % 1) * h, w * (0.08 + (i % 3) * 0.03), 0, TAU);
+        ctx.stroke();
       }
     } else if (b.tex === "classic") {
       ctx.strokeStyle = "rgba(30,41,59,0.22)"; ctx.lineWidth = Math.max(1.5, w * 0.005);
@@ -9958,7 +10421,7 @@ function preview(c, cw, t) {
 
     var spArt = S.pieceArt && S.palette !== "sunset" && ART.pieces && pickQuadSprite(ART.pieces[shape], color, 9500);
     if (spArt) {
-      var isTall = shape === "doll" || shape === "pawn" || shape === "rocket" || shape === "bunny" || shape === "wizard";
+      var isTall = shape === "doll" || shape === "pawn" || shape === "rocket" || shape === "bunny" || shape === "wizard" || shape === "ship";
       var maxW = r * 2.02, maxH = r * (isTall ? 2.16 : 1.98);
       var scl = Math.min(maxW / spArt.width, maxH / spArt.height);
       var dw = spArt.width * scl, dh = spArt.height * scl;
@@ -10128,6 +10591,72 @@ function preview(c, cw, t) {
       ctx.fillStyle = "#0b1020"; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, TAU); ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.07; ctx.stroke();
       ctx.fillStyle = lt; ctx.beginPath(); ctx.arc(0, 0, 0.22, 0, TAU); ctx.fill();
+    } else if (shape === "ship") {
+      /* Top-down Wooden Pirate Ship with Oars & Team-Colored Skull Sail */
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 0.09;
+      [-0.25, 0.05, 0.35].forEach(function (oy) {
+        ctx.beginPath(); ctx.moveTo(-0.46, oy); ctx.lineTo(-0.84, oy + 0.14); ctx.moveTo(0.46, oy); ctx.lineTo(0.84, oy + 0.14); ctx.stroke();
+      });
+      var hgS = ctx.createLinearGradient(-0.5, 0, 0.5, 0);
+      hgS.addColorStop(0, "#78350f"); hgS.addColorStop(0.45, "#d97706"); hgS.addColorStop(1, "#451a03");
+      haloFill(function () {
+        ctx.beginPath();
+        ctx.moveTo(0, -0.88);
+        ctx.bezierCurveTo(0.54, -0.45, 0.56, 0.35, 0.3, 0.78);
+        ctx.lineTo(-0.3, 0.78);
+        ctx.bezierCurveTo(-0.56, 0.35, -0.54, -0.45, 0, -0.88);
+        ctx.closePath();
+      }, hgS);
+      /* deck plank lines */
+      ctx.strokeStyle = "rgba(69,26,3,.45)"; ctx.lineWidth = 0.04;
+      ctx.beginPath(); ctx.moveTo(-0.2, -0.58); ctx.lineTo(-0.2, 0.65); ctx.moveTo(0.2, -0.58); ctx.lineTo(0.2, 0.65); ctx.stroke();
+      /* billowing team-colored square sail */
+      var sgS = ctx.createLinearGradient(-0.55, -0.35, 0.55, 0.35);
+      sgS.addColorStop(0, lt); sgS.addColorStop(0.5, color); sgS.addColorStop(1, dk);
+      ctx.fillStyle = sgS; ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.07;
+      ctx.beginPath();
+      ctx.moveTo(-0.56, -0.26); ctx.quadraticCurveTo(0, -0.46, 0.56, -0.26);
+      ctx.quadraticCurveTo(0.48, 0.05, 0.52, 0.32);
+      ctx.quadraticCurveTo(0, 0.14, -0.52, 0.32);
+      ctx.quadraticCurveTo(-0.48, 0.05, -0.56, -0.26); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      /* crisp white skull emblem on sail */
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(0, -0.04, 0.17, 0, TAU); ctx.fill();
+      ctx.fillRect(-0.09, 0.06, 0.18, 0.1);
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.arc(-0.06, -0.05, 0.04, 0, TAU); ctx.arc(0.06, -0.05, 0.04, 0, TAU); ctx.fill();
+      /* top pennant flag */
+      ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, -0.84); ctx.lineTo(0.32, -0.72); ctx.lineTo(0, -0.6); ctx.closePath(); ctx.fill();
+    } else if (shape === "slime") {
+      /* Cute Glossy Jelly Slime with Kawaii Face */
+      var slG = ctx.createRadialGradient(-0.25, -0.32, 0.08, 0, 0.06, 0.92);
+      slG.addColorStop(0, "#ffffff"); slG.addColorStop(0.24, lt); slG.addColorStop(0.68, color); slG.addColorStop(1, dk);
+      haloFill(function () {
+        ctx.beginPath();
+        ctx.moveTo(-0.76, 0.32);
+        ctx.bezierCurveTo(-0.82, -0.46, -0.4, -0.78, 0, -0.78);
+        ctx.bezierCurveTo(0.4, -0.78, 0.82, -0.46, 0.76, 0.32);
+        ctx.bezierCurveTo(0.72, 0.66, 0.38, 0.72, 0, 0.72);
+        ctx.bezierCurveTo(-0.38, 0.72, -0.72, 0.66, -0.76, 0.32);
+        ctx.closePath();
+      }, slG);
+      /* glossy jelly highlight */
+      ctx.fillStyle = "rgba(255,255,255,.72)";
+      ctx.beginPath(); ctx.ellipse(-0.32, -0.38, 0.19, 0.1, -0.58, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(-0.5, -0.18, 0.06, 0, TAU); ctx.fill();
+      /* kawaii eyes + sparkles + rosy cheeks + happy smile */
+      [-0.28, 0.28].forEach(function (ex) {
+        ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(ex, 0.08, 0.12, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex - 0.04, 0.04, 0.045, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex + 0.04, 0.11, 0.022, 0, TAU); ctx.fill();
+      });
+      ctx.fillStyle = "rgba(251,113,133,.52)";
+      ctx.beginPath(); ctx.ellipse(-0.46, 0.24, 0.11, 0.06, 0, 0, TAU); ctx.ellipse(0.46, 0.24, 0.11, 0.06, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#450a0a";
+      ctx.beginPath(); ctx.arc(0, 0.24, 0.13, 0, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#fb7185";
+      ctx.beginPath(); ctx.ellipse(0, 0.31, 0.075, 0.042, 0, 0, TAU); ctx.fill();
     } else if (CUTE_IDS.indexOf(shape) >= 0) {
       drawCute(ctx, shape, color, lt, md, dk, haloFill);
     } else {
@@ -10146,6 +10675,17 @@ function preview(c, cw, t) {
 
   function drawCenter(c, cx, cy, r, t, forceId) {
     var cid = forceId || S.center, cols = getPalette(), g, i;
+    if (cid === "none") {
+      if (!forceId) return;
+      c.save(); c.translate(cx, cy);
+      var s0 = r * 0.92;
+      [[[-s0, -s0], [-s0, s0], cols[0]], [[-s0, -s0], [s0, -s0], cols[1]], [[s0, -s0], [s0, s0], cols[2]], [[-s0, s0], [s0, s0], cols[3]]].forEach(function (tr) {
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(tr[0][0], tr[0][1]); c.lineTo(tr[1][0], tr[1][1]); c.closePath();
+        c.fillStyle = tr[2]; c.fill(); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.2; c.stroke();
+      });
+      c.restore();
+      return;
+    }
     c.save();
     var spCtr = S.centerArt && ART.centers && ART.centers[cid];
     if (spCtr) {
@@ -10160,7 +10700,39 @@ function preview(c, cw, t) {
       c.restore();
       return;
     }
-    if (cid === "crown") {
+    if (cid === "island") {
+      /* Circular Tropical Treasure Island with Palms & Open Glowing Gold Chest */
+      var ir = r * 1.15;
+      var fmg = c.createRadialGradient(cx, cy, ir * 0.72, cx, cy, ir * 1.18);
+      fmg.addColorStop(0, "rgba(186,230,253,.8)"); fmg.addColorStop(0.65, "rgba(103,232,249,.35)"); fmg.addColorStop(1, "rgba(34,211,238,0)");
+      c.fillStyle = fmg; c.beginPath(); c.arc(cx, cy, ir * 1.18, 0, TAU); c.fill();
+      g = c.createRadialGradient(cx - ir * 0.2, cy - ir * 0.2, ir * 0.1, cx, cy, ir);
+      g.addColorStop(0, "#fef3c7"); g.addColorStop(0.7, "#f5c16c"); g.addColorStop(1, "#d97706");
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, ir * 0.96, 0, TAU); c.fill();
+      c.strokeStyle = "#fde68a"; c.lineWidth = Math.max(1.5, ir * 0.08); c.stroke();
+      /* green palm fronds hugging the island rim */
+      [[-0.62, -0.42], [0.64, -0.36], [0.54, 0.52], [-0.54, 0.5]].forEach(function (pp, pi) {
+        c.save(); c.translate(cx + pp[0] * ir, cy + pp[1] * ir); c.rotate(pi * 1.4);
+        for (var fk = 0; fk < 5; fk++) {
+          c.rotate(TAU / 5);
+          c.fillStyle = fk % 2 ? "#22c55e" : "#16a34a";
+          c.beginPath(); c.ellipse(ir * 0.2, 0, ir * 0.24, ir * 0.09, 0, 0, TAU); c.fill();
+        }
+        c.restore();
+      });
+      /* glowing wooden treasure chest overflowing with gold */
+      var cw0 = ir * 0.84, ch0 = ir * 0.62;
+      c.shadowColor = "#fde047"; c.shadowBlur = ir * 0.55;
+      c.fillStyle = "#92400e"; c.strokeStyle = "#451a03"; c.lineWidth = Math.max(1.2, ir * 0.07);
+      rr(c, cx - cw0 / 2, cy - ch0 * 0.25, cw0, ch0 * 0.72, ir * 0.12); c.fill(); c.stroke();
+      c.shadowBlur = 0;
+      c.fillStyle = "#fde047";
+      c.beginPath(); c.ellipse(cx, cy - ch0 * 0.2, cw0 * 0.42, ch0 * 0.26, 0, Math.PI, TAU); c.fill();
+      c.fillStyle = "#f59e0b";
+      c.fillRect(cx - cw0 / 2, cy + ch0 * 0.02, cw0, ch0 * 0.12);
+      c.fillStyle = "#fef08a";
+      c.beginPath(); c.arc(cx, cy + ch0 * 0.08, ir * 0.09, 0, TAU); c.fill();
+    } else if (cid === "crown") {
       g = c.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
       g.addColorStop(0, "#fef9c3"); g.addColorStop(0.55, "#f59e0b"); g.addColorStop(1, "#78350f");
       c.shadowColor = "rgba(251,191,36,.8)"; c.shadowBlur = r * 0.85;
@@ -10426,7 +10998,7 @@ function preview(c, cw, t) {
         x = ((k * 0.53) % 1) * s + Math.sin(t / 900 + k * 2) * s * 0.03; y = ((k * 0.37) % 1) * sh + Math.cos(t / 1100 + k) * sh * 0.03;
         a = 0.2 + 0.6 * Math.abs(Math.sin(t / 550 + k));
         c.fillStyle = "rgba(217,249,157," + a.toFixed(2) + ")"; c.beginPath(); c.arc(x, y, s * 0.004, 0, TAU); c.fill();
-      } else if (tex === "waves" || tex === "cloud" || tex === "pirate") {
+      } else if (tex === "waves" || tex === "cloud" || tex === "pirate" || tex === "raft") {
         u = (t / 11000 + k * 0.19) % 1; x = (u * 1.15 - 0.08) * s; y = ((k * 0.618) % 1) * sh;
         c.fillStyle = tex === "cloud" ? "rgba(255,255,255,0.22)" : "rgba(186,230,253,0.18)";
         c.beginPath(); c.ellipse(x, y, s * 0.045, s * 0.012, 0, 0, TAU); c.fill();
@@ -10450,6 +11022,9 @@ function preview(c, cw, t) {
   api.getPaletteId = function () { return S.palette; };
   api.boards = function () { return BOARD_IDS.slice(); };
   api.pieces = function () { return PIECES.map(function (p) { return p[0]; }); };
+  api.pieceList = function () { return PIECES.slice(); };
+  api.ensurePieceArt = ensurePieceArt;
+  api.ensureAllPiecePacks = ensureAllPiecePacks;
   api.subscribe = function (fn) {
     subList.push(fn);
     var unsub = origSubscribe(fn);
@@ -10652,9 +11227,22 @@ function preview(c, cw, t) {
       bdGlow(c, w * 0.5, h * 0.35, w * 0.75, "#f59e0b", 0.18); bdVignette(c, w, h, 0.25);
     },
     pirate: function (c, b, w, h, R) {
-      var i; c.fillStyle = bdLin(c, 0, 0, 0, h, [[0, "#0c2a4d"], [0.55, "#2c170b"], [1, "#1a0d06"]]); c.fillRect(0, 0, w, h);
-      for (i = 0; i < 14; i++) bdDot(c, R() * w, R() * h, 24 + R() * 64, "rgba(245,158,11,0.08)");
-      bdGlow(c, w * 0.5, h * 0.3, w * 0.8, "#38bdf8", 0.2); bdVignette(c, w, h, 0.5);
+      var i; c.fillStyle = bdLin(c, 0, 0, 0, h, [[0, "#0891b2"], [0.5, "#06b6d4"], [1, "#0369a1"]]); c.fillRect(0, 0, w, h);
+      c.strokeStyle = "rgba(255,255,255,0.16)"; c.lineWidth = 2;
+      for (i = 0; i < 22; i++) { c.beginPath(); c.arc(R() * w, R() * h, 28 + R() * 58, 0, 6.2832); c.stroke(); }
+      /* subtle underwater shark & manta silhouettes */
+      c.save(); c.fillStyle = "rgba(8,47,73,0.22)";
+      c.translate(w * 0.24, h * 0.84); c.rotate(-0.4);
+      c.beginPath(); c.ellipse(0, 0, 44, 14, 0, 0, 6.2832); c.fill();
+      c.beginPath(); c.moveTo(-40, 0); c.lineTo(-68, -22); c.lineTo(-56, 0); c.lineTo(-68, 22); c.closePath(); c.fill();
+      c.restore();
+      bdGlow(c, w * 0.5, h * 0.45, w * 0.85, "#67e8f9", 0.22); bdVignette(c, w, h, 0.28);
+    },
+    raft: function (c, b, w, h, R) {
+      var i; c.fillStyle = bdLin(c, 0, 0, 0, h, [[0, "#0ea5e9"], [0.5, "#22d3ee"], [1, "#0284c7"]]); c.fillRect(0, 0, w, h);
+      c.strokeStyle = "rgba(255,255,255,0.26)"; c.lineWidth = 2.2;
+      for (i = 0; i < 28; i++) { c.beginPath(); c.arc(R() * w, R() * h, 24 + R() * 54, 0, 6.2832); c.stroke(); }
+      bdGlow(c, w * 0.5, h * 0.45, w * 0.9, "#a5f3fc", 0.24); bdVignette(c, w, h, 0.2);
     },
     diwali: function (c, b, w, h, R) {
       var i; c.fillStyle = bdLin(c, 0, 0, 0, h, [[0, "#170b3b"], [0.55, "#2e1065"], [1, "#451a03"]]); c.fillRect(0, 0, w, h);
@@ -10685,9 +11273,10 @@ function preview(c, cw, t) {
       bdGlow(c, w * 0.5, h * 0.45, w * 0.85, "#f59e0b", 0.2); bdVignette(c, w, h, 0.52);
     },
     autumn: function (c, b, w, h, R) {
-      var i; c.fillStyle = bdLin(c, 0, 0, 0, h, [[0, "#451408"], [0.5, "#9a3412"], [1, "#7c2d12"]]); c.fillRect(0, 0, w, h);
-      for (i = 0; i < 20; i++) bdPetal(c, R() * w, R() * h, 10 + R() * 14, R() * 6, i % 2 ? "rgba(251,146,60,.36)" : "rgba(239,68,68,.32)");
-      bdGlow(c, w * 0.5, h * 0.35, w * 0.8, "#fbbf24", 0.2); bdVignette(c, w, h, 0.44);
+      var i; c.fillStyle = bdLin(c, 0, 0, 0, h, [[0, "#15803d"], [0.5, "#22c55e"], [1, "#14532d"]]); c.fillRect(0, 0, w, h);
+      for (i = 0; i < 42; i++) bdDot(c, R() * w, R() * h, 16 + R() * 34, i % 2 ? "rgba(134,239,172,0.16)" : "rgba(20,83,45,0.22)");
+      for (i = 0; i < 16; i++) bdPetal(c, R() * w, R() * h, 10 + R() * 12, R() * 6, i % 2 ? "rgba(249,115,22,.48)" : "rgba(250,204,21,.44)");
+      bdGlow(c, w * 0.5, h * 0.45, w * 0.85, "#bef264", 0.2); bdVignette(c, w, h, 0.32);
     }
   };
   var bdKey = "", bdResizeT = 0, bdDrawT = 0;
@@ -10700,8 +11289,9 @@ function preview(c, cw, t) {
       gold: "bgPalace", diwali: "bgPalace", marble: "bgPalace", desert: "bgPalace", jade: "bgPalace", felt: "bgPalace",
       cyber: "bgCyber", disco: "bgCyber", retro: "bgCyber", aurora: "bgCyber", galaxy: "bgCyber", toxic: "bgCyber",
       sakura: "bgSakura", cloud: "bgSakura",
-      lava: "bgForge", pirate: "bgForge", steampunk: "bgForge", autumn: "bgForge",
-      ocean: "bgOcean", glacier: "bgOcean"
+      lava: "bgForge", steampunk: "bgForge",
+      ocean: "bgOcean", glacier: "bgOcean",
+      pirate: "bgLagoon", autumn: "bgMeadow", raft: "bgRaft"
     };
     var bgKey = (tabNow === "snakes" && (id === "kingdom" || id === "jungle" || id === "grass")) ? "bgJungle" : (BG_PACK[id] || "");
     var bgImg = (bgKey && ART[bgKey]) ? ART[bgKey] : null;
@@ -10884,10 +11474,10 @@ function preview(c, cw, t) {
       R + ".as-pal-d i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.45)}",
       R + ".as-dchip{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:2px solid;font-size:20px;line-height:1;box-shadow:0 4px 10px -4px rgba(0,0,0,.55)}",
       R + ".as-dpips{width:28px;height:28px;display:block;fill:currentColor;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}",
-      R + ".as-centers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}",
+      R + ".as-centers{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}",
       R + ".as-centers button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 3px 6px;border-radius:.82rem;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);transition:.18s}",
       R + ".as-centers button.on{border-color:var(--ag-onb);background:var(--ag-on);box-shadow:0 0 0 1px var(--ag-onb)}",
-      R + ".as-cpc{display:grid;place-items:center;width:46px;height:46px;border-radius:.7rem;border:1px solid var(--ag-bd);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.16),rgba(15,23,42,.22))}",
+      R + ".as-cpc{display:grid;place-items:center;width:40px;height:40px;border-radius:.7rem;border:1px solid var(--ag-bd);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.16),rgba(15,23,42,.22))}",
       R + ".as-avs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}",
       R + ".as-avb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px 5px;border-radius:.82rem;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);transition:.18s}",
       R + ".as-avb.on{border-color:var(--ag-onb);background:var(--ag-on);box-shadow:0 0 0 1px var(--ag-onb)}",
@@ -10954,8 +11544,15 @@ function preview(c, cw, t) {
       "#quiz-arena-root[data-ag-board='kingdom'] .lx-ib.studio{background:linear-gradient(180deg,#fef08a,#f59e0b);color:#451a03!important;border:2px solid #b45309;box-shadow:0 3px 0 rgba(90,50,25,.6),inset 0 1px 0 #fff9}",
       "#quiz-arena-root[data-ag-board='kingdom'] .lx-pill.mode-smart{background:linear-gradient(180deg,#fef08a,#f59e0b);color:#3b1903!important;border:2px solid #b45309;box-shadow:0 3px 0 rgba(90,50,25,.6),inset 0 1px 0 #fff9}",
       "#quiz-arena-root[data-ag-board='kingdom'] .lx-pill.mode-pilot{background:linear-gradient(180deg,#34d399,#059669);color:#ffffff!important;border:2px solid #a7f3d0;box-shadow:0 3px 0 rgba(6,78,59,.65),inset 0 1px 0 rgba(255,255,255,.5)}",
-      "#quiz-arena-root[data-ag-board='kingdom'] .lx-util{background:linear-gradient(180deg,rgba(90,48,108,.82),rgba(48,22,64,.9));border:2px solid rgba(228,191,155,.75);box-shadow:0 6px 16px -8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}"
-
+      "#quiz-arena-root[data-ag-board='kingdom'] .lx-util{background:linear-gradient(180deg,rgba(90,48,108,.82),rgba(48,22,64,.9));border:2px solid rgba(228,191,155,.75);box-shadow:0 6px 16px -8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}",
+      /* Pirate Lagoon: seamless ocean board + Wooden Ship's Helm frame around the dice well */
+      "#quiz-arena-root[data-ag-board='pirate'] .lx-bw::before{box-shadow:none}",
+      "#quiz-arena-root[data-ag-board='pirate'] .lx-well{border-radius:50%!important;border:3px solid #b45309!important;background:repeating-conic-gradient(from -7deg,#92400e 0deg 14deg,transparent 14deg 45deg),radial-gradient(circle,#fef3c7 0 54%,#b45309 55% 74%,#78350f 75% 100%)!important;box-shadow:0 0 0 2px #fde68a,inset 0 2px 5px rgba(0,0,0,.45),0 6px 12px -4px rgba(0,0,0,.6)!important}",
+      "#quiz-arena-root[data-ag-board='pirate'] .lx-well.ready{box-shadow:0 0 0 2.5px #fde047,0 0 16px 2px #fbbf24,inset 0 2px 5px rgba(0,0,0,.4)!important}",
+      /* Autumn Meadow: warm wooden rim drop shadow */
+      "#quiz-arena-root[data-ag-board='autumn'] .lx-bw::before{box-shadow:0 16px 32px -10px rgba(20,50,15,.65),0 0 0 3px #78350f}",
+      /* Tropical Raft: crisp golden hairline rim */
+      "#quiz-arena-root[data-ag-board='raft'] .lx-bw::before{box-shadow:0 14px 28px -10px rgba(8,47,73,.6),0 0 0 2px #fde047}"
     );
 
     var st = document.createElement("style"); st.id = "as-style"; st.textContent = c.join("\n");
@@ -11140,6 +11737,7 @@ function preview(c, cw, t) {
   function drawThumbs() {
     if (!root) return;
     var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3), pal = getPalette();
+    if (api.paintPiecePickers) api.paintPiecePickers(root);
     root.querySelectorAll(".as-thumb").forEach(function (cv, idx) {
       var s = 46, c = cv.getContext && cv.getContext("2d"); if (!c) return;
       if (cv.width !== s * dpr) { cv.width = s * dpr; cv.height = s * dpr; cv.style.width = s + "px"; cv.style.height = s + "px"; }
@@ -11147,7 +11745,7 @@ function preview(c, cw, t) {
       drawToken(c, s / 2, s / 2 + 1, 16, pal[idx % 4], cv.getAttribute("data-k"), S.style, 0);
     });
     root.querySelectorAll(".as-cthumb").forEach(function (cv) {
-      var s = 44, c = cv.getContext && cv.getContext("2d"); if (!c) return;
+      var s = 38, c = cv.getContext && cv.getContext("2d"); if (!c) return;
       if (cv.width !== s * dpr) { cv.width = s * dpr; cv.height = s * dpr; cv.style.width = s + "px"; cv.style.height = s + "px"; }
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
       drawCenter(c, s / 2, s / 2, s * 0.4, 0, cv.getAttribute("data-k"));
@@ -11569,6 +12167,6 @@ function preview(c, cw, t) {
     bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.8.13", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.8.14b", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();

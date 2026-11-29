@@ -105,8 +105,8 @@
     tab: "quiz", open: false, czTab: "presets",
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
-    speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", eco: false,
-    powerCards: true, cinematicFx: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
+    speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
+    powerCards: true, cinematicFx: true, wildSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
     sfx: "arcade", track: "chill", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
@@ -803,9 +803,11 @@
       if (s.dpos === "left" || s.dpos === "center" || s.dpos === "right" || s.dpos === "split") p.dpos = s.dpos;
       if (typeof s.cam === "boolean" || CAM_MODES.indexOf(s.cam) >= 0) p.cam = normCam(s.cam);
       if (CAM_POWS.indexOf(s.camPow) >= 0) p.camPow = s.camPow;
+      if (["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(s.biteStyle) >= 0) p.biteStyle = s.biteStyle;
       if (typeof s.eco === "boolean") p.eco = s.eco;
       if (typeof s.powerCards === "boolean") p.powerCards = s.powerCards;
       if (typeof s.cinematicFx === "boolean") p.cinematicFx = s.cinematicFx;
+      if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
       if (typeof s.audioDyn === "boolean") p.audioDyn = s.audioDyn;
       if (typeof s.autoRotate === "boolean") p.autoRotate = s.autoRotate;
       if (typeof s.wakeLock === "boolean") p.wakeLock = s.wakeLock;
@@ -1846,7 +1848,8 @@
     if (key === "autoMode") { if (val !== "off" && val !== "smart" && val !== "pilot") return false; P.autoMove = val !== "off"; }
     if (key === "cam") val = normCam(val);
     if (key === "camPow") val = normCamPow(val);
-    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
+    if (key === "biteStyle" && ["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(val) < 0) return false;
+    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "wildSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
@@ -3095,12 +3098,25 @@
     function easeIO(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
     /* ---------- snake geometry (live, wavy, anchored head & tail) ---------- */
+    var BITE_STYLES = {
+      classic:  { ts: 1,    slide: 1150, pop: 300, rear: 1,   lunge: 1,   shake: 1,   sq: 1,   flash: "239,68,68",  fa: 0.5,  vig: 0,   twice: 0, pre: "SSSS…",   txt: "SNAKE BITE!", mega: "MEGA BITE!!",   end: "💫", cols: ["#ef4444", "#fca5a5", "#4ade80", "#ffffff"], hv: [100, 40, 150, 40, 220] },
+      dramatic: { ts: 1.7,  slide: 1500, pop: 380, rear: 1.3, lunge: 1.3, shake: 1.8, sq: 1.3, flash: "239,68,68",  fa: 0.7,  vig: 0,   twice: 1, pre: "SSSSSS…", txt: "SNAKE BITE!", mega: "MEGA BITE!!",   end: "💫", cols: ["#ef4444", "#fca5a5", "#fb923c", "#ffffff"], hv: [140, 50, 200, 50, 320] },
+      cartoon:  { ts: 1.1,  slide: 1000, pop: 440, rear: 1.5, lunge: 1.6, shake: 0.8, sq: 1.9, flash: "250,204,21", fa: 0.35, vig: 0,   twice: 0, pre: "BOING!",  txt: "CHOMP!",      mega: "MEGA CHOMP!!",  end: "💥", cols: ["#facc15", "#f472b6", "#38bdf8", "#ffffff"], hv: [40, 30, 90] },
+      horror:   { ts: 1.3,  slide: 1300, pop: 300, rear: 0.9, lunge: 1.2, shake: 1.4, sq: 1,   flash: "127,29,29",  fa: 0.85, vig: 0.55, twice: 1, pre: "…",       txt: "DEVOURED!",   mega: "DEVOURED!!",    end: "☠️", cols: ["#7f1d1d", "#dc2626", "#111827", "#fecaca"], hv: [160, 60, 260, 60, 360] },
+      venom:    { ts: 1.15, slide: 1250, pop: 340, rear: 1.1, lunge: 1.2, shake: 1,   sq: 1,   flash: "132,204,22", fa: 0.6,  vig: 0,   twice: 0, pre: "HISSSS…", txt: "VENOM!",    mega: "DEADLY VENOM!", end: "🧪", cols: ["#84cc16", "#a3e635", "#7e22ce", "#d9f99d"], hv: [90, 40, 90, 40, 200], extra: "venom" },
+      inferno:  { ts: 1.0,  slide: 1100, pop: 320, rear: 1.2, lunge: 1.3, shake: 1.5, sq: 1.1, flash: "249,115,22", fa: 0.7,  vig: 0,   twice: 1, pre: "GRRR…",   txt: "SCORCHED!", mega: "INFERNO!!",    end: "🔥", cols: ["#f97316", "#facc15", "#ef4444", "#fff7ed"], hv: [120, 40, 180, 40, 260], extra: "inferno" },
+      electric: { ts: 0.8,  slide: 900,  pop: 260, rear: 1.0, lunge: 1.4, shake: 1.6, sq: 1.2, flash: "56,189,248", fa: 0.65, vig: 0,   twice: 1, pre: "ZZZT…",   txt: "ZAPPED!",   mega: "MEGA ZAP!!",   end: "⚡", cols: ["#38bdf8", "#e0f2fe", "#facc15", "#ffffff"], hv: [30, 20, 30, 20, 30, 20, 160], extra: "electric" },
+      frost:    { ts: 1.2,  slide: 1300, pop: 360, rear: 1.0, lunge: 1.1, shake: 0.9, sq: 0.9, flash: "125,211,252", fa: 0.55, vig: 0,  twice: 0, pre: "…",       txt: "FROZEN!",   mega: "DEEP FREEZE!", end: "❄️", cols: ["#7dd3fc", "#e0f2fe", "#a5f3fc", "#ffffff"], hv: [80, 50, 120], extra: "frost" },
+      quick:    { ts: 0.55, slide: 620,  pop: 170, rear: 0.8, lunge: 0.9, shake: 0.7, sq: 0.8, flash: "239,68,68",  fa: 0.3,  vig: 0,   twice: 0, pre: "",        txt: "BITE!",       mega: "MEGA BITE!",    end: "",   cols: ["#ef4444", "#fca5a5", "#ffffff"],            hv: [60, 30, 80] }
+    };
+    function biteStyleNow() { return BITE_STYLES[P.biteStyle] || BITE_STYLES.classic; }
     function biteState(now) {
       var b = biteFx; if (!b) return null;
-      var e = (now - b.t0) * api.speed(), s = 0, open = 0, sh = 0, u;
-      if (e < 260) { u = e / 260; u = 1 - (1 - u) * (1 - u); s = -0.62 * u; open = 0.7 * u; }
-      else if (e < 380) { u = (e - 260) / 120; u = u * u * (3 - 2 * u); s = -0.62 + 1.05 * u; open = 0.7 + 0.3 * u; }
-      else if (e < 760) { u = (e - 380) / 380; s = 0.43 - 0.37 * Math.min(1, u * 3); open = Math.max(0.1, 1 - u * 3.2); sh = Math.sin(e * 0.13) * 1.8 * (1 - u); }
+      var B = b.bs || BITE_STYLES.classic, T = B.ts, e = (now - b.t0) * api.speed(), s = 0, open = 0, sh = 0, u;
+      e = e / T;   /* normalise to the classic timeline; style time-scale stretches/squeezes it */
+      if (e < 260) { u = e / 260; u = 1 - (1 - u) * (1 - u); s = -0.62 * B.rear * u; open = 0.7 * u; }
+      else if (e < 380) { u = (e - 260) / 120; u = u * u * (3 - 2 * u); s = -0.62 * B.rear + (0.62 * B.rear + 0.43 * B.lunge) * u; open = 0.7 + 0.3 * u; }
+      else if (e < 760) { u = (e - 380) / 380; s = 0.43 * B.lunge - 0.37 * B.lunge * Math.min(1, u * 3); open = Math.max(0.1, 1 - u * 3.2); sh = Math.sin(e * 0.13) * 1.8 * B.shake * (1 - u); }
       else { s = 0.06 * (1 - Math.min(1, (e - 760) / 300)); open = 0.08; }
       return { s: s, open: open, sh: sh, e: e };
     }
@@ -3117,8 +3133,16 @@
         w = Math.sin(tt * Math.PI * half + ph) * amp * env;
         pts.push([f.x + dx * tt + nx * w, f.y + dy * tt + ny * w]);
       }
-      var open = 0, bs = biteState(now);
-      if (bs && biteFx.k === k) {
+      var open = 0, bs = biteState(now), spc0 = speciesOf(si);
+      if (!(bs && biteFx && biteFx.k === k)) bs = null;
+      if (!bs && spc0 && !REDUCE_SL) {
+        if (spc0 === "viper") { var iu = Math.max(0, Math.sin(now * 0.0011 + si * 2.3) - 0.9) / 0.1; if (iu > 0) bs = { s: 0.36 * iu, open: 0.9 * iu, sh: 0 }; }
+        else if (spc0 === "cobra") { var cth = snThreat(k); bs = { s: cth ? 0.14 : 0.05, open: cth ? 0.3 : 0.1, sh: Math.sin(now * 0.004 + si) * (cth ? 2.6 : 1.1) }; }
+        else if (spc0 === "wraith") { var wu = Math.max(0, Math.sin(now * 0.0006 + si * 1.3) - 0.93) / 0.07; if (wu > 0) bs = { s: -0.3 * wu, open: 0.3, sh: Math.sin(now * 0.05) * 2 * wu }; }
+        else if (spc0 === "volt") { var vu = Math.max(0, Math.sin(now * 0.0009 + si * 1.9) - 0.95) / 0.05; if (vu > 0) bs = { s: 0.1 * vu, open: 0.4 * vu, sh: Math.sin(now * 0.09) * 3 * vu }; }
+        else bs = null;
+      }
+      if (bs && (biteFx && biteFx.k === k ? true : spc0)) {
         var fvx = pts[0][0] - pts[3][0], fvy = pts[0][1] - pts[3][1], fl = Math.sqrt(fvx * fvx + fvy * fvy) || 1;
         fvx /= fl; fvy /= fl;
         var sh2 = bs.sh * cw * 0.05;
@@ -3337,6 +3361,70 @@
     }
 
     /* ---------- the main painter ---------- */
+    /* ---- Dangerous snake species (visual traits + weird behaviours) ---- */
+    var SPECIES = ["viper", "cobra", "wraith", "inferno", "volt"], spcT = {};
+    function speciesOf(si) { return (P.wildSnakes === false) ? null : SPECIES[((si % SPECIES.length) + SPECIES.length) % SPECIES.length]; }
+    function spcFxOk() { return !REDUCE_SL && !ecoNow() && !lowFx; }
+    function spcTick(key, now, ms) { if (now - (spcT[key] || 0) > ms) { spcT[key] = now; return true; } return false; }
+    function drawSpecies(c, g, now, k) {
+      var spc = speciesOf(g.si); if (!spc) return;
+      var pts = g.pts, N = pts.length - 1, cw = g.cw, col = snCol(g.si), i, thr = snThreat(k), calm = REDUCE_SL, fxok = spcFxOk();
+      var lite = shade(col, 0.34), dark = shade(col, -0.5), gl;
+      if (spc === "viper") {
+        c.save(); c.fillStyle = "#7f1d1d"; c.strokeStyle = "#fecaca"; c.lineWidth = cw * 0.012; c.lineJoin = "round";
+        for (i = 6; i < N - 2; i += 3) {
+          var ta = Math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0]), tt2 = i / N, hgt = cw * (0.13 + 0.12 * (1 - tt2)), wd2 = cw * 0.042;
+          var nxv = Math.cos(ta - Math.PI / 2), nyv = Math.sin(ta - Math.PI / 2), tx2 = Math.cos(ta) * wd2, ty2 = Math.sin(ta) * wd2;
+          c.beginPath(); c.moveTo(pts[i][0] - tx2, pts[i][1] - ty2); c.lineTo(pts[i][0] + nxv * hgt, pts[i][1] + nyv * hgt); c.lineTo(pts[i][0] + tx2, pts[i][1] + ty2); c.closePath(); c.fill(); c.stroke();
+        }
+        c.restore();
+        if (!calm) {
+          var pu = 0.5 + 0.5 * Math.sin(now * 0.008); c.save();
+          gl = c.createRadialGradient(pts[0][0], pts[0][1], cw * 0.05, pts[0][0], pts[0][1], cw * (0.6 + 0.14 * pu));
+          gl.addColorStop(0, "rgba(239,68,68," + (0.34 + 0.2 * pu).toFixed(2) + ")"); gl.addColorStop(1, "rgba(239,68,68,0)");
+          c.fillStyle = gl; c.beginPath(); c.arc(pts[0][0], pts[0][1], cw * 0.8, 0, TAU); c.fill(); c.restore();
+          if (fxok && spcTick("v" + k, now, 650)) spawnBurst(pts[0][0], pts[0][1] + cw * 0.12, ["#84cc16", "#bef264"], 2, { sp: 0.15, spr: 0.4, g: 0.09, sz: 1.8, szr: 0.8, d: 0.05 });
+        }
+      } else if (spc === "cobra") {
+        var hp = pts[2], ang = Math.atan2(pts[0][1] - pts[5][1], pts[0][0] - pts[5][0]), fl = thr ? 1 : (calm ? 0.55 : 0.5 + 0.18 * Math.sin(now * 0.004 + g.si));
+        c.save(); c.translate(hp[0], hp[1]); c.rotate(ang);
+        gl = c.createRadialGradient(0, 0, cw * 0.02, 0, 0, cw * (0.26 + 0.2 * fl));
+        gl.addColorStop(0, lite); gl.addColorStop(0.65, col); gl.addColorStop(1, dark);
+        c.fillStyle = gl; c.strokeStyle = dark; c.lineWidth = cw * 0.04;
+        c.beginPath(); c.ellipse(0, 0, cw * 0.17, cw * (0.26 + 0.2 * fl), 0, 0, TAU); c.fill(); c.stroke();
+        c.fillStyle = "#fef3c7";
+        for (i = -1; i <= 1; i += 2) { c.beginPath(); c.arc(-cw * 0.02, i * cw * (0.1 + 0.09 * fl), cw * 0.05, 0, TAU); c.fill(); c.fillStyle = "#111827"; c.beginPath(); c.arc(-cw * 0.02, i * cw * (0.1 + 0.09 * fl), cw * 0.022, 0, TAU); c.fill(); c.fillStyle = "#fef3c7"; }
+        c.restore();
+      } else if (spc === "wraith") {
+        if (!calm) {
+          c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
+          c.strokeStyle = "rgba(147,197,253," + (0.14 + 0.1 * Math.sin(now * 0.005 + g.si)).toFixed(2) + ")"; c.lineWidth = cw * 0.34;
+          c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0], pts[i][1]); c.stroke(); c.restore();
+          if (fxok && spcTick("w" + k, now, 260)) { var wi = 2 + Math.floor(Math.random() * (N - 3)); spawnBurst(pts[wi][0], pts[wi][1], ["#bfdbfe", "#e0e7ff", "#94a3b8"], 2, { sp: 0.25, spr: 0.6, g: -0.03, sz: 2.4, szr: 1.4, d: 0.025 }); }
+        }
+      } else if (spc === "inferno") {
+        if (!calm) {
+          c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
+          c.strokeStyle = "rgba(249,115,22," + (0.18 + 0.1 * Math.sin(now * 0.011 + g.si)).toFixed(2) + ")"; c.lineWidth = cw * 0.3;
+          c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0], pts[i][1]); c.stroke(); c.restore();
+          if (fxok && spcTick("f" + k, now, 110)) { var fi = 1 + Math.floor(Math.random() * (N - 1)); spawnBurst(pts[fi][0], pts[fi][1], ["#f97316", "#facc15", "#ef4444"], 2, { sp: 0.3, spr: 0.7, g: -0.07, sz: 1.8, szr: 1.4, d: 0.05 }); }
+        }
+      } else if (spc === "volt") {
+        if (!calm) {
+          c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
+          c.strokeStyle = "rgba(56,189,248,0.16)"; c.lineWidth = cw * 0.3;
+          c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0], pts[i][1]); c.stroke();
+          if (Math.sin(now * 0.021 + g.si * 3) > 0.15) {
+            var i0 = 2 + Math.floor(((now * 0.012 + g.si * 7) % 1) * (N - 10)), i1 = Math.min(N, i0 + 6), jx, jy, seg;
+            c.shadowColor = "#38bdf8"; c.shadowBlur = cw * 0.25; c.lineWidth = cw * 0.035; c.strokeStyle = "#e0f2fe";
+            c.beginPath(); c.moveTo(pts[i0][0], pts[i0][1]);
+            for (seg = i0 + 1; seg <= i1; seg++) { jx = (Math.random() - 0.5) * cw * 0.28; jy = (Math.random() - 0.5) * cw * 0.28; c.lineTo(pts[seg][0] + jx, pts[seg][1] + jy); }
+            c.stroke();
+          }
+          c.restore();
+        }
+      }
+    }
     function snThreat(k) {
       var pl = st && st.players[st.turn];
       return !!(pl && !st.winner && !st.busy && k - pl.pos >= 1 && k - pl.pos <= 6);
@@ -3412,6 +3500,7 @@
       var g = geo(k, now), pts = g.pts, cw = g.cw, N = pts.length - 1, col = snCol(g.si), i, tt, wd;
       var dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), a, b2, thr = snThreat(k);
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
+      if (speciesOf(g.si) === "wraith" && !REDUCE_SL) c.globalAlpha = (Math.sin(now * 0.0007 + g.si * 2) > 0.965) ? 0.28 : 0.74 + 0.2 * Math.sin(now * 0.004 + g.si);
       c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = cw * 0.18;
       c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.06, pts[i][1] + cw * 0.1); c.stroke();
       for (i = N; i >= 1; i--) {
@@ -3437,6 +3526,7 @@
         c.beginPath(); c.moveTo(sr * 1.25, 0); c.lineTo(0, -sr * 0.68); c.lineTo(-sr * 1.25, 0); c.lineTo(0, sr * 0.68); c.closePath(); c.fill();
         c.restore();
       }
+      drawSpecies(c, g, now, k);
       if (swallowFx && swallowFx.k === k) {
         var bp = pointAt(g, swallowFx.u), br = cw * (0.27 + 0.03 * Math.sin(now * 0.02));
         var bgd = c.createRadialGradient(bp[0] - br * 0.3, bp[1] - br * 0.3, br * 0.1, bp[0], bp[1], br);
@@ -3945,27 +4035,34 @@
     /* snake: head rears back, STRIKES, bites, then swallows the piece and slides it down the body */
     function animateSnake(pl, dest, onDone) {
       var g0 = gen, k = pl.pos, c0 = cellCenter(k, size), cw = c0.cw, sp = api.speed(), t0 = performance.now(), pLast = 0;
-      var trailT = 0, BITE_END = 760, SLIDE = 1150, POP = 300, struck = false, slid = false, popped = false, tailPos = cellCenter(dest, size);
-      biteFx = { k: k, t0: t0, pos: { x: c0.x, y: c0.y } };
+      var BS = biteStyleNow(), STRIKE = 380 * BS.ts, trailT = 0, BITE_END = 760 * BS.ts, SLIDE = BS.slide, POP = BS.pop, struck = false, slid = false, popped = false, tailPos = cellCenter(dest, size);
+      biteFx = { k: k, t0: t0, pos: { x: c0.x, y: c0.y }, bs: BS };
       playSfx("bite"); vibrate([45, 30, 70]);
-      popText("SSSS…", c0.x, c0.y - cw * 0.95, "#bbf7d0", cw * 0.4, 800);
+      if (BS.pre) popText(BS.pre, c0.x, c0.y - cw * 0.95, BS === BITE_STYLES.horror ? "#fca5a5" : "#bbf7d0", cw * 0.4, 800 * BS.ts);
       function tick(now) {
         if (!st || g0 !== gen) { biteFx = null; swallowFx = null; return; }
         if (st.paused) { if (pLast) { t0 += now - pLast; if (biteFx) biteFx.t0 += now - pLast; } pLast = now; window.requestAnimationFrame(tick); return; }
         if (pLast) { t0 += now - pLast; if (biteFx) biteFx.t0 += now - pLast; pLast = 0; }
         var e = (now - t0) * sp, u, p;
         if (e < BITE_END) {
-          if (!struck && e >= 380) {
+          if (!struck && e >= STRIKE) {
             struck = true;
-            flashBoard("239,68,68", 0.5, 560); shakeBoard();
-            addRing(c0.x, c0.y, "#fecaca", cw * 1.7, 540); addRing(c0.x, c0.y, "#ef4444", cw * 1.0, 420);
-            spawnBurst(c0.x, c0.y, ["#ef4444", "#fca5a5", "#4ade80", "#ffffff"], 26, { sp: 1.8, spr: 3.6, g: 0.05 });
-            popText(k - dest >= bossDropMin() ? "MEGA BITE!!" : "SNAKE BITE!", c0.x, c0.y - cw * 0.75, "#fecaca", cw * 0.62, 1250);
+            flashBoard(BS.flash, BS.fa, 560 * BS.ts); shakeBoard();
+            if (BS.twice) later(function () { if (st && g0 === gen) shakeBoard(); }, 140);
+            if (BS.vig) later(function () { if (st && g0 === gen) flashBoard("0,0,0", BS.vig, 1000); }, 200);
+            addRing(c0.x, c0.y, "#fecaca", cw * 1.7, 540); addRing(c0.x, c0.y, BS.cols[0], cw * 1.0, 420);
+            spawnBurst(c0.x, c0.y, BS.cols, BS === BITE_STYLES.quick ? 16 : 26, { sp: 1.8 * BS.shake + 0.4, spr: 3.6, g: 0.05 });
+            if (BS === BITE_STYLES.cartoon) { popText("💥", c0.x + cw * 0.5, c0.y - cw * 0.3, "#fde047", cw * 0.7, 900); spawnBurst(c0.x, c0.y, ["#facc15", "#f472b6", "#38bdf8", "#a3e635"], 16, { sp: 2.4, spr: 4, g: 0.02 }); }
+            if (BS.extra === "venom") { spawnBurst(c0.x, c0.y, ["#84cc16", "#a3e635", "#a855f7"], 22, { sp: 1.1, spr: 2.6, g: -0.025, sz: 2.4, szr: 2 }); addRing(c0.x, c0.y, "#84cc16", cw * 2.1, 700); }
+            else if (BS.extra === "inferno") { spawnBurst(c0.x, c0.y, ["#f97316", "#facc15", "#ef4444"], 30, { sp: 1.6, spr: 3, g: -0.06, sz: 2.2, szr: 2 }); addRing(c0.x, c0.y, "#fb923c", cw * 2.4, 640); }
+            else if (BS.extra === "electric") { spawnBurst(c0.x, c0.y, ["#38bdf8", "#ffffff", "#facc15"], 28, { sp: 3.2, spr: 4.5, g: 0 }); later(function () { if (st && g0 === gen) flashBoard("255,255,255", 0.6, 160); }, 90); }
+            else if (BS.extra === "frost") { spawnBurst(c0.x, c0.y, ["#e0f2fe", "#7dd3fc", "#ffffff"], 30, { sp: 2.2, spr: 5, g: 0.06, sz: 2.6, szr: 2 }); addRing(c0.x, c0.y, "#bae6fd", cw * 2.2, 800); }
+            popText(k - dest >= bossDropMin() ? BS.mega : BS.txt, c0.x, c0.y - cw * 0.75, BS === BITE_STYLES.horror ? "#fca5a5" : (BS === BITE_STYLES.cartoon ? "#fde047" : (BS.extra === "venom" ? "#d9f99d" : (BS.extra === "inferno" ? "#fdba74" : (BS.extra === "electric" ? "#bae6fd" : (BS.extra === "frost" ? "#e0f2fe" : "#fecaca"))))), cw * (BS === BITE_STYLES.cartoon ? 0.72 : 0.62), 1250);
             if (k - dest >= bossDropMin()) { flashBoard("239,68,68", 0.75, 900); addRing(c0.x, c0.y, "#fb923c", cw * 2.6, 760); spawnBurst(c0.x, c0.y, ["#fb923c", "#ef4444", "#fde047"], 30, { sp: 2.2, spr: 4, g: 0.05 }); }
-            playSfx("chomp"); vibrate([100, 40, 150, 40, 220]);
+            playSfx("chomp"); vibrate(BS.hv);
           }
-          var shv = e < 380 ? Math.sin(e * 0.11) * cw * 0.05 * (e / 380) : Math.sin(e * 0.2) * cw * 0.03 * Math.max(0, 1 - (e - 380) / 380);
-          pl.anim = { x: c0.x + shv, y: c0.y, s: e < 260 ? 1 + 0.06 * (e / 260) : 1, lift: 0.4 + (e < 380 ? 0.25 * (e / 380) : 0), sq: e >= 380 ? 0.3 * Math.sin((e - 380) * 0.07) : 0, tint: e >= 380 ? 1 : 0 };
+          var shv = e < STRIKE ? Math.sin(e * 0.11 / BS.ts) * cw * 0.05 * (e / STRIKE) : Math.sin(e * 0.2 / BS.ts) * cw * 0.03 * BS.shake * Math.max(0, 1 - (e - STRIKE) / (380 * BS.ts));
+          pl.anim = { x: c0.x + shv, y: c0.y, s: e < 260 * BS.ts ? 1 + 0.06 * (e / (260 * BS.ts)) : 1, lift: 0.4 + (e < STRIKE ? 0.25 * (e / STRIKE) : 0), sq: e >= STRIKE ? 0.3 * BS.sq * Math.sin((e - STRIKE) * 0.07 / BS.ts) : 0, tint: e >= STRIKE ? 1 : 0 };
           window.requestAnimationFrame(tick);
         } else if (e < BITE_END + SLIDE) {
           if (!slid) { slid = true; playSfx("swallow"); flashBoard("34,197,94", 0.2, 520); vibrate([20, 30, 20]); }
@@ -3980,7 +4077,7 @@
             addRing(tailPos.x, tailPos.y, "#86efac", cw * 1.5, 560);
             spawnBurst(tailPos.x, tailPos.y, ["#4ade80", "#bbf7d0", "#ffffff"], 22, { sp: 1.6, spr: 3.2, g: 0.05 });
             popText("-" + (k - dest) + " DOWN", tailPos.x, tailPos.y - cw * 0.6, "#fca5a5", cw * 0.55, 1100);
-            popText("💫", tailPos.x, tailPos.y - cw * 1.25, "#fde047", cw * 0.5, 900); vibrate([30, 40, 60]);
+            if (BS.end) popText(BS.end, tailPos.x, tailPos.y - cw * 1.25, "#fde047", cw * (BS === BITE_STYLES.cartoon ? 0.7 : 0.5), 900); vibrate([30, 40, 60]);
           }
           u = (e - BITE_END - SLIDE) / POP;
           pl.anim = { x: tailPos.x, y: tailPos.y, s: 0.5 + 0.5 * u + 0.35 * Math.sin(u * Math.PI), lift: 2 * Math.sin(u * Math.PI) };
@@ -10166,8 +10263,8 @@ function preview(c, cw, t) {
     open: false, czTab: "presets",
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
-    speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "chill", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", eco: false,
-    powerCards: true, cinematicFx: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, boardColors: null
+    speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "chill", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
+    powerCards: true, cinematicFx: true, wildSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -10189,9 +10286,11 @@ function preview(c, cw, t) {
       if (base.dpos === "left" || base.dpos === "center" || base.dpos === "right" || base.dpos === "split") s.dpos = base.dpos;
       if (typeof base.cam === "boolean" || ["off", "special", "big", "all"].indexOf(base.cam) >= 0) s.cam = base.cam === true ? "all" : (base.cam === false ? "off" : base.cam);
       if (["subtle", "normal", "cine"].indexOf(base.camPow) >= 0) s.camPow = base.camPow;
+      if (["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(base.biteStyle) >= 0) s.biteStyle = base.biteStyle;
       if (typeof base.eco === "boolean") s.eco = base.eco;
       if (typeof base.powerCards === "boolean") s.powerCards = base.powerCards;
       if (typeof base.cinematicFx === "boolean") s.cinematicFx = base.cinematicFx;
+      if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
       if (typeof base.audioDyn === "boolean") s.audioDyn = base.audioDyn;
       if (typeof base.autoRotate === "boolean") s.autoRotate = base.autoRotate;
       if (typeof base.wakeLock === "boolean") s.wakeLock = base.wakeLock;
@@ -10233,9 +10332,11 @@ function preview(c, cw, t) {
       if (saved.dpos === "left" || saved.dpos === "center" || saved.dpos === "right" || saved.dpos === "split") s.dpos = saved.dpos;
       if (typeof saved.cam === "boolean" || ["off", "special", "big", "all"].indexOf(saved.cam) >= 0) s.cam = saved.cam === true ? "all" : (saved.cam === false ? "off" : saved.cam);
       if (["subtle", "normal", "cine"].indexOf(saved.camPow) >= 0) s.camPow = saved.camPow;
+      if (["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(saved.biteStyle) >= 0) s.biteStyle = saved.biteStyle;
       if (typeof saved.eco === "boolean") s.eco = saved.eco;
       if (typeof saved.powerCards === "boolean") s.powerCards = saved.powerCards;
       if (typeof saved.cinematicFx === "boolean") s.cinematicFx = saved.cinematicFx;
+      if (typeof saved.wildSnakes === "boolean") s.wildSnakes = saved.wildSnakes;
       if (typeof saved.audioDyn === "boolean") s.audioDyn = saved.audioDyn;
       if (typeof saved.autoRotate === "boolean") s.autoRotate = saved.autoRotate;
       if (typeof saved.wakeLock === "boolean") s.wakeLock = saved.wakeLock;
@@ -10288,7 +10389,7 @@ function preview(c, cw, t) {
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "eco", "powerCards", "cinematicFx", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "wildSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -12651,9 +12752,11 @@ function preview(c, cw, t) {
     if (key === "dpos" || key === "all") push("dpos", S.dpos);
     if (key === "cam" || key === "all") push("cam", S.cam);
     if (key === "camPow" || key === "all") push("camPow", S.camPow);
+    if (key === "biteStyle" || key === "all") push("biteStyle", S.biteStyle);
     if (key === "eco" || key === "all") push("eco", S.eco);
     if (key === "powerCards" || key === "all") push("powerCards", S.powerCards);
     if (key === "cinematicFx" || key === "all") push("cinematicFx", S.cinematicFx);
+    if (key === "wildSnakes" || key === "all") push("wildSnakes", S.wildSnakes);
     if (key === "audioDyn" || key === "all") push("audioDyn", S.audioDyn);
     if (key === "autoRotate" || key === "all") push("autoRotate", S.autoRotate);
     if (key === "wakeLock" || key === "all") push("wakeLock", S.wakeLock);
@@ -13033,6 +13136,8 @@ function preview(c, cw, t) {
       '<div class="ag-lbl">Action camera zoom</div><div class="ag-seg">' + seg("cam", "off", "Off") + seg("cam", "special", "Special") + seg("cam", "big", "4-6 + ✨") + seg("cam", "all", "All") + '</div><div id="as-cam-note" style="font-size:10.5px;color:var(--ag-t2);font-weight:700;margin-top:4px;text-align:center"></div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Zoom intensity</div><div class="ag-seg">' + seg("camPow", "subtle", "Subtle") + seg("camPow", "normal", "Normal") + seg("camPow", "cine", "Cinema") + '</div></div>' +
       '<div><div class="ag-lbl">Eco FX (Battery)</div><div class="ag-seg">' + seg("eco", "false", "Off") + seg("eco", "true", "Eco") + '</div></div></div>' +
+      '<div class="ag-lbl">🐍 Snake bite style</div><div class="ag-seg">' + seg("biteStyle", "classic", "Classic") + seg("biteStyle", "dramatic", "Dramatic") + seg("biteStyle", "cartoon", "Cartoon") + seg("biteStyle", "horror", "Horror") + seg("biteStyle", "quick", "Quick") + '</div><div class="ag-seg" style="margin-top:4px">' + seg("biteStyle", "venom", "☣️ Venom") + seg("biteStyle", "inferno", "🔥 Inferno") + seg("biteStyle", "electric", "⚡ Electric") + seg("biteStyle", "frost", "❄️ Frost") + '</div>' +
+      '<div class="ag-lbl">Dangerous snake species</div><div class="ag-seg">' + seg("wildSnakes", "true", "On") + seg("wildSnakes", "false", "Off") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Power Cards</div><div class="ag-seg">' + seg("powerCards", "true", "On") + seg("powerCards", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Cinematic FX</div><div class="ag-seg">' + seg("cinematicFx", "true", "On") + seg("cinematicFx", "false", "Off") + '</div></div></div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Audio Dynamics</div><div class="ag-seg">' + seg("audioDyn", "true", "On") + seg("audioDyn", "false", "Off") + '</div></div>' +

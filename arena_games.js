@@ -12784,6 +12784,12 @@ function preview(c, cw, t) {
       "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 210px),calc(100vw - 2px));width:min(100%,calc(100dvh - 210px),calc(100vw - 2px));min-width:260px;max-width:640px}",
       "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100vw,calc(100vh - 190px));width:min(100vw,calc(100dvh - 190px));min-width:260px;max-width:660px}",
       R + ".lx-ib.as-fsbtn.on{border-color:var(--ag-onb);color:var(--ag-ac)}",
+      /* Full screen: hide the top HUD bar (quit/pause/msg/help/studio/Auto); keep only a small floating exit button */
+      "#quiz-arena-root.as-fs .lx.lx-pdl{position:relative}",
+      "#quiz-arena-root.as-fs .lx.lx-pdl > .lx-top > *:not(.as-fsbtn){display:none!important}",
+      "#quiz-arena-root.as-fs .lx.lx-pdl > .lx-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 2px);right:4px;left:auto;width:auto;min-height:0;padding:0;margin:0;background:none;border:0;box-shadow:none;z-index:30}",
+      "#quiz-arena-root.as-fs .lx.lx-pdl > .lx-top > .as-fsbtn{width:26px;height:26px;border-radius:9px;opacity:.5}",
+      "#quiz-arena-root.as-fs .lx.lx-pdl > .lx-top > .as-fsbtn:active{opacity:1}",
       R + ".as-wrap{flex-wrap:wrap}",
       R + ".as-wrap button{flex:1 1 30%}",
       "#quiz-arena-root[data-as-dice='jade'] .lx-f{background:linear-gradient(145deg,#d1fae5,#34d399 55%,#047857);border-color:#a7f3d0;box-shadow:inset 0 0 calc(var(--s)*.2) rgba(255,255,255,.55),inset 0 0 0 calc(var(--s)*.035) #065f46}",

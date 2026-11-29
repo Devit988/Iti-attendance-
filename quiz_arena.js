@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var LS = { prefs: "iti_qa_prefs_v1", name: "iti_qa_name_v1", streak: "iti_qa_streak_v1", custom: "iti_qa_custom_v1" };
+  var LS = { prefs: "iti_qa_prefs_v1", name: "iti_qa_name_v1", streak: "iti_qa_streak_v1", custom: "iti_qa_custom_v1", stats: "iti_qa_stats_v1", miss: "iti_qa_miss_v1", saved: "iti_qa_saved_v1", daily: "iti_qa_daily_v1", mock: "iti_qa_mock_v1", mockhist: "iti_qa_mockhist_v1", mockcfg: "iti_qa_mockcfg_v1" };
   var BANK_URL = "./quiz_bank.json";
   var BANK_EXTRA_URL = "./quiz_bank_extra.json";   /* extra topics; ids 50001+ are reserved for this file */
   var EXTRA_ID_MIN = 50000;
@@ -72,7 +72,7 @@
 
   var root = null, view = null, msgEl = null, msgT = 0;
   var bank = [], bankState = "loading";
-  var screen = "setup", G = null, last = null, reviewOpen = false;
+  var screen = "setup", G = null, last = null, reviewOpen = false, reviewFilter = "all";
   var S = { mode: "solo", players: 2, count: 10, main: "iti", sub: "all", name: "", battle: "classic" };
   var R = null, busy = false, pendingCode = "", codeDraft = "", FBR = null, FBP = null, FBC = null;
   var baseBank = [], baseById = {}, custom = { updatedAt: 0, items: [] }, AD = null;
@@ -156,7 +156,7 @@
     return shuffle(poolFor(cfg.main, cfg.sub)).slice(0, n);
   }
   function prep(q) {
-    return { id: q.id, q: q.q, tag: (TAGS[q.sub] || "") + (q.mod && modName(q.sub, q.mod) ? " · " + modName(q.sub, q.mod) : ""), o: shuffle(q.opts.map(function (t, i) { return { t: t, ok: i === q.ans }; })) };
+    return { id: q.id, g: q.group, s: q.sub, exp: q.exp || "", q: q.q, tag: (TAGS[q.sub] || "") + (q.mod && modName(q.sub, q.mod) ? " · " + modName(q.sub, q.mod) : ""), o: shuffle(q.opts.map(function (t, i) { return { t: t, ok: i === q.ans }; })) };
   }
   function ensureCount() {
     if (bankState !== "ok" || feasible(S.count)) return;
@@ -170,6 +170,86 @@
     if (ep) return "ITI ELEC" + (ep.yr ? " · " + ELEC[ep.yr].name.replace(" Year", " Yr") + " · " + (ep.mod ? modName(ep.yr, ep.mod) : "Trade Test") : "");
     var s = SUBS[S.main].filter(function (x) { return x[0] === S.sub; })[0];
     return S.main === "mix" ? m + " · GS + ITI" : m + " · " + (s ? s[1] : "");
+  }
+
+
+  /* ---------- progress store: weak topics, mistakes, saved, daily ---------- */
+  function readJ(k, d) { try { var v = JSON.parse(ls(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function bankById(id) { for (var i = 0; i < bank.length; i++) if (bank[i].id === id) return bank[i]; return null; }
+  function recordStats(g) {
+    try {
+      var st = readJ(LS.stats, {}), miss = readJ(LS.miss, []);
+      if (!Array.isArray(miss)) miss = [];
+      g.qs.forEach(function (q, i) {
+        var lg = g.log[i]; if (!lg) return;
+        var key = q.g + "|" + q.s, t = st[key] || { n: 0, c: 0 };
+        t.n++; if (lg.ok) t.c++;
+        if (t.n > 80) { t.n = Math.round(t.n * 0.75); t.c = Math.round(t.c * 0.75); }
+        st[key] = t;
+        var at = miss.indexOf(q.id);
+        if (lg.ok) { if (at > -1) miss.splice(at, 1); }
+        else if (at < 0) miss.unshift(q.id);
+      });
+      lsSet(LS.stats, JSON.stringify(st)); lsSet(LS.miss, JSON.stringify(miss.slice(0, 300)));
+    } catch (e) { }
+  }
+  function weakest() {
+    var st = readJ(LS.stats, {}), best = null;
+    Object.keys(st).forEach(function (k) {
+      var t = st[k], pr = k.split("|"); if (!t || t.n < 6 || !TAGS[pr[1]]) return;
+      var acc = Math.round(t.c / t.n * 100);
+      if (acc < 80 && (!best || acc < best.acc)) best = { g: pr[0], s: pr[1], acc: acc, label: TAGS[pr[1]] };
+    });
+    return best;
+  }
+  function missIds() { var m = readJ(LS.miss, []); return Array.isArray(m) ? m.filter(function (id) { return !!bankById(id); }) : []; }
+  function savedIds() { var m = readJ(LS.saved, []); return Array.isArray(m) ? m.filter(function (id) { return !!bankById(id); }) : []; }
+  function isSaved(id) { var m = readJ(LS.saved, []); return Array.isArray(m) && m.indexOf(id) > -1; }
+  function toggleSaved(id) {
+    var m = readJ(LS.saved, []); if (!Array.isArray(m)) m = [];
+    var at = m.indexOf(id); if (at > -1) m.splice(at, 1); else m.unshift(id);
+    lsSet(LS.saved, JSON.stringify(m.slice(0, 300))); return at < 0;
+  }
+  function seedRng(str) {
+    var h = 2166136261 >>> 0, i; for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return function () { h = (h + 0x6D2B79F5) | 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function dailySet() {
+    var a = bank.slice().sort(function (x, y) { return x.id - y.id; }), rnd = seedRng("iti-daily-" + ymd(new Date())), i, j, t;
+    for (i = a.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a.slice(0, 10);
+  }
+  function dailyInfo() { var d = readJ(LS.daily, null); return d && d.d === ymd(new Date()) ? d : null; }
+  function quickHtml() {
+    var wk = weakest(), mi = missIds().length, sv = savedIds().length, dn = dailyInfo();
+    function tile(k, icon, t, sub, dis) {
+      return '<button type="button" class="qa-qp btn-tap" data-a="qp" data-k="' + k + '"' + (dis ? " disabled" : "") + '><span class="qa-qp-ic">' + ico(icon) + '</span><span class="min-w-0"><b>' + t + "</b><small>" + sub + "</small></span></button>";
+    }
+    return '<div><div class="qa-lbl-row"><span class="qa-lbl">Quick Play</span><span class="qa-lbl-hint">smart practice</span></div><div class="grid grid-cols-2 gap-2 mt-1">' +
+      tile("daily", "calendar-check", "Daily Challenge", dn ? "Today’s best " + dn.best + " pts" : "10 Qs · same for all", false) +
+      tile("weak", "target", "Weak Topic", wk ? esc(wk.label) + " · " + wk.acc + "%" : "Play more to unlock", !wk) +
+      tile("miss", "rotate-ccw", "My Mistakes", mi ? mi + " to fix" : "Nothing to fix", !mi) +
+      tile("saved", "bookmark", "Saved Qs", sv ? sv + " saved" : "Bookmark in Review", !sv) +
+      '<button type="button" class="qa-qp btn-tap" style="grid-column:1/-1" data-a="qp" data-k="' + (mockResume() ? "mresume" : "mock") + '"><span class="qa-qp-ic">' + ico("clipboard-check") + '</span><span class="min-w-0"><b>' + (mockResume() ? "Resume Mock Test" : "Mock Test") + "</b><small>" + (mockResume() ? mockResume().answered + "/" + mockResume().n + " answered" : "Full tests + subject-wise · timer · palette") + "</small></span></button></div>" +
+      (mockResume() ? '<button type="button" class="qa-sec btn-tap w-full mt-2" data-a="qp" data-k="mock">' + ico("plus") + "Start a different mock test</button>" : "") + "</div>";
+  }
+  function quickPlay(k) {
+    if (bankState !== "ok") return;
+    var qs = [], label = "";
+    if (k === "mock") { screen = "mockset"; render(); return; }
+    if (k === "mresume") { var rs = mockResume(); if (rs) startMock(rs); return; }
+    if (k === "daily") { qs = dailySet(); label = "Daily Challenge"; }
+    else if (k === "weak") {
+      var w = weakest(); if (!w) return;
+      var pool = bank.filter(function (q) { return q.group === w.g && q.sub === w.s; }), miss = missIds();
+      var first = shuffle(pool.filter(function (q) { return miss.indexOf(q.id) > -1; })).slice(0, 5);
+      var rest = shuffle(pool.filter(function (q) { return first.indexOf(q) < 0; }));
+      qs = shuffle(first.concat(rest).slice(0, Math.min(10, pool.length))); label = "Weak Topic · " + w.label;
+    }
+    else if (k === "miss") { qs = shuffle(missIds().map(bankById)).slice(0, 15); label = "Mistakes Practice"; }
+    else if (k === "saved") { qs = shuffle(savedIds().map(bankById)).slice(0, 25); label = "Saved Questions"; }
+    if (!qs.length) { toast("No questions available for this yet"); return; }
+    startSolo({ qs: qs, kind: k, label: label });
   }
 
   /* ---------- daily streak ---------- */
@@ -681,6 +761,48 @@ html.bright-mode .qa-chip.combo { color: #b45309; background: #fef3c7; }
 /* Review answers */
 .qa-rev-item { padding: 11px 12px; border-radius: .95rem; background: var(--qa-cd2); border: 1px solid var(--qa-bd); }
 .qa-rv { display: grid; gap: 8px; margin-top: 10px; }
+.qa-rv[hidden] { display: none !important; }
+/* ===== v2.1 additions: quick play, lifelines, review tools ===== */
+.qa-qp { display: flex; align-items: center; gap: 8px; text-align: left; padding: .55rem .65rem; border-radius: .95rem; background: var(--qa-cd2); border: 1px solid var(--qa-bd); color: var(--qa-tx); transition: border-color .2s ease, background-color .2s ease, opacity .2s ease; }
+.qa-qp:hover:not(:disabled) { border-color: var(--qa-onb); background: var(--qa-cd3); }
+.qa-qp:disabled { opacity: .5; }
+.qa-qp-ic { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--qa-on); color: var(--qa-ac-ink); }
+.qa-qp-ic .qa-i { width: 16px; height: 16px; }
+.qa-qp b { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+.qa-qp small { display: block; font-size: 10.5px; font-weight: 600; color: var(--qa-t2); line-height: 1.25; margin-top: 1px; }
+.qa-ll { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.qa-ll .qa-sec { padding: .55rem .7rem; }
+.qa-ll .qa-sec:disabled { opacity: .4; }
+.qa-opt.qa-gone { opacity: .16; pointer-events: none; text-decoration: line-through; }
+.qa-fch { display: flex; gap: 6px; flex-wrap: wrap; }
+.qa-fchip { padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: var(--qa-tx); background: var(--qa-cd2); border: 1px solid var(--qa-bd); transition: border-color .2s ease, background-color .2s ease; }
+.qa-fchip.on { background: var(--qa-on); border-color: var(--qa-onb); color: var(--qa-ac-ink); }
+.qa-rvl { display: grid; gap: 8px; }
+.qa-bm { margin-left: auto; flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--qa-t2); border: 1px solid transparent; }
+.qa-bm .qa-i, .qa-bm svg { width: 16px; height: 16px; }
+.qa-bm.on { color: #f59e0b; } .qa-bm.on svg { fill: currentColor; }
+.qa-rv-exp { margin-top: 6px; padding: 6px 9px; border-radius: .7rem; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--qa-t3); background: var(--qa-cd2); border: 1px dashed var(--qa-bd); }
+.qa-rv-exp b { color: var(--qa-tx); }
+/* ===== Mock Test ===== */
+.qa-msel { background: var(--qa-on) !important; border-color: var(--qa-onb) !important; }
+.qa-opt.qa-msel .qa-let { background: var(--qa-onb); border-color: var(--qa-onb); color: #fff; }
+.qa-mp.on { border-color: var(--qa-onb); background: var(--qa-on); }
+.qa-pgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.qa-pn { height: 34px; border-radius: 10px; font-size: 12px; font-weight: 800; color: var(--qa-tx); background: var(--qa-cd2); border: 1px solid var(--qa-bd); font-variant-numeric: tabular-nums; }
+.qa-pn.ans { background: var(--qa-okb); border-color: var(--qa-okc); }
+.qa-pn.mk { box-shadow: inset 0 -3px 0 #f59e0b; }
+.qa-pn.cur { outline: 2px solid var(--qa-onb); outline-offset: 1px; }
+.qa-pleg { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 10.5px; font-weight: 700; color: var(--qa-t2); }
+.qa-pleg span { display: inline-flex; align-items: center; gap: 5px; }
+.qa-pleg i { width: 12px; height: 12px; border-radius: 4px; background: var(--qa-cd2); border: 1px solid var(--qa-bd); display: inline-block; }
+.qa-pleg i.ans { background: var(--qa-okb); border-color: var(--qa-okc); } .qa-pleg i.mk { box-shadow: inset 0 -3px 0 #f59e0b; }
+.qa-sc + .qa-sc { margin-top: 9px; }
+.qa-sc-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.qa-sc-top b { font-variant-numeric: tabular-nums; color: var(--qa-t2); white-space: nowrap; }
+.qa-sc-bar { height: 7px; border-radius: 999px; background: var(--qa-cd2); border: 1px solid var(--qa-bd); overflow: hidden; }
+.qa-sc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f97316, #fbbf24); }
+
+
 .qa-rv-q { font-size: 13px; font-weight: 700; line-height: 1.4; margin: 6px 0 7px; }
 .qa-rv-a { display: flex; align-items: flex-start; gap: 7px; padding: 6px 9px; border-radius: .7rem; font-size: 12px; font-weight: 600; line-height: 1.35; border: 1px solid var(--qa-bd); }
 .qa-rv-a + .qa-rv-a { margin-top: 5px; }
@@ -1076,6 +1198,8 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
       h += "</div>";
     }
 
+    if (!multi && ready) h += quickHtml();
+
     /* Player Name */
     h += '<div class="qa-name-wrap"><span class="qa-name-ic">' + ico("user-round") + '</span>' +
       '<input id="qa-name" type="text" maxlength="16" autocomplete="nickname" placeholder="Enter your display name…" value="' + esc(S.name) + '" aria-label="Display name"></div>';
@@ -1119,10 +1243,11 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
   }
 
   /* ---------- gameplay ---------- */
-  function startSolo() {
-    if (bankState !== "ok" || !feasible(S.count)) return;
-    var qs = pick(S).map(prep), total = qs.length * SEC_PER_Q * 1000, now = Date.now();
-    G = { qs: qs, i: 0, score: 0, correct: 0, wrong: 0, combo: 0, bestCombo: 0, total: total, startT: now, endAt: now + total, qStart: now, locked: false, tick: 0, adv: 0, quitAt: 0, done: false, timeUp: false, log: [] };
+  function startSolo(ov) {
+    if (bankState !== "ok") return;
+    if (!ov && !feasible(S.count)) return;
+    var qs = (ov ? ov.qs : pick(S)).map(prep), total = qs.length * SEC_PER_Q * 1000, now = Date.now();
+    G = { kind: ov ? ov.kind : "", label: ov ? ov.label : "", llF: false, llS: false, gone: {}, qs: qs, i: 0, score: 0, correct: 0, wrong: 0, combo: 0, bestCombo: 0, total: total, startT: now, endAt: now + total, qStart: now, locked: false, tick: 0, adv: 0, quitAt: 0, done: false, timeUp: false, log: [] };
     screen = "game"; sfx("click"); renderGame(); G.tick = setInterval(tick, 250);
   }
   function stopGame() { if (G) { clearInterval(G.tick); clearTimeout(G.adv); G.done = true; } }
@@ -1140,7 +1265,9 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
       '<div class="qa-prog-meta"><span id="qa-qn"></span><span>+10 to +15 · speed bonus</span></div>' +
       '<div class="qa-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="qa-prog"><div class="qa-fill" id="qa-bar"></div></div>' +
       '<div class="qa-glass qa-card qa-nosel" id="qa-card"></div>' +
-      '<div class="qa-opts qa-nosel" id="qa-opts"></div></div>';
+      '<div class="qa-opts qa-nosel" id="qa-opts"></div>' +
+      (G.mp ? "" : '<div class="qa-ll" id="qa-ll"><button type="button" class="qa-sec btn-tap" data-a="llf" id="qa-llf">' + ico("scissors") + "<span>50:50</span></button>" +
+        '<button type="button" class="qa-sec btn-tap" data-a="lls" id="qa-lls">' + ico("skip-forward") + "<span>Skip</span></button></div>") + "</div>";
     view.innerHTML = h; icons(); showQ(); tick();
   }
 
@@ -1155,7 +1282,8 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
         '<div class="qa-qtag">' + esc(q.tag || "Quiz") + '</div>' +
         '<p class="qa-q">' + esc(q.q) + "</p>";
     }
-    var opts = $("qa-opts");
+    var opts = $("qa-opts"), llf = $("qa-llf"), lls = $("qa-lls");
+    if (llf) llf.disabled = !!G.llF; if (lls) lls.disabled = !!G.llS;
     if (opts) {
       opts.innerHTML = q.o.map(function (o, k) {
         return '<button type="button" class="qa-opt btn-tap" data-a="opt" data-k="' + k + '"><span class="qa-let">' + "ABCD".charAt(k) + '</span><span>' + esc(o.t) + "</span></button>";
@@ -1163,6 +1291,18 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
     }
   }
 
+  function useFifty() {
+    if (!G || G.locked || G.done || G.mp || G.tug || G.llF) return;
+    var q = G.qs[G.i], bad = [];
+    q.o.forEach(function (o, i) { if (!o.ok) bad.push(i); });
+    G.gone[G.i] = shuffle(bad).slice(0, 2); G.llF = true; sfx("click");
+    G.gone[G.i].forEach(function (i) { var b = root.querySelector('.qa-opt[data-k="' + i + '"]'); if (b) { b.disabled = true; b.classList.add("qa-gone"); } });
+    var f = $("qa-llf"); if (f) f.disabled = true;
+  }
+  function skipQ() {
+    if (!G || G.locked || G.done || G.mp || G.tug || G.llS) return;
+    G.llS = true; G.locked = true; sfx("click"); toast("Question skipped"); next();
+  }
   function setBar(f) {
     var b = $("qa-bar"); if (b) b.style.width = Math.round(f * 100) + "%";
     var p = $("qa-prog"); if (p) p.setAttribute("aria-valuenow", Math.round(f * 100));
@@ -1179,10 +1319,12 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
 
   function answer(k) {
     if (!G || G.locked || G.done) return;
+    if (G.gone && G.gone[G.i] && G.gone[G.i].indexOf(k) > -1) return;
     G.locked = true;
     var q = G.qs[G.i], ok = q.o[k].ok, el = (Date.now() - G.qStart) / 1000, bonus = 0;
     if (ok) {
       bonus = Math.max(0, Math.min(5, Math.ceil(5 * (1 - el / SEC_PER_Q))));
+      if (G.gone && G.gone[G.i]) bonus = 0;   /* no speed bonus after 50:50 */
       G.correct++; G.score += 10 + bonus;
       G.combo = (G.combo || 0) + 1;
       G.bestCombo = Math.max(G.bestCombo || 0, G.combo);
@@ -1229,17 +1371,20 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
   function finish() {
     if (!G || G.done) return;
     stopGame();
+    if (G.mock) { mockFinish(); return; }
     if (G.mp) { mpFinish(); return; }
     var n = G.qs.length, el = Math.min(Date.now() - G.startT, G.total), sk = Math.max(0, n - G.correct - G.wrong);
     var s = bumpStreak();
     var review = G.qs.map(function (q, i) {
       var lg = G.log[i], ci = 0; q.o.forEach(function (o, j) { if (o.ok) ci = j; });
-      return { q: q.q, tag: q.tag, opts: q.o.map(function (o) { return o.t; }), correct: ci, pick: lg ? lg.k : -1 };
+      return { id: q.id, exp: q.exp, q: q.q, tag: q.tag, opts: q.o.map(function (o) { return o.t; }), correct: ci, pick: lg ? lg.k : -1 };
     });
-    reviewOpen = false;
+    reviewOpen = false; reviewFilter = "all";
     var acc = Math.round(G.correct / n * 100);
+    recordStats(G);
+    if (G.kind === "daily") { var dd = dailyInfo(); if (!dd || G.score > dd.best) lsSet(LS.daily, JSON.stringify({ d: ymd(new Date()), best: G.score, c: G.correct, n: n })); }
     if (acc >= 60) sfx("win");
-    last = { review: review, score: G.score, max: n * (10 + 5), correct: G.correct, wrong: G.wrong, skipped: sk, bestCombo: G.bestCombo || 0, n: n, acc: acc, ms: el, label: catLabel(), name: S.name || "Player", streak: s.n, best: s.best, timeUp: G.timeUp, date: new Date() };
+    last = { review: review, score: G.score, max: n * (10 + 5), kind: G.kind || "", retryIds: review.filter(function (x) { return x.pick !== x.correct; }).map(function (x) { return x.id; }), correct: G.correct, wrong: G.wrong, skipped: sk, bestCombo: G.bestCombo || 0, n: n, acc: acc, ms: el, label: G.label || catLabel(), name: S.name || "Player", streak: s.n, best: s.best, timeUp: G.timeUp, date: new Date() };
     screen = "result"; render();
   }
 
@@ -1247,9 +1392,18 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
   function canShareFiles() {
     try { return typeof File === "function" && navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }); } catch (e) { return false; }
   }
+  function rvState(it) { return it.pick === it.correct ? "ok" : (it.pick > -1 ? "bad" : "skip"); }
+  function chipsHtml(r) {
+    var list = r.review || [], nb = list.filter(function (x) { return rvState(x) === "bad"; }).length, ns = list.filter(function (x) { return rvState(x) === "skip"; }).length;
+    return '<div class="qa-fch" id="qa-fch">' + [["all", "All " + list.length], ["bad", "Wrong " + nb], ["skip", "Skipped " + ns]].map(function (c) {
+      return '<button type="button" class="qa-fchip btn-tap' + (reviewFilter === c[0] ? " on" : "") + '" data-a="rvf" data-k="' + c[0] + '" aria-pressed="' + (reviewFilter === c[0]) + '">' + c[1] + "</button>";
+    }).join("") + "</div>";
+  }
   function reviewHtml(r) {
-    return (r.review || []).map(function (it, i) {
-      var h = '<div class="qa-rev-item"><div class="flex items-center gap-2"><span class="qa-id">Q' + (i + 1) + "</span>" + (it.tag ? '<span class="qa-qtag">' + esc(it.tag) + "</span>" : "") + "</div>" +
+    var out = (r.review || []).map(function (it, i) {
+      if (reviewFilter !== "all" && rvState(it) !== reviewFilter) return "";
+      var h = '<div class="qa-rev-item"><div class="flex items-center gap-2"><span class="qa-id">Q' + (i + 1) + "</span>" + (it.tag ? '<span class="qa-qtag">' + esc(it.tag) + "</span>" : "") +
+        '<button type="button" class="qa-bm btn-tap' + (isSaved(it.id) ? " on" : "") + '" data-a="bm" data-k="' + it.id + '" aria-label="Save question for practice" aria-pressed="' + isSaved(it.id) + '">' + ico("bookmark") + "</button></div>" +
         '<div class="qa-rv-q">' + esc(it.q) + "</div>";
       if (it.pick === it.correct) h += '<div class="qa-rv-a ok"><b>✓</b><span>' + esc(it.opts[it.correct]) + "</span></div>";
       else {
@@ -1257,17 +1411,25 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
         else h += '<div class="qa-rv-a skip"><b>–</b><span>Not answered</span></div>';
         h += '<div class="qa-rv-a ok"><b>✓</b><span>' + esc(it.opts[it.correct]) + "</span></div>";
       }
+      if (it.exp) h += '<div class="qa-rv-exp"><b>Why:</b> ' + esc(it.exp) + "</div>";
       return h + "</div>";
     }).join("");
+    return out || '<div class="text-xs qa-t2 text-center p-3 font-semibold">Nothing here — nice work!</div>';
+  }
+  function setRvFilter(k) {
+    reviewFilter = k; var l = $("qa-rvl"), c = $("qa-fch");
+    if (c) Array.prototype.forEach.call(c.querySelectorAll(".qa-fchip"), function (x) { var on = x.getAttribute("data-k") === k; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+    if (l && last) { l.innerHTML = reviewHtml(last); icons(); }
   }
   function toggleReview() {
     reviewOpen = !reviewOpen;
     var box = $("qa-revbox"), p = $("qa-rev"), b = $("qa-revbtn");
     if (!box || !p) return;
     box.classList.toggle("qa-open", reviewOpen); p.hidden = !reviewOpen; if (b) b.setAttribute("aria-expanded", reviewOpen ? "true" : "false");
-    if (reviewOpen) { try { p.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { } }
+    if (reviewOpen) { try { (b || p).scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { } }
   }
   function renderResult() {
+    if (last && last.mock) { renderMockResult(); return; }
     var r = last;
     var msg = r.acc >= 85 ? "Outstanding precision!" : r.acc >= 65 ? "Strong run!" : r.acc >= 45 ? "Solid practice!" : "Good warm-up — run it back!";
     var circ = 2 * Math.PI * 56;
@@ -1297,10 +1459,12 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
 
     h += '<div class="qa-glass mt-3 p-2.5' + (reviewOpen ? " qa-open" : "") + '" id="qa-revbox">' +
       '<button type="button" class="qa-sec btn-tap w-full" data-a="review" id="qa-revbtn" aria-expanded="' + reviewOpen + '" aria-controls="qa-rev">' + ico("list-checks") + "<span>Review All " + r.n + " Answers</span>" + ico("chevron-down", "qa-chev") + "</button>" +
-      '<div class="qa-rv" id="qa-rev"' + (reviewOpen ? "" : " hidden") + ">" + reviewHtml(r) + "</div></div>";
+      '<div class="qa-rv" id="qa-rev"' + (reviewOpen ? "" : " hidden") + ">" + chipsHtml(r) + '<div class="qa-rvl" id="qa-rvl">' + reviewHtml(r) + "</div></div></div>";
 
+    var nRetry = (r.retryIds || []).filter(function (id) { return !!bankById(id); }).length;
     h += '<div class="mt-4 grid gap-2.5">' +
-      '<button type="button" class="qa-cta btn-tap" data-a="again">' + ico("rotate-ccw") + "Play Again</button>" +
+      (nRetry ? '<button type="button" class="qa-cta btn-tap" data-a="wretry">' + ico("target") + "Practise My Mistakes (" + nRetry + ")</button>" : "") +
+      '<button type="button" class="' + (nRetry ? "qa-sec" : "qa-cta") + ' btn-tap" data-a="again">' + ico("rotate-ccw") + (r.kind ? "Start Regular Quiz" : "Play Again") + "</button>" +
       '<div class="grid ' + (canShareFiles() ? "grid-cols-2" : "grid-cols-1") + ' gap-2">' +
       '<button type="button" class="qa-sec btn-tap" data-a="dl">' + ico("download") + "Save Card (PNG)</button>" +
       (canShareFiles() ? '<button type="button" class="qa-sec btn-tap" data-a="share">' + ico("share-2") + "Share</button>" : "") +
@@ -1312,6 +1476,215 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
       var fg = $("qa-gauge-fg");
       if (fg) fg.setAttribute("stroke-dashoffset", targetOff.toFixed(1));
     });
+  }
+
+  /* ---------- Mock Test: exam-style, one timer, palette, negative marking ---------- */
+  var MS = { id: "trade1", neg: 0, subj: "sci|phy", cnt: 25 };
+  var MOCKS = {
+    trade1: { name: "ITI Trade Test · 1st Year", n: 50, min: 60, neg: 0, icon: "zap", desc: "Electrician theory", secs: [[null, 50, function (q) { return q.group === "iti" && q.sub === "y1"; }]] },
+    trade2: { name: "ITI Trade Test · 2nd Year", n: 50, min: 60, neg: 0, icon: "cpu", desc: "Electrician theory", secs: [[null, 50, function (q) { return q.group === "iti" && q.sub === "y2"; }]] },
+    cbt: { name: "CBT Exam Mix", n: 100, min: 90, neg: 0.25, icon: "monitor", desc: "ITI + GS + Maths + Reasoning", secs: [
+      ["ITI Trade", 40, function (q) { return q.group === "iti"; }],
+      ["Science & GK", 30, function (q) { return q.group === "sci" || q.group === "gs"; }],
+      ["Maths", 15, function (q) { return q.group === "apt" && q.sub === "math"; }],
+      ["Reasoning", 10, function (q) { return q.group === "apt" && q.sub === "reason"; }],
+      ["English", 5, function (q) { return q.group === "apt" && q.sub === "eng"; }]] },
+    mini: { name: "Mini Mock", n: 25, min: 30, neg: 0, icon: "timer", desc: "Quick mixed test", secs: [
+      ["ITI Trade", 10, function (q) { return q.group === "iti"; }],
+      ["Science & GK", 8, function (q) { return q.group === "sci" || q.group === "gs"; }],
+      ["Maths", 4, function (q) { return q.group === "apt" && q.sub === "math"; }],
+      ["Reasoning", 3, function (q) { return q.group === "apt" && q.sub === "reason"; }]] }
+  };
+  var MOCK_ORDER = ["trade1", "trade2", "cbt", "mini"], PASS_PCT = 40;
+  (function () { var c = readJ(LS.mockcfg, null); if (c && (MOCKS[c.id] || c.id === "subj")) { MS.id = c.id; MS.neg = [0, 0.25, 0.33].indexOf(+c.neg) > -1 ? +c.neg : 0; if (typeof c.subj === "string") MS.subj = c.subj; if ([10, 25, 50].indexOf(+c.cnt) > -1) MS.cnt = +c.cnt; } })();
+  function subjGroups() {
+    function g(m, sb) { return function (q) { return q.group === m && q.sub === sb; }; }
+    function mk(m, arr) { return arr.map(function (x) { return { key: m + "|" + x[0], label: x[1], short: x[1], fn: g(m, x[0]) }; }); }
+    var out = [
+      { title: "ITI Trade", items: mk("iti", [["wcs", "Workshop Calc & Science"], ["draw", "Engineering Drawing"], ["safe", "Safety & Tools"]]) },
+      { title: "Science", items: mk("sci", [["phy", "Physics"], ["chem", "Chemistry"], ["bio", "Biology"]]) },
+      { title: "GS / GK", items: mk("gs", [["his", "History"], ["geo", "Geography"], ["pol", "Polity & GK"], ["eco", "Economy"], ["comp", "Computer"], ["sgk", "Static GK"], ["ca", "Current Affairs"]]) },
+      { title: "Aptitude", items: mk("apt", [["math", "Maths"], ["eng", "English"], ["reason", "Reasoning"]]) }
+    ];
+    ["y1", "y2"].forEach(function (yr) {
+      out.push({ title: "ITI ELEC · " + ELEC[yr].name, items: ELEC[yr].mods.map(function (m) {
+        return { key: "iti|" + yr + "|" + m[0], label: "ELEC " + ELEC[yr].name.replace(" Year", " Yr") + " · " + m[1], short: m[1], fn: function (q) { return q.group === "iti" && q.sub === yr && q.mod === m[0]; } };
+      }) });
+    });
+    return out;
+  }
+  function subjFind(key) { var gs = subjGroups(), i, j; for (i = 0; i < gs.length; i++) for (j = 0; j < gs[i].items.length; j++) if (gs[i].items[j].key === key) return gs[i].items[j]; return null; }
+  function mockPre(id) {
+    if (id === "subj") {
+      var sj = subjFind(MS.subj);
+      if (sj) return { name: sj.label + " · Subject Mock", n: MS.cnt, min: Math.ceil(MS.cnt * 1.2), neg: 0, icon: "book-open", desc: "Subject-wise", secs: [[sj.short, MS.cnt, sj.fn]] };
+      id = "mini";
+    }
+    return MOCKS[id];
+  }
+  function saveMockCfg() { lsSet(LS.mockcfg, JSON.stringify(MS)); }
+  function mockCount(id) { var t = 0; mockPre(id).secs.forEach(function (s) { t += Math.min(s[1], bank.filter(s[2]).length); }); return t; }
+  function mockMinutes(id) { var P = mockPre(id), c = mockCount(id); return Math.max(5, Math.ceil(P.min * c / P.n)); }
+  function pickMock(id) {
+    var out = [];
+    mockPre(id).secs.forEach(function (s) {
+      shuffle(bank.filter(s[2])).slice(0, s[1]).forEach(function (q) { out.push({ q: q, sec: s[0] || (q.mod && modName(q.sub, q.mod)) || "General" }); });
+    });
+    return out;
+  }
+  function prepMock(it, perm) {
+    var q = it.q; perm = perm || shuffle([0, 1, 2, 3]);
+    return { id: q.id, g: q.group, s: q.sub, exp: q.exp || "", sec: it.sec, perm: perm, q: q.q,
+      tag: (TAGS[q.sub] || "") + (q.mod && modName(q.sub, q.mod) ? " · " + modName(q.sub, q.mod) : ""),
+      o: perm.map(function (i) { return { t: q.opts[i], ok: i === q.ans }; }) };
+  }
+  function fmtMarks(m) { return String(Math.round(m * 100) / 100); }
+  function saveMock() {
+    if (!G || !G.mock || G.done) return;
+    lsSet(LS.mock, JSON.stringify({ mid: G.mid, name: G.mname, neg: G.neg, ids: G.qs.map(function (q) { return q.id; }), perms: G.qs.map(function (q) { return q.perm; }), secs: G.qs.map(function (q) { return q.sec; }), ans: G.ans, marked: G.marked, cur: G.cur, endAt: G.endAt, total: G.total }));
+  }
+  function mockResume() {
+    var d = readJ(LS.mock, null);
+    if (!d || !(MOCKS[d.mid] || d.mid === "subj") || !Array.isArray(d.ids) || !d.ids.length) return null;
+    var ans = (d.ans || []).filter(function (a) { return a > -1; }).length, left = d.endAt - Date.now();
+    return { d: d, answered: ans, n: d.ids.length, left: left, name: d.name || (MOCKS[d.mid] ? MOCKS[d.mid].name : "Subject Mock") };
+  }
+  function startMock(resume) {
+    if (bankState !== "ok") return;
+    var qs = [], ans = [], marked = [], cur = 0, endAt, total, neg, mid, d, i, mname = "";
+    if (resume) {
+      d = resume.d; mid = d.mid; neg = +d.neg || 0; mname = resume.name;
+      for (i = 0; i < d.ids.length; i++) {
+        var raw = bankById(d.ids[i]); if (!raw) continue;
+        qs.push(prepMock({ q: raw, sec: d.secs && d.secs[i] || "General" }, d.perms && d.perms[i]));
+        ans.push(d.ans && d.ans[i] > -1 ? d.ans[i] : -1); marked.push(!!(d.marked && d.marked[i]));
+      }
+      cur = Math.min(Math.max(+d.cur || 0, 0), Math.max(qs.length - 1, 0)); endAt = d.endAt; total = d.total;
+    } else {
+      mid = MS.id; neg = MS.neg; mname = mockPre(mid).name;
+      var items = pickMock(mid); if (items.length < 5) { toast("Not enough questions for this mock"); return; }
+      qs = items.map(function (it) { return prepMock(it); }); qs.forEach(function () { ans.push(-1); marked.push(false); });
+      total = mockMinutes(mid) * 60000; endAt = Date.now() + total;
+    }
+    if (!qs.length) { lsSet(LS.mock, ""); toast("This test is no longer available"); return; }
+    G = { mock: true, mid: mid, mname: mname, neg: neg, qs: qs, ans: ans, marked: marked, cur: cur, total: total, startT: endAt - total, endAt: endAt, done: false, tick: 0, adv: 0, locked: false, quitAt: 0, log: [], pal: false, confirm: false, timeUp: false };
+    screen = "mock"; sfx("click"); saveMock();
+    if (endAt - Date.now() <= 0) { G.timeUp = true; finish(); return; }
+    renderMock(); G.tick = setInterval(tick, 250);
+  }
+  function renderMockSet() {
+    var rs = mockResume(), hist = readJ(LS.mockhist, []), P = mockPre(MS.id), cnt = mockCount(MS.id), h, sjOn = MS.id === "subj", sjPool = 0;
+    h = '<div class="qa-wrap"><div class="qa-hud"><button type="button" class="qa-ic btn-tap" data-a="setup" aria-label="Back">' + ico("arrow-left") + '</button><div class="qa-hud-mid"><span class="font-extrabold text-sm">Mock Test</span></div><span style="width:36px"></span></div>';
+    h += '<div class="qa-glass p-3.5 mt-3 space-y-3">';
+    if (rs) h += '<button type="button" class="qa-qp btn-tap w-full" data-a="qp" data-k="mresume"><span class="qa-qp-ic">' + ico("play") + '</span><span class="min-w-0"><b>Resume: ' + esc(rs.name) + "</b><small>" + rs.answered + "/" + rs.n + " answered · " + (rs.left > 0 ? Math.ceil(rs.left / 60000) + " min left" : "time over — tap to submit") + "</small></span></button>";
+    h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Choose Test</span><span class="qa-lbl-hint">no instant answers</span></div><div class="grid gap-2 mt-1">' +
+      MOCK_ORDER.map(function (id) {
+        var p = MOCKS[id], on = MS.id === id, c = mockCount(id), last = hist.filter(function (x) { return x.mid === id; })[0];
+        return '<button type="button" class="qa-qp qa-mp btn-tap' + (on ? " on" : "") + '" data-a="mpre" data-k="' + id + '" aria-pressed="' + on + '"' + (c < 5 ? " disabled" : "") + '><span class="qa-qp-ic">' + ico(p.icon) + '</span><span class="min-w-0"><b>' + esc(p.name) + "</b><small>" + c + " Qs · " + mockMinutes(id) + " min · " + esc(p.desc) + (last ? " · last " + fmtMarks(last.marks) + "/" + last.n : "") + "</small></span></button>";
+      }).join("") + "</div></div>";
+    var sjSel = subjFind(MS.subj); if (sjSel) sjPool = bank.filter(sjSel.fn).length;
+    if (sjOn && sjPool && MS.cnt > sjPool) { MS.cnt = [10, 25, 50].filter(function (c) { return c <= sjPool; }).pop() || 10; P = mockPre(MS.id); cnt = mockCount(MS.id); }
+    h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Subject-wise Mock</span><span class="qa-lbl-hint">one subject only</span></div>' + subjGroups().map(function (gr) {
+      return '<div class="qa-lbl" style="margin:8px 0 4px;font-size:10.5px;opacity:.8">' + esc(gr.title) + '</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + gr.items.map(function (it) {
+        var n = bank.filter(it.fn).length, on = sjOn && MS.subj === it.key;
+        return '<button type="button" class="qa-pill btn-tap' + (on ? " on" : "") + '" data-a="msj" data-k="' + it.key + '" aria-pressed="' + on + '"' + (n < 10 ? " disabled" : "") + ">" + esc(it.short) + '<span class="qa-n">' + n + "</span></button>";
+      }).join("") + "</div>";
+    }).join("") + "</div>";
+    if (sjOn) h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Questions</span><span class="qa-lbl-hint">' + mockMinutes("subj") + " min</span></div><div class=\"grid grid-cols-3 gap-1.5 mt-1\">" +
+      [10, 25, 50].map(function (c) { return '<button type="button" class="qa-pill btn-tap text-center' + (MS.cnt === c ? " on" : "") + '" style="padding:5px 0" data-a="mcnt" data-k="' + c + '"' + (c > sjPool ? " disabled" : "") + ' aria-pressed="' + (MS.cnt === c) + '">' + c + "</button>"; }).join("") + "</div></div>";
+    h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Negative Marking</span><span class="qa-lbl-hint">per wrong answer</span></div><div class="grid grid-cols-3 gap-1.5 mt-1">' +
+      [[0, "Off"], [0.25, "−¼"], [0.33, "−⅓"]].map(function (x) { return '<button type="button" class="qa-pill btn-tap text-center' + (MS.neg === x[0] ? " on" : "") + '" style="padding:5px 0" data-a="mneg" data-k="' + x[0] + '" aria-pressed="' + (MS.neg === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
+    h += '<div class="qa-inner p-3 text-xs qa-t2 font-semibold" style="line-height:1.55">• +1 mark per correct answer' + (MS.neg ? ", −" + MS.neg + " per wrong" : ", no negative marking") + "<br>• One timer for the whole test (" + mockMinutes(MS.id) + " min), auto-submits at zero<br>• Move between questions, change answers, mark for review<br>• Pass mark " + PASS_PCT + "% · answers shown only after you submit<br>• Leave and come back — your progress is saved</div>";
+    h += '<button type="button" class="qa-cta btn-tap" data-a="mstart"' + (cnt < 5 ? " disabled" : "") + ">" + ico("play") + "Start " + esc(P.name) + "</button></div></div>";
+    view.innerHTML = h; icons();
+  }
+  function renderMock() {
+    if (!G || !G.mock) return;
+    var n = G.qs.length, i = G.cur, q = G.qs[i], ansN = G.ans.filter(function (a) { return a > -1; }).length, mk = G.marked.filter(Boolean).length, h;
+    h = '<div class="qa-wrap"><div class="qa-hud"><button type="button" class="qa-ic btn-tap" data-a="mquit" aria-label="Leave test">' + ico("x") + "</button>" +
+      '<div class="qa-hud-mid"><div class="qa-chip" id="qa-timechip">' + ico("clock") + '<span id="qa-time">' + fmt(Math.max(0, G.endAt - Date.now())) + "</span></div></div>" +
+      '<button type="button" class="qa-chip amb btn-tap" data-a="mpal" aria-expanded="' + !!G.pal + '">' + ico("layout-grid") + '<span id="qa-mans">' + ansN + "/" + n + "</span></button></div>";
+    if (G.pal) {
+      h += '<div class="qa-glass p-3 mt-3"><div class="qa-pgrid">' + G.qs.map(function (x, j) {
+        return '<button type="button" class="qa-pn btn-tap' + (j === i ? " cur" : "") + (G.ans[j] > -1 ? " ans" : "") + (G.marked[j] ? " mk" : "") + '" data-a="mgo" data-k="' + j + '" aria-label="Question ' + (j + 1) + '">' + (j + 1) + "</button>";
+      }).join("") + '</div><div class="qa-pleg"><span><i class="ans"></i>Answered</span><span><i class="mk"></i>Marked</span><span><i></i>Not answered</span></div></div>';
+    }
+    if (G.confirm) {
+      h += '<div class="qa-glass qa-card mt-3" style="text-align:center"><div class="qa-qtag">Submit test?</div><div class="grid grid-cols-3 gap-2 mt-2"><div class="qa-inner qa-stat"><b>' + ansN + "</b><span>Answered</span></div><div class=\"qa-inner qa-stat\"><b>" + (n - ansN) + "</b><span>Not answered</span></div><div class=\"qa-inner qa-stat\"><b>" + mk + "</b><span>Marked</span></div></div>" +
+        '<p class="text-xs qa-t2 font-semibold mt-3">You can’t change answers after submitting.</p></div>' +
+        '<div class="mt-3 grid gap-2"><button type="button" class="qa-cta btn-tap" data-a="msubgo">' + ico("check") + 'Submit Now</button><button type="button" class="qa-sec btn-tap" data-a="msubback">Go Back to Test</button></div></div>';
+      view.innerHTML = h; icons(); tick(); return;
+    }
+    h += '<div class="qa-prog-meta"><span>Question <b>' + (i + 1) + "</b> of " + n + "</span><span>" + esc(q.sec) + "</span></div>" +
+      '<div class="qa-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(ansN / n * 100) + '"><div class="qa-fill" style="width:' + Math.round(ansN / n * 100) + '%"></div></div>' +
+      '<div class="qa-glass qa-card qa-nosel" id="qa-mcard"><div class="qa-qtag">' + esc(q.tag || "Mock") + (G.marked[i] ? " · ⚑ Marked" : "") + '</div><p class="qa-q">' + esc(q.q) + "</p></div>" +
+      '<div class="qa-opts qa-nosel" id="qa-opts">' + q.o.map(function (o, k) {
+        var on = G.ans[i] === k;
+        return '<button type="button" class="qa-opt btn-tap' + (on ? " qa-msel" : "") + '" data-a="mopt" data-k="' + k + '"><span class="qa-let">' + "ABCD".charAt(k) + "</span><span>" + esc(o.t) + "</span></button>";
+      }).join("") + "</div>" +
+      '<div class="qa-ll" style="grid-template-columns:1fr 1.3fr 1fr"><button type="button" class="qa-sec btn-tap" data-a="mprev"' + (i === 0 ? " disabled" : "") + ">" + ico("chevron-left") + "<span>Prev</span></button>" +
+      '<button type="button" class="qa-sec btn-tap' + (G.marked[i] ? " qa-msel" : "") + '" data-a="mmark">' + ico("flag") + "<span>" + (G.marked[i] ? "Unmark" : "Mark") + "</span></button>" +
+      (i < n - 1 ? '<button type="button" class="qa-sec btn-tap" data-a="mnext"><span>Next</span>' + ico("chevron-right") + "</button>" : '<button type="button" class="qa-sec btn-tap" data-a="msub"><span>Finish</span>' + ico("check") + "</button>") + "</div>" +
+      '<button type="button" class="qa-sec btn-tap w-full mt-2" data-a="msub">' + ico("send") + "<span>Submit Test</span></button></div>";
+    view.innerHTML = h; icons(); tick();
+  }
+  function mockGo(j) {
+    if (!G || !G.mock || G.done) return;
+    G.cur = Math.min(Math.max(j, 0), G.qs.length - 1); G.pal = false; G.confirm = false; saveMock(); renderMock();
+    try { var c = $("qa-mcard"); if (c) c.scrollIntoView({ block: "center" }); } catch (e) { }
+  }
+  function mockPick(k) {
+    if (!G || !G.mock || G.done) return;
+    G.ans[G.cur] = G.ans[G.cur] === k ? -1 : k; saveMock(); sfx("click");
+    var bs = root.querySelectorAll(".qa-opt");
+    Array.prototype.forEach.call(bs, function (b, i) { b.classList.toggle("qa-msel", i === G.ans[G.cur]); });
+    var el = $("qa-mans"); if (el) el.textContent = G.ans.filter(function (a) { return a > -1; }).length + "/" + G.qs.length;
+    if (G.pal) renderMock();
+  }
+  function mockFinish() {
+    var n = G.qs.length, c = 0, w = 0, u = 0, secs = {}, order = [];
+    var review = G.qs.map(function (q, i) {
+      var ci = 0; q.o.forEach(function (o, j) { if (o.ok) ci = j; });
+      var pk = G.ans[i] > -1 ? G.ans[i] : -1, sc = secs[q.sec];
+      if (!sc) { sc = secs[q.sec] = { name: q.sec, n: 0, c: 0, w: 0 }; order.push(q.sec); }
+      sc.n++;
+      if (pk < 0) u++; else if (pk === ci) { c++; sc.c++; G.log[i] = { k: pk, ok: true }; } else { w++; sc.w++; G.log[i] = { k: pk, ok: false }; }
+      return { id: q.id, exp: q.exp, q: q.q, tag: q.tag, opts: q.o.map(function (o) { return o.t; }), correct: ci, pick: pk };
+    });
+    var marks = c - G.neg * w, pct = Math.max(0, Math.round(marks / n * 100)), s = bumpStreak(), el = Math.min(Date.now() - G.startT, G.total);
+    recordStats(G); lsSet(LS.mock, "");
+    var hist = readJ(LS.mockhist, []); if (!Array.isArray(hist)) hist = [];
+    hist.unshift({ d: ymd(new Date()), mid: G.mid, marks: Math.round(marks * 100) / 100, n: n, pct: pct }); lsSet(LS.mockhist, JSON.stringify(hist.slice(0, 20)));
+    reviewOpen = false; reviewFilter = "all";
+    last = { mock: true, kind: "mock", review: review, score: fmtMarks(marks), marks: marks, max: n, correct: c, wrong: w, skipped: u, n: n, acc: pct, pct: pct, pass: pct >= PASS_PCT, neg: G.neg, secs: order.map(function (k) { return secs[k]; }), ms: el, label: G.mname || (MOCKS[G.mid] ? MOCKS[G.mid].name : "Mock Test"), name: S.name || "Player", streak: s.n, best: s.best, bestCombo: 0, timeUp: G.timeUp, date: new Date(),
+      retryIds: review.filter(function (x) { return x.pick !== x.correct; }).map(function (x) { return x.id; }) };
+    if (last.pass) sfx("win");
+    screen = "result"; render();
+  }
+  function renderMockResult() {
+    var r = last, circ = 2 * Math.PI * 56, targetOff = circ * (1 - Math.min(r.pct, 100) / 100), att = r.correct + r.wrong;
+    var h = '<div class="qa-wrap"><div class="qa-glass qa-res-hero">' + (r.timeUp ? '<div class="text-xs font-extrabold" style="color:var(--qa-bdc);margin-bottom:4px">TIME’S UP — AUTO-SUBMITTED</div>' : "") +
+      '<div class="text-xs font-extrabold qa-t2 uppercase tracking-wider">' + esc(r.name) + " · " + esc(r.label) + "</div>" +
+      '<div class="qa-gauge"><svg viewBox="0 0 132 132" aria-hidden="true"><defs><linearGradient id="qaGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient></defs>' +
+      '<circle class="qa-gauge-bg" cx="66" cy="66" r="56"/><circle id="qa-gauge-fg" class="qa-gauge-fg" cx="66" cy="66" r="56" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + circ.toFixed(1) + '"/></svg>' +
+      '<div class="qa-gauge-in"><span class="qa-gauge-pct">' + r.pct + '%</span><span class="qa-gauge-lbl">SCORE</span></div></div>' +
+      '<div class="qa-big">' + fmtMarks(r.marks) + '<span class="text-sm qa-t2 font-bold" style="-webkit-text-fill-color:var(--qa-t2)"> / ' + r.n + " marks</span></div>" +
+      '<div class="mt-1.5 text-sm font-extrabold" style="color:' + (r.pass ? "var(--qa-okc)" : "var(--qa-bdc)") + '">' + (r.pass ? "PASSED" : "NOT PASSED") + ' <span class="qa-t2 font-bold">· pass mark ' + PASS_PCT + "%</span></div></div>";
+    h += '<div class="grid grid-cols-3 gap-2 mt-3"><div class="qa-glass qa-stat"><b>' + r.correct + '</b><span>Correct</span></div><div class="qa-glass qa-stat"><b>' + r.wrong + '</b><span>Wrong' + (r.neg && r.wrong ? " (−" + fmtMarks(r.wrong * r.neg) + ")" : "") + '</span></div><div class="qa-glass qa-stat"><b>' + r.skipped + "</b><span>Unattempted</span></div></div>" +
+      '<div class="grid grid-cols-2 gap-2 mt-2"><div class="qa-glass qa-stat"><b>' + fmt(r.ms) + '</b><span>Time Taken</span></div><div class="qa-glass qa-stat"><b>' + (att ? Math.round(r.correct / att * 100) : 0) + '%</b><span>Accuracy (attempted)</span></div></div>';
+    h += '<div class="qa-glass mt-3 p-3"><div class="qa-lbl" style="margin-bottom:6px">Section-wise</div>' + r.secs.map(function (s) {
+      var p = s.n ? Math.round(s.c / s.n * 100) : 0;
+      return '<div class="qa-sc"><div class="qa-sc-top"><span>' + esc(s.name) + "</span><b>" + s.c + "/" + s.n + ' · ' + p + '%</b></div><div class="qa-sc-bar"><i style="width:' + p + '%"></i></div></div>';
+    }).join("") + "</div>";
+    h += '<div class="qa-glass mt-3 p-2.5' + (reviewOpen ? " qa-open" : "") + '" id="qa-revbox"><button type="button" class="qa-sec btn-tap w-full" data-a="review" id="qa-revbtn" aria-expanded="' + reviewOpen + '" aria-controls="qa-rev">' + ico("list-checks") + "<span>Review All " + r.n + " Answers</span>" + ico("chevron-down", "qa-chev") + "</button>" +
+      '<div class="qa-rv" id="qa-rev"' + (reviewOpen ? "" : " hidden") + ">" + chipsHtml(r) + '<div class="qa-rvl" id="qa-rvl">' + reviewHtml(r) + "</div></div></div>";
+    var nRetry = (r.retryIds || []).filter(function (id) { return !!bankById(id); }).length;
+    h += '<div class="mt-4 grid gap-2.5">' + (nRetry ? '<button type="button" class="qa-cta btn-tap" data-a="wretry">' + ico("target") + "Practise My Mistakes (" + nRetry + ")</button>" : "") +
+      '<button type="button" class="' + (nRetry ? "qa-sec" : "qa-cta") + ' btn-tap" data-a="qp" data-k="mock">' + ico("clipboard-check") + "New Mock Test</button>" +
+      '<div class="grid ' + (canShareFiles() ? "grid-cols-2" : "grid-cols-1") + ' gap-2"><button type="button" class="qa-sec btn-tap" data-a="dl">' + ico("download") + "Save Card (PNG)</button>" + (canShareFiles() ? '<button type="button" class="qa-sec btn-tap" data-a="share">' + ico("share-2") + "Share</button>" : "") + "</div>" +
+      '<button type="button" class="qa-sec btn-tap" data-a="setup">' + ico("sliders-horizontal") + "Back to Arena</button></div></div>";
+    view.innerHTML = h; icons();
+    requestAnimationFrame(function () { var fg = $("qa-gauge-fg"); if (fg) fg.setAttribute("stroke-dashoffset", targetOff.toFixed(1)); });
   }
 
   /* ---------- PNG result card ---------- */
@@ -1327,7 +1700,7 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
     var rg = x.createRadialGradient(W / 2, 520, 20, W / 2, 520, 620); rg.addColorStop(0, "rgba(249,115,22,.28)"); rg.addColorStop(1, "rgba(249,115,22,0)"); x.fillStyle = rg; x.fillRect(0, 0, W, H);
     x.textAlign = "center"; x.textBaseline = "alphabetic";
     if ("letterSpacing" in x) x.letterSpacing = "8px";
-    x.fillStyle = "#fb923c"; x.font = "800 40px " + F; x.fillText("QUIZ RESULT", W / 2, 120);
+    x.fillStyle = "#fb923c"; x.font = "800 40px " + F; x.fillText(r.mock ? "MOCK TEST RESULT" : "QUIZ RESULT", W / 2, 120);
     if ("letterSpacing" in x) x.letterSpacing = "0px";
     x.fillStyle = "#f8fafc"; x.font = "700 58px " + F; x.fillText(fit(x, r.name, 900), W / 2, 210);
     x.fillStyle = "#94a3b8"; x.font = "500 34px " + F; x.fillText(fit(x, r.label, 900), W / 2, 268);
@@ -1340,7 +1713,7 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
     x.fillStyle = "#f8fafc"; x.font = "800 120px " + F; x.fillText(r.acc + "%", cx, cy + 36);
     x.fillStyle = "#94a3b8"; x.font = "700 30px " + F; x.fillText("ACCURACY", cx, cy + 90);
     x.fillStyle = "#fbbf24"; x.font = "900 150px " + F; x.fillText(String(r.score), cx, 880);
-    x.fillStyle = "#94a3b8"; x.font = "600 34px " + F; x.fillText("of " + r.max + " points", cx, 934);
+    x.fillStyle = "#94a3b8"; x.font = "600 34px " + F; x.fillText("of " + r.max + (r.mock ? " marks" : " points"), cx, 934);
     var stats = [["CORRECT", r.correct + "/" + r.n], ["TIME", fmt(r.ms)], ["STREAK", r.streak + (r.streak === 1 ? " day" : " days")]];
     stats.forEach(function (s, i) {
       var bx = 70 + i * 322, by = 1000, bw = 296, bh = 140;
@@ -2185,6 +2558,7 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
       if (checkQ(it)) return;
       var prev = seen ? map[it.id] : null;
       map[it.id] = { id: it.id, group: it.group, sub: it.sub, q: it.q, opts: it.opts.slice(), ans: it.ans };
+      if (typeof it.exp === "string" && it.exp) map[it.id].exp = it.exp;
       if (prev && prev.mod && prev.sub === it.sub) map[it.id].mod = prev.mod;
       if (!seen) order.push(it.id);
     });
@@ -2477,6 +2851,8 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
     else if (screen === "countdown" && R && R.room) renderCountdown();
     else if (screen === "mwait" && R && R.room) renderWait();
     else if (screen === "mresult" && R && R.final) renderPodium();
+    else if (screen === "mock" && G && G.mock && !G.done) renderMock();
+    else if (screen === "mockset") renderMockSet();
     else if (screen === "result" && last) renderResult();
     else { screen = "setup"; renderSetup(); }
   }
@@ -2491,6 +2867,31 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
     else if (a === "yr") { S.main = "iti"; S.sub = k === "y2" ? "y2" : "y1"; elecOpen = true; ensureCount(); savePrefs(); sfx("click"); renderSetup(); }
     else if (a === "mod") { var ep0 = elecParts(S.main, S.sub); if (ep0 && ep0.yr) { S.sub = ep0.yr + (k ? ":" + k : ""); elecOpen = false; ensureCount(); savePrefs(); sfx("click"); renderSetup(); } }
     else if (a === "review") toggleReview();
+    else if (a === "rvf") setRvFilter(k);
+    else if (a === "bm") { var on = toggleSaved(+k); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); toast(on ? "Saved for practice" : "Removed from saved"); sfx("click"); }
+    else if (a === "qp") quickPlay(k);
+    else if (a === "wretry") { var rq = ((last && last.retryIds) || []).map(bankById).filter(Boolean); if (rq.length) startSolo({ qs: shuffle(rq), kind: "miss", label: "Mistakes Practice" }); }
+    else if (a === "mpre") { MS.id = k; MS.neg = MOCKS[k].neg; saveMockCfg(); sfx("click"); renderMockSet(); }
+    else if (a === "msj") { MS.id = "subj"; MS.subj = k; saveMockCfg(); sfx("click"); renderMockSet(); }
+    else if (a === "mcnt") { MS.cnt = +k; saveMockCfg(); sfx("click"); renderMockSet(); }
+    else if (a === "mneg") { MS.neg = +k; saveMockCfg(); sfx("click"); renderMockSet(); }
+    else if (a === "mstart") { if (readJ(LS.mock, null) && !window.confirm("Starting a new mock will replace your saved unfinished test. Continue?")) return; startMock(null); }
+    else if (a === "mopt") mockPick(+k);
+    else if (a === "mgo") mockGo(+k);
+    else if (a === "mprev") mockGo(G.cur - 1);
+    else if (a === "mnext") mockGo(G.cur + 1);
+    else if (a === "mmark") { if (G && G.mock) { G.marked[G.cur] = !G.marked[G.cur]; saveMock(); renderMock(); } }
+    else if (a === "mpal") { if (G && G.mock) { G.pal = !G.pal; G.confirm = false; renderMock(); } }
+    else if (a === "msub") { if (G && G.mock) { G.confirm = true; G.pal = false; renderMock(); } }
+    else if (a === "msubback") { if (G && G.mock) { G.confirm = false; renderMock(); } }
+    else if (a === "msubgo") { if (G && G.mock) finish(); }
+    else if (a === "mquit") {
+      var nowM = Date.now();
+      if (G && G.mock && nowM - G.quitAt < 2500) { saveMock(); stopGame(); screen = "mockset"; render(); }
+      else { if (G) G.quitAt = nowM; toast("Progress is saved · timer keeps running · tap ✕ again to leave"); }
+    }
+    else if (a === "llf") useFifty();
+    else if (a === "lls") skipQ();
     else if (a === "players") { S.players = +k; savePrefs(); sfx("click"); renderSetup(); }
     else if (a === "btype") { S.battle = k === "tug" ? "tug" : "classic"; savePrefs(); sfx("click"); renderSetup(); }
     else if (a === "count") { S.count = +k; savePrefs(); sfx("click"); renderSetup(); }

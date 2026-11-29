@@ -13872,10 +13872,10 @@ function preview(c, cw, t) {
   var css = [
     "#quiz-arena-root{--w-ac:#fbbf24;--w-v:#8b5cf6;--w-c:#22d3ee;--w-r:20px;position:relative;isolation:isolate}",
     /* aurora backdrop */
-    "#quiz-arena-root::before{content:'';position:absolute;inset:-20px -10px;z-index:-1;pointer-events:none;border-radius:32px;background:radial-gradient(60% 40% at 12% 0%,rgba(139,92,246,.30),transparent 70%),radial-gradient(50% 35% at 95% 10%,rgba(34,211,238,.22),transparent 70%),radial-gradient(60% 40% at 50% 100%,rgba(251,191,36,.14),transparent 70%);animation:wowAur 14s ease-in-out infinite alternate}",
+    "#quiz-arena-root::before{content:'';position:absolute;inset:-20px -10px;z-index:-1;pointer-events:none;border-radius:32px;background:radial-gradient(60% 40% at 12% 0%,rgba(139,92,246,.30),transparent 70%),radial-gradient(50% 35% at 95% 10%,rgba(34,211,238,.22),transparent 70%),radial-gradient(60% 40% at 50% 100%,rgba(251,191,36,.14),transparent 70%)}",
     "@keyframes wowAur{to{transform:translateY(10px) scale(1.04);opacity:.8}}",
     H + ".ag-glass{border-radius:var(--w-r);border-color:rgba(255,255,255,.10);background:linear-gradient(180deg,rgba(30,27,75,.62),rgba(15,23,42,.72));box-shadow:0 18px 40px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.10)}",
-    "html.bright-mode " + H + ".ag-glass{background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(241,245,249,.86))}",
+    "html.bright-mode #quiz-arena-root " + ".ag-glass{background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(241,245,249,.86))}",
 
     /* ---- game switcher ---- */
     H + ".ag-bar{padding:6px;border-radius:24px;margin-bottom:14px}",
@@ -13883,14 +13883,13 @@ function preview(c, cw, t) {
     H + ".ag-tab{min-height:62px;font-size:11px;letter-spacing:.02em;border-radius:18px}",
 
     /* ---- Studio header ---- */
-    H + ".ag-cz{border:0;border-radius:24px;position:relative;margin-bottom:14px;background:linear-gradient(#171433,#0f172a) padding-box,conic-gradient(from var(--wa,0deg),#fbbf24,#ec4899,#8b5cf6,#22d3ee,#fbbf24) border-box;border:1.5px solid transparent;animation:wowSpin 8s linear infinite}",
+    H + ".ag-cz{border:0;border-radius:24px;position:relative;margin-bottom:14px;background:linear-gradient(#171433,#0f172a) padding-box,conic-gradient(from 135deg,#fbbf24,#ec4899,#8b5cf6,#22d3ee,#fbbf24) border-box;border:1.5px solid transparent}",
     "@property --wa{syntax:'<angle>';inherits:false;initial-value:0deg}",
     "@keyframes wowSpin{to{--wa:360deg}}",
-    "html.bright-mode " + H + ".ag-cz{background:linear-gradient(#fff,#f8fafc) padding-box,conic-gradient(from var(--wa,0deg),#f59e0b,#ec4899,#8b5cf6,#0ea5e9,#f59e0b) border-box}",
-    H + ".ag-cz:not(.open){animation-duration:14s}",
+    "html.bright-mode #quiz-arena-root " + ".ag-cz{background:linear-gradient(#fff,#f8fafc) padding-box,conic-gradient(from 135deg,#f59e0b,#ec4899,#8b5cf6,#0ea5e9,#f59e0b) border-box}",
     H + ".ag-cz-h{padding:13px 14px;background:none}",
     H + ".ag-cz-ic{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#fbbf24,#ec4899 60%,#8b5cf6);color:#fff;border:0;box-shadow:0 8px 20px -6px rgba(236,72,153,.7)}",
-    H + ".ag-cz-t{font-size:15px;letter-spacing:.01em}",
+    H + ".ag-cz-t{font-size:15px;letter-spacing:.01em;color:var(--ag-tx)}",
     H + ".ag-cz-s{font-size:11.5px}",
     H + ".ag-badge,#quiz-arena-root .as-badge{background:linear-gradient(135deg,#fde047,#f59e0b);color:#1f1300;border-radius:8px;padding:2px 7px}",
 
@@ -13898,16 +13897,16 @@ function preview(c, cw, t) {
     H + ".ag-wrap:not(.ag-playing) .ag-cz.open .ag-cz-in{overflow-y:auto;overscroll-behavior:contain;max-height:min(76vh,640px);scrollbar-width:thin}",
     H + ".ag-cz-pad{padding:0 12px 16px;border-top:0}",
     H + ".wow-stk{position:sticky;top:0;z-index:5;padding:8px 0 8px;margin:0 -12px 8px;padding-left:12px;padding-right:12px;background:linear-gradient(#0f172a 82%,rgba(15,23,42,0));backdrop-filter:blur(8px)}",
-    "html.bright-mode " + H + ".wow-stk{background:linear-gradient(#f8fafc 82%,rgba(248,250,252,0))}",
+    "html.bright-mode #quiz-arena-root " + ".wow-stk{background:linear-gradient(#f8fafc 82%,rgba(248,250,252,0))}",
     H + ".as-pv,#quiz-arena-root .ag-pv-box{margin:0 0 8px;border-radius:18px;border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 30px -14px #000}",
-    H + ".as-pv-cv,#quiz-arena-root .ag-pv-cv{height:96px}",
+    H + ".as-pv-cv,#quiz-arena-root .ag-pv-cv{height:84px}",
     H + ".as-tabs,#quiz-arena-root .ag-cz-tabs{display:flex!important;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px;border-radius:16px;margin:0}",
     H + ".as-tabs::-webkit-scrollbar{display:none}",
     H + ".as-tb,#quiz-arena-root .ag-cz-tb{flex:1 0 auto;flex-direction:row!important;gap:6px;padding:9px 13px!important;border-radius:12px;font-size:12px!important;white-space:nowrap}",
     H + ".as-tb.on,#quiz-arena-root .ag-cz-tb.on{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f1300;border-color:transparent;box-shadow:0 6px 16px -6px rgba(245,158,11,.8)}",
     H + ".ag-lbl{display:flex;align-items:center;gap:8px;margin:18px 0 9px;font-size:11px;letter-spacing:.12em;color:var(--ag-tx)}",
     H + ".ag-lbl::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--ag-bd),transparent)}",
-    H + ".ag-seg{border-radius:14px;padding:4px;gap:4px;flex-wrap:wrap}",
+    H + ".ag-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));border-radius:14px;padding:4px;gap:4px}",
     H + ".ag-seg button{border-radius:10px;padding:.6rem .5rem;font-size:12px}",
     H + ".ag-seg button.on{background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(245,158,11,.14))}",
     /* choice cards */
@@ -13950,6 +13949,12 @@ function preview(c, cw, t) {
     /* START: sticky glowing call-to-action */
     H + "div:has(>.lx-cta){position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:6;margin-top:18px!important;padding-top:8px;background:linear-gradient(transparent,rgba(15,23,42,.85) 40%)}",
     H + ".lx-cta{padding:1.05rem 1rem;border-radius:20px;font-size:16px;letter-spacing:.08em;box-shadow:0 18px 34px -10px rgba(245,158,11,.85),0 0 0 1px rgba(255,255,255,.35) inset}",
+    /* light theme: solid light glass, readable borders, light fade behind START */
+    "html.bright-mode #quiz-arena-root .ag-glass:not(.ag-cz){border-color:rgba(100,116,139,.28);box-shadow:0 14px 32px -18px rgba(30,41,59,.35),inset 0 1px 0 rgba(255,255,255,.9)}",
+    "html.bright-mode #quiz-arena-root div:has(>.lx-cta){background:linear-gradient(transparent,rgba(248,250,252,.92) 40%)}",
+    "html.bright-mode #quiz-arena-root .lx-tile{background:linear-gradient(180deg,#fff,#f1f5f9)}",
+    "html.bright-mode #quiz-arena-root .lx-nr{background:rgba(255,255,255,.7)}",
+    "html.bright-mode #quiz-arena-root .ag-seg,html.bright-mode #quiz-arena-root .as-tabs{background:rgba(226,232,240,.7)}",
     "@media(prefers-reduced-motion:reduce){#quiz-arena-root::before,#quiz-arena-root .ag-cz{animation:none!important}}"
   ].join("\n");
   var st = document.createElement("style"); st.id = "wow-style"; st.textContent = css; document.head.appendChild(st);

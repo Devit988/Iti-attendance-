@@ -6322,9 +6322,9 @@
         R + ".lx-pfoot .lx-pcards .lx-pcd.on{transform:translateY(-2px)}",
         /* ---- New PNG card art + animation ---- */
         R + ".lx-pfoot .lx-pcards .lx-pcd{position:relative;background-color:transparent;background-repeat:no-repeat;background-position:center;background-size:100% 100%;border:0;box-shadow:0 3px 8px -2px rgba(0,0,0,.65);transition:transform .22s cubic-bezier(.2,1.4,.4,1),filter .25s,opacity .25s}",
-        R + ".lx-pfoot .lx-pcards .lx-pcd.gold{background-image:url(assets/pc_card_gold.png)}",
-        R + ".lx-pfoot .lx-pcards .lx-pcd.shield{background-image:url(assets/pc_card_shield.png)}",
-        R + ".lx-pfoot .lx-pcards .lx-pcd.nudge{background-image:url(assets/pc_card_nudge.png)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.gold{background-image:url(assets/pc_card2_gold.png)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.shield{background-image:url(assets/pc_card2_shield.png)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.nudge{background-image:url(assets/pc_card2_nudge.png)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd .lx-pci{display:none}",
         R + ".lx-pfoot .lx-pcards .lx-pcd b{position:absolute;left:3px;right:3px;bottom:3px;margin:0;width:auto;border-radius:6px;padding:1.5px 0;background:rgba(0,0,0,.62);font-size:9.5px}",
         R + ".lx-pfoot .lx-pcards .lx-pcd::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0}",

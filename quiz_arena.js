@@ -995,6 +995,29 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
 #quiz-arena-root .qa-cmp > .qa-pill[data-a=topic]:has(.qa-sub) { flex-wrap: wrap; row-gap: 1px; }
 #quiz-arena-root .qa-cmp > .qa-pill[data-a=topic] .qa-sub { order: 3; flex: 0 0 100%; max-width: none; padding-left: 17px; font-size: 9.5px; font-weight: 700; opacity: .92; }
 #quiz-arena-root .qa-cmp > .qa-xp { grid-column: 1 / -1; }
+/* mock subject chips: identical look to the topic matrix */
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj] {
+  --pc: #f59e0b; --pc2: #f97316;
+  position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+  min-height: 46px; padding: 6px 8px 6px 12px; border-radius: 1rem; overflow: hidden;
+  font-size: 12px; font-weight: 800; line-height: 1.12; text-align: left; white-space: normal;
+  color: var(--qa-tx); background: var(--qa-cd2); border: 1.5px solid var(--qa-bd);
+  transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+}
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj]::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(135deg, var(--pc), var(--pc2)); box-shadow: 0 0 9px -1px var(--pc); }
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj] .qa-n { order: 2; flex: none; margin-left: auto; color: var(--pc); background: var(--qa-cd3); border: 1px solid var(--qa-bd); }
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj]:hover:not(:disabled) { border-color: var(--pc); }
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj]:active:not(:disabled) { transform: scale(.97); }
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj].on { color: #fff; border-color: transparent; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); background: linear-gradient(135deg, var(--pc), var(--pc2)); box-shadow: 0 10px 20px -10px var(--pc), inset 0 1px 0 rgba(255, 255, 255, .38); }
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj].on::before { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .3); }
+#quiz-arena-root .qa-cmp > .qa-pill[data-a=msj].on .qa-n { color: #fff; background: rgba(255, 255, 255, .26); border-color: rgba(255, 255, 255, .5); }
+@media (prefers-reduced-motion: reduce) { #quiz-arena-root .qa-cmp > .qa-pill[data-a=msj] { transition: none !important; } }
+#quiz-arena-root .qa-mp.on { border-color: transparent; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); background: linear-gradient(135deg, #f97316, #fbbf24); box-shadow: 0 10px 20px -10px rgba(249, 115, 22, .9), inset 0 1px 0 rgba(255, 255, 255, .38); }
+#quiz-arena-root .qa-mp.on small { color: rgba(255, 255, 255, .92); }
+#quiz-arena-root .qa-mp.on .qa-qp-ic { background: rgba(255, 255, 255, .26); color: #fff; }
+#quiz-arena-root .qa-mp:active:not(:disabled) { transform: scale(.985); }
+#quiz-arena-root .qa-mset .qa-cnt .qa-pill.on { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+
 
 /* live-battle sub panel */
 #quiz-arena-root .qa-mp-box { padding: 12px; gap: 13px; border-radius: 1.15rem; }
@@ -1574,8 +1597,10 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
   }
   function renderMockSet() {
     var rs = mockResume(), hist = readJ(LS.mockhist, []), P = mockPre(MS.id), cnt = mockCount(MS.id), h, sjOn = MS.id === "subj", sjPool = 0;
-    h = '<div class="qa-wrap"><div class="qa-hud"><button type="button" class="qa-ic btn-tap" data-a="setup" aria-label="Back">' + ico("arrow-left") + '</button><div class="qa-hud-mid"><span class="font-extrabold text-sm">Mock Test</span></div><span style="width:36px"></span></div>';
-    h += '<div class="qa-glass p-3.5 mt-3 space-y-3">';
+    var firstDraw = !(view && view.querySelector(".qa-mset"));
+    if (firstDraw) { delete IND.mcnt; delete IND.mneg; }
+    h = '<div class="qa-wrap qa-mset"><div class="qa-hud"><button type="button" class="qa-ic btn-tap" data-a="setup" aria-label="Back">' + ico("arrow-left") + '</button><div class="qa-hud-mid"><span class="font-extrabold text-sm">Mock Test</span></div><span style="width:36px"></span></div>';
+    h += '<div class="qa-glass p-3.5 mt-3 space-y-3' + (firstDraw ? " qa-enter" : "") + '">';
     if (rs) h += '<button type="button" class="qa-qp btn-tap w-full" data-a="qp" data-k="mresume"><span class="qa-qp-ic">' + ico("play") + '</span><span class="min-w-0"><b>Resume: ' + esc(rs.name) + "</b><small>" + rs.answered + "/" + rs.n + " answered · " + (rs.left > 0 ? Math.ceil(rs.left / 60000) + " min left" : "time over — tap to submit") + "</small></span></button>";
     h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Choose Test</span><span class="qa-lbl-hint">no instant answers</span></div><div class="grid gap-2 mt-1">' +
       MOCK_ORDER.map(function (id) {
@@ -1585,18 +1610,22 @@ html.bright-mode #quiz-arena-root .qa-slide:not(.qa-ind-ready) > .qa-pill.on { b
     var sjSel = subjFind(MS.subj); if (sjSel) sjPool = bank.filter(sjSel.fn).length;
     if (sjOn && sjPool && MS.cnt > sjPool) { MS.cnt = [10, 25, 50].filter(function (c) { return c <= sjPool; }).pop() || 10; P = mockPre(MS.id); cnt = mockCount(MS.id); }
     h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Subject-wise Mock</span><span class="qa-lbl-hint">one subject only</span></div>' + subjGroups().map(function (gr) {
-      return '<div class="qa-lbl" style="margin:8px 0 4px;font-size:10.5px;opacity:.8">' + esc(gr.title) + '</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + gr.items.map(function (it) {
+      return '<div class="qa-lbl" style="margin:8px 0 4px;font-size:10.5px;opacity:.8">' + esc(gr.title) + '</div><div class="qa-cmp">' + gr.items.map(function (it) {
         var n = bank.filter(it.fn).length, on = sjOn && MS.subj === it.key;
         return '<button type="button" class="qa-pill btn-tap' + (on ? " on" : "") + '" data-a="msj" data-k="' + it.key + '" aria-pressed="' + on + '"' + (n < 10 ? " disabled" : "") + ">" + esc(it.short) + '<span class="qa-n">' + n + "</span></button>";
       }).join("") + "</div>";
     }).join("") + "</div>";
-    if (sjOn) h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Questions</span><span class="qa-lbl-hint">' + mockMinutes("subj") + " min</span></div><div class=\"grid grid-cols-3 gap-1.5 mt-1\">" +
-      [10, 25, 50].map(function (c) { return '<button type="button" class="qa-pill btn-tap text-center' + (MS.cnt === c ? " on" : "") + '" style="padding:5px 0" data-a="mcnt" data-k="' + c + '"' + (c > sjPool ? " disabled" : "") + ' aria-pressed="' + (MS.cnt === c) + '">' + c + "</button>"; }).join("") + "</div></div>";
-    h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Negative Marking</span><span class="qa-lbl-hint">per wrong answer</span></div><div class="grid grid-cols-3 gap-1.5 mt-1">' +
-      [[0, "Off"], [0.25, "−¼"], [0.33, "−⅓"]].map(function (x) { return '<button type="button" class="qa-pill btn-tap text-center' + (MS.neg === x[0] ? " on" : "") + '" style="padding:5px 0" data-a="mneg" data-k="' + x[0] + '" aria-pressed="' + (MS.neg === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></div>";
+    if (sjOn) h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Questions</span><span class="qa-lbl-hint">' + mockMinutes("subj") + ' min</span></div>' +
+      '<div class="qa-cnt qa-slide" data-slide="mcnt" style="grid-template-columns:repeat(3,1fr)"><span class="qa-ind" aria-hidden="true"></span>' +
+      [10, 25, 50].map(function (c) { return pill("mcnt", c, c, MS.cnt === c, c > sjPool); }).join("") + "</div></div>";
+    h += '<div><div class="qa-lbl-row"><span class="qa-lbl">Negative Marking</span><span class="qa-lbl-hint">per wrong answer</span></div>' +
+      '<div class="qa-cnt qa-slide" data-slide="mneg" style="grid-template-columns:repeat(3,1fr)"><span class="qa-ind" aria-hidden="true"></span>' +
+      [[0, "Off"], [0.25, "−¼"], [0.33, "−⅓"]].map(function (x) { return pill("mneg", x[0], x[1], MS.neg === x[0], false); }).join("") + "</div></div>";
     h += '<div class="qa-inner p-3 text-xs qa-t2 font-semibold" style="line-height:1.55">• +1 mark per correct answer' + (MS.neg ? ", −" + MS.neg + " per wrong" : ", no negative marking") + "<br>• One timer for the whole test (" + mockMinutes(MS.id) + " min), auto-submits at zero<br>• Move between questions, change answers, mark for review<br>• Pass mark " + PASS_PCT + "% · answers shown only after you submit<br>• Leave and come back — your progress is saved</div>";
     h += '<button type="button" class="qa-cta btn-tap" data-a="mstart"' + (cnt < 5 ? " disabled" : "") + ">" + ico("play") + "Start " + esc(P.name) + "</button></div></div>";
     view.innerHTML = h; icons();
+    slideInd(view.querySelector('[data-slide="mcnt"]'), "mcnt");
+    slideInd(view.querySelector('[data-slide="mneg"]'), "mneg");
   }
   function renderMock() {
     if (!G || !G.mock) return;

@@ -1,11 +1,11 @@
-/* ITI CONNECT service worker v3 (Lean Shell + Persistent On-Demand Art Cache)
+/* Soboro service worker v3 (Lean Shell + Persistent On-Demand Art Cache)
    - Offline core app shell + default Royal Kingdom & active S&L/Avatar/Chor-Police sprites
    - Optional extra Arena themes & piece packs cache automatically on first use in ASSETS_CACHE
    - Persistent ASSETS_CACHE survives JS version bumps so updates stay fast on mobile data
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, or sw.js. */
-var VERSION = "v210";
+var VERSION = "v211";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v1";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts

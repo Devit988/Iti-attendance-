@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.2 (v5.11.2 Polish Pass: High-Contrast Owned Corner Badges, Load-Order-Proof Card Overlay Rules, 3P Centre Tray Alignment, Centered Ludo Hero & Lobby Width, Responsive XP Header & Dark Plaque Canvas Fallback)
+/*! Soboro — Arena Games v5.11.2 (v5.11.2 Polish Pass: High-Contrast Owned Corner Badges, Load-Order-Proof Card Overlay Rules, 3P Centre Tray Alignment, Centered Ludo Hero & Lobby Width, Responsive XP Header & Dark Plaque Canvas Fallback)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -6247,7 +6247,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
 
     function renderLobby() {
       var d = rm.data, cols = slColors(), uids = Object.keys(d.players).sort(function (a, b) { return a === d.hostId ? -1 : b === d.hostId ? 1 : (d.players[a].joinedAt || 0) - (d.players[b].joinedAt || 0); });
-      var wa = "https://wa.me/?text=" + encodeURIComponent("Join my ITI CONNECT Snakes & Ladders room! 🎲\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=snakes");
+      var wa = "https://wa.me/?text=" + encodeURIComponent("Join my Soboro Snakes & Ladders room! 🎲\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=snakes");
       var h = '<div class="bg-box"><div class="ag-glass p-4 text-center space-y-3">';
       h += '<div class="flex items-center justify-between"><span class="text-sm font-extrabold">Snakes &amp; Ladders Room</span><button type="button" class="bg-sec" style="padding:.4rem .6rem" data-sl="leave">' + ico("x") + '</button></div>';
       h += '<div><div class="text-xs qa-t2 font-bold">ROOM CODE</div><div class="bg-code">' + rm.code + '</div></div>';
@@ -10611,7 +10611,7 @@ function preview(c, cw, t) {
 
     function renderLobby() {
       var d = rm.data, seats = seatMap(d.maxPlayers, true), cols = seatColors(), uids = Object.keys(d.players).sort(function (a, b) { return a === d.hostId ? -1 : b === d.hostId ? 1 : (d.players[a].joinedAt || 0) - (d.players[b].joinedAt || 0); });
-      var wa = "https://wa.me/?text=" + encodeURIComponent("Join my ITI CONNECT Ludo match! 🎲\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=ludo");
+      var wa = "https://wa.me/?text=" + encodeURIComponent("Join my Soboro Ludo match! 🎲\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=ludo");
       var h = '<div class="lx lx-gap"><div class="ag-glass lx-card lx-enter" style="text-align:center">';
       var rTags = (d.rush ? " · ⚡15T" : "") + (d.capUnlock ? " · ⚔️Kill" : "") + (d.blockade ? " · 🧱Wall" : "") + (d.suddenDeath ? " · 💀SD" : "");
       h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:13px;font-weight:900">🎲 Ludo Room · ' + (d.turbo ? "Turbo" : "Classic") + (d.teams ? " · 🤝 2v2" : "") + rTags + '</span><button type="button" class="lx-ib" data-ld="leave" aria-label="Leave room">' + ico("x") + '</button></div>';
@@ -11094,7 +11094,7 @@ function preview(c, cw, t) {
 })();
 
 /* ================= Arena Studio PRO (merged plugin) ================= */
-/*! ITI CONNECT — Arena Studio PRO v3.0 (Drop-in plugin for arena_games.js)
+/*! Soboro — Arena Studio PRO v3.0 (Drop-in plugin for arena_games.js)
  *  Load right AFTER ./arena_games.js.
  *  Adds: Live Preview Canvas, 13 Presets (incl. Classic Ludo), 11 Textured Boards,
  *  8 Bespoke 3D Pieces, 5 Team Palettes, 6 3D Dice Skins, 5 Trail FX, 3 Center Emblems,

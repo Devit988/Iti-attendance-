@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.10.4 (Card-Cast Spell FX Bugfix & Polish Pass: Full Scroll-Frame Spotlight & Origin Alignment, Zero Double-Bounce Armed Cards, Pause-Frozen Casts, Undo/Continue Cleanup, Multi-Cast Queue, Lightweight Bot Casts, Rolling-Die Pulse Guard, Cinematic-Off Fallback & Yard Shield Targeting)
+/*! ITI CONNECT — Arena Games v5.11.0 (Arcade Lobby UI Redesign: Vibrant Color-Coded 3D Arcade Tiles, Switch-Pill Twists Deck with Collapsible Summary Chips, Neon Player XP Card, Color-Accented Seat Cards, Chunky 3D Play CTA & Full Bright/Dark Mode Polish + Classic Cards & v5.10.4 Cast FX)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -3383,7 +3383,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
     function egThresholds() { return curMax === 50 ? [36, 42, 46] : [75, 85, 95]; }
     var SL_BR_KEY = "iti_sl_bracket_v1", slBr = loadJsonLS(SL_BR_KEY);
     var SL_PC_KEY = "iti_sl_pieces_v1", SL_AV_KEY = "iti_sl_avatars_v1";
-    var cfg = { mode: "ai", diff: loadDiff(), sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, count: 2, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), avatars: loadSeatPieces(SL_AV_KEY), pick: null, avCat: "all", lobPick: false, lobAvPick: false };
+    var cfg = { mode: "ai", diff: loadDiff(), sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, advOpen: ls("iti_sl_adv_open") !== "0", count: 2, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), avatars: loadSeatPieces(SL_AV_KEY), pick: null, avCat: "all", lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, sizeH = 0, dpr = 1;
     var raf = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
@@ -5141,10 +5141,15 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
       var L = slLifeLoad(), lv = slLvlOf(L.xp), a = 55 * (lv - 1) * (lv - 1), b = 55 * lv * lv;
       var pc = Math.max(0, Math.min(100, Math.round((L.xp - a) / (b - a) * 100)));
       var bd = slBadges(L);
-      return '<div class="ag-glass lx-card lx-enter" style="animation-delay:.04s;margin-bottom:10px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:800"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">⭐ Level ' + lv + ' · ' + SL_TITLES[Math.min(SL_TITLES.length - 1, lv - 1)] + '</span><span style="display:flex;align-items:center;gap:6px;flex:none"><span style="opacity:.72;font-size:11px">' + L.xp + ' XP · ' + L.wins + 'W/' + L.games + 'G</span><button type="button" class="lx-lb-btn" data-sl="lb">🏆 Ranks</button><button type="button" class="lx-hist-btn" data-sl="history">' + uiIco("pc_history", "📜") + 'History</button></span></div>' +
-        '<div style="height:7px;border-radius:9px;background:rgba(148,163,184,.25);margin-top:5px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:linear-gradient(90deg,#22c55e,#fbbf24)"></i></div>' +
-        (bd.length ? '<div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:4px">' + bd.slice(0, 4).map(function (x) { return '<span style="font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--ag-on);border:1px solid var(--ag-onb)">' + x + '</span>'; }).join("") + '</div>' : '') +
+      return '<div class="arc-prof arc-prof-sl lx-enter" style="animation-delay:.03s">' +
+        '<div class="arc-prof-top">' +
+          '<div class="arc-lv-badge"><span>LV</span><b>' + lv + '</b></div>' +
+          '<div class="arc-prof-meta"><div class="arc-prof-nm">' + SL_TITLES[Math.min(SL_TITLES.length - 1, lv - 1)] + '</div>' +
+          '<div class="arc-prof-sub">⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</div></div>' +
+          '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-sl="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-sl="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
+        '</div>' +
+        '<div class="arc-xp-bar"><i style="width:' + pc + '%"></i></div>' +
+        (bd.length ? '<div class="arc-badges">' + bd.slice(0, 4).map(function (x) { return '<span>' + x + '</span>'; }).join("") + '</div>' : '') +
         '</div>';
     }
     function slResultExtras(ranked) {
@@ -6061,63 +6066,105 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
     function renderSetup() {
       var K0 = dkit(); if (K0) K0.css();
       var m = cfg.mode, cols = slColors(), i;
-      var brBan = (slBr && nextBracketMatch(slBr)) ? '<div class="lx-resume ag-glass lx-enter" style="margin-bottom:10px"><div class="lx-res-info"><div class="lx-res-t">🏆 Active 4P Cup Bracket</div><div class="lx-res-s">Next: ' + esc(bracketMatchLabel(nextBracketMatch(slBr))) + '</div></div><button type="button" class="lx-res-go" data-sl="tr_open">Open</button><button type="button" class="lx-res-x" data-sl="tr_clear" aria-label="Clear bracket">✕</button></div>' : '';
-      var h = '<div class="bg-box lx">' + rejoinBannerHTML("sl", "snakes") + brBan + slResumeHTML() + slProfileHTML() + '<div class="ag-glass lx-card lx-enter" style="animation-delay:.08s">';
-      h += '<div class="lx-lbl">Game mode</div><div class="lx-g2">' + [
-        ["ai", "bot", "vs Bots", "Play solo"], ["local", "users", "Pass & Play", "Same phone"], ["online", "wifi", "Online", "Play or watch"], ["tourn", "trophy", "4P Cup", "Knockout bracket"]
+      var brBan = (slBr && nextBracketMatch(slBr)) ? '<div class="lx-resume ag-glass lx-enter"><div class="lx-res-info"><div class="lx-res-t">🏆 Active 4P Cup Bracket</div><div class="lx-res-s">Next: ' + esc(bracketMatchLabel(nextBracketMatch(slBr))) + '</div></div><button type="button" class="lx-res-go" data-sl="tr_open">Open</button><button type="button" class="lx-res-x" data-sl="tr_clear" aria-label="Clear bracket">✕</button></div>' : '';
+      var h = '<div class="bg-box lx arc-lobby">' + rejoinBannerHTML("sl", "snakes") + brBan + slResumeHTML() + slProfileHTML();
+
+      /* DECK 1: Core Match Setup (Mode, Format, Difficulty, Players) */
+      h += '<div class="arc-deck arc-core lx-enter" style="animation-delay:.06s">';
+      h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Game Mode</span></div>';
+      h += '<div class="lx-g2 arc-mgrid">' + [
+        ["ai", "bot", "vs Bots", "Solo arcade", "#3b82f6", "#4f46e5", "#1d4ed8"],
+        ["local", "users", "Pass & Play", "Same phone", "#10b981", "#059669", "#047857"],
+        ["online", "wifi", "Online", "Play or watch", "#ec4899", "#8b5cf6", "#9d174d"],
+        ["tourn", "trophy", "4P Cup", "Knockout cup", "#f59e0b", "#ea580c", "#b45309"]
       ].map(function (t) {
-        return '<button type="button" data-sl="mode" data-k="' + t[0] + '" class="lx-tile' + (m === t[0] ? " on" : "") + '"><span class="ic">' + ico(t[1]) + '</span><span class="t">' + t[2] + '</span><span class="s">' + t[3] + '</span></button>';
+        return '<button type="button" data-sl="mode" data-k="' + t[0] + '" class="lx-tile arc-t arc-mode' + (m === t[0] ? " on" : "") + '" style="--tc:' + t[4] + ';--tc2:' + t[5] + ';--tsh:' + t[6] + '"><span class="ic">' + ico(t[1]) + '</span><span class="arc-mt"><span class="t">' + t[2] + '</span><span class="s">' + t[3] + '</span></span></button>';
       }).join("") + '</div>';
 
-      h += '<div class="lx-lbl" style="margin-top:12px">Board format' + (m === "online" ? ' · host picks' : '') + '</div><div class="lx-g2">' +
-        '<button type="button" data-sl="sprint" data-k="0" class="lx-tile' + (!cfg.sprint ? " on" : "") + '"><span class="ic">🏁</span><span class="t">Classic 100</span><span class="s">10×10 full race</span></button>' +
-        '<button type="button" data-sl="sprint" data-k="1" class="lx-tile' + (cfg.sprint ? " on" : "") + '"><span class="ic">⚡</span><span class="t">50-Sq Sprint</span><span class="s">5×10 · fast 2-min</span></button></div>';
+      h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#0ea5e9;--c2:#2563eb">🏁</span><span>Board Format' + (m === "online" ? ' · Host Picks' : '') + '</span></div>';
+      h += '<div class="lx-g2">' +
+        '<button type="button" data-sl="sprint" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.sprint ? " on" : "") + '" style="--tc:#0ea5e9;--tc2:#2563eb;--tsh:#1d4ed8"><span class="ic">🏁</span><span class="arc-mt"><span class="t">Classic 100</span><span class="s">10×10 full race</span></span></button>' +
+        '<button type="button" data-sl="sprint" data-k="1" class="lx-tile arc-t arc-mode' + (cfg.sprint ? " on" : "") + '" style="--tc:#f59e0b;--tc2:#ea580c;--tsh:#c2410c"><span class="ic">⚡</span><span class="arc-mt"><span class="t">50-Sq Sprint</span><span class="s">5×10 · 2-min</span></span></button></div>';
 
-      h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "online" ? "Difficulty · host picks for the room" : "Difficulty") + '</div><div class="lx-g3">' + ["easy", "medium", "hard"].map(function (k) {
-        var D = DIFFS[k], spSub = cfg.sprint ? (k === "easy" ? "5 snakes" : (k === "medium" ? "6 · 2× shift" : "7 · 3× shift")) : D.sub;
-        return '<button type="button" data-sl="diff" data-k="' + k + '" class="lx-tile sl-dt sl-d-' + k + (cfg.diff === k ? " on" : "") + '"><span class="ic">' + ico(D.icon) + '</span><span class="t">' + D.name + '</span><span class="s">' + spSub + '</span></button>';
-      }).join("") + '</div><div class="sl-dnote">' + (cfg.sprint ? SPRINT_DIFFS[cfg.diff].note : DIFFS[cfg.diff].note) + '</div>';
-
-      h += '<div class="lx-lbl" style="margin-top:12px">Board map' + (cfg.mapMode === "daily" ? ' · IST ' + istDateKey() : (cfg.mapMode === "random" ? ' · Seed #' + cfg.randSeed : '')) + '</div><div class="lx-g3">' + [
-        ["classic", "🗺️", "Standard", "Curated"], ["daily", "📅", "Daily IST", "Fair for all"], ["random", "🎲", "Shuffled", "#" + cfg.randSeed]
-      ].map(function (mp) {
-        return '<button type="button" data-sl="mapmode" data-k="' + mp[0] + '" class="lx-tile' + (cfg.mapMode === mp[0] ? " on" : "") + '"><span class="ic">' + mp[1] + '</span><span class="t">' + mp[2] + '</span><span class="s">' + mp[3] + '</span></button>';
-      }).join("") + '</div><div style="margin-top:6px"><button type="button" class="bg-sec" style="width:100%;border-radius:12px;padding:.46rem .7rem;font-size:11.5px;border-color:var(--ag-onb);color:var(--ag-actx)" data-sl="shuffle">🔀 New Random Board Shuffle</button></div>';
-
-      h += '<div class="lx-lbl" style="margin-top:12px">Finish rule (Tile ' + (cfg.sprint ? "50" : "100") + ')</div><div class="lx-g3">' + [
-        ["exact", "🎯", "Exact", "Must land on " + (cfg.sprint ? "50" : "100")], ["bounce", "↩️", "Bounce-Back", "Rebound excess"], ["relaxed", "🏁", "Relaxed", "Overshoot wins"]
-      ].map(function (fr) {
-        return '<button type="button" data-sl="finrule" data-k="' + fr[0] + '" class="lx-tile' + ((cfg.finishRule || "exact") === fr[0] ? " on" : "") + '"><span class="ic">' + fr[1] + '</span><span class="t">' + fr[2] + '</span><span class="s">' + fr[3] + '</span></button>';
-      }).join("") + '</div>';
+      h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">🔥</span><span>' + (m === "online" ? "Difficulty · Host Picks" : "Difficulty") + '</span></div>';
+      var diffTheme = { easy: ["#22c55e", "#16a34a", "#15803d"], medium: ["#f59e0b", "#ea580c", "#b45309"], hard: ["#ef4444", "#dc2626", "#991b1b"] };
+      h += '<div class="lx-g3">' + ["easy", "medium", "hard"].map(function (k) {
+        var D = DIFFS[k], dt = diffTheme[k], spSub = cfg.sprint ? (k === "easy" ? "5 snakes" : (k === "medium" ? "6 · 2× shift" : "7 · 3× shift")) : D.sub;
+        return '<button type="button" data-sl="diff" data-k="' + k + '" class="lx-tile arc-t arc-compact sl-dt sl-d-' + k + (cfg.diff === k ? " on" : "") + '" style="--tc:' + dt[0] + ';--tc2:' + dt[1] + ';--tsh:' + dt[2] + '"><span class="ic">' + ico(D.icon) + '</span><span class="t">' + D.name + '</span><span class="s">' + spSub + '</span></button>';
+      }).join("") + '</div><div class="arc-note">' + (cfg.sprint ? SPRINT_DIFFS[cfg.diff].note : DIFFS[cfg.diff].note) + '</div>';
 
       if (m !== "tourn") {
-        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "online" ? "Room size" : "Players") + '</div><div class="lx-g3">' +
+        h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#8b5cf6;--c2:#ec4899">👥</span><span>' + (m === "online" ? "Room Size" : "Players") + '</span></div><div class="lx-g3">' +
           [2, 3, 4].map(function (n) {
-            return '<button type="button" data-sl="count" data-k="' + n + '" class="lx-tile' + (cfg.count === n ? " on" : "") + '"><span class="t" style="font-size:15px">' + n + 'P</span><span class="dots">' +
+            var pcT = n === 2 ? ["#06b6d4", "#2563eb", "#1d4ed8"] : (n === 3 ? ["#8b5cf6", "#6d28d9", "#5b21b6"] : ["#ec4899", "#db2777", "#9d174d"]);
+            return '<button type="button" data-sl="count" data-k="' + n + '" class="lx-tile arc-t arc-pcount' + (cfg.count === n ? " on" : "") + '" style="--tc:' + pcT[0] + ';--tc2:' + pcT[1] + ';--tsh:' + pcT[2] + '"><span class="t">' + n + 'P</span><span class="dots">' +
               cols.slice(0, n).map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + '</span></button>';
           }).join("") + '</div>';
       }
+      h += '</div>';
 
+      /* DECK 2: Collapsible Arcade Map, Finish Rules & Twists */
       var egOn = egSlitherOnFor(cfg.diff), egLbl = cfg.sprint ? "36 / 42 / 46 glide" : "75 / 85 / 95 glide";
-      h += '<div class="lx-lbl" style="margin-top:12px">Board twists &amp; showcase</div><div class="lx-rules-row">' +
-        '<button type="button" data-sl="egslither" class="lx-rtog' + (egOn ? " on" : "") + '"><span>🐍 Endgame Slither</span><small>' + (egOn ? "ON · " + egLbl : "OFF · Static endgame") + '</small></button>' +
-        '<button type="button" data-sl="fog" class="lx-rtog' + (cfg.fog ? " on" : "") + '"><span>🌫️ Fog of War</span><small>' + (cfg.fog ? "ON · Mist lifts as you climb" : "OFF · Full board visible") + '</small></button>' +
-        (m !== "online" ? '<button type="button" data-sl="crates" class="lx-rtog' + (cfg.crates ? " on" : "") + '"><span>🎁 Mystery Crates</span><small>' + (cfg.crates ? "ON · Surprise gift tiles" : "OFF · Classic board") + '</small></button>' : '') +
-        (m !== "online" && m !== "tourn" ? '<button type="button" data-sl="showcase" class="lx-rtog' + (cfg.showcase ? " on" : "") + '"><span>📺 4-Bot Showcase</span><small>' + (cfg.showcase ? "ON · Watch 4 bots @ 2×" : "OFF · Hands-free preview") + '</small></button>' : '') +
-        '</div>';
+      var finCur = cfg.finishRule || "exact";
+      var slChips = [];
+      slChips.push(cfg.mapMode === "daily" ? ["📅 Daily IST", "#06b6d4"] : (cfg.mapMode === "random" ? ["🎲 #" + cfg.randSeed, "#a855f7"] : ["🗺️ Standard", "#3b82f6"]));
+      slChips.push(finCur === "bounce" ? ["↩️ Bounce", "#f59e0b"] : (finCur === "relaxed" ? ["🏁 Relaxed", "#22c55e"] : ["🎯 Exact", "#ef4444"]));
+      if (egOn) slChips.push(["🐍 Slither", "#10b981"]);
+      if (cfg.fog) slChips.push(["🌫️ Fog", "#6366f1"]);
+      if (m !== "online" && cfg.crates) slChips.push(["🎁 Crates", "#ec4899"]);
+      if (m !== "online" && m !== "tourn" && cfg.showcase) slChips.push(["📺 4-Bot 2×", "#8b5cf6"]);
+
+      h += '<div class="arc-deck arc-twists' + (cfg.advOpen ? " open" : "") + ' lx-enter" style="animation-delay:.1s">';
+      h += '<button type="button" class="arc-acc-hd" data-sl="tog_adv" aria-expanded="' + (cfg.advOpen ? "true" : "false") + '">' +
+        '<span class="arc-sec-ic" style="--c1:#a855f7;--c2:#ec4899">⚡</span>' +
+        '<span class="arc-acc-t"><b>Map, Rules &amp; Twists</b><span class="arc-chips">' + slChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
+        '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
+
+      if (cfg.advOpen) {
+        h += '<div class="arc-acc-body">';
+        h += '<div class="lx-lbl">Board map' + (cfg.mapMode === "daily" ? ' · IST ' + istDateKey() : (cfg.mapMode === "random" ? ' · Seed #' + cfg.randSeed : '')) + '</div><div class="lx-g3">' + [
+          ["classic", "🗺️", "Standard", "Curated", "#3b82f6", "#2563eb", "#1d4ed8"],
+          ["daily", "📅", "Daily IST", "Fair for all", "#06b6d4", "#0284c7", "#0369a1"],
+          ["random", "🎲", "Shuffled", "#" + cfg.randSeed, "#a855f7", "#7c3aed", "#5b21b6"]
+        ].map(function (mp) {
+          return '<button type="button" data-sl="mapmode" data-k="' + mp[0] + '" class="lx-tile arc-t arc-compact' + (cfg.mapMode === mp[0] ? " on" : "") + '" style="--tc:' + mp[4] + ';--tc2:' + mp[5] + ';--tsh:' + mp[6] + '"><span class="ic">' + mp[1] + '</span><span class="t">' + mp[2] + '</span><span class="s">' + mp[3] + '</span></button>';
+        }).join("") + '</div><button type="button" class="arc-shuf-btn" data-sl="shuffle">🔀 New Random Board Shuffle</button>';
+
+        h += '<div class="lx-lbl" style="margin-top:11px">Finish rule (Tile ' + (cfg.sprint ? "50" : "100") + ')</div><div class="lx-g3">' + [
+          ["exact", "🎯", "Exact", "Land on " + (cfg.sprint ? "50" : "100"), "#ef4444", "#dc2626", "#991b1b"],
+          ["bounce", "↩️", "Bounce", "Rebound back", "#f59e0b", "#ea580c", "#b45309"],
+          ["relaxed", "🏁", "Relaxed", "Overshoot wins", "#22c55e", "#16a34a", "#15803d"]
+        ].map(function (fr) {
+          return '<button type="button" data-sl="finrule" data-k="' + fr[0] + '" class="lx-tile arc-t arc-compact' + (finCur === fr[0] ? " on" : "") + '" style="--tc:' + fr[4] + ';--tc2:' + fr[5] + ';--tsh:' + fr[6] + '"><span class="ic">' + fr[1] + '</span><span class="t">' + fr[2] + '</span><span class="s">' + fr[3] + '</span></button>';
+        }).join("") + '</div>';
+
+        h += '<div class="lx-lbl" style="margin-top:11px">Board twists &amp; showcase</div><div class="lx-rules-row">' +
+          '<button type="button" data-sl="egslither" class="lx-rtog arc-sw' + (egOn ? " on" : "") + '" style="--ac:#10b981;--ac2:#059669"><span class="arc-sw-top"><b>🐍 Endgame Slither</b><i class="arc-tog"></i></span><small>' + (egOn ? egLbl : "Static endgame") + '</small></button>' +
+          '<button type="button" data-sl="fog" class="lx-rtog arc-sw' + (cfg.fog ? " on" : "") + '" style="--ac:#6366f1;--ac2:#4f46e5"><span class="arc-sw-top"><b>🌫️ Fog of War</b><i class="arc-tog"></i></span><small>' + (cfg.fog ? "Mist lifts as you climb" : "Full board visible") + '</small></button>' +
+          (m !== "online" ? '<button type="button" data-sl="crates" class="lx-rtog arc-sw' + (cfg.crates ? " on" : "") + '" style="--ac:#ec4899;--ac2:#db2777"><span class="arc-sw-top"><b>🎁 Mystery Crates</b><i class="arc-tog"></i></span><small>' + (cfg.crates ? "Surprise gift tiles" : "Classic board") + '</small></button>' : '') +
+          (m !== "online" && m !== "tourn" ? '<button type="button" data-sl="showcase" class="lx-rtog arc-sw' + (cfg.showcase ? " on" : "") + '" style="--ac:#a855f7;--ac2:#7c3aed"><span class="arc-sw-top"><b>📺 4-Bot Showcase</b><i class="arc-tog"></i></span><small>' + (cfg.showcase ? "Watch 4 bots @ 2×" : "Hands-free preview") + '</small></button>' : '') +
+          '</div></div>';
+      }
+      h += '</div>';
+
+      /* DECK 3: Seats / Online Room + Giant 3D Arcade Play Button */
+      h += '<div class="arc-deck arc-seats lx-enter" style="animation-delay:.14s">';
       if (m === "online") {
-        h += '<div class="lx-lbl" style="margin-top:12px">Your name</div><input class="lx-in" type="text" maxlength="14" data-sl-myname="1" value="' + esc(cfg.myName) + '" placeholder="Player">';
-        h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-sl="create">' + ico("plus") + 'Create Online Room</button></div>';
-        h += '<div style="display:flex;gap:6px;margin-top:10px"><input id="sl-code-in" class="lx-in" style="width:5.4rem;text-align:center;letter-spacing:.18em;font-weight:900" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
-          '<button type="button" class="bg-sec" style="flex:1;font-weight:800;border-radius:14px" data-sl="join">' + ico("log-in") + 'Join</button>' +
-          '<button type="button" class="lx-watch-btn" data-sl="watch" title="Watch live match as spectator">👁️ Watch</button></div>';
-        h += '<div id="sl-net-msg" style="font-size:12px;text-align:center;color:var(--ag-t2);margin-top:8px;min-height:1rem"></div>';
+        h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
+        h += '<input class="lx-in arc-in" type="text" maxlength="14" data-sl-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
+        h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-sl="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
+        h += '<div class="arc-join-row"><input id="sl-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
+          '<button type="button" class="arc-join-btn" data-sl="join">' + ico("log-in") + 'Join</button>' +
+          '<button type="button" class="lx-watch-btn arc-watch-btn" data-sl="watch" title="Watch live match as spectator">👁️ Watch</button></div>';
+        h += '<div id="sl-net-msg" style="font-size:12px;text-align:center;color:var(--ag-t2);margin-top:8px;min-height:1rem;font-weight:700"></div>';
       } else if (cfg.showcase && m !== "tourn") {
-        h += '<div style="margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(168,85,247,.14);border:1.5px solid rgba(192,132,252,.45);font-size:12px;font-weight:700;text-align:center">📺 <b>4-Bot Live Showcase</b> · 4 AI bots battle hands-free at <b>2× speed</b>. Open <b>✨ Arena Studio</b> anytime to preview themes live!</div>';
-        h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-sl="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
+        h += '<div class="arc-show-box">📺 <b>4-Bot Live Showcase</b> · 4 AI bots battle hands-free at <b>2× speed</b>. Open <b>✨ Arena Studio</b> anytime to preview themes live!</div>';
+        h += '<div style="margin-top:12px"><button type="button" class="lx-cta arc-go arc-go-show" data-sl="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCnt = m === "tourn" ? 4 : cfg.count, canMix = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap seat</span>' : 'Seats <span class="cp-hint">· tap piece for colour, shape &amp; avatar</span>') + '</span><span class="cp-mix-row"><button type="button" class="cp-mix" data-sl="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix" data-sl="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div><div class="lx-g2">';
+        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Pieces') + '</span></span>' +
+          '<span class="cp-mix-row"><button type="button" class="cp-mix arc-mix" data-sl="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix arc-mix" data-sl="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div>';
+        h += '<div class="arc-seat-tip">Tap a piece to customize colour, shape &amp; avatar</div><div class="lx-g2">';
         for (i = 0; i < nCnt; i++) {
           var isBotI = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotI ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : "Player " + (i + 1)));
@@ -6126,7 +6173,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
           var pPcI = cfg.pieces[i] || "", pAvI = cfg.avatars[i] || "";
           if (pPcI && api.ensurePieceArt) api.ensurePieceArt(pPcI);
           if (pAvI && api.ensureAvatarArt) api.ensureAvatarArt(pAvI);
-          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-sl="pick" data-k="' + i + '" aria-label="Change colour, piece &amp; avatar" title="Tap to pick colour, piece &amp; avatar" style="--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcI) + '"></canvas></button>' +
+          h += '<div class="lx-nr arc-seat' + (cfg.pick === i ? " open" : "") + '" style="--sc:' + cols[i] + ';--scb:' + alpha(cols[i], 0.14) + '"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-sl="pick" data-k="' + i + '" aria-label="Change colour, piece &amp; avatar" title="Tap to pick colour, piece &amp; avatar" style="--c:' + cols[i] + ';--cd:' + shade(cols[i], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcI) + '"></canvas></button>' +
             '<input type="text" maxlength="14" data-sl-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
             (canMix
               ? '<button type="button" class="lx-bot-tog' + (isBotI ? " bot" : "") + '" data-sl="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotI ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" data-av-id="' + esc(pAvI) + '" title="' + (isBotI ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotI ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotI, val, i, i === 0, pAvI) + '</button>'
@@ -6137,7 +6184,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
           var tk = [], j; for (j = 0; j < nCnt; j++) if (j !== cfg.pick) tk.push(cols[j]);
           h += colorPickerHTML("sl", cols[cfg.pick], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "", cfg.avatars[cfg.pick] || "", cfg.avCat || "all");
         }
-        h += '<div style="margin-top:14px"><button type="button" class="lx-cta" data-sl="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'START GAME') + '</button></div>';
+        h += '<div style="margin-top:14px"><button type="button" class="lx-cta arc-go' + (m === "tourn" ? " arc-go-cup" : "") + '" data-sl="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'PLAY NOW') + '</button></div>';
       }
       h += '</div></div>';
       var hero = '<div class="sl-hero">' +
@@ -6457,6 +6504,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
           else if (a === "crates") { cfg.crates = !cfg.crates; try { localStorage.setItem("iti_sl_crates", cfg.crates ? "1" : "0"); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "sprint") { cfg.sprint = k === "1"; try { localStorage.setItem("iti_sl_sprint", cfg.sprint ? "1" : "0"); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "fog") { cfg.fog = !cfg.fog; try { localStorage.setItem("iti_sl_fog", cfg.fog ? "1" : "0"); } catch (e) { } playSfx("click"); renderSetup(); }
+          else if (a === "tog_adv") { cfg.advOpen = !cfg.advOpen; lsSet("iti_sl_adv_open", cfg.advOpen ? "1" : "0"); playSfx("tab"); renderSetup(); }
           else if (a === "finrule" && (k === "exact" || k === "bounce" || k === "relaxed")) { cfg.finishRule = k; try { localStorage.setItem("iti_sl_fin", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "mapmode" && (k === "classic" || k === "daily" || k === "random")) { cfg.mapMode = k; try { localStorage.setItem("iti_sl_map", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "shuffle") { cfg.mapMode = "random"; cfg.randSeed = Math.floor(10000 + Math.random() * 90000); try { localStorage.setItem("iti_sl_map", "random"); } catch (e) { } playSfx("preset"); vibrate("tap"); renderSetup(); }
@@ -6711,7 +6759,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
     var RUSH_ROUNDS = 15, SUDDEN_TURN = 35;
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
     var LD_PC_KEY = "iti_ld_pieces_v1", LD_AV_KEY = "iti_ld_avatars_v1";
-    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
+    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, advOpen: ls("iti_ld_adv_open") !== "0", count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0; /* adaptive HD: starts sharp, steps down by itself if frames get slow */
@@ -6836,6 +6884,125 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
         R + ".lx-dg{width:50px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:34px;font-weight:900;color:var(--ag-ac);background:var(--ag-bg2);border:1.5px solid var(--ag-onb);box-shadow:0 0 22px -6px var(--ag-onb),inset 0 1px 0 rgba(255,255,255,.2);animation:lxEnter .5s both}",
         R + ".lx-slot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--ag-bg2);border:1.5px solid var(--ag-bd);font-size:13px;font-weight:800;min-width:0}",
         R + ".lx-slot.me{border-color:var(--ag-onb);background:var(--ag-on)}",
+        /* ==============================================================
+         * v5.11.0 ARCADE LOBBY UI REDESIGN (Bright + Dark Mode WOW)
+         * ============================================================== */
+        R + ".arc-lobby{display:flex;flex-direction:column;gap:11px;padding-bottom:24px}",
+        R + ".lx-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}",
+        /* Vibrant Neon Arcade Player Profile & XP Card (rich in both Bright & Dark modes) */
+        R + ".arc-prof{position:relative;overflow:hidden;border-radius:20px;padding:12px 13px;color:#fff;background:radial-gradient(120% 95% at 100% 0%,rgba(251,191,36,.32),transparent 52%),radial-gradient(90% 90% at 0% 100%,rgba(56,189,248,.28),transparent 55%),linear-gradient(145deg,#1e1b4b 0%,#2e1065 52%,#0f172a 100%);border:1.5px solid rgba(251,191,36,.42);box-shadow:0 12px 26px -12px rgba(30,27,75,.72),inset 0 1px 0 rgba(255,255,255,.22)}",
+        R + ".arc-prof-sl{background:radial-gradient(120% 95% at 100% 0%,rgba(250,204,21,.28),transparent 52%),radial-gradient(90% 90% at 0% 100%,rgba(34,197,94,.32),transparent 55%),linear-gradient(145deg,#064e3b 0%,#14301f 55%,#0f172a 100%);border-color:rgba(74,222,128,.45)}",
+        R + ".arc-prof-top{display:flex;align-items:center;gap:9px}",
+        R + ".arc-lv-badge{width:40px;height:40px;border-radius:13px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#fef08a,#f59e0b 65%,#d97706);border:1.5px solid #fffbeb;color:#2b1200;box-shadow:0 4px 12px -2px rgba(245,158,11,.85),inset 0 1px 0 rgba(255,255,255,.75)}",
+        R + ".arc-lv-badge span{font-size:8px;font-weight:900;letter-spacing:.08em;line-height:1;opacity:.85}",
+        R + ".arc-lv-badge b{font-size:17px;font-weight:900;line-height:1}",
+        R + ".arc-prof-meta{flex:1;min-width:0}",
+        R + ".arc-prof-nm{font-size:14px;font-weight:900;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.5)}",
+        R + ".arc-prof-sub{font-size:10.5px;font-weight:700;color:#cbd5e1;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        R + ".arc-prof-acts{display:flex;align-items:center;gap:5px;flex:none}",
+        R + ".arc-pbtn{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;border:1.2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff!important;font-size:10.5px;font-weight:800;white-space:nowrap;transition:transform .12s,background .18s}",
+        R + ".arc-pbtn:active{transform:scale(.92)}",
+        R + ".arc-pbtn.gold{background:linear-gradient(180deg,#fde047,#f59e0b);border-color:#fef9c3;color:#2b1200!important;box-shadow:0 3px 10px -2px rgba(251,191,36,.75)}",
+        R + ".arc-pbtn .lx-pci{width:13px;height:13px}",
+        R + ".arc-xp-bar{height:8px;border-radius:999px;background:rgba(2,6,23,.52);border:1px solid rgba(255,255,255,.14);margin-top:9px;overflow:hidden}",
+        R + ".arc-xp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#4ade80 50%,#facc15);box-shadow:0 0 10px rgba(74,222,128,.75);transition:width .4s ease}",
+        R + ".arc-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}",
+        R + ".arc-badges span{font-size:10px;font-weight:800;padding:2.5px 8px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fef08a}",
+        R + ".arc-m-hd{font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#fde68a;margin:9px 0 4px}",
+        R + ".arc-ms{display:flex;flex-direction:column;gap:5px}",
+        R + ".arc-m{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:11px;background:rgba(2,6,23,.32);border:1px solid rgba(255,255,255,.1);font-size:11.5px;font-weight:700}",
+        R + ".arc-m.done{background:rgba(34,197,94,.2);border-color:rgba(74,222,128,.45)}",
+        R + ".arc-m-tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        R + ".arc-m-bar{width:64px;height:6px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden;flex:none}",
+        R + ".arc-m-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f97316)}",
+        R + ".arc-m.done .arc-m-bar i{background:linear-gradient(90deg,#4ade80,#22c55e)}",
+        R + ".arc-m-ct{flex:none;font-size:10.5px;font-weight:900;color:#e2e8f0;min-width:30px;text-align:right}",
+        /* Arcade Section Decks (Elevated, Tinted Glass in Dark & Bright Modes) */
+        R + ".arc-deck{position:relative;border-radius:20px;padding:13px;background:linear-gradient(165deg,rgba(30,41,59,.84),rgba(15,23,42,.92));border:1.5px solid rgba(129,140,248,.3);box-shadow:0 12px 28px -12px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1)}",
+        "html.bright-mode " + R + ".arc-deck{background:linear-gradient(165deg,#ffffff 0%,#f5f3ff 100%);border:1.5px solid rgba(99,102,241,.24);box-shadow:0 12px 28px -14px rgba(59,130,246,.24),0 2px 6px -2px rgba(15,23,42,.08),inset 0 1px 0 #ffffff}",
+        "html.bright-mode " + R + ".arc-deck.arc-twists{background:linear-gradient(165deg,#ffffff 0%,#fdf2f8 100%);border-color:rgba(236,72,153,.24)}",
+        "html.bright-mode " + R + ".arc-deck.arc-seats{background:linear-gradient(165deg,#ffffff 0%,#ecfdf5 100%);border-color:rgba(16,185,129,.26)}",
+        R + ".arc-deck.arc-twists{padding:0;overflow:hidden}",
+        R + ".arc-sec-hd{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--ag-tx);margin-bottom:8px}",
+        R + ".arc-sec-ic{width:24px;height:24px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:13px;line-height:1;background:linear-gradient(135deg,var(--c1,#3b82f6),var(--c2,#6366f1));color:#fff;box-shadow:0 3px 8px -2px var(--c1,#3b82f6)}",
+        /* Tactile 3D Color-Coded Arcade Tiles */
+        R + ".lx-tile.arc-t{position:relative;overflow:hidden;border-radius:15px;padding:9px 6px 8px;background:rgba(30,41,59,.78);border:1.5px solid rgba(148,163,184,.28);box-shadow:0 3px 0 rgba(2,6,23,.5),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .12s,box-shadow .18s,border-color .18s,background .18s}",
+        "html.bright-mode " + R + ".lx-tile.arc-t{background:#ffffff;border:1.5px solid rgba(148,163,184,.36);box-shadow:0 3px 0 rgba(148,163,184,.28),0 4px 10px -4px rgba(15,23,42,.1)}",
+        R + ".lx-tile.arc-t:active{transform:translateY(2px) scale(.97);box-shadow:0 1px 0 rgba(0,0,0,.3)}",
+        R + ".lx-tile.arc-t .ic{width:34px;height:34px;border-radius:11px;flex:none;background:linear-gradient(135deg,var(--tc,#3b82f6),var(--tc2,#6366f1));color:#fff;box-shadow:0 4px 10px -3px var(--tc,#3b82f6),inset 0 1px 0 rgba(255,255,255,.4);font-size:17px}",
+        R + ".lx-tile.arc-t .ic .ag-i{width:17px;height:17px;stroke-width:2.3}",
+        /* Compact Horizontal Arcade Mode Tiles */
+        R + ".lx-tile.arc-mode{flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;padding:9px 10px;text-align:left}",
+        R + ".arc-mt{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}",
+        R + ".lx-tile.arc-mode .t{font-size:12.5px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        R + ".lx-tile.arc-mode .s{font-size:10px;font-weight:700;line-height:1.15;color:var(--ag-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        /* Compact Vertical 3-Col Tiles & 4-Col Bot Difficulty Pills */
+        R + ".lx-tile.arc-compact{padding:8px 4px 7px;gap:3px}",
+        R + ".lx-tile.arc-compact .ic{width:30px;height:30px;border-radius:10px;font-size:15px}",
+        R + ".lx-tile.arc-compact .ic .ag-i{width:15px;height:15px}",
+        R + ".lx-tile.arc-compact .t{font-size:11.5px;font-weight:900;line-height:1.1}",
+        R + ".lx-tile.arc-compact .s{font-size:9.3px;font-weight:700;line-height:1.1}",
+        R + ".lx-tile.arc-diff{padding:7px 3px 6px;gap:2px;border-radius:13px}",
+        R + ".arc-de{font-size:16px;line-height:1}",
+        R + ".lx-tile.arc-diff .t{font-size:11px;font-weight:900;line-height:1.1}",
+        R + ".lx-tile.arc-pcount{padding:8px 4px;gap:4px}",
+        R + ".lx-tile.arc-pcount .t{font-size:16px;font-weight:900;line-height:1}",
+        /* SELECTED 3D ARCADE TILE STATE — Vivid Saturated Fill, Crisp White Text & 3D Lip */
+        R + ".lx-tile.arc-t.on{background:linear-gradient(135deg,var(--tc,#3b82f6),var(--tc2,#6366f1))!important;border-color:rgba(255,255,255,.78)!important;color:#ffffff!important;box-shadow:0 4px 0 var(--tsh,#1d4ed8),0 10px 22px -6px var(--tc,#3b82f6),inset 0 1px 0 rgba(255,255,255,.55)!important}",
+        R + ".lx-tile.arc-t.on .t{color:#ffffff!important;text-shadow:0 1px 2px rgba(0,0,0,.28)}",
+        R + ".lx-tile.arc-t.on .s{color:rgba(255,255,255,.88)!important}",
+        R + ".lx-tile.arc-t.on .ic{background:rgba(255,255,255,.24)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)!important}",
+        R + ".lx-tile.arc-t.on::after{content:'✓';position:absolute;top:4px;right:5px;width:15px;height:15px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.92);color:var(--tsh,#1d4ed8);font-size:9.5px;font-weight:900;box-shadow:0 1px 4px rgba(0,0,0,.28)}",
+        R + ".lx-tile.arc-diff.on::after{top:3px;right:3px;width:13px;height:13px;font-size:8.5px}",
+        R + ".lx-tile.arc-pcount.on .dots i{box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 2px 4px rgba(0,0,0,.35)}",
+        R + ".arc-note{margin-top:8px;padding:5px 10px;border-radius:10px;text-align:center;font-size:11px;font-weight:800;color:var(--ag-t2);background:rgba(148,163,184,.12);border:1px dashed rgba(148,163,184,.3)}",
+        "html.bright-mode " + R + ".arc-note{background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.24);color:#334155}",
+        /* Collapsible Arcade Twists & Rules Header + Summary Chips */
+        R + ".arc-acc-hd{width:100%;display:flex;align-items:center;gap:9px;padding:11px 13px;border:0;background:transparent;text-align:left}",
+        R + ".arc-acc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}",
+        R + ".arc-acc-t b{font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--ag-tx)}",
+        R + ".arc-chips{display:flex;flex-wrap:wrap;gap:4px}",
+        R + ".arc-chips i{font-style:normal;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;color:#fff;background:var(--ch,#6366f1);box-shadow:0 2px 6px -2px var(--ch,#6366f1)}",
+        R + ".arc-acc-pill{flex:none;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:900;background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.42);color:var(--ag-tx)}",
+        "html.bright-mode " + R + ".arc-acc-pill{background:#f3e8ff;border-color:#c084fc;color:#6b21a8}",
+        R + ".arc-acc-body{padding:2px 13px 13px;border-top:1px solid var(--ag-bd)}",
+        R + ".arc-shuf-btn{margin-top:7px;width:100%;padding:7px 10px;border-radius:12px;font-size:11.5px;font-weight:900;color:#fff!important;background:linear-gradient(135deg,#8b5cf6,#ec4899);border:1px solid rgba(255,255,255,.35);box-shadow:0 3px 0 #7e22ce,0 6px 14px -6px rgba(236,72,153,.7);transition:transform .12s}",
+        R + ".arc-shuf-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #7e22ce}",
+        /* Arcade Switch-Pill Rule Toggles */
+        R + ".lx-rtog.arc-sw{gap:4px;padding:8px 9px;border-radius:14px;background:rgba(30,41,59,.74);border:1.5px solid rgba(148,163,184,.26);box-shadow:0 2px 0 rgba(2,6,23,.4);transition:transform .12s,border-color .18s,background .18s,box-shadow .18s}",
+        "html.bright-mode " + R + ".lx-rtog.arc-sw{background:#ffffff;border-color:rgba(148,163,184,.34);box-shadow:0 2px 0 rgba(148,163,184,.24)}",
+        R + ".arc-sw-top{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%}",
+        R + ".arc-sw-top b{font-size:11.2px;font-weight:900;line-height:1.15;min-width:0}",
+        R + ".arc-tog{position:relative;flex:none;width:28px;height:16px;border-radius:999px;background:rgba(148,163,184,.42);border:1px solid rgba(148,163,184,.35);transition:background .2s,border-color .2s}",
+        R + ".arc-tog::after{content:'';position:absolute;top:1.5px;left:1.5px;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.3,1.4,.5,1)}",
+        R + ".lx-rtog.arc-sw.on{background:linear-gradient(135deg,var(--ac,#10b981),var(--ac2,#059669))!important;border-color:rgba(255,255,255,.72)!important;color:#fff!important;box-shadow:0 3px 0 rgba(0,0,0,.28),0 8px 18px -6px var(--ac,#10b981)!important}",
+        R + ".lx-rtog.arc-sw.on small{color:rgba(255,255,255,.9)!important}",
+        R + ".lx-rtog.arc-sw.on .arc-tog{background:rgba(255,255,255,.35);border-color:rgba(255,255,255,.75)}",
+        R + ".lx-rtog.arc-sw.on .arc-tog::after{transform:translateX(12px)}",
+        /* Color-Accented Arcade Seat Cards & Mix Chips */
+        R + ".arc-seat-tip{font-size:10.5px;font-weight:700;color:var(--ag-t2);margin:-3px 0 8px}",
+        R + ".arc-mix{background:linear-gradient(135deg,#6366f1,#8b5cf6)!important;border-color:rgba(255,255,255,.4)!important;color:#fff!important;box-shadow:0 2px 8px -2px rgba(99,102,241,.65)}",
+        R + ".lx-nr.arc-seat{position:relative;overflow:hidden;padding:6px 7px 6px 10px;border-radius:15px;border:1.5px solid var(--sc,var(--ag-bd));background:linear-gradient(90deg,var(--scb,rgba(99,102,241,.14)),var(--ag-bg2) 48%);box-shadow:0 3px 0 rgba(15,23,42,.2)}",
+        "html.bright-mode " + R + ".lx-nr.arc-seat{background:linear-gradient(90deg,var(--scb,rgba(99,102,241,.12)),#ffffff 52%);box-shadow:0 3px 0 rgba(15,23,42,.1),0 4px 10px -5px var(--sc,#6366f1)}",
+        R + ".lx-nr.arc-seat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4.5px;background:var(--sc,#3b82f6)}",
+        R + ".lx-nr.arc-seat.open{box-shadow:0 0 0 2px var(--sc,#f59e0b),0 8px 18px -6px var(--sc,#f59e0b)}",
+        /* Online Controls & Showcase Banner */
+        R + ".arc-in{border-width:1.5px!important;border-color:rgba(139,92,246,.38)!important;font-weight:800!important}",
+        R + ".arc-join-row{display:flex;gap:7px;margin-top:10px}",
+        R + ".arc-pin{width:5.6rem!important;text-align:center;letter-spacing:.22em;font-weight:900!important;font-size:15px!important;border-color:rgba(56,189,248,.55)!important}",
+        R + ".arc-join-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:.6rem .8rem;border-radius:14px;font-weight:900;font-size:13px;color:#fff!important;background:linear-gradient(135deg,#0ea5e9,#2563eb);border:1px solid rgba(255,255,255,.4);box-shadow:0 3px 0 #1d4ed8,0 6px 14px -6px rgba(37,99,235,.75)}",
+        R + ".arc-join-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1d4ed8}",
+        R + ".arc-watch-btn{background:linear-gradient(135deg,#8b5cf6,#6d28d9)!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important;box-shadow:0 3px 0 #4c1d95}",
+        R + ".arc-show-box{padding:11px 12px;border-radius:15px;background:linear-gradient(135deg,rgba(168,85,247,.2),rgba(236,72,153,.14));border:1.5px solid rgba(192,132,252,.55);font-size:12px;font-weight:700;text-align:center;line-height:1.4}",
+        /* Chunky 3D Arcade PLAY NOW CTA */
+        R + ".lx-cta.arc-go{border-radius:18px;padding:.95rem 1rem;font-size:16px;font-weight:900;letter-spacing:.05em;color:#ffffff!important;text-shadow:0 1px 3px rgba(0,0,0,.35);background:linear-gradient(180deg,#4ade80 0%,#22c55e 45%,#16a34a 100%)!important;border:1.5px solid #bbf7d0!important;box-shadow:0 5px 0 #15803d,0 14px 28px -8px rgba(22,163,74,.78),inset 0 2px 0 rgba(255,255,255,.55)!important;transition:transform .1s,box-shadow .1s}",
+        R + ".lx-cta.arc-go:active:not(:disabled){transform:translateY(3px) scale(.99)!important;box-shadow:0 2px 0 #15803d,0 6px 14px -4px rgba(22,163,74,.6)!important}",
+        R + ".lx-cta.arc-go-cup{color:#2b1200!important;text-shadow:none;background:linear-gradient(180deg,#fef08a 0%,#fbbf24 45%,#f59e0b 100%)!important;border-color:#fef9c3!important;box-shadow:0 5px 0 #b45309,0 14px 28px -8px rgba(245,158,11,.8),inset 0 2px 0 rgba(255,255,255,.7)!important}",
+        R + ".lx-cta.arc-go-cup:active:not(:disabled){box-shadow:0 2px 0 #b45309!important}",
+        R + ".lx-cta.arc-go-net{background:linear-gradient(180deg,#f472b6 0%,#ec4899 45%,#9333ea 100%)!important;border-color:#fbcfe8!important;box-shadow:0 5px 0 #6b21a8,0 14px 28px -8px rgba(147,51,234,.78),inset 0 2px 0 rgba(255,255,255,.5)!important}",
+        R + ".lx-cta.arc-go-net:active:not(:disabled){box-shadow:0 2px 0 #6b21a8!important}",
+        R + ".lx-cta.arc-go-show{background:linear-gradient(180deg,#c084fc 0%,#8b5cf6 48%,#6d28d9 100%)!important;border-color:#e9d5ff!important;box-shadow:0 5px 0 #4c1d95,0 14px 28px -8px rgba(109,40,217,.78),inset 0 2px 0 rgba(255,255,255,.5)!important}",
+        R + ".lx-cta.arc-go-show:active:not(:disabled){box-shadow:0 2px 0 #4c1d95!important}",
         R + ".lx-wait{display:inline-flex;gap:4px}",
         R + ".lx-wait i{width:6px;height:6px;border-radius:50%;background:var(--ag-t2);animation:lxDot 1.2s ease-in-out infinite}",
         R + ".lx-wait i:nth-child(2){animation-delay:.2s}",
@@ -9523,7 +9690,7 @@ function dailyAdd(add) {
 function addXp(n) { var L = lifeLoad(); L.xp += n; try { localStorage.setItem(LIFE_KEY, JSON.stringify(L)); } catch (e) { } }
 function xpBar(L) {
   var lv = lvlOf(L.xp), a = 60 * (lv - 1) * (lv - 1), b = 60 * lv * lv, pc = Math.max(0, Math.min(100, Math.round((L.xp - a) / (b - a) * 100)));
-  return { lv: lv, html: '<div style="height:7px;border-radius:9px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:linear-gradient(90deg,#38bdf8,#a855f7)"></i></div>' };
+  return { lv: lv, pc: pc, html: '<div style="height:7px;border-radius:9px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:linear-gradient(90deg,#38bdf8,#a855f7)"></i></div>' };
 }
 function xpHTML() {
   var L = lifeLoad(), x = xpBar(L);
@@ -9531,13 +9698,34 @@ function xpHTML() {
 }
 function profileHTML() {
   var L = lifeLoad(), x = xpBar(L), D = dailyLoad();
-  var h = '<div class="ag-glass lx-card lx-enter" style="animation-delay:.04s"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:800"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">⭐ Level ' + x.lv + ' · ' + TITLES[Math.min(TITLES.length - 1, x.lv - 1)] + '</span><span style="display:flex;align-items:center;gap:6px;flex:none"><span style="opacity:.7;font-size:11px">' + L.xp + ' XP</span><button type="button" class="lx-lb-btn" data-ld="lb">🏆 Ranks</button><button type="button" class="lx-hist-btn" data-ld="history">' + uiIco("pc_history", "📜") + 'History</button></span></div>' + x.html + '<div class="lx-lbl" style="margin-top:10px">Daily missions</div>';
-  D.m.forEach(function (m) { var d = DQ[m.k], pc = Math.round(m.p / d[2] * 100); h += '<div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin-top:5px"><span style="flex:1;min-width:0">' + (m.done ? "✅ " : "") + d[1] + '</span><span style="width:70px;height:6px;border-radius:9px;background:rgba(128,128,128,.3);overflow:hidden;flex:none"><i style="display:block;height:100%;width:' + pc + '%;background:' + (m.done ? "#22c55e" : "#f59e0b") + '"></i></span><span style="flex:none;opacity:.75;width:38px;text-align:right">' + m.p + "/" + d[2] + '</span></div>'; });
-  return h + '</div>';
+  var h = '<div class="arc-prof arc-prof-ld lx-enter" style="animation-delay:.03s">' +
+    '<div class="arc-prof-top">' +
+      '<div class="arc-lv-badge"><span>LV</span><b>' + x.lv + '</b></div>' +
+      '<div class="arc-prof-meta"><div class="arc-prof-nm">' + TITLES[Math.min(TITLES.length - 1, x.lv - 1)] + '</div>' +
+      '<div class="arc-prof-sub">⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</div></div>' +
+      '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-ld="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-ld="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
+    '</div>' +
+    '<div class="arc-xp-bar"><i style="width:' + x.pc + '%"></i></div>' +
+    '<div class="arc-m-hd">🎯 Daily Missions</div><div class="arc-ms">';
+  D.m.forEach(function (m) {
+    var d = DQ[m.k], pc = Math.min(100, Math.round(m.p / d[2] * 100));
+    h += '<div class="arc-m' + (m.done ? " done" : "") + '"><span class="arc-m-tx">' + (m.done ? "✅ " : "✦ ") + d[1] + '</span>' +
+      '<span class="arc-m-bar"><i style="width:' + pc + '%"></i></span><span class="arc-m-ct">' + m.p + '/' + d[2] + '</span></div>';
+  });
+  return h + '</div></div>';
 }
 function diffHTML() {
   var cur = cfg.diff || "normal";
-  return '<div class="lx-lbl" style="margin-top:12px">Bot level</div><div class="lx-g3" style="grid-template-columns:repeat(4,1fr)">' + [["easy", "😊", "Easy"], ["normal", "🙂", "Normal"], ["hard", "😎", "Hard"], ["insane", "😈", "Insane"]].map(function (d) { return '<button type="button" data-ld="diff" data-k="' + d[0] + '" class="lx-tile' + (cur === d[0] ? " on" : "") + '"><span class="t" style="font-size:12px">' + d[1] + " " + d[2] + '</span></button>'; }).join("") + '</div>';
+  var items = [
+    ["easy", "😊", "Easy", "#22c55e", "#16a34a", "#15803d"],
+    ["normal", "🙂", "Normal", "#0ea5e9", "#2563eb", "#1d4ed8"],
+    ["hard", "😎", "Hard", "#f97316", "#ef4444", "#b91c1c"],
+    ["insane", "😈", "Insane", "#a855f7", "#db2777", "#86198f"]
+  ];
+  return '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">🤖</span><span>Bot Level</span></div>' +
+    '<div class="lx-g4">' + items.map(function (d) {
+      return '<button type="button" data-ld="diff" data-k="' + d[0] + '" class="lx-tile arc-t arc-diff' + (cur === d[0] ? " on" : "") + '" style="--tc:' + d[3] + ';--tc2:' + d[4] + ';--tsh:' + d[5] + '"><span class="arc-de">' + d[1] + '</span><span class="t">' + d[2] + '</span></button>';
+    }).join("") + '</div>';
 }
 
 /* ---- v3.6: move preview, win fireworks, series score, comeback boost ---- */
@@ -10274,55 +10462,88 @@ function preview(c, cw, t) {
         '<div class="lx-die" style="' + dieVars("#f59e0b") + '">' + cubeHTML(true) + '</div></div></div>';
 
       var brBan = (ldBr && nextBracketMatch(ldBr)) ? '<div class="lx-resume ag-glass lx-enter"><div class="lx-res-info"><div class="lx-res-t">🏆 Active 4P Ludo Cup</div><div class="lx-res-s">Next: ' + esc(bracketMatchLabel(nextBracketMatch(ldBr))) + '</div></div><button type="button" class="lx-res-go" data-ld="tr_open">Open</button><button type="button" class="lx-res-x" data-ld="tr_clear" aria-label="Clear bracket">✕</button></div>' : '';
-      h += rejoinBannerHTML("ld", "ludo") + brBan + ldResumeHTML();
+      h += '<div class="arc-lobby">' + rejoinBannerHTML("ld", "ludo") + brBan + ldResumeHTML();
       h += profileHTML();
-      h += '<div class="ag-glass lx-card lx-enter" style="animation-delay:.08s">';
-      h += '<div class="lx-lbl">Game mode</div><div class="lx-g2">' + [
-        ["ai", "bot", "vs Bots", "Play solo"], ["local", "users", "Pass & Play", "Same phone"], ["online", "wifi", "Online", "Play or watch"], ["tourn", "trophy", "4P Cup", "Knockout bracket"]
+
+      /* DECK 1: Core Match Setup (Mode, Tokens, Bot Level, Players, Match Style) */
+      h += '<div class="arc-deck arc-core lx-enter" style="animation-delay:.06s">';
+      h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Game Mode</span></div>';
+      h += '<div class="lx-g2 arc-mgrid">' + [
+        ["ai", "bot", "vs Bots", "Solo arcade", "#3b82f6", "#4f46e5", "#1d4ed8"],
+        ["local", "users", "Pass & Play", "Same phone", "#10b981", "#059669", "#047857"],
+        ["online", "wifi", "Online", "Play or watch", "#ec4899", "#8b5cf6", "#9d174d"],
+        ["tourn", "trophy", "4P Cup", "Knockout cup", "#f59e0b", "#ea580c", "#b45309"]
       ].map(function (t) {
-        return '<button type="button" data-ld="mode" data-k="' + t[0] + '" class="lx-tile' + (m === t[0] ? " on" : "") + '"><span class="ic">' + ico(t[1]) + '</span><span class="t">' + t[2] + '</span><span class="s">' + t[3] + '</span></button>';
+        return '<button type="button" data-ld="mode" data-k="' + t[0] + '" class="lx-tile arc-t arc-mode' + (m === t[0] ? " on" : "") + '" style="--tc:' + t[4] + ';--tc2:' + t[5] + ';--tsh:' + t[6] + '"><span class="ic">' + ico(t[1]) + '</span><span class="arc-mt"><span class="t">' + t[2] + '</span><span class="s">' + t[3] + '</span></span></button>';
       }).join("") + '</div>';
 
-      h += '<div class="lx-lbl" style="margin-top:12px">Tokens</div><div class="lx-g2">' +
-        '<button type="button" data-ld="turbo" data-k="1" class="lx-tile' + (cfg.turbo ? " on" : "") + '"><span class="ic">⚡</span><span class="t">Turbo</span><span class="s">2 tokens · fast</span></button>' +
-        '<button type="button" data-ld="turbo" data-k="0" class="lx-tile' + (!cfg.turbo ? " on" : "") + '"><span class="ic">🏁</span><span class="t">Classic</span><span class="s">4 tokens · full</span></button></div>';
+      h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ea580c">⚡</span><span>Tokens</span></div>';
+      h += '<div class="lx-g2">' +
+        '<button type="button" data-ld="turbo" data-k="1" class="lx-tile arc-t arc-mode' + (cfg.turbo ? " on" : "") + '" style="--tc:#f59e0b;--tc2:#ea580c;--tsh:#c2410c"><span class="ic">⚡</span><span class="arc-mt"><span class="t">Turbo</span><span class="s">2 tokens · fast</span></span></button>' +
+        '<button type="button" data-ld="turbo" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.turbo ? " on" : "") + '" style="--tc:#0ea5e9;--tc2:#2563eb;--tsh:#1d4ed8"><span class="ic">🏁</span><span class="arc-mt"><span class="t">Classic</span><span class="s">4 tokens · full</span></span></button></div>';
 
       var hasLocBot = m === "local" && cfg.localBots.slice(0, cfg.count).some(Boolean);
       if (m === "ai" || m === "tourn" || hasLocBot || (cfg.showcase && m !== "online")) h += diffHTML();
       if (m !== "tourn" && !(cfg.showcase && m !== "online")) {
-        h += '<div class="lx-lbl" style="margin-top:12px">' + (m === "online" ? "Room size" : "Players") + '</div><div class="lx-g3">' +
+        h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#8b5cf6;--c2:#ec4899">👥</span><span>' + (m === "online" ? "Room Size" : "Players") + '</span></div><div class="lx-g3">' +
           [2, 3, 4].map(function (n) {
-            return '<button type="button" data-ld="count" data-k="' + n + '" class="lx-tile' + (cfg.count === n ? " on" : "") + '"><span class="t" style="font-size:15px">' + n + 'P</span><span class="dots">' + seatDots(n) + '</span></button>';
+            var pcT = n === 2 ? ["#06b6d4", "#2563eb", "#1d4ed8"] : (n === 3 ? ["#8b5cf6", "#6d28d9", "#5b21b6"] : ["#ec4899", "#db2777", "#9d174d"]);
+            return '<button type="button" data-ld="count" data-k="' + n + '" class="lx-tile arc-t arc-pcount' + (cfg.count === n ? " on" : "") + '" style="--tc:' + pcT[0] + ';--tc2:' + pcT[1] + ';--tsh:' + pcT[2] + '"><span class="t">' + n + 'P</span><span class="dots">' + seatDots(n) + '</span></button>';
           }).join("") + '</div>';
       }
       if (m !== "tourn" && (cfg.count === 4 || (cfg.showcase && m !== "online"))) {
-        h += '<div class="lx-lbl" style="margin-top:12px">Match style</div><div class="lx-g2">' +
-          '<button type="button" data-ld="teams" data-k="0" class="lx-tile' + (!cfg.teams ? " on" : "") + '"><span class="ic">👤</span><span class="t">Free-for-All</span><span class="s">Every player solo</span></button>' +
-          '<button type="button" data-ld="teams" data-k="1" class="lx-tile' + (cfg.teams ? " on" : "") + '"><span class="ic">🤝</span><span class="t">2v2 Teams</span><span class="s">Opposite corners pair</span></button></div>';
+        h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#10b981;--c2:#0ea5e9">🤝</span><span>Match Style</span></div><div class="lx-g2">' +
+          '<button type="button" data-ld="teams" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.teams ? " on" : "") + '" style="--tc:#3b82f6;--tc2:#6366f1;--tsh:#1d4ed8"><span class="ic">👤</span><span class="arc-mt"><span class="t">Free-for-All</span><span class="s">Every player solo</span></span></button>' +
+          '<button type="button" data-ld="teams" data-k="1" class="lx-tile arc-t arc-mode' + (cfg.teams ? " on" : "") + '" style="--tc:#10b981;--tc2:#0d9488;--tsh:#047857"><span class="ic">🤝</span><span class="arc-mt"><span class="t">2v2 Teams</span><span class="s">Opposite corners</span></span></button></div>';
       }
+      h += '</div>';
 
-      h += '<div class="lx-lbl" style="margin-top:12px">Arcade &amp; house rules' + (m === "online" ? ' · host picks' : '') + '</div><div class="lx-rules-row">' +
-        '<button type="button" data-ld="rule" data-k="rush" class="lx-rtog' + (cfg.rush ? " on" : "") + '"><span>⚡ 15T Points Rush</span><small>High score in 15 rounds</small></button>' +
-        '<button type="button" data-ld="rule" data-k="capUnlock" class="lx-rtog' + (cfg.capUnlock ? " on" : "") + '"><span>⚔️ Kill to Enter</span><small>1 capture unlocks Home</small></button>' +
-        '<button type="button" data-ld="rule" data-k="blockade" class="lx-rtog' + (cfg.blockade ? " on" : "") + '"><span>🧱 Blockades</span><small>2+ pieces form a wall</small></button>' +
-        '<button type="button" data-ld="rule" data-k="suddenDeath" class="lx-rtog' + (cfg.suddenDeath ? " on" : "") + '"><span>💀 Sudden Death</span><small>Stars off after Turn 35</small></button>' +
-        (m !== "online" ? '<button type="button" data-ld="rule" data-k="crates" class="lx-rtog' + (cfg.crates ? " on" : "") + '"' + (m === "tourn" ? ' style="grid-column:1/-1"' : '') + '><span>🎁 Mystery Crates</span><small>Surprise gift tiles</small></button>' : '') +
-        (m !== "online" && m !== "tourn" ? '<button type="button" data-ld="showcase" class="lx-rtog' + (cfg.showcase ? " on" : "") + '"><span>📺 4-Bot Showcase</span><small>' + (cfg.showcase ? "ON · Watch 4 bots @ 2×" : "OFF · Hands-free preview") + '</small></button>' : '') +
-        '</div>';
+      /* DECK 2: Collapsible Arcade & House Rules with Live Active Chips */
+      var ldChips = [];
+      if (cfg.rush) ldChips.push(["⚡ 15T Rush", "#f59e0b"]);
+      if (cfg.capUnlock) ldChips.push(["⚔️ Kill", "#ef4444"]);
+      if (cfg.blockade) ldChips.push(["🧱 Wall", "#f97316"]);
+      if (cfg.suddenDeath) ldChips.push(["💀 Sudden", "#dc2626"]);
+      if (m !== "online" && cfg.crates) ldChips.push(["🎁 Crates", "#ec4899"]);
+      if (m !== "online" && m !== "tourn" && cfg.showcase) ldChips.push(["📺 4-Bot 2×", "#8b5cf6"]);
+      if (!ldChips.length) ldChips.push(["Classic Rules", "#64748b"]);
 
+      h += '<div class="arc-deck arc-twists' + (cfg.advOpen ? " open" : "") + ' lx-enter" style="animation-delay:.1s">';
+      h += '<button type="button" class="arc-acc-hd" data-ld="tog_adv" aria-expanded="' + (cfg.advOpen ? "true" : "false") + '">' +
+        '<span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ec4899">🔥</span>' +
+        '<span class="arc-acc-t"><b>Arcade &amp; House Rules' + (m === "online" ? ' · Host' : '') + '</b><span class="arc-chips">' + ldChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
+        '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
+
+      if (cfg.advOpen) {
+        h += '<div class="arc-acc-body"><div class="lx-rules-row">' +
+          '<button type="button" data-ld="rule" data-k="rush" class="lx-rtog arc-sw' + (cfg.rush ? " on" : "") + '" style="--ac:#f59e0b;--ac2:#ea580c"><span class="arc-sw-top"><b>⚡ 15T Points Rush</b><i class="arc-tog"></i></span><small>High score in 15 rounds</small></button>' +
+          '<button type="button" data-ld="rule" data-k="capUnlock" class="lx-rtog arc-sw' + (cfg.capUnlock ? " on" : "") + '" style="--ac:#ef4444;--ac2:#dc2626"><span class="arc-sw-top"><b>⚔️ Kill to Enter</b><i class="arc-tog"></i></span><small>1 capture unlocks Home</small></button>' +
+          '<button type="button" data-ld="rule" data-k="blockade" class="lx-rtog arc-sw' + (cfg.blockade ? " on" : "") + '" style="--ac:#f97316;--ac2:#d97706"><span class="arc-sw-top"><b>🧱 Blockades</b><i class="arc-tog"></i></span><small>2+ pieces form a wall</small></button>' +
+          '<button type="button" data-ld="rule" data-k="suddenDeath" class="lx-rtog arc-sw' + (cfg.suddenDeath ? " on" : "") + '" style="--ac:#e11d48;--ac2:#9f1239"><span class="arc-sw-top"><b>💀 Sudden Death</b><i class="arc-tog"></i></span><small>Stars off after Turn 35</small></button>' +
+          (m !== "online" ? '<button type="button" data-ld="rule" data-k="crates" class="lx-rtog arc-sw' + (cfg.crates ? " on" : "") + '" style="--ac:#ec4899;--ac2:#db2777' + (m === "tourn" ? ';grid-column:1/-1' : '') + '"><span class="arc-sw-top"><b>🎁 Mystery Crates</b><i class="arc-tog"></i></span><small>Surprise gift tiles</small></button>' : '') +
+          (m !== "online" && m !== "tourn" ? '<button type="button" data-ld="showcase" class="lx-rtog arc-sw' + (cfg.showcase ? " on" : "") + '" style="--ac:#a855f7;--ac2:#7c3aed"><span class="arc-sw-top"><b>📺 4-Bot Showcase</b><i class="arc-tog"></i></span><small>' + (cfg.showcase ? "Watch 4 bots @ 2×" : "Hands-free preview") + '</small></button>' : '') +
+          '</div></div>';
+      }
+      h += '</div>';
+
+      /* DECK 3: Seats / Online Room + Giant 3D Arcade Play Button */
+      h += '<div class="arc-deck arc-seats lx-enter" style="animation-delay:.14s">';
       if (m === "online") {
-        h += '<div class="lx-lbl" style="margin-top:12px">Your name</div><input class="lx-in" type="text" maxlength="14" data-ld-myname="1" value="' + esc(cfg.myName) + '" placeholder="Player">';
-        h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-ld="create">' + ico("plus") + 'Create Online Room</button></div>';
-        h += '<div style="display:flex;gap:6px;margin-top:10px"><input id="ld-code-in" class="lx-in" style="width:5.4rem;text-align:center;letter-spacing:.18em;font-weight:900" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
-          '<button type="button" class="bg-sec" style="flex:1;font-weight:800;border-radius:14px" data-ld="join">' + ico("log-in") + 'Join</button>' +
-          '<button type="button" class="lx-watch-btn" data-ld="watch" title="Watch live match as spectator">👁️ Watch</button></div>';
-        h += '<div id="ld-net-msg" style="font-size:12px;text-align:center;color:var(--ag-t2);margin-top:8px;min-height:1rem"></div>';
+        h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
+        h += '<input class="lx-in arc-in" type="text" maxlength="14" data-ld-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
+        h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-ld="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
+        h += '<div class="arc-join-row"><input id="ld-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
+          '<button type="button" class="arc-join-btn" data-ld="join">' + ico("log-in") + 'Join</button>' +
+          '<button type="button" class="lx-watch-btn arc-watch-btn" data-ld="watch" title="Watch live match as spectator">👁️ Watch</button></div>';
+        h += '<div id="ld-net-msg" style="font-size:12px;text-align:center;color:var(--ag-t2);margin-top:8px;min-height:1rem;font-weight:700"></div>';
       } else if (cfg.showcase && m !== "tourn") {
-        h += '<div style="margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(168,85,247,.14);border:1.5px solid rgba(192,132,252,.45);font-size:12px;font-weight:700;text-align:center">📺 <b>4-Bot Live Showcase</b> · 4 AI bots battle hands-free at <b>2× speed</b>. Open <b>✨ Arena Studio</b> anytime to preview themes live!</div>';
-        h += '<div style="margin-top:12px"><button type="button" class="lx-cta" data-ld="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
+        h += '<div class="arc-show-box">📺 <b>4-Bot Live Showcase</b> · 4 AI bots battle hands-free at <b>2× speed</b>. Open <b>✨ Arena Studio</b> anytime to preview themes live!</div>';
+        h += '<div style="margin-top:12px"><button type="button" class="lx-cta arc-go arc-go-show" data-ld="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCntL = m === "tourn" ? 4 : cfg.count, seatsL = m === "tourn" ? [0, 1, 2, 3] : seats, canMixL = m === "tourn" || m === "local";
-        h += '<div class="lx-lbl" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><span>' + (m === "tourn" ? '4 Cup Contestants <span class="cp-hint">· tap seat</span>' : 'Seats <span class="cp-hint">· tap piece for colour, shape &amp; avatar</span>') + '</span><span class="cp-mix-row"><button type="button" class="cp-mix" data-ld="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix" data-ld="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div><div class="lx-g2">';
+        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Pieces') + '</span></span>' +
+          '<span class="cp-mix-row"><button type="button" class="cp-mix arc-mix" data-ld="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix arc-mix" data-ld="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div>';
+        h += '<div class="arc-seat-tip">Tap a piece to customize colour, shape &amp; avatar</div><div class="lx-g2">';
         for (i = 0; i < nCntL; i++) {
           var seat = seatsL[i], isBotL = m === "tourn" ? !!cfg.bots[i] : (m === "local" ? !!cfg.localBots[i] : (m === "ai" && i > 0));
           var def = isBotL ? ("Bot " + (m === "ai" ? i : (i + 1))) : (m === "ai" && i === 0 ? "You" : (m === "tourn" && i === 0 ? "You" : seatName(seat)));
@@ -10331,7 +10552,7 @@ function preview(c, cw, t) {
           var pPcL0 = cfg.pieces[i] || "", pAvL0 = cfg.avatars[i] || "";
           if (pPcL0 && api.ensurePieceArt) api.ensurePieceArt(pPcL0);
           if (pAvL0 && api.ensureAvatarArt) api.ensureAvatarArt(pAvL0);
-          h += '<div class="lx-nr"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-ld="pick" data-k="' + i + '" aria-label="Change colour, piece &amp; avatar" title="Tap to pick colour, piece &amp; avatar" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcL0) + '"></canvas></button>' +
+          h += '<div class="lx-nr arc-seat' + (cfg.pick === i ? " open" : "") + '" style="--sc:' + cols[seat] + ';--scb:' + alpha(cols[seat], 0.14) + '"><button type="button" class="lx-pawn cp-pawn' + (cfg.pick === i ? " sel" : "") + '" data-ld="pick" data-k="' + i + '" aria-label="Change colour, piece &amp; avatar" title="Tap to pick colour, piece &amp; avatar" style="--c:' + cols[seat] + ';--cd:' + shade(cols[seat], -0.35) + '"><canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcL0) + '"></canvas></button>' +
             '<input type="text" maxlength="14" data-ld-name="' + i + '" value="' + esc(val) + '"' + (m === "ai" && i > 0 ? " readonly" : "") + '>' +
             (canMixL
               ? '<button type="button" class="lx-bot-tog' + (isBotL ? " bot" : "") + '" data-ld="' + (m === "tourn" ? "tr_bot" : "loc_bot") + '" data-k="' + i + '" data-role-bot="' + (isBotL ? 1 : 0) + '" data-av-i="' + i + '" data-av-me="' + (i === 0 ? 1 : 0) + '" data-av-n="' + esc(val) + '" data-av-id="' + esc(pAvL0) + '" title="' + (isBotL ? "Bot seat — tap for Human" : "Human seat — tap for Bot") + '" aria-label="' + (isBotL ? "Bot seat" : "Human seat") + '">' + api.seatRoleHTML(isBotL, val, i, i === 0, pAvL0) + '</button>'
@@ -10342,9 +10563,9 @@ function preview(c, cw, t) {
           var tk = [], j; for (j = 0; j < nCntL; j++) if (j !== cfg.pick) tk.push(cols[seatsL[j]]);
           h += colorPickerHTML("ld", cols[seatsL[cfg.pick]], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "", cfg.avatars[cfg.pick] || "", cfg.avCat || "all");
         }
-        h += '<div style="margin-top:14px"><button type="button" class="lx-cta" data-ld="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'START GAME') + '</button></div>';
+        h += '<div style="margin-top:14px"><button type="button" class="lx-cta arc-go' + (m === "tourn" ? " arc-go-cup" : "") + '" data-ld="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'PLAY NOW') + '</button></div>';
       }
-      h += '</div></div>';
+      h += '</div></div></div>';
       host.innerHTML = h; icons(); paintPiecePickers(host); paintAvatarPickers(host);
     }
 
@@ -10571,10 +10792,11 @@ function preview(c, cw, t) {
           var a = b.getAttribute("data-ld"), k = b.getAttribute("data-k");
           if (a === "mode") {
             cfg.mode = k;
-            if (k === "ai") cfg.names = ["You", "Bot 1", "Bot 2", "Bot 3"];
+            if (k === "ai" || k === "tourn") cfg.names = ["You", "Bot 1", "Bot 2", "Bot 3"];
             else if (k === "local") cfg.names = [0, 1, 2, 3].map(seatName);
             playSfx("click"); renderSetup();
           } else if (a === "turbo") { cfg.turbo = k === "1"; playSfx("click"); renderSetup(); }
+          else if (a === "tog_adv") { cfg.advOpen = !cfg.advOpen; lsSet("iti_ld_adv_open", cfg.advOpen ? "1" : "0"); playSfx("tab"); renderSetup(); }
           else if (a === "diff") { cfg.diff = k; try { localStorage.setItem("iti_ld_diff", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "count") { cfg.count = +k; playSfx("click"); renderSetup(); }
           else if (a === "pick") { cfg.pick = cfg.pick === +k ? null : +k; playSfx("click"); renderSetup(); }
@@ -14725,7 +14947,7 @@ function preview(c, cw, t) {
     syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.10.4", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.11.0", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();
 

@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.7 (Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
+/*! ITI CONNECT — Arena Games v5.11.8 (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -3831,9 +3831,21 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
         else if (ts[n]) { c.fillStyle = "rgba(239,68,68,.09)"; rrp(c, x, y, tw, tw, rad); c.fill(); }
         else if (ls[n]) { c.fillStyle = "rgba(34,197,94,.26)"; rrp(c, x, y, tw, tw, rad); c.fill(); }
         if (n === curMax) {
-          g = c.createLinearGradient(x, y, x, y + tw); g.addColorStop(0, "rgba(254,240,138,.85)"); g.addColorStop(1, "rgba(245,158,11,.65)");
+          /* WOW goal plate: molten-gold bevel, double frame, four corner gems */
+          g = c.createLinearGradient(x, y, x + tw, y + tw);
+          g.addColorStop(0, "#fff7ae"); g.addColorStop(0.35, "#fde047"); g.addColorStop(0.7, "#f59e0b"); g.addColorStop(1, "#b45309");
           c.fillStyle = g; rrp(c, x, y, tw, tw, rad); c.fill();
-          c.strokeStyle = "#fde047"; c.lineWidth = 1.6; rrp(c, x + 1, y + 1, tw - 2, tw - 2, rad * 0.85); c.stroke();
+          c.save(); rrp(c, x, y, tw, tw, rad); c.clip();
+          g = c.createLinearGradient(x, y, x, y + tw * 0.5); g.addColorStop(0, "rgba(255,255,255,.6)"); g.addColorStop(1, "rgba(255,255,255,0)");
+          c.fillStyle = g; c.fillRect(x, y, tw, tw * 0.5);
+          c.restore();
+          c.strokeStyle = "#7c2d12"; c.lineWidth = Math.max(1.4, cw * 0.045); rrp(c, x + 1, y + 1, tw - 2, tw - 2, rad * 0.9); c.stroke();
+          c.strokeStyle = "#fff7c2"; c.lineWidth = Math.max(1, cw * 0.03); rrp(c, x + cw * 0.07, y + cw * 0.07, tw - cw * 0.14, tw - cw * 0.14, rad * 0.7); c.stroke();
+          [[0.17, 0.17, "#ef4444"], [0.83, 0.17, "#38bdf8"], [0.17, 0.83, "#22c55e"], [0.83, 0.83, "#ec4899"]].forEach(function (gm) {
+            var gx = x + tw * gm[0], gy = y + tw * gm[1];
+            c.fillStyle = gm[2]; c.beginPath(); c.arc(gx, gy, cw * 0.06, 0, TAU); c.fill();
+            c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.arc(gx - cw * 0.02, gy - cw * 0.02, cw * 0.022, 0, TAU); c.fill();
+          });
         }
         if (n === 1) { c.fillStyle = alpha(b.accent, 0.28); rrp(c, x, y, tw, tw, rad); c.fill(); }
 
@@ -3855,11 +3867,17 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
       c.beginPath(); c.moveTo(p1.x + cw * 0.02, p1.y + cw * 0.11); c.lineTo(p1.x + cw * 0.02, p1.y - cw * 0.2); c.stroke();
       c.fillStyle = "#22c55e";
       c.beginPath(); c.moveTo(p1.x + cw * 0.04, p1.y - cw * 0.2); c.lineTo(p1.x + cw * 0.28, p1.y - cw * 0.1); c.lineTo(p1.x + cw * 0.04, p1.y); c.closePath(); c.fill();
-      c.fillStyle = "#f59e0b"; c.strokeStyle = "#78350f"; c.lineWidth = Math.max(1, cw * 0.035);
+      var crG = c.createLinearGradient(p100.x, p100.y - cw * 0.24, p100.x, p100.y + cw * 0.05);
+      crG.addColorStop(0, "#fff7ae"); crG.addColorStop(0.5, "#fbbf24"); crG.addColorStop(1, "#b45309");
+      c.fillStyle = crG; c.strokeStyle = "#78350f"; c.lineWidth = Math.max(1, cw * 0.035);
       c.beginPath(); c.moveTo(p100.x - cw * 0.24, p100.y + cw * 0.05); c.lineTo(p100.x - cw * 0.28, p100.y - cw * 0.18);
       c.lineTo(p100.x - cw * 0.1, p100.y - cw * 0.04); c.lineTo(p100.x, p100.y - cw * 0.24);
       c.lineTo(p100.x + cw * 0.1, p100.y - cw * 0.04); c.lineTo(p100.x + cw * 0.28, p100.y - cw * 0.18);
       c.lineTo(p100.x + cw * 0.24, p100.y + cw * 0.05); c.closePath(); c.fill(); c.stroke();
+      [[-0.28, -0.18, "#ef4444"], [0, -0.24, "#38bdf8"], [0.28, -0.18, "#22c55e"]].forEach(function (jw) {
+        c.fillStyle = jw[2]; c.beginPath(); c.arc(p100.x + cw * jw[0], p100.y + cw * jw[1], cw * 0.05, 0, TAU); c.fill();
+        c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.arc(p100.x + cw * jw[0] - cw * 0.015, p100.y + cw * jw[1] - cw * 0.015, cw * 0.018, 0, TAU); c.fill();
+      });
       c.restore();
 
       c.textAlign = "center"; c.textBaseline = "middle";
@@ -3960,6 +3978,93 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
       w.classList.remove("sl-shake"); void w.offsetWidth; w.classList.add("sl-shake");
       setTimeout(function () { w.classList.remove("sl-shake"); }, 560);
     }
+    function drawStar4(c, x, y, r, rot) {
+      c.save(); c.translate(x, y); c.rotate(rot || 0); c.beginPath();
+      for (var si = 0; si < 8; si++) { var sr = si % 2 ? r * 0.24 : r, sa = si * Math.PI / 4 - Math.PI / 2; c.lineTo(Math.cos(sa) * sr, Math.sin(sa) * sr); }
+      c.closePath(); c.fill(); c.restore();
+    }
+    function drawWinCrown(c, x, y, r, now) {
+      var b = REDUCE_SL ? 0 : Math.sin(now / 260) * r * 0.08, w = r * 0.9, h = r * 0.7;
+      c.save(); c.translate(x, y + b - h * 0.55); c.shadowColor = "#fbbf24"; c.shadowBlur = (lowFx || ecoNow()) ? 0 : r * 0.6;
+      var g = c.createLinearGradient(0, -h, 0, h * 0.4); g.addColorStop(0, "#fff7ae"); g.addColorStop(0.5, "#fbbf24"); g.addColorStop(1, "#b45309");
+      c.fillStyle = g; c.strokeStyle = "#78350f"; c.lineWidth = Math.max(1, r * 0.07); c.lineJoin = "round";
+      c.beginPath(); c.moveTo(-w, h * 0.4); c.lineTo(-w * 1.05, -h * 0.55); c.lineTo(-w * 0.45, -h * 0.1); c.lineTo(0, -h); c.lineTo(w * 0.45, -h * 0.1); c.lineTo(w * 1.05, -h * 0.55); c.lineTo(w, h * 0.4); c.closePath(); c.fill();
+      c.shadowBlur = 0; c.stroke();
+      [[-w * 1.05, -h * 0.55, "#ef4444"], [0, -h, "#38bdf8"], [w * 1.05, -h * 0.55, "#22c55e"]].forEach(function (j) { c.fillStyle = j[2]; c.beginPath(); c.arc(j[0], j[1], r * 0.1, 0, TAU); c.fill(); });
+      c.restore();
+    }
+    /* Grand victory scene: spotlight vignette, spinning god-rays, glowing trophy, red-gold ribbon with shine-sweep, champion nameplate */
+    function drawVictory(c, v, now, sp) {
+      var tp = (now - v.t0) * sp / v.dur;
+      if (tp >= 1) { fx.victory = null; return; }
+      var shv = sizeH || boardH(size), cw0 = size * 0.092, cx = size / 2, cy = shv * 0.47, calm = REDUCE_SL, t = now / 1000, i;
+      var xe = Math.min(1, tp / 0.16), c1 = 1.70158, ent = 1 + (c1 + 1) * Math.pow(xe - 1, 3) + c1 * Math.pow(xe - 1, 2);
+      var fade = Math.max(0, tp > 0.88 ? (1 - tp) / 0.12 : 1), glow = !(lowFx || ecoNow());
+      c.save();
+      /* spotlight vignette */
+      var vg = c.createRadialGradient(cx, cy, cw0 * 1.2, cx, cy, Math.max(size, shv) * 0.78);
+      vg.addColorStop(0, "rgba(30,15,60,0)"); vg.addColorStop(1, "rgba(10,6,30,.72)");
+      c.globalAlpha = fade * Math.min(1, tp * 6); c.fillStyle = vg; c.fillRect(0, 0, size, shv);
+      c.globalAlpha = fade;
+      /* god-rays */
+      var rn = glow ? 16 : 8;
+      c.save(); c.translate(cx, cy); c.rotate(calm ? 0 : t * 0.35);
+      for (i = 0; i < rn; i++) {
+        c.rotate(TAU / rn);
+        var rgd = c.createLinearGradient(0, 0, 0, -size * 0.75); rgd.addColorStop(0, "rgba(255,244,170,.36)"); rgd.addColorStop(1, "rgba(255,244,170,0)");
+        c.fillStyle = rgd; c.beginPath(); c.moveTo(0, 0); c.lineTo(size * 0.05, -size * 0.75); c.lineTo(-size * 0.05, -size * 0.75); c.closePath(); c.fill();
+      }
+      c.restore();
+      /* entrance pop */
+      c.translate(cx, cy); c.scale(ent, ent); c.translate(-cx, -cy);
+      c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+      /* trophy */
+      var tby = calm ? 0 : Math.sin(t * 2.4) * cw0 * 0.08;
+      c.save(); c.font = Math.round(cw0 * 2.5) + "px sans-serif";
+      if (glow) { c.shadowColor = "#fbbf24"; c.shadowBlur = cw0 * 0.9; }
+      c.fillText("🏆", cx, shv * 0.29 + tby); c.restore();
+      /* ribbon */
+      var ry = shv * 0.465, rw = size * 0.92, rh = cw0 * 1.55, L = cx - rw / 2, R = cx + rw / 2, T = ry - rh / 2, B = ry + rh / 2, nn = rh * 0.28;
+      c.save();
+      if (glow) { c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = cw0 * 0.3; c.shadowOffsetY = cw0 * 0.1; }
+      var rg2 = c.createLinearGradient(0, T, 0, B); rg2.addColorStop(0, "#ef4444"); rg2.addColorStop(0.55, "#b91c1c"); rg2.addColorStop(1, "#7f1d1d");
+      c.fillStyle = rg2; c.beginPath(); c.moveTo(L, T); c.lineTo(R, T); c.lineTo(R - nn, ry); c.lineTo(R, B); c.lineTo(L, B); c.lineTo(L + nn, ry); c.closePath(); c.fill();
+      c.shadowBlur = 0; c.shadowOffsetY = 0; c.strokeStyle = "#fde047"; c.lineWidth = cw0 * 0.07; c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = Math.max(1, cw0 * 0.03); c.beginPath(); c.moveTo(L + nn * 1.2, T + rh * 0.14); c.lineTo(R - nn * 1.2, T + rh * 0.14); c.stroke();
+      c.restore();
+      /* WINNER! with shine sweep */
+      var fsz = Math.min(cw0 * 1.2, size * 0.13), ty = ry + fsz * 0.04, mw = size * 0.8;
+      c.save(); c.font = "900 " + Math.round(fsz) + "px sans-serif";
+      c.strokeStyle = "#450a0a"; c.lineWidth = fsz * 0.2; c.strokeText("WINNER!", cx, ty, mw);
+      var tg = c.createLinearGradient(0, ty - fsz * 0.5, 0, ty + fsz * 0.5);
+      tg.addColorStop(0, "#ffffff"); tg.addColorStop(0.25, "#fff3a3"); tg.addColorStop(0.5, "#fde047"); tg.addColorStop(0.8, "#f59e0b"); tg.addColorStop(1, "#b45309");
+      if (glow) { c.shadowColor = "rgba(253,224,71,.9)"; c.shadowBlur = fsz * 0.35; }
+      c.fillStyle = tg; c.fillText("WINNER!", cx, ty, mw); c.shadowBlur = 0;
+      var sx = cx + (((t * 0.9) % 1.6) - 0.8) * size * 0.9, sg = c.createLinearGradient(sx - fsz * 0.6, 0, sx + fsz * 0.6, 0);
+      sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.5, "rgba(255,255,255,.95)"); sg.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = sg; c.fillText("WINNER!", cx, ty, mw);
+      c.restore();
+      /* champion nameplate */
+      var ny = shv * 0.60, f2 = Math.min(cw0 * 0.78, size * 0.085);
+      c.save(); c.font = "900 " + Math.round(f2) + "px sans-serif";
+      var nm = "👑 " + String(v.name || ""), pw = Math.min(size * 0.76, c.measureText(nm).width + f2 * 2.4), ph = f2 * 1.7;
+      if (glow) { c.shadowColor = v.col; c.shadowBlur = f2 * 0.8; }
+      var pg = c.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0); pg.addColorStop(0, shade(v.col, 0.2)); pg.addColorStop(1, shade(v.col, -0.25));
+      rrp(c, cx - pw / 2, ny - ph / 2, pw, ph, ph / 2); c.fillStyle = pg; c.fill(); c.shadowBlur = 0;
+      c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(2, f2 * 0.12); c.stroke();
+      c.strokeStyle = "rgba(15,23,42,.85)"; c.lineWidth = f2 * 0.2; c.strokeText(nm, cx, ny + f2 * 0.04, size * 0.7);
+      c.fillStyle = "#ffffff"; c.fillText(nm, cx, ny + f2 * 0.04, size * 0.7);
+      c.font = "900 " + Math.round(f2 * 0.52) + "px sans-serif"; c.strokeStyle = "rgba(15,23,42,.9)"; c.lineWidth = f2 * 0.14;
+      c.strokeText("🎉 CHAMPION 🎉", cx, ny + ph * 0.92, size * 0.7); c.fillStyle = "#fde68a"; c.fillText("🎉 CHAMPION 🎉", cx, ny + ph * 0.92, size * 0.7);
+      c.restore();
+      /* twinkling sparkles around the ribbon */
+      for (i = 0; i < 9; i++) {
+        var sa2 = (calm ? 0 : t * 0.5) + i * TAU / 9, tw = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 5 + i * 1.9);
+        c.globalAlpha = fade * (0.35 + 0.65 * tw); c.fillStyle = i % 2 ? "#ffffff" : "#fde047";
+        drawStar4(c, cx + Math.cos(sa2) * size * 0.45, ry + Math.sin(sa2 * 1.3) * cw0 * 1.5, cw0 * (0.14 + 0.14 * tw), t + i);
+      }
+      c.restore();
+    }
     function celebrate(pl) {
       var now = performance.now(), sh0 = sizeH || boardH(size), cw = size * 0.092, c = cellCenter(curMax, size);
       fx.celebrate = { until: now + api.dur(3800) };
@@ -3969,8 +4074,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
         spawnBurst(fx0, fy0, pal.concat(["#ffffff"]), 36, { sp: 1.8, spr: 4.2, g: 0.05 }); addRing(fx0, fy0, pal[0], cw * 2.2, 700); playSfx("home");
         if (fi % 3 === 0) vibrate(30);
       }, api.dur(250 + fi * 300)); })(fi);
-      popText("🏆 WINNER!", size / 2, sh0 * 0.41, "#fde047", cw * 0.82, 3800, true);
-      popText(pl.name, size / 2, sh0 * 0.57, "#ffffff", cw * 0.54, 3800, true);
+      fx.victory = { name: pl.name, col: pl.color || "#f59e0b", t0: now, dur: 3900 };
       spawnBurst(c.x, c.y, ["#fbbf24", "#fde047", "#fff"], 40, { sp: 2, spr: 4.5, g: 0.05 });
       addRing(c.x, c.y, "#fde047", cw * 3, 900);
       [0.25, 0.75].forEach(function (fxp, i) { later(function () { spawnBurst(size * fxp, sh0 * (0.3 + i * 0.2), ["#ef4444", "#22c55e", "#38bdf8", "#fbbf24", "#ec4899"], 34, { sp: 1.6, spr: 4, g: 0.05 }); }, api.dur(300 + i * 350)); });
@@ -4346,6 +4450,25 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
           }
         }
       }
+      /* WOW goal tile: royal halo + counter-rotating light rays + orbiting sparkles (boosted once someone wins) */
+      if (!lowFx || st.winner) {
+        var wMul = st.winner ? 1.9 : 1, wHalo = ctx.createRadialGradient(wp.x, wp.y, cw * 0.08, wp.x, wp.y, cw * (1.25 + 0.2 * pulse) * (st.winner ? 1.35 : 1));
+        wHalo.addColorStop(0, "rgba(255,247,174," + Math.min(0.75, (0.34 + 0.14 * pulse) * wMul).toFixed(3) + ")");
+        wHalo.addColorStop(0.55, "rgba(251,191,36," + Math.min(0.5, 0.16 * wMul).toFixed(3) + ")");
+        wHalo.addColorStop(1, "rgba(251,191,36,0)");
+        ctx.save(); ctx.fillStyle = wHalo; ctx.beginPath(); ctx.arc(wp.x, wp.y, cw * 2, 0, TAU); ctx.fill(); ctx.restore();
+        if (!REDUCE_SL && !ecoNow()) {
+          ctx.save(); ctx.translate(wp.x, wp.y); ctx.rotate(-now / 3400);
+          ctx.fillStyle = "rgba(255,255,255," + (0.10 + 0.08 * pulse).toFixed(3) + ")";
+          for (i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cw * 0.07, -cw * 1.15); ctx.lineTo(-cw * 0.07, -cw * 1.15); ctx.closePath(); ctx.fill(); }
+          ctx.restore();
+          for (i = 0; i < 4; i++) {
+            var oa2 = now / 900 + i * TAU / 4, orr = cw * (0.62 + 0.06 * Math.sin(now / 500 + i)), tw2 = 0.5 + 0.5 * Math.sin(now / 220 + i * 1.7);
+            ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * tw2; ctx.fillStyle = i % 2 ? "#ffffff" : "#fde047";
+            drawStar4(ctx, wp.x + Math.cos(oa2) * orr, wp.y + Math.sin(oa2) * orr * 0.9, cw * (0.07 + 0.07 * tw2), now / 600 + i); ctx.restore();
+          }
+        }
+      }
       ctx.save(); ctx.translate(wp.x, wp.y - cw * 0.06); ctx.rotate(now / 2600);
       ctx.fillStyle = "rgba(253,224,71," + (0.16 + 0.16 * pulse).toFixed(3) + ")";
       for (i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cw * 0.1, -cw * (0.55 + 0.12 * pulse)); ctx.lineTo(-cw * 0.1, -cw * (0.55 + 0.12 * pulse)); ctx.closePath(); ctx.fill(); }
@@ -4439,7 +4562,12 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
       for (i = 0; i < st.players.length; i++) {
         pl = st.players[i]; if (pl.anim) continue;
         c0 = cellCenter(pl.pos, size); var grp = groups[String(pl.pos)], idx = grp.indexOf(i), len = grp.length, tox = 0, toy = 0, sc = 1;
-        if (len > 1) { var ang = (idx / len) * TAU - Math.PI / 4, dist = cw * 0.24; tox = Math.cos(ang) * dist; toy = Math.sin(ang) * dist; sc = 0.86; }
+        if (len > 1 && pl.pos === curMax) {
+          /* neat podium grid on the goal tile instead of an overlapping pile */
+          var fcols = len > 4 ? 3 : 2, frows = Math.ceil(len / fcols), fcx = idx % fcols, fcy = Math.floor(idx / fcols), fInRow = (fcy === frows - 1) ? (len - fcy * fcols) : fcols;
+          tox = (fcx - (fInRow - 1) / 2) * cw * 0.46; toy = (fcy - (frows - 1) / 2) * cw * 0.42 + cw * 0.04;
+          sc = len > 2 ? 0.56 : 0.7; if (st.winner === pl) sc *= 1.15;
+        } else if (len > 1) { var ang = (idx / len) * TAU - Math.PI / 4, dist = cw * 0.24; tox = Math.cos(ang) * dist; toy = Math.sin(ang) * dist; sc = 0.86; }
         if (pl._ox == null) { pl._ox = tox; pl._oy = toy; }
         pl._ox += (tox - pl._ox) * 0.22; pl._oy += (toy - pl._oy) * 0.22;
         var ox = pl._ox, oy = pl._oy;
@@ -4448,7 +4576,13 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
           ctx.save(); ctx.strokeStyle = pl.color; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(now / 260);
           ctx.beginPath(); ctx.arc(c0.x + ox, c0.y + oy + baseR * 0.3, baseR * sc * 0.95 * rp, 0, TAU); ctx.stroke(); ctx.restore();
         }
+        if (st.winner === pl && pl.pos === curMax) {
+          ctx.save(); ctx.strokeStyle = "rgba(253,224,71,.95)"; ctx.lineWidth = Math.max(2, cw * 0.06);
+          if (!lowFx && !ecoNow()) { ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = cw * 0.35; }
+          ctx.beginPath(); ctx.arc(c0.x + ox, c0.y + oy, baseR * sc * (1.12 + (REDUCE_SL ? 0 : 0.05 * Math.sin(now / 240))), 0, TAU); ctx.stroke(); ctx.restore();
+        }
         api.drawToken(ctx, c0.x + ox, c0.y + oy, baseR * sc, pl.color, pl.piece || null, null, REDUCE_SL ? 0 : Math.max(0, Math.sin(now / 420 + i) * cw * 0.035));
+        if (st.winner === pl && pl.pos === curMax) drawWinCrown(ctx, c0.x + ox, c0.y + oy - baseR * sc * 0.82, baseR * sc * 0.8, now);
         if (pl.shield > 0) {
           var shP = REDUCE_SL ? 0.5 : 0.5 + 0.5 * Math.sin(now / 250 + i);
           ctx.save(); ctx.strokeStyle = "rgba(125,211,252," + (0.6 + 0.35 * shP).toFixed(2) + ")"; ctx.fillStyle = "rgba(56,189,248," + (0.12 + 0.08 * shP).toFixed(2) + ")"; ctx.lineWidth = 2.2;
@@ -4595,6 +4729,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
         ctx.restore();
       }
       if (slCastFxs.length) drawCardCastList(ctx, slCastFxs, now, size, sh0, sp, !!(st && st.paused));
+      if (fx.victory) drawVictory(ctx, fx.victory, now, sp);
       /* pop-up texts */
       for (i = fx.texts.length - 1; i >= 0; i--) {
         var tx = fx.texts[i], tp = (now - tx.t0) * sp / tx.dur;
@@ -4661,7 +4796,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
       cam.ty = Math.max(shCam * (1 - cam.k), Math.min(0, shCam / 2 - cam.y * cam.k));
     }
     function fxBusy() {
-      return !!(st && (cam.k > 1.003 || st.busy || st.fog || slitherFx || inspectFx || slComet.length || slStars.length || slFxCards.length || slCastFxs.length || particles.length || fx.texts.length || fx.rings.length || fx.flash || fx.celebrate));
+      return !!(st && (cam.k > 1.003 || st.busy || st.fog || slitherFx || inspectFx || slComet.length || slStars.length || slFxCards.length || slCastFxs.length || particles.length || fx.victory || fx.texts.length || fx.rings.length || fx.flash || fx.celebrate));
     }
     function loop(now) {
       lraf = 0;
@@ -4959,7 +5094,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
       if (!st || !st.order || !st.order.length) return;
       var w = q(".lx-fin", host); if (w) w.remove();
       var nb = q(".lx-nudge-bar", host); if (nb) nb.remove();
-      gen++; fx.celebrate = null; slCastFxs = []; cam.hold = null; st._camZoom = false;
+      gen++; fx.celebrate = null; fx.victory = null; slCastFxs = []; cam.hold = null; st._camZoom = false;
       var pl = st.order[st.order.length - 1]; st.finPanel = false; st.winner = null; st.busy = false; st.bonusAuto = false; st.force = 0; st.nudgeArmed = false; st.pendingNudge = null;
       st.turn = finNext(st, st.players.indexOf(pl)); setMsg(turnTxt(st.players[st.turn].name));
       slSaveGame(); updateHUD(); drawFrame(); kickLoop(); maybeBot();

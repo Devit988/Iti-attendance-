@@ -1374,6 +1374,9 @@
       background-color: #f8fafc !important;
       border-color: #cbd5e1 !important;
     }
+    html.bright-mode .bg-slate-800\/70 {
+      background-color: #e2e8f0 !important;
+    }
     html.bright-mode .bg-slate-800 {
       background-color: #e2e8f0 !important;
       border-color: #cbd5e1 !important;
@@ -4835,6 +4838,7 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
               <div class="doc-lbl">Extras</div>
               <div class="flex flex-wrap gap-1.5">
                 <button type="button" id="doc-pnum-btn" class="doc-pill btn-tap inline-flex items-center gap-1.5" data-doc-toggle="pnum" aria-pressed="false"><i data-lucide="hash" class="w-3.5 h-3.5"></i>Page Numbers (1 / N)</button>
+                <button type="button" id="doc-orig-btn" class="doc-pill btn-tap inline-flex items-center gap-1.5" data-doc-toggle="orig" aria-pressed="true" title="High (Print) only: embed untouched photos as-is. Fast, lossless, low memory."><i data-lucide="zap" class="w-3.5 h-3.5"></i>Original Quality (Fast)</button>
               </div>
             </div>
           </div>
@@ -27523,7 +27527,7 @@ document.addEventListener("keydown", function (e) {
     enh: "Brighter, higher contrast \u2014 good for notebook & practical sheets.",
     bw: "Crisp black & white \u2014 good for diagrams and printed forms."
   };
-  var S = { items: [], filter: "orig", size: "p", margin: "small", quality: "bal", busy: false, seq: 0, pnum: false, kb: 400, last: null };
+  var S = { items: [], filter: "orig", size: "p", margin: "small", quality: "bal", busy: false, seq: 0, pnum: false, orig: true, kb: 400, last: null };
 
   /* ---------------- tab strip keyboard support (arrow keys / Home / End) ---------------- */
   (function tabKeys() {
@@ -27662,6 +27666,8 @@ document.addEventListener("keydown", function (e) {
     });
     var pn = $("doc-pnum-btn");
     pn.classList.toggle("doc-on", S.pnum); pn.setAttribute("aria-pressed", String(S.pnum)); pn.disabled = S.busy;
+    var ob = $("doc-orig-btn");
+    if (ob) { ob.classList.toggle("doc-on", S.orig); ob.setAttribute("aria-pressed", String(S.orig)); ob.disabled = S.busy; ob.style.opacity = S.quality === "high" ? "" : "0.5"; }
     var sz = $("doc-size-hint");
     sz.classList.toggle("hidden", S.size !== "id");
     sz.textContent = "Pairs pages 1+2, 3+4\u2026 on one A4 \u2014 add Front first, then Back." +
@@ -27838,7 +27844,7 @@ document.addEventListener("keydown", function (e) {
     offs[1] = off; put("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
     offs[2] = off; put("2 0 obj\n<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + n + " >>\nendobj\n");
     for (i = 0; i < n; i++) {
-      var p = pages[i], b = { W: p.W, H: p.H, dw: p.W, dh: p.H, x: 0, y: 0 }, pid = 3 + 3 * i, cid = pid + 1, iid = pid + 2;
+      var p = pages[i], b = p.box ? { W: p.W, H: p.H, dw: p.box.w, dh: p.box.h, x: p.box.x, y: p.box.y } : { W: p.W, H: p.H, dw: p.W, dh: p.H, x: 0, y: 0 }, pid = 3 + 3 * i, cid = pid + 1, iid = pid + 2;
       offs[pid] = off;
       put(pid + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + f2(b.W) + " " + f2(b.H) + "] " +
         "/Resources << /XObject << /Im0 " + iid + " 0 R >> /ProcSet [/PDF /ImageC] >> /Contents " + cid + " 0 R >>\nendobj\n");
@@ -27847,7 +27853,7 @@ document.addEventListener("keydown", function (e) {
       put(cid + " 0 obj\n<< /Length " + cs.length + " >>\nstream\n" + cs + "endstream\nendobj\n");
       offs[iid] = off;
       put(iid + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h +
-        " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.bytes.length + " >>\nstream\n");
+        " /ColorSpace /" + (p.gray ? "DeviceGray" : "DeviceRGB") + " /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.bytes.length + " >>\nstream\n");
       put(p.bytes); put("\nendstream\nendobj\n");
       p.bytes = null;
     }
@@ -27865,7 +27871,7 @@ document.addEventListener("keydown", function (e) {
   /* ---------------- export ---------------- */
   function pdfSig() {
     return JSON.stringify([S.items.map(function (i) { return [i.id, i.rot, docEdSig(i)]; }), S.filter, S.size, S.margin, S.quality,
-      S.quality === "target" ? S.kb : 0, S.pnum, fileBase()]);
+      S.quality === "target" ? S.kb : 0, S.pnum, S.orig, fileBase()]);
   }
   /* Low-memory phones (<= 3 GB reported) get a lower pixel cap so big PDFs don't crash the tab. */
   function safePx(px) {
@@ -27875,6 +27881,46 @@ document.addEventListener("keydown", function (e) {
     if (S.items.length > 30) cap = Math.min(cap, 1800);
     return cap;
   }
+  /* ---- Fast path: embed the ORIGINAL JPEG bytes (no canvas, no re-encode). Low memory, instant, lossless. ---- */
+  function readJpegInfo(u8) {
+    if (u8.length < 4 || u8[0] !== 0xFF || u8[1] !== 0xD8) return null;
+    var p = 2, n = u8.length, w = 0, h = 0, comps = 0, orient = 1;
+    while (p + 4 <= n) {
+      if (u8[p] !== 0xFF) { p++; continue; }
+      var mk = u8[p + 1];
+      if (mk === 0xFF) { p++; continue; }
+      if (mk === 0xD8 || mk === 0x01 || (mk >= 0xD0 && mk <= 0xD7)) { p += 2; continue; }
+      if (mk === 0xD9 || mk === 0xDA) break;
+      var len = (u8[p + 2] << 8) | u8[p + 3];
+      if (len < 2) return null;
+      if (mk === 0xE1 && len >= 14 && u8[p + 4] === 0x45 && u8[p + 5] === 0x78 && u8[p + 6] === 0x69 && u8[p + 7] === 0x66) {   /* Exif orientation */
+        var t = p + 10, le = u8[t] === 0x49;
+        var g16 = function (o) { return le ? (u8[o] | (u8[o + 1] << 8)) : ((u8[o] << 8) | u8[o + 1]); };
+        var g32 = function (o) { return le ? (u8[o] | (u8[o + 1] << 8) | (u8[o + 2] << 16) | (u8[o + 3] << 24)) : ((u8[o] << 24) | (u8[o + 1] << 16) | (u8[o + 2] << 8) | u8[o + 3]); };
+        var ifd = t + g32(t + 4), cnt = (ifd + 2 <= n) ? g16(ifd) : 0, k;
+        for (k = 0; k < cnt && ifd + 2 + k * 12 + 12 <= n; k++) {
+          var e = ifd + 2 + k * 12;
+          if (g16(e) === 0x0112) { orient = g16(e + 8); break; }
+        }
+      }
+      if (mk === 0xC0 || mk === 0xC1 || mk === 0xC2) { h = (u8[p + 5] << 8) | u8[p + 6]; w = (u8[p + 7] << 8) | u8[p + 8]; comps = u8[p + 9]; }
+      else if (mk === 0xC3 || (mk >= 0xC5 && mk <= 0xCF && mk !== 0xC8 && mk !== 0xCC)) return null;   /* lossless / arithmetic: not supported */
+      p += 2 + len;
+    }
+    if (!w || !h || (comps !== 1 && comps !== 3) || orient > 1) return null;
+    return { w: w, h: h, comps: comps };
+  }
+  async function fastPage(sh) {
+    if (!S.orig || S.quality !== "high" || S.pnum || S.size === "id" || sh.length !== 1) return null;
+    var it = sh[0], sp = docEdSpec(it), eff = sp.filterOverride || S.filter;
+    if (!docEdIsDefaultEd(sp) || sp.rot || eff !== "orig") return null;
+    var u8;
+    try { u8 = new Uint8Array(await (await fetch(it.url)).arrayBuffer()); } catch (e) { return null; }
+    var inf = readJpegInfo(u8);
+    if (!inf || inf.w !== it.w || inf.h !== it.h) return null;
+    var lay = layoutSheet(sh), b = lay.boxes[0];
+    return { bytes: u8, w: inf.w, h: inf.h, gray: inf.comps === 1, W: lay.W, H: lay.H, box: { x: b.x, y: lay.H - b.y - b.h, w: b.w, h: b.h } };
+  }
   async function makePdf() {
     var sheets = groupSheets(), N = sheets.length, pages = [], tgt = S.quality === "target", missed = false, i;
     var remaining = tgt ? Math.max(2048, (S.kb * 1024 - (1000 + 700 * N)) * 0.985) : 0;
@@ -27882,13 +27928,29 @@ document.addEventListener("keydown", function (e) {
       if (S.cancel) throw new Error("doc-cancelled");
       $("doc-create-label").textContent = "Processing page " + (i + 1) + " of " + N + "\u2026";
       await tick();
-      var m = await composeSheet(sheets[i], safePx(Q[S.quality].px)), text = S.pnum ? (i + 1) + " / " + N : "", r;
-      try {
-        if (tgt) {
-          r = await encodeToBudget(m, remaining / (N - i), text);   /* leftover bytes roll forward to later pages */
-          remaining -= r.bytes.length; if (r.over) missed = true;
-        } else r = await encodeFixed(m, Q[S.quality].q, text);
-      } finally { m.cv.width = m.cv.height = 0; }
+      var fp = await fastPage(sheets[i]);
+      if (fp) { pages.push(fp); continue; }
+      var text = S.pnum ? (i + 1) + " / " + N : "", r, m, basePx = safePx(Q[S.quality].px), caps = [basePx, 2200, 1600, 1200, 900], ci, lastErr = null;
+      r = null;
+      /* Phones can run out of canvas memory on big pages (toBlob returns null). Retry this page at a lower resolution instead of failing the whole PDF. */
+      for (ci = 0; ci < caps.length && !r; ci++) {
+        if (ci > 0 && caps[ci] >= caps[ci - 1]) continue;
+        if (S.cancel) throw new Error("doc-cancelled");
+        m = null;
+        try {
+          m = await composeSheet(sheets[i], caps[ci]);
+          if (tgt) {
+            r = await encodeToBudget(m, remaining / (N - i), text);   /* leftover bytes roll forward to later pages */
+            remaining -= r.bytes.length; if (r.over) missed = true;
+          } else r = await encodeFixed(m, Q[S.quality].q, text);
+        } catch (err) {
+          if (err && err.message === "doc-cancelled") throw err;
+          lastErr = err; r = null;
+          try { console.warn("Doc Tools page " + (i + 1) + " failed at " + caps[ci] + "px", err); } catch (_) {}
+        } finally { if (m && m.cv) m.cv.width = m.cv.height = 0; }
+        if (!r) await tick();
+      }
+      if (!r) throw (lastErr || new Error("encode"));
       pages.push({ bytes: r.bytes, w: r.w, h: r.h, W: m.W, H: m.H });
     }
     if (S.cancel) throw new Error("doc-cancelled");
@@ -27977,7 +28039,7 @@ document.addEventListener("keydown", function (e) {
   /* ---------------- remember last Photo -> PDF settings (this browser only) ---------------- */
   var PREF_KEY_PDF = "iti_doc_pdf_prefs_v1";
   function savePdfPrefs() {
-    try { localStorage.setItem(PREF_KEY_PDF, JSON.stringify({ filter: S.filter, size: S.size, margin: S.margin, quality: S.quality, pnum: !!S.pnum, kb: S.kb })); } catch (e) {}
+    try { localStorage.setItem(PREF_KEY_PDF, JSON.stringify({ filter: S.filter, size: S.size, margin: S.margin, quality: S.quality, pnum: !!S.pnum, orig: !!S.orig, kb: S.kb })); } catch (e) {}
   }
   (function loadPdfPrefs() {
     try {
@@ -27987,6 +28049,7 @@ document.addEventListener("keydown", function (e) {
       if (p.margin === "none" || p.margin === "small") S.margin = p.margin;
       if (Q[p.quality]) S.quality = p.quality;
       if (typeof p.pnum === "boolean") S.pnum = p.pnum;
+      if (typeof p.orig === "boolean") S.orig = p.orig;
       var kb = Math.round(+p.kb); if (kb >= 20 && kb <= 20480) { S.kb = kb; var ki = $("doc-kb-input"); if (ki) ki.value = kb; }
     } catch (e) {}
   })();
@@ -31993,6 +32056,8 @@ document.addEventListener("keydown", function (e) {
 </script>
 <script src="./quiz_arena.js"></script>
 <script src="./arena_games.js"></script>
+<script src="./arena_ludo.js"></script>
+<script src="./arena_snakes.js"></script>
 <script src="./chor_police.js" defer></script>
 <script>
 /* ?battle=XXXX invite link -> open Quiz Arena with the Join Room screen pre-filled */

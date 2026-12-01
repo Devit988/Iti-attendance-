@@ -4,8 +4,8 @@
    - Persistent ASSETS_CACHE survives JS version bumps so updates stay fast on mobile data
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
-   Bump VERSION whenever you deploy a new index.html, arena_games.js, or sw.js. */
-var VERSION = "v221";
+   Bump VERSION whenever you deploy a new index.html, arena_games.js, arena_ludo.js, arena_snakes.js, or sw.js. */
+var VERSION = "v227";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v4";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
@@ -15,7 +15,7 @@ var MAX_FILES = 40;
 /* Lean core shell: only essential code precached on install. */
 var SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./og-image.png",
-  "./quiz_bank.json", "./quiz_bank_extra.json", "./quiz_arena.js", "./arena_games.js", "./chor_police.js"
+  "./quiz_bank.json", "./quiz_bank_extra.json", "./quiz_arena.js", "./arena_games.js", "./arena_ludo.js", "./arena_snakes.js", "./chor_police.js"
 ];
 
 /* Core visual assets cached in persistent ASSETS_CACHE (never re-downloaded on JS updates).
@@ -23,7 +23,7 @@ var SHELL = [
    auto-cache in ASSETS_CACHE the first time a player selects them! */
 var CORE_ART = [
   "./assets/bg_royal.jpg", "./assets/bg_jungle.jpg", "./assets/board_scroll.jpg", "./assets/tokens_doll.jpg",
-  "./assets/dice_skins.png", "./assets/center_emblems.png",
+  "./assets/dice_skins.png", "./assets/center_emblems.png", "./assets/center_island.png",
   "./assets/sl_heads.png", "./assets/sl_ladders.png",
   "./assets/avatars.png", "./assets/cp_roles.png", "./assets/cp_roles_extra.png",
   "./assets/pc_gold.png", "./assets/pc_shield.png", "./assets/pc_nudge.png",

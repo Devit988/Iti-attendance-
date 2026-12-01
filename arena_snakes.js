@@ -214,14 +214,35 @@
     var fx = { texts: [], rings: [], flash: null, celebrate: null };
     var biteFx = null, climbFx = null, swallowFx = null, slitherFx = null, inspectFx = null, slComet = [], slStars = [], slFxCards = [], slCastFxs = [], fogRow = 1;
     var SN_COLS = ["#22c55e", "#ef4444", "#a855f7", "#f97316", "#06b6d4", "#eab308", "#ec4899", "#84cc16"];
-    function snCol(i) { var a = api.getSnakeCols ? api.getSnakeCols() : SN_COLS; return a[i % a.length]; }
-    var snakeKeys = [];
+    var snakeKeys = [], snakeMeta = {}, nextSnUid = 1;
+    function snCol(i, meta) {
+      var a = api.getSnakeCols ? api.getSnakeCols() : SN_COLS;
+      var idx = meta ? meta.colIdx : i;
+      return a[((idx % a.length) + a.length) % a.length];
+    }
     var geoT = -1, geoV = {};
     function cloneSnakes(map) { var o = {}, k; for (k in map) o[+k] = +map[k]; return o; }
-    function setSnakeMap(map) {
+    function setSnakeMap(map, metaMap) {
       SNAKES = cloneSnakes(map);
       snakeKeys = Object.keys(SNAKES).map(Number).sort(function (a, b) { return a - b; });
+      var nextM = {}, i, k;
+      for (i = 0; i < snakeKeys.length; i++) {
+        k = snakeKeys[i];
+        if (metaMap && metaMap[k]) nextM[k] = metaMap[k];
+        else if (snakeMeta[k]) nextM[k] = snakeMeta[k];
+        else nextM[k] = { id: nextSnUid++, colIdx: i, spcIdx: i };
+      }
+      snakeMeta = nextM;
       geoT = -1; geoV = {}; offKey = "";
+    }
+    function buildNextMeta(pairs) {
+      var m = {}, k, i;
+      for (k in snakeMeta) m[+k] = snakeMeta[+k];
+      if (pairs) {
+        for (i = 0; i < pairs.length; i++) delete m[pairs[i].ok];
+        for (i = 0; i < pairs.length; i++) if (pairs[i].meta) m[pairs[i].nk] = pairs[i].meta;
+      }
+      return m;
     }
     function diffMaxShifts(diff, isSprint) {
       var tbl = isSprint ? SPRINT_DIFFS : DIFFS;
@@ -233,9 +254,10 @@
       curDiff = DIFFS[id] ? id : "easy";
       curMax = isSp ? 50 : 100;
       curRows = isSp ? 5 : 10;
+      snakeMeta = {}; nextSnUid = 1;
       if (opts.ladders && opts.snakes && Object.keys(opts.ladders).length && Object.keys(opts.snakes).length) {
         LADDERS = cloneSnakes(opts.ladders);
-        setSnakeMap(opts.snakes);
+        setSnakeMap(opts.snakes, opts.snakeMeta || null);
         curMapTag = opts.mapTag || "";
         return;
       }
@@ -382,11 +404,13 @@
       for (i = 0; i < nKeys.length; i++) if (nKeys[i] - newMap[nKeys[i]] >= bMin) nBoss = i;
       if (oBoss >= 0 && nBoss >= 0) {
         var okB = oKeys.splice(oBoss, 1)[0], nkB = nKeys.splice(nBoss, 1)[0];
-        pairs.push({ ok: okB, ot: oldMap[okB], nk: nkB, nt: newMap[nkB], si: snakeKeys.indexOf(okB), isBoss: true });
+        var siB = snakeKeys.indexOf(okB);
+        pairs.push({ ok: okB, ot: oldMap[okB], nk: nkB, nt: newMap[nkB], si: siB, meta: snakeMeta[okB] || { id: nextSnUid++, colIdx: Math.max(0, siB), spcIdx: Math.max(0, siB) }, isBoss: true });
       }
       var len = Math.min(oKeys.length, nKeys.length);
       for (i = 0; i < len; i++) {
-        pairs.push({ ok: oKeys[i], ot: oldMap[oKeys[i]], nk: nKeys[i], nt: newMap[nKeys[i]], si: i, isBoss: (nKeys[i] - newMap[nKeys[i]] >= bMin) });
+        var okI = oKeys[i], siI = snakeKeys.indexOf(okI); if (siI < 0) siI = i;
+        pairs.push({ ok: okI, ot: oldMap[okI], nk: nKeys[i], nt: newMap[nKeys[i]], si: siI, meta: snakeMeta[okI] || { id: nextSnUid++, colIdx: siI, spcIdx: siI }, isBoss: (nKeys[i] - newMap[nKeys[i]] >= bMin) });
       }
       return pairs;
     }
@@ -424,7 +448,7 @@
         var nt = tc[Math.floor(Math.random() * tc.length)];
         nextMap[nk] = nt;
         used[nk] = 1; used[nt] = 1;
-        moved.push({ ok: ok, ot: ot, nk: nk, nt: nt, si: si, isBoss: (nk - nt) >= bossDropMin() });
+        moved.push({ ok: ok, ot: ot, nk: nk, nt: nt, si: si, meta: snakeMeta[ok] || { id: nextSnUid++, colIdx: si, spcIdx: si }, isBoss: (nk - nt) >= bossDropMin() });
       }
       return moved.length ? { next: nextMap, moved: moved } : null;
     }
@@ -466,27 +490,28 @@
     function snakeGeo(k, now) {
       var f = cellCenter(k, size), t = cellCenter(SNAKES[k], size), cw = f.cw;
       var dx = t.x - f.x, dy = t.y - f.y, len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len, ny = dx / len;
-      var si = snakeKeys.indexOf(k), dir = si % 2 ? -1 : 1;
+      var si = snakeKeys.indexOf(k), meta = snakeMeta[k] || { id: k, colIdx: Math.max(0, si), spcIdx: Math.max(0, si) };
+      var dir = (meta.colIdx % 2) ? -1 : 1;
       var MON = C.P.monsterSnakes !== false;
       var half = MON ? Math.max(3, Math.min(12, Math.round(len / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(len / (cw * 1.5))));
       var amp = (MON ? cw * Math.min(1.45, 0.55 + len / (cw * 5)) : cw * 0.44) * dir, N = (lowFx || ecoNow()) ? 24 : 40, pts = [], i, tt, env, w, cum = [0];
       var fast = swallowFx && swallowFx.k === k ? 2.6 : (isStirring() ? 2.2 : 1);
-      var ph = REDUCE_SL ? 0 : Math.sin(now * 0.0032 * fast + si * 1.7) * 0.9;
+      var ph = REDUCE_SL ? 0 : Math.sin(now * 0.0032 * fast + meta.colIdx * 1.7) * 0.9;
       for (i = 0; i <= N; i++) {
         tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.55);
         w = Math.sin(tt * Math.PI * half + ph) * amp * env;
-        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + ph * 1.4 + si) * amp * 0.16 * env;   /* coiling second wave: much longer path */
+        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + ph * 1.4 + meta.colIdx) * amp * 0.16 * env;   /* coiling second wave: much longer path */
         var px = f.x + dx * tt + nx * w, py = f.y + dy * tt + ny * w;
         if (MON) { px = Math.max(cw * 0.32, Math.min(size - cw * 0.32, px)); py = Math.max(cw * 0.32, Math.min(boardH(size) - cw * 0.32, py)); }
         pts.push([px, py]);
       }
-      var open = 0, bs = biteState(now), spc0 = speciesOf(si);
+      var open = 0, bs = biteState(now), spc0 = speciesOf(meta.spcIdx);
       if (!(bs && biteFx && biteFx.k === k)) bs = null;
       if (!bs && spc0 && !REDUCE_SL) {
-        if (spc0 === "viper") { var iu = Math.max(0, Math.sin(now * 0.0011 + si * 2.3) - 0.9) / 0.1; if (iu > 0) bs = { s: 0.36 * iu, open: 0.9 * iu, sh: 0 }; }
-        else if (spc0 === "cobra") { var cth = snThreat(k); bs = { s: cth ? 0.14 : 0.05, open: cth ? 0.3 : 0.1, sh: Math.sin(now * 0.004 + si) * (cth ? 2.6 : 1.1) }; }
-        else if (spc0 === "wraith") { var wu = Math.max(0, Math.sin(now * 0.0006 + si * 1.3) - 0.93) / 0.07; if (wu > 0) bs = { s: -0.3 * wu, open: 0.3, sh: Math.sin(now * 0.05) * 2 * wu }; }
-        else if (spc0 === "volt") { var vu = Math.max(0, Math.sin(now * 0.0009 + si * 1.9) - 0.95) / 0.05; if (vu > 0) bs = { s: 0.1 * vu, open: 0.4 * vu, sh: Math.sin(now * 0.09) * 3 * vu }; }
+        if (spc0 === "viper") { var iu = Math.max(0, Math.sin(now * 0.0011 + meta.spcIdx * 2.3) - 0.9) / 0.1; if (iu > 0) bs = { s: 0.36 * iu, open: 0.9 * iu, sh: 0 }; }
+        else if (spc0 === "cobra") { var cth = snThreat(k); bs = { s: cth ? 0.14 : 0.05, open: cth ? 0.3 : 0.1, sh: Math.sin(now * 0.004 + meta.spcIdx) * (cth ? 2.6 : 1.1) }; }
+        else if (spc0 === "wraith") { var wu = Math.max(0, Math.sin(now * 0.0006 + meta.spcIdx * 1.3) - 0.93) / 0.07; if (wu > 0) bs = { s: -0.3 * wu, open: 0.3, sh: Math.sin(now * 0.05) * 2 * wu }; }
+        else if (spc0 === "volt") { var vu = Math.max(0, Math.sin(now * 0.0009 + meta.spcIdx * 1.9) - 0.95) / 0.05; if (vu > 0) bs = { s: 0.1 * vu, open: 0.4 * vu, sh: Math.sin(now * 0.09) * 3 * vu }; }
         else bs = null;
       }
       if (bs && (biteFx && biteFx.k === k ? true : spc0)) {
@@ -500,7 +525,7 @@
         open = bs.open;
       }
       for (i = 1; i <= N; i++) { var ddx = pts[i][0] - pts[i - 1][0], ddy = pts[i][1] - pts[i - 1][1]; cum.push(cum[i - 1] + Math.sqrt(ddx * ddx + ddy * ddy)); }
-      return { pts: pts, cum: cum, cw: cw, open: open, si: si };
+      return { pts: pts, cum: cum, cw: cw, open: open, si: si, meta: meta };
     }
     function geo(k, now) {
       if (geoT !== now) { geoT = now; geoV = {}; }
@@ -824,8 +849,9 @@
     function spcFxOk() { return !REDUCE_SL && !ecoNow() && !lowFx; }
     function spcTick(key, now, ms) { if (now - (spcT[key] || 0) > ms) { spcT[key] = now; return true; } return false; }
     function drawSpecies(c, g, now, k) {
-      var spc = speciesOf(g.si); if (!spc) return;
-      var pts = g.pts, N = pts.length - 1, cw = g.cw, col = snCol(g.si), i, thr = snThreat(k), calm = REDUCE_SL, fxok = spcFxOk();
+      var spcIdx = g.meta ? g.meta.spcIdx : g.si;
+      var spc = speciesOf(spcIdx); if (!spc) return;
+      var pts = g.pts, N = pts.length - 1, cw = g.cw, col = snCol(g.si, g.meta), i, thr = snThreat(k) || !!g.slithering, calm = REDUCE_SL, fxok = spcFxOk();
       var lite = shade(col, 0.34), dark = shade(col, -0.5), gl;
       if (spc === "viper") {
         c.save(); c.fillStyle = "#7f1d1d"; c.strokeStyle = "#fecaca"; c.lineWidth = cw * 0.012; c.lineJoin = "round";
@@ -840,10 +866,10 @@
           gl = c.createRadialGradient(pts[0][0], pts[0][1], cw * 0.05, pts[0][0], pts[0][1], cw * (0.6 + 0.14 * pu));
           gl.addColorStop(0, "rgba(239,68,68," + (0.34 + 0.2 * pu).toFixed(2) + ")"); gl.addColorStop(1, "rgba(239,68,68,0)");
           c.fillStyle = gl; c.beginPath(); c.arc(pts[0][0], pts[0][1], cw * 0.8, 0, TAU); c.fill(); c.restore();
-          if (fxok && spcTick("v" + k, now, 650)) spawnBurst(pts[0][0], pts[0][1] + cw * 0.12, ["#84cc16", "#bef264"], 2, { sp: 0.15, spr: 0.4, g: 0.09, sz: 1.8, szr: 0.8, d: 0.05 });
+          if (fxok && spcTick("v" + spcIdx, now, 650)) spawnBurst(pts[0][0], pts[0][1] + cw * 0.12, ["#84cc16", "#bef264"], 2, { sp: 0.15, spr: 0.4, g: 0.09, sz: 1.8, szr: 0.8, d: 0.05 });
         }
       } else if (spc === "cobra") {
-        var hp = pts[2], ang = Math.atan2(pts[0][1] - pts[5][1], pts[0][0] - pts[5][0]), fl = thr ? 1 : (calm ? 0.55 : 0.5 + 0.18 * Math.sin(now * 0.004 + g.si));
+        var hp = pts[2], ang = Math.atan2(pts[0][1] - pts[5][1], pts[0][0] - pts[5][0]), fl = thr ? 1 : (calm ? 0.55 : 0.5 + 0.18 * Math.sin(now * 0.004 + spcIdx));
         c.save(); c.translate(hp[0], hp[1]); c.rotate(ang);
         gl = c.createRadialGradient(0, 0, cw * 0.02, 0, 0, cw * (0.26 + 0.2 * fl));
         gl.addColorStop(0, lite); gl.addColorStop(0.65, col); gl.addColorStop(1, dark);
@@ -855,24 +881,24 @@
       } else if (spc === "wraith") {
         if (!calm) {
           c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
-          c.strokeStyle = "rgba(147,197,253," + (0.14 + 0.1 * Math.sin(now * 0.005 + g.si)).toFixed(2) + ")"; c.lineWidth = cw * 0.34;
+          c.strokeStyle = "rgba(147,197,253," + (0.14 + 0.1 * Math.sin(now * 0.005 + spcIdx)).toFixed(2) + ")"; c.lineWidth = cw * 0.34;
           c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0], pts[i][1]); c.stroke(); c.restore();
-          if (fxok && spcTick("w" + k, now, 260)) { var wi = 2 + Math.floor(Math.random() * (N - 3)); spawnBurst(pts[wi][0], pts[wi][1], ["#bfdbfe", "#e0e7ff", "#94a3b8"], 2, { sp: 0.25, spr: 0.6, g: -0.03, sz: 2.4, szr: 1.4, d: 0.025 }); }
+          if (fxok && spcTick("w" + spcIdx, now, 260)) { var wi = 2 + Math.floor(Math.random() * (N - 3)); spawnBurst(pts[wi][0], pts[wi][1], ["#bfdbfe", "#e0e7ff", "#94a3b8"], 2, { sp: 0.25, spr: 0.6, g: -0.03, sz: 2.4, szr: 1.4, d: 0.025 }); }
         }
       } else if (spc === "inferno") {
         if (!calm) {
           c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
-          c.strokeStyle = "rgba(249,115,22," + (0.18 + 0.1 * Math.sin(now * 0.011 + g.si)).toFixed(2) + ")"; c.lineWidth = cw * 0.3;
+          c.strokeStyle = "rgba(249,115,22," + (0.18 + 0.1 * Math.sin(now * 0.011 + spcIdx)).toFixed(2) + ")"; c.lineWidth = cw * 0.3;
           c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0], pts[i][1]); c.stroke(); c.restore();
-          if (fxok && spcTick("f" + k, now, 110)) { var fi = 1 + Math.floor(Math.random() * (N - 1)); spawnBurst(pts[fi][0], pts[fi][1], ["#f97316", "#facc15", "#ef4444"], 2, { sp: 0.3, spr: 0.7, g: -0.07, sz: 1.8, szr: 1.4, d: 0.05 }); }
+          if (fxok && spcTick("f" + spcIdx, now, 110)) { var fi = 1 + Math.floor(Math.random() * (N - 1)); spawnBurst(pts[fi][0], pts[fi][1], ["#f97316", "#facc15", "#ef4444"], 2, { sp: 0.3, spr: 0.7, g: -0.07, sz: 1.8, szr: 1.4, d: 0.05 }); }
         }
       } else if (spc === "volt") {
         if (!calm) {
           c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineJoin = "round";
           c.strokeStyle = "rgba(56,189,248,0.16)"; c.lineWidth = cw * 0.3;
           c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0], pts[i][1]); c.stroke();
-          if (Math.sin(now * 0.021 + g.si * 3) > 0.15) {
-            var i0 = 2 + Math.floor(((now * 0.012 + g.si * 7) % 1) * (N - 10)), i1 = Math.min(N, i0 + 6), jx, jy, seg;
+          if (Math.sin(now * 0.021 + spcIdx * 3) > 0.15) {
+            var i0 = 2 + Math.floor(((now * 0.012 + spcIdx * 7) % 1) * (N - 10)), i1 = Math.min(N, i0 + 6), jx, jy, seg;
             c.shadowColor = "#38bdf8"; c.shadowBlur = cw * 0.25; c.lineWidth = cw * 0.035; c.strokeStyle = "#e0f2fe";
             c.beginPath(); c.moveTo(pts[i0][0], pts[i0][1]);
             for (seg = i0 + 1; seg <= i1; seg++) { jx = (Math.random() - 0.5) * cw * 0.28; jy = (Math.random() - 0.5) * cw * 0.28; c.lineTo(pts[seg][0] + jx, pts[seg][1] + jy); }
@@ -960,67 +986,64 @@
       return true;
     }
     function drawHead(c, k, now, customGeo, customBoss) {
-      var g = customGeo || geo(k, now), P0 = g.pts[0], P1 = g.pts[4], cw = g.cw, col = snCol(g.si);
-      var dark = shade(col, -0.5), ang = Math.atan2(P0[1] - P1[1], P0[0] - P1[0]), isBoss = customBoss != null ? customBoss : (k - SNAKES[k] >= bossDropMin()), thr = customGeo ? false : snThreat(k);
-      var hr = cw * (isBoss ? 0.33 : 0.28), hh = cw * (isBoss ? 0.24 : 0.2), open = Math.max(g.open || 0, thr && !REDUCE_SL ? 0.08 + 0.06 * Math.sin(now * 0.012) : 0);
-      var ca = Math.cos(ang), sa = Math.sin(ang), tg = headTarget(k), i;
+      var g = customGeo || geo(k, now), P0 = g.pts[0], P1 = g.pts[4], cw = g.cw, col = snCol(g.si, g.meta);
+      var dark = shade(col, -0.5), ang = customGeo && customGeo.ang != null ? customGeo.ang : Math.atan2(P0[1] - P1[1], P0[0] - P1[0]), isBoss = customBoss != null ? customBoss : (k - SNAKES[k] >= bossDropMin()), thr = customGeo ? !!g.slithering : snThreat(k);
+      var hr = cw * (isBoss ? 0.34 : 0.29), hh = cw * (isBoss ? 0.24 : 0.2), open = Math.max(g.open || 0, thr && !REDUCE_SL ? 0.12 + 0.08 * Math.sin(now * 0.014) : 0);
+      var ca = Math.cos(ang), sa = Math.sin(ang), tg = (customGeo && customGeo.lookAt) ? customGeo.lookAt : headTarget(k), i;
       var lx = (tg.x - P0[0]) * ca + (tg.y - P0[1]) * sa, ly = -(tg.x - P0[0]) * sa + (tg.y - P0[1]) * ca, ll = Math.sqrt(lx * lx + ly * ly) || 1;
       lx /= ll; ly /= ll;
       c.save(); c.translate(P0[0], P0[1]); c.rotate(ang);
-      if (thr && !REDUCE_SL) c.translate(Math.sin(now * 0.014 + g.si) * cw * 0.035, 0);
-      var fl0 = REDUCE_SL ? 0 : Math.pow(Math.max(0, Math.sin(now * (thr ? 0.013 : 0.0065) + g.si * 2.1)), thr ? 4 : 8);
+      if (thr && !REDUCE_SL && !customGeo) c.translate(Math.sin(now * 0.014 + g.si) * cw * 0.035, 0);
+      var spcIdx0 = g.meta ? g.meta.spcIdx : g.si;
+      var fl0 = REDUCE_SL ? 0 : Math.pow(Math.max(0, Math.sin(now * (thr ? 0.015 : 0.0065) + spcIdx0 * 2.1)), thr ? 3 : 8);
       if (api.drawSnakeHeadArt && api.drawSnakeHeadArt(c, col, isBoss, hr, hh, open, thr, fl0, ang, now)) {
         c.restore();
         return;
       }
-      if (VENOM_HEADS && C.P.wildSnakes) {
-        var spcV = speciesOf(g.si) || "viper", flV = REDUCE_SL ? 0 : Math.pow(Math.max(0, Math.sin(now * (thr ? 0.013 : 0.0065) + g.si * 2.1)), thr ? 4 : 8);
-        if (drawVenomHead(c, spcV, col, isBoss, hr, hh, open, thr, flV, lx, ly, cw, now)) { c.restore(); return; }
+      if (VENOM_HEADS && C.P.wildSnakes !== false) {
+        var spcV = speciesOf(spcIdx0) || "viper";
+        if (drawVenomHead(c, spcV, col, isBoss, hr, hh, open, thr, fl0, lx, ly, cw, now)) { c.restore(); return; }
       }
-      /* Boss Cobra Hood & Horns for MEGA snakes (e.g. Hard mode 99 -> 41) */
+      /* Sharp arrowhead predator skull even when Wild Species toggle is off */
       if (isBoss) {
-        var hdg = c.createRadialGradient(-hr * 0.55, 0, hr * 0.1, -hr * 0.55, 0, hr * 1.15);
+        var hdg = c.createRadialGradient(-hr * 0.55, 0, hr * 0.1, -hr * 0.55, 0, hr * 1.25);
         hdg.addColorStop(0, shade(col, 0.25)); hdg.addColorStop(0.7, col); hdg.addColorStop(1, dark);
         c.fillStyle = hdg; c.strokeStyle = "#fde047"; c.lineWidth = Math.max(1.4, cw * 0.042);
-        c.beginPath(); c.ellipse(-hr * 0.52, 0, hr * 0.72, hh * 1.65, 0, 0, TAU); c.fill(); c.stroke();
-        c.fillStyle = "#fde047";
-        c.beginPath(); c.arc(-hr * 0.58, -hh * 0.9, hh * 0.24, 0, TAU); c.arc(-hr * 0.58, hh * 0.9, hh * 0.24, 0, TAU); c.fill();
-        c.fillStyle = "#7f1d1d";
-        c.beginPath(); c.arc(-hr * 0.58, -hh * 0.9, hh * 0.11, 0, TAU); c.arc(-hr * 0.58, hh * 0.9, hh * 0.11, 0, TAU); c.fill();
+        c.beginPath(); c.ellipse(-hr * 0.52, 0, hr * 0.76, hh * 1.75, 0, 0, TAU); c.fill(); c.stroke();
       }
-      var fl = REDUCE_SL ? 0 : Math.pow(Math.max(0, Math.sin(now * (thr ? 0.013 : 0.0065) + g.si * 2.1)), thr ? 4 : 8);
-      if ((fl > 0.05 && open < 0.4) || (open > 0.05 && open < 0.5)) {
-        var tl = hr * ((k > curMax - 10 ? 0.55 : 0.9) + (k > curMax - 10 ? 0.45 : 0.9) * Math.min(1, fl + open));
+      if ((fl0 > 0.05 && open < 0.45) || open > 0.05) {
+        var tl = hr * (0.85 + 0.9 * Math.min(1, fl0 + open));
         c.strokeStyle = "#ef4444"; c.lineWidth = Math.max(1.4, cw * 0.035); c.lineCap = "round"; c.lineJoin = "round";
-        c.beginPath(); c.moveTo(hr * 0.8, 0); c.lineTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, -tl * 0.28); c.moveTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, tl * 0.28); c.stroke();
+        c.beginPath(); c.moveTo(hr * 0.85, 0); c.lineTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, -tl * 0.3); c.moveTo(hr + tl * 0.6, 0); c.lineTo(hr + tl, tl * 0.3); c.stroke();
       }
-      var hg = c.createLinearGradient(0, -hh, 0, hh); hg.addColorStop(0, shade(col, 0.35)); hg.addColorStop(1, shade(col, -0.25));
-      c.fillStyle = hg; c.strokeStyle = dark; c.lineWidth = Math.max(1.5, cw * 0.048);
-      c.beginPath(); c.ellipse(0, 0, hr, hh, 0, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = "rgba(255,255,255,.32)"; c.beginPath(); c.ellipse(hr * 0.05, -hh * 0.4, hr * 0.52, hh * 0.18, 0, 0, TAU); c.fill();
+      var hg = c.createLinearGradient(0, -hh * 1.2, 0, hh * 1.2); hg.addColorStop(0, shade(col, 0.36)); hg.addColorStop(0.55, col); hg.addColorStop(1, dark);
+      c.fillStyle = hg; c.strokeStyle = dark; c.lineWidth = Math.max(1.5, cw * 0.046);
+      c.beginPath(); c.moveTo(hr * 1.08, 0); c.quadraticCurveTo(hr * 0.68, -hh * 0.92, hr * 0.06, -hh * 1.22);
+      c.quadraticCurveTo(-hr * 0.55, -hh * 1.18, -hr * 0.86, -hh * 0.52); c.lineTo(-hr * 0.86, hh * 0.52);
+      c.quadraticCurveTo(-hr * 0.55, hh * 1.18, hr * 0.06, hh * 1.22); c.quadraticCurveTo(hr * 0.68, hh * 0.92, hr * 1.08, 0); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = "rgba(255,255,255,.3)"; c.beginPath(); c.ellipse(hr * 0.08, -hh * 0.5, hr * 0.48, hh * 0.14, 0, 0, TAU); c.fill();
       if (isBoss) {
         c.fillStyle = "#fde68a"; c.strokeStyle = "#78350f"; c.lineWidth = 1;
         [-1, 1].forEach(function (sd) {
-          c.beginPath(); c.moveTo(-hr * 0.3, sd * hh * 0.55); c.lineTo(-hr * 0.85, sd * hh * 1.15); c.lineTo(-hr * 0.08, sd * hh * 0.82); c.closePath(); c.fill(); c.stroke();
+          c.beginPath(); c.moveTo(-hr * 0.25, sd * hh * 0.58); c.lineTo(-hr * 0.9, sd * hh * 1.25); c.lineTo(-hr * 0.05, sd * hh * 0.86); c.closePath(); c.fill(); c.stroke();
         });
       }
       if (open > 0.06) {
-        c.fillStyle = "#3b0a0a"; c.beginPath(); c.ellipse(hr * 0.42, 0, hr * 0.58, hh * 0.95 * open, 0, 0, TAU); c.fill();
-        c.fillStyle = "#fff"; var fh = hh * 0.55 * Math.min(1, open * 1.2), fy = hh * 0.85 * open;
-        c.beginPath(); c.moveTo(hr * 0.5, -fy); c.lineTo(hr * 0.7, -fy); c.lineTo(hr * 0.6, -fy + fh); c.closePath(); c.fill();
-        c.beginPath(); c.moveTo(hr * 0.5, fy); c.lineTo(hr * 0.7, fy); c.lineTo(hr * 0.6, fy - fh); c.closePath(); c.fill();
+        c.fillStyle = "#7f1d1d"; c.beginPath(); c.ellipse(hr * 0.48, 0, hr * 0.54, hh * 0.9 * Math.min(1, open), 0, 0, TAU); c.fill();
       }
+      var fgl0 = hh * (0.36 + 0.62 * Math.min(1, open * 1.2));
+      [-1, 1].forEach(function (d) {
+        c.fillStyle = "#fff"; c.strokeStyle = "#cbd5e1"; c.lineWidth = 0.8;
+        c.beginPath(); c.moveTo(hr * 0.64, d * hh * 0.24); c.lineTo(hr * 0.96, d * hh * 0.22); c.lineTo(hr * 0.88, d * (hh * 0.24 + fgl0)); c.closePath(); c.fill(); c.stroke();
+      });
       for (i = -1; i <= 1; i += 2) {
-        var ex = hr * 0.05, ey = i * hh * 0.56;
-        c.fillStyle = thr ? "#fef08a" : "#fff"; c.beginPath(); c.arc(ex, ey, hh * 0.39, 0, TAU); c.fill();
+        var ex = hr * 0.16, ey = i * hh * 0.58;
+        c.fillStyle = (thr || isBoss) ? "#facc15" : "#fef08a"; c.beginPath(); c.ellipse(ex, ey, hh * 0.38, hh * 0.24, i * 0.38, 0, TAU); c.fill();
         c.strokeStyle = dark; c.lineWidth = 1; c.stroke();
-        c.fillStyle = (open > 0.3 || thr || isBoss) ? "#dc2626" : "#0f172a";
-        c.beginPath(); c.arc(ex + lx * hh * 0.12, ey + ly * hh * 0.12, hh * 0.2, 0, TAU); c.fill();
-        c.fillStyle = "#fff"; c.beginPath(); c.arc(ex + lx * hh * 0.12 - hh * 0.05, ey + ly * hh * 0.12 - hh * 0.06, hh * 0.055, 0, TAU); c.fill();
-        /* sculpted brow ridge */
-        c.strokeStyle = dark; c.lineWidth = Math.max(1.2, cw * 0.032);
-        c.beginPath(); c.moveTo(ex - hh * 0.25, ey + i * hh * 0.24); c.lineTo(ex + hh * 0.28, ey + i * hh * 0.05); c.stroke();
-        c.fillStyle = dark; c.beginPath(); c.arc(hr * 0.82, i * hh * 0.26, Math.max(1, cw * 0.02), 0, TAU); c.fill();
+        c.fillStyle = "#1c0808"; c.beginPath(); c.ellipse(ex + lx * hh * 0.08, ey + ly * hh * 0.05, hh * 0.07, hh * 0.2, 0, 0, TAU); c.fill();
+        c.fillStyle = "#fff"; c.beginPath(); c.arc(ex - hh * 0.08, ey - i * hh * 0.06, hh * 0.05, 0, TAU); c.fill();
+        c.strokeStyle = dark; c.lineWidth = Math.max(1.5, cw * 0.045);
+        c.beginPath(); c.moveTo(ex - hh * 0.36, ey + i * hh * 0.36); c.lineTo(ex + hh * 0.4, ey + i * hh * 0.02); c.stroke();
       }
       c.restore();
     }
@@ -1033,7 +1056,8 @@
     /* ===== MONSTER BODY: bone spines, rib scars, glowing belly seams & a barbed tail ===== */
     function drawMonsterBody(c, g, col, now, bw) {
       var pts = g.pts, cw = g.cw, N = pts.length - 1, dark = shade(col, -0.55), i, d, tt, th, ang, sx, sy;
-      var BONE = ["#f5ead0", "#fde68a", "#bae6fd", "#fdba74", "#fde047"][((g.si % 5) + 5) % 5];
+      var cIdx = g.meta ? g.meta.colIdx : g.si;
+      var BONE = ["#f5ead0", "#fde68a", "#bae6fd", "#fdba74", "#fde047"][((cIdx % 5) + 5) % 5];
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
       for (i = 3; i < N - 1; i++) {
         tt = i / N; th = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
@@ -1056,10 +1080,11 @@
       c.restore(); c.restore();
     }
     function drawSnake(c, k, now, skipHead) {
-      var g = geo(k, now), pts = g.pts, cw = g.cw, N = pts.length - 1, col = snCol(g.si), i, tt, wd;
+      var g = geo(k, now), pts = g.pts, cw = g.cw, N = pts.length - 1, col = snCol(g.si, g.meta), i, tt, wd;
       var dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), a, b2, thr = snThreat(k), bw = C.P.monsterSnakes !== false ? 1.3 : 1;
+      var spcIdx = g.meta ? g.meta.spcIdx : g.si;
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
-      if (speciesOf(g.si) === "wraith" && !REDUCE_SL) c.globalAlpha = (Math.sin(now * 0.0007 + g.si * 2) > 0.965) ? 0.28 : 0.74 + 0.2 * Math.sin(now * 0.004 + g.si);
+      if (speciesOf(spcIdx) === "wraith" && !REDUCE_SL) c.globalAlpha = (Math.sin(now * 0.0007 + spcIdx * 2) > 0.965) ? 0.28 : 0.74 + 0.2 * Math.sin(now * 0.004 + spcIdx);
       c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = cw * 0.18;
       c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.06, pts[i][1] + cw * 0.1); c.stroke();
       for (i = N; i >= 1; i--) {
@@ -1100,36 +1125,75 @@
     function drawSlitherSnake(c, pair, u, now) {
       var of0 = cellCenter(pair.ok, size), ot0 = cellCenter(pair.ot, size);
       var nf0 = cellCenter(pair.nk, size), nt0 = cellCenter(pair.nt, size), cw = of0.cw;
-      var eu = easeIO(u), arc = Math.sin(u * Math.PI) * cw * 0.65 * (pair.si % 2 ? -1 : 1);
-      var fx = of0.x + (nf0.x - of0.x) * eu + arc * 0.45, fy = of0.y + (nf0.y - of0.y) * eu - Math.abs(arc) * 0.35;
-      var tx = ot0.x + (nt0.x - ot0.x) * eu - arc * 0.35, ty = ot0.y + (nt0.y - ot0.y) * eu + Math.abs(arc) * 0.25;
-      var dx = tx - fx, dy = ty - fy, len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len, ny = dx / len;
-      var dir = pair.si % 2 ? -1 : 1, half = Math.max(2, Math.min(8, Math.round(len / (cw * 1.45))));
-      var amp = cw * 0.48 * dir, N = lowFx ? 22 : 34, pts = [], i, tt, env, w;
-      var ph = now * 0.016 + pair.si * 1.7;
+      var meta = pair.meta || { id: pair.ok, colIdx: pair.si, spcIdx: pair.si };
+      var dir = (meta.colIdx % 2) ? -1 : 1, MON = C.P.monsterSnakes !== false, bw = MON ? 1.3 : 1;
+      /* Phase 1 (0..0.16): coil back & bare fangs; Phase 2 (0.16..1): head leads along sinuous S-path, tail follows */
+      var coilU = Math.min(1, u / 0.16);
+      var moveU = u <= 0.16 ? 0 : Math.min(1, (u - 0.16) / 0.84);
+      var headE = easeIO(moveU);
+      var tailE = easeIO(Math.max(0, Math.min(1, (moveU - 0.13) / 0.87)));
+      var oDx = of0.x - ot0.x, oDy = of0.y - ot0.y, oLen = Math.hypot(oDx, oDy) || 1;
+      var recoil = !REDUCE_SL ? -Math.sin(coilU * Math.PI) * cw * 0.26 : 0;
+      var hdx = nf0.x - of0.x, hdy = nf0.y - of0.y, hlen = Math.hypot(hdx, hdy) || 1, hnx = -hdy / hlen, hny = hdx / hlen;
+      var headWeave = !REDUCE_SL ? (Math.sin(headE * Math.PI * 2) * 0.34 + Math.sin(headE * Math.PI) * 0.56) * cw * 0.68 * dir : 0;
+      var fx = of0.x + hdx * headE + hnx * headWeave + (oDx / oLen) * recoil;
+      var fy = of0.y + hdy * headE + hny * headWeave + (oDy / oLen) * recoil;
+      var tdx = nt0.x - ot0.x, tdy = nt0.y - ot0.y, tlen = Math.hypot(tdx, tdy) || 1, tnx = -tdy / tlen, tny = tdx / tlen;
+      var tailWeave = !REDUCE_SL ? Math.sin(tailE * Math.PI) * cw * 0.42 * dir : 0;
+      var tx = ot0.x + tdx * tailE + tnx * tailWeave;
+      var ty = ot0.y + tdy * tailE + tny * tailWeave;
+      var dx = tx - fx, dy = ty - fy, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+      var nLen = Math.hypot(nt0.x - nf0.x, nt0.y - nf0.y) || 1;
+      var halfOld = MON ? Math.max(3, Math.min(12, Math.round(oLen / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(oLen / (cw * 1.5))));
+      var halfNew = MON ? Math.max(3, Math.min(12, Math.round(nLen / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(nLen / (cw * 1.5))));
+      var half = halfOld + (halfNew - halfOld) * headE;
+      var ampOld = (MON ? cw * Math.min(1.45, 0.55 + oLen / (cw * 5)) : cw * 0.44) * dir;
+      var ampNew = (MON ? cw * Math.min(1.45, 0.55 + nLen / (cw * 5)) : cw * 0.44) * dir;
+      var amp = ampOld + (ampNew - ampOld) * headE;
+      var N = (lowFx || ecoNow()) ? 24 : 38, pts = [], i, tt, env, w;
+      /* Continuous wave phase: matches snakeGeo at u=0 and u=1 while propagating backward down the body mid-slither */
+      var phBase = REDUCE_SL ? 0 : Math.sin(now * 0.0032 * 2.2 + meta.colIdx * 1.7) * 0.9;
+      var phTravel = REDUCE_SL ? 0 : Math.sin(u * Math.PI) * (moveU * 11.0);
+      var ph = phBase - phTravel;
       for (i = 0; i <= N; i++) {
-        tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.52);
-        w = Math.sin(tt * Math.PI * half - ph) * amp * env;
-        pts.push([fx + dx * tt + nx * w, fy + dy * tt + ny * w]);
+        tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.55);
+        w = Math.sin(tt * Math.PI * half + ph) * amp * env;
+        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + ph * 1.4 + meta.colIdx) * amp * 0.16 * env;
+        var px = fx + dx * tt + nx * w, py = fy + dy * tt + ny * w;
+        if (MON) { px = Math.max(cw * 0.32, Math.min(size - cw * 0.32, px)); py = Math.max(cw * 0.32, Math.min(boardH(size) - cw * 0.32, py)); }
+        pts.push([px, py]);
       }
-      var col = snCol(pair.si), dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), wd, a, b2;
+      var col = snCol(pair.si, meta), dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), wd, a, b2;
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
-      c.shadowColor = alpha(col, 0.55); c.shadowBlur = cw * 0.22;
+      c.strokeStyle = "rgba(0,0,0,.32)"; c.lineWidth = cw * 0.2;
+      c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.07, pts[i][1] + cw * 0.12); c.stroke();
+      if (!lowFx && !ecoNow()) { c.shadowColor = alpha(col, 0.65); c.shadowBlur = cw * 0.26; }
       for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)); a = pts[i - 1]; b2 = pts[i];
+        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
         c.strokeStyle = dark; c.lineWidth = wd + cw * 0.055; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
       }
       c.shadowBlur = 0;
       for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)); a = pts[i - 1]; b2 = pts[i];
+        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
         c.strokeStyle = (Math.floor(i / 3) % 2) ? mid : col; c.lineWidth = wd; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
       }
       for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)); a = pts[i - 1]; b2 = pts[i];
+        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
         c.strokeStyle = lite; c.lineWidth = wd * 0.28; c.beginPath(); c.moveTo(a[0], a[1] - wd * 0.2); c.lineTo(b2[0], b2[1] - wd * 0.2); c.stroke();
       }
+      c.fillStyle = alpha(dark, 0.62);
+      for (i = 4; i < N - 2; i += 3) {
+        tt = i / N; var sr = cw * (0.024 + 0.042 * (1 - tt));
+        var sang = Math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0]);
+        c.save(); c.translate(pts[i][0], pts[i][1]); c.rotate(sang);
+        c.beginPath(); c.moveTo(sr * 1.25, 0); c.lineTo(0, -sr * 0.68); c.lineTo(-sr * 1.25, 0); c.lineTo(0, sr * 0.68); c.closePath(); c.fill();
+        c.restore();
+      }
+      var gSl = { pts: pts, cw: cw, open: u < 0.16 ? Math.sin(coilU * Math.PI * 0.85) * 0.85 : Math.sin(moveU * Math.PI) * 0.62, si: pair.si, meta: meta, slithering: true, lookAt: nf0 };
+      if (bw > 1) drawMonsterBody(c, gSl, col, now, bw);
+      drawSpecies(c, gSl, now, pair.nk);
       c.restore();
-      drawHead(c, pair.nk, now, { pts: pts, cw: cw, open: 0.12, si: pair.si }, pair.isBoss);
+      drawHead(c, pair.nk, now, gSl, pair.isBoss);
     }
     function putToken(c, x, y, r, col, lift, an, pc) {
       var xf = (an && (an.sq || an.rot || an.a != null)) ? { rot: an.rot || 0, sq: an.sq || 0, a: an.a != null ? an.a : 1 } : null;
@@ -1269,15 +1333,25 @@
             sk = snakeKeys[i];
             if (!slitherFx.movingKeys[sk]) drawSnake(ctx, sk, now, sk === biting);
           }
-          var stg = slitherFx.stagger || 280, gDur = slitherFx.glideDur || 760;
+          var stg = slitherFx.stagger || 300, gDur = slitherFx.glideDur || 940;
           for (i = 0; i < slitherFx.pairs.length; i++) {
-            var pu = Math.max(0, Math.min(1, (elSl - i * stg) / gDur));
-            drawSlitherSnake(ctx, slitherFx.pairs[i], pu, now);
+            var pu = (elSl - i * stg) / gDur;
+            if (pu <= 0) {
+              drawSnake(ctx, slitherFx.pairs[i].ok, now, false);
+              var wc = cellCenter(slitherFx.pairs[i].ok, size), wpP = 0.5 + 0.5 * Math.sin(now / 95 + i);
+              ctx.save(); ctx.strokeStyle = "rgba(239,68,68," + (0.45 + 0.45 * wpP).toFixed(2) + ")";
+              ctx.lineWidth = Math.max(1.8, cw * 0.065);
+              ctx.beginPath(); ctx.arc(wc.x, wc.y, cw * (0.44 + 0.1 * wpP), 0, TAU); ctx.stroke(); ctx.restore();
+            } else {
+              drawSlitherSnake(ctx, slitherFx.pairs[i], Math.min(1, pu), now);
+            }
           }
         } else {
-          var su = Math.max(0, Math.min(1, elSl / slitherFx.dur));
+          var stgA = slitherFx.stagger || 85, gDurA = slitherFx.glideDur || slitherFx.dur;
           for (i = 0; i < slitherFx.pairs.length; i++) {
-            drawSlitherSnake(ctx, slitherFx.pairs[i], su, now);
+            var puA = (elSl - i * stgA) / gDurA;
+            if (puA <= 0) drawSnake(ctx, slitherFx.pairs[i].ok, now, false);
+            else drawSlitherSnake(ctx, slitherFx.pairs[i], Math.min(1, puA), now);
           }
         }
       } else {
@@ -1739,13 +1813,16 @@
 
     function animateSlitherShift(newSnakes, onDone) {
       var g0 = gen, cw = cellCenter(1, size).cw, pairs = pairShiftSnakes(SNAKES, newSnakes), lastDust = 0;
-      slitherFx = { t0: performance.now(), dur: REDUCE_SL ? 220 : 1120, pairs: pairs, next: newSnakes };
+      var stg = REDUCE_SL ? 20 : 85, gDur = REDUCE_SL ? 220 : 1080;
+      var totalDur = Math.max(gDur, (pairs.length - 1) * stg + gDur);
+      var nextMeta = buildNextMeta(pairs);
+      slitherFx = { t0: performance.now(), dur: totalDur, stagger: stg, glideDur: gDur, pairs: pairs, next: newSnakes };
       playSfx("snake"); vibrate([24, 30, 38, 26, 22]);
       flashBoard("245,158,11", 0.34, 780);
       popText("🐍 SNAKES SHIFTED!", size / 2, (sizeH || boardH(size)) * 0.45, "#fde047", cw * 0.66, 1350);
       for (var i = 0; i < pairs.length; i++) {
         var oc = cellCenter(pairs[i].ok, size);
-        addRing(oc.x, oc.y, snCol(pairs[i].si), cw * 1.1, 460);
+        addRing(oc.x, oc.y, snCol(pairs[i].si, pairs[i].meta), cw * 1.15, 480);
       }
       kickLoop();
       var pLast = 0;
@@ -1753,17 +1830,18 @@
         if (!st || g0 !== gen || !slitherFx) { slitherFx = null; return; }
         if (st.paused) { if (pLast) slitherFx.t0 += now - pLast; pLast = now; window.requestAnimationFrame(tick); return; }
         if (pLast) { slitherFx.t0 += now - pLast; pLast = 0; }
-        var u = Math.max(0, Math.min(1, (now - slitherFx.t0) * api.speed() / slitherFx.dur));
-        if (!REDUCE_SL && !lowFx && now - lastDust > 95) {
+        var el = (now - slitherFx.t0) * api.speed();
+        if (!REDUCE_SL && !lowFx && now - lastDust > 90) {
           lastDust = now;
           for (var j = 0; j < pairs.length; j += 2) {
-            var of0 = cellCenter(pairs[j].ok, size), nf0 = cellCenter(pairs[j].nk, size), eu = easeIO(u);
-            spawnBurst(of0.x + (nf0.x - of0.x) * eu, of0.y + (nf0.y - of0.y) * eu, [snCol(pairs[j].si), "#fde047"], 2, { sp: 0.3, spr: 1.0, g: 0.02, sz: 1.6, szr: 1.4, d: 0.05 });
+            var puJ = Math.max(0, Math.min(1, (el - j * stg) / gDur));
+            var of0 = cellCenter(pairs[j].ok, size), nf0 = cellCenter(pairs[j].nk, size), eu = easeIO(puJ);
+            spawnBurst(of0.x + (nf0.x - of0.x) * eu, of0.y + (nf0.y - of0.y) * eu, [snCol(pairs[j].si, pairs[j].meta), "#fde047"], 2, { sp: 0.3, spr: 1.0, g: 0.02, sz: 1.6, szr: 1.4, d: 0.05 });
           }
         }
-        if (u < 1) { window.requestAnimationFrame(tick); return; }
+        if (el < totalDur) { window.requestAnimationFrame(tick); return; }
         slitherFx = null;
-        setSnakeMap(newSnakes);
+        setSnakeMap(newSnakes, nextMeta);
         for (var k = 0; k < snakeKeys.length; k++) {
           var nc = cellCenter(snakeKeys[k], size);
           addRing(nc.x, nc.y, "#fca5a5", cw * 1.15, 520);
@@ -1777,10 +1855,14 @@
     function animateStaggeredSlither(newSnakes, movedPairs, label, onDone) {
       if (!movedPairs || !movedPairs.length) { animateSlitherShift(newSnakes, onDone); return; }
       var g0 = gen, cw = cellCenter(1, size).cw, sh0 = sizeH || boardH(size);
-      var stg = REDUCE_SL ? 40 : 300, gDur = REDUCE_SL ? 180 : 760;
+      var stg = REDUCE_SL ? 40 : 300, gDur = REDUCE_SL ? 180 : 940;
       var totalDur = (movedPairs.length - 1) * stg + gDur;
+      var nextMeta = buildNextMeta(movedPairs);
       var mKeys = {}, started = [], landed = [], lastDust = 0, i;
-      for (i = 0; i < movedPairs.length; i++) mKeys[movedPairs[i].ok] = 1;
+      for (i = 0; i < movedPairs.length; i++) {
+        mKeys[movedPairs[i].ok] = 1;
+        if (!movedPairs[i].meta) movedPairs[i].meta = snakeMeta[movedPairs[i].ok] || { id: nextSnUid++, colIdx: movedPairs[i].si, spcIdx: movedPairs[i].si };
+      }
       slitherFx = { t0: performance.now(), dur: totalDur, stagger: stg, glideDur: gDur, pairs: movedPairs, movingKeys: mKeys, next: newSnakes };
       flashBoard("245,158,11", 0.3, 720);
       popText(label || ("🐍 " + movedPairs.length + " SNAKE" + (movedPairs.length > 1 ? "S" : "") + " GLIDE!"), size / 2, sh0 * 0.44, "#fde047", cw * 0.58, 1450);
@@ -1792,28 +1874,28 @@
         if (pLast) { slitherFx.t0 += now - pLast; pLast = 0; }
         var el = (now - slitherFx.t0) * api.speed();
         for (i = 0; i < movedPairs.length; i++) {
-          var pr = movedPairs[i], pu = (el - i * stg) / gDur;
+          var pr = movedPairs[i], pu = (el - i * stg) / gDur, pCol = snCol(pr.si, pr.meta);
           if (pu >= 0 && !started[i]) {
             started[i] = 1;
             var oc = cellCenter(pr.ok, size);
-            addRing(oc.x, oc.y, snCol(pr.si), cw * 1.3, 480);
+            addRing(oc.x, oc.y, pCol, cw * 1.35, 500);
             playSfx("snake"); vibrate([18, 22, 24]);
           }
           if (pu >= 1 && !landed[i]) {
             landed[i] = 1;
             var nc = cellCenter(pr.nk, size);
-            addRing(nc.x, nc.y, "#fca5a5", cw * 1.25, 520);
-            spawnBurst(nc.x, nc.y, [snCol(pr.si), "#fde047", "#ffffff"], 12, { sp: 0.7, spr: 2.0, g: 0.03, sz: 1.6, szr: 1.4, d: 0.05 });
+            addRing(nc.x, nc.y, "#fca5a5", cw * 1.3, 540);
+            spawnBurst(nc.x, nc.y, [pCol, "#fde047", "#ffffff"], 14, { sp: 0.7, spr: 2.1, g: 0.03, sz: 1.6, szr: 1.4, d: 0.05 });
           }
           if (!REDUCE_SL && !lowFx && pu > 0 && pu < 1 && now - lastDust > 75) {
             var of0 = cellCenter(pr.ok, size), nf0 = cellCenter(pr.nk, size), eu = easeIO(pu);
-            spawnBurst(of0.x + (nf0.x - of0.x) * eu, of0.y + (nf0.y - of0.y) * eu, [snCol(pr.si), "#fde047"], 2, { sp: 0.25, spr: 0.9, g: 0.02, sz: 1.5, szr: 1.3, d: 0.055 });
+            spawnBurst(of0.x + (nf0.x - of0.x) * eu, of0.y + (nf0.y - of0.y) * eu, [pCol, "#fde047"], 2, { sp: 0.25, spr: 0.9, g: 0.02, sz: 1.5, szr: 1.3, d: 0.055 });
           }
         }
         if (now - lastDust > 75) lastDust = now;
         if (el < totalDur) { window.requestAnimationFrame(tick); return; }
         slitherFx = null;
-        setSnakeMap(newSnakes);
+        setSnakeMap(newSnakes, nextMeta);
         drawFrame();
         if (onDone) onDone();
       }
@@ -1940,7 +2022,7 @@
         }),
         turn: st.turn, dice: st.dice, force: st.force || 0, nudgeArmed: pnActor >= 0 ? false : !!st.nudgeArmed,
         turnCount: st.turnCount || 0, shiftsDone: st.shiftsDone || 0, maxShifts: st.maxShifts || 0, shiftEvery: st.shiftEvery || 999,
-        ladders: cloneSnakes(LADDERS), snakes: cloneSnakes(SNAKES), cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), stats: st.stats || [], t0: st.t0 || Date.now(),
+        ladders: cloneSnakes(LADDERS), snakes: cloneSnakes(SNAKES), snakeMeta: JSON.parse(JSON.stringify(snakeMeta)), cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), stats: st.stats || [], t0: st.t0 || Date.now(),
         order: (st.order || []).map(function (p) { return st.players.indexOf(p); }).filter(function (i) { return i >= 0; }),
         msg: st.msg || "", savedAt: Date.now()
       });
@@ -1962,7 +2044,7 @@
       if (!sv || !sv.players || !sv.players.length) return;
       gen++; clearTimeout(diceT); clearTimeout(botT); slTimer.stop(); clearTimeout(slPilotT); rm = null; lookEnd();
       cfg.mode = sv.mode || "ai"; cfg.diff = DIFFS[sv.diff] ? sv.diff : "easy"; cfg.sprint = !!sv.sprint; cfg.fog = !!sv.fog; cfg.finishRule = sv.finishRule || "exact"; cfg.crates = !!sv.cratesOn; if (sv.egSlither != null && cfg.egSlither) cfg.egSlither[cfg.diff] = !!sv.egSlither; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
-      applyLayout(cfg.diff, { sprint: !!sv.sprint, ladders: sv.ladders, snakes: sv.snakes, mapTag: sv.mapTag || "" });
+      applyLayout(cfg.diff, { sprint: !!sv.sprint, ladders: sv.ladders, snakes: sv.snakes, snakeMeta: sv.snakeMeta, mapTag: sv.mapTag || "" });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
         return { bid: p.bid != null ? p.bid : undefined, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", pos: p.pos || 1, bot: !!p.bot, anim: null, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
@@ -1993,7 +2075,7 @@
       view = "result"; render();
     }
     function reconcileOnlineSl() {
-      if (!rm || !st || st.winner || st.busy || rm.pendingShift || (rm.pending && rm.pending.length)) return;
+      if (!rm || !st || st.winner || st.busy || (rm.pendingShifts && rm.pendingShifts.length) || (rm.pending && rm.pending.length)) return;
       var d = rm.data, sl = d && d.sl;
       if (!d || d.status !== "playing" || !sl) return;
       if ((sl.rollId || 0) < (rm.lastRollId || 0)) return;
@@ -2014,8 +2096,9 @@
       slSaveGame();
       updateHUD();
       if (!rm) maybeBot();
-      else if (rm.pendingShift) {
-        var ps0 = rm.pendingShift; rm.pendingShift = null;
+      else if (rm.pendingShifts && rm.pendingShifts.length) {
+        var ps0 = rm.pendingShifts.shift();
+        if (ps0.msg) setMsg(ps0.msg);
         st.busy = true; updateHUD();
         if (ps0.moved && ps0.moved.length) animateStaggeredSlither(ps0.snakes, ps0.moved, ps0.label, function () { continueAfterTurn(false); });
         else animateSlitherShift(ps0.snakes || ps0, function () { continueAfterTurn(false); });
@@ -2042,6 +2125,19 @@
           }
         }
       }
+      var shouldShift = !rolledSix && (!rm || isActor) && st.maxShifts > 0 && st.shiftsDone < st.maxShifts && st.turnCount > 0 && (st.turnCount % st.shiftEvery === 0);
+      var runPeriodicShift = function () {
+        st.busy = true;
+        st.shiftsDone++;
+        st.shiftId = Date.now();
+        var nextSnakes = buildShiftedSnakes(curDiff, SNAKES, st.players);
+        var sMsg = "🐍 Snakes slithered! " + turnTxt(st.players[nextTurn].name);
+        st.turn = nextTurn;
+        setMsg(sMsg);
+        if (rm && isActor) pushOnlineState(nextTurn, -1, sMsg, nextSnakes);
+        updateHUD();
+        animateSlitherShift(nextSnakes, function () { continueAfterTurn(isActor); });
+      };
       /* Staggered Endgame Slither milestones: 75 (1), 85 (2), 95 (2-3) or Sprint 36 / 42 / 46 */
       if (st.egSlither && (!rm || isActor)) {
         var ths = egThresholds(), curStg = st.egStage || 0, maxP = 1, ei;
@@ -2062,27 +2158,20 @@
             setMsg(egMsg);
             if (rm && isActor) pushOnlineState(nextTurn, -1, egMsg, egRes.next, { moved: egRes.moved, label: egLbl });
             updateHUD();
-            animateStaggeredSlither(egRes.next, egRes.moved, egLbl, function () { continueAfterTurn(isActor); });
+            animateStaggeredSlither(egRes.next, egRes.moved, egLbl, function () {
+              if (shouldShift) runPeriodicShift();
+              else continueAfterTurn(isActor);
+            });
             return;
           }
         }
       }
-      var shouldShift = !rolledSix && (!rm || isActor) && st.maxShifts > 0 && st.shiftsDone < st.maxShifts && st.turnCount > 0 && (st.turnCount % st.shiftEvery === 0);
       if (shouldShift) {
-        st.busy = true;
-        st.shiftsDone++;
-        st.shiftId = Date.now();
-        var nextSnakes = buildShiftedSnakes(curDiff, SNAKES, st.players);
-        var sMsg = "🐍 Snakes slithered! " + turnTxt(st.players[nextTurn].name);
-        st.turn = nextTurn;
-        setMsg(sMsg);
-        if (rm && isActor) pushOnlineState(nextTurn, -1, sMsg, nextSnakes);
-        updateHUD();
-        animateSlitherShift(nextSnakes, function () { continueAfterTurn(isActor); });
+        runPeriodicShift();
         return;
       }
       var msg = rolledSix ? (bonusSrc === "crate" ? (st.players[st.turn].name + " gets a bonus roll!") : (st.players[st.turn].name + " rolled 6! Roll again")) : turnTxt(st.players[nextTurn].name);
-      if (!rolledSix && isStirring()) msg += " · ⚠️ Snakes stirring!";
+      if (isStirring()) msg += " · ⚠️ Snakes stirring!";
       var prevTurn = st.turn;
       st.turn = nextTurn;
       setMsg(msg);
@@ -2860,7 +2949,7 @@
     }
     function attachRoom(code, ref, f, isHost, isSpec) {
       if (!isSpec) saveOnlineRoom("snakes", code);
-      rm = { code: code, ref: ref, F: f.F, uid: f.uid, isHost: isHost, spectator: !!isSpec, data: null, lastRollId: 0, seenRolls: {}, lastReactId: 0, lastShiftId: 0, pending: [], pendingShift: null, unsub: null };
+      rm = { code: code, ref: ref, F: f.F, uid: f.uid, isHost: isHost, spectator: !!isSpec, data: null, lastRollId: 0, seenRolls: {}, lastReactId: 0, lastShiftId: 0, pending: [], pendingShifts: [], unsub: null };
       rm.unsub = f.F.onSnapshot(ref, function (snap) {
         if (!rm) return;
         if (!snap.exists()) { clearOnlineRoom("snakes"); clearTimeout(rm.wd); rm = null; lookEnd(); st = null; gen++; view = "setup"; render(); return; }
@@ -2881,7 +2970,7 @@
             preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
             var mSh = diffMaxShifts(curDiff, !!sl.sprint);
             st = { round: slRound, fog: !!sl.fog, finishRule: sl.finishRule || "exact", egSlither: !!sl.egSlither, egStage: sl.egStage || 0, players: pls, stats: [], t0: Date.now(), turn: sl.turn || 0, dice: sl.dice || 6, rollId: Math.max(sl.rollId || 0, (sl.lastMove && sl.lastMove.id) || 0), turnCount: sl.turnCount || 0, shiftsDone: sl.shiftsDone || 0, maxShifts: mSh, shiftEvery: calcShiftEvery(curDiff, pls.length), shiftId: sl.shiftId || 0, busy: false, winner: null, msg: sl.msg || "" };
-            gen++; rm.lastRollId = (sl.lastMove && sl.lastMove.id) || 0; rm.seenRolls = {}; if (rm.lastRollId) rm.seenRolls[rm.lastRollId] = 1; rm.lastShiftId = sl.shiftId || 0; rm.pending = []; rm.pendingShift = null; rm.pendingFinish = null;
+            gen++; rm.lastRollId = (sl.lastMove && sl.lastMove.id) || 0; rm.seenRolls = {}; if (rm.lastRollId) rm.seenRolls[rm.lastRollId] = 1; rm.lastShiftId = sl.shiftId || 0; rm.pending = []; rm.pendingShifts = []; rm.pendingFinish = null;
             if (C.P.autoMode === "pilot") setPref("autoMode", "smart");
             particles = []; view = "game"; render();
           }
@@ -2908,7 +2997,7 @@
             if (sl.egStage != null) st.egStage = sl.egStage;
             if (sl.shiftId !== st.shiftId) {
               var sNext = cloneSnakes(sl.snakes), sMov = Array.isArray(sl.egMoved) && sl.egMoved.length ? sl.egMoved : null, sLbl = sl.egLabel || "";
-              if (st.busy) rm.pendingShift = { snakes: sNext, moved: sMov, label: sLbl };
+              if (st.busy) { rm.pendingShifts = rm.pendingShifts || []; rm.pendingShifts.push({ snakes: sNext, moved: sMov, label: sLbl, msg: sl.msg || "" }); }
               else {
                 st.turn = sl.turn;
                 st.players.forEach(function (p, i) { if (sl.positions[i]) p.pos = sl.positions[i]; });
@@ -3049,7 +3138,9 @@
       var dbEl = q("#sl-dbadge", host);
       if (dbEl) {
         var rem = Math.max(0, (st.maxShifts || 0) - (st.shiftsDone || 0));
-        dbEl.textContent = (curMax === 50 ? "⚡50 · " : "") + DIFFS[curDiff].name.toUpperCase() + (rem > 0 ? " · 🐍" + rem : "");
+        var egRem = st.egSlither ? Math.max(0, 3 - (st.egStage || 0)) : 0;
+        var shiftCnt = rem > 0 ? rem : egRem;
+        dbEl.textContent = (curMax === 50 ? "⚡50 · " : "") + DIFFS[curDiff].name.toUpperCase() + (shiftCnt > 0 ? " · 🐍" + shiftCnt : "");
         dbEl.classList.toggle("sl-stir", isStirring());
       }
       var rEl = q("#sl-race", host);

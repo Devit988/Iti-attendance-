@@ -4,7 +4,7 @@
  */
 /* one-time: move users still on the old default "Lofi" to the new per-game music, and reset heavy monster/wild snakes to clean default */
 try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && j.track === "chill") { j.track = "auto"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_music_mig1", "1"); } } catch (e) { }
-try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { j.wildSnakes = false; j.monsterSnakes = false; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_snakes_clean1", "1"); } } catch (e) { }
+try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { j.wildSnakes = true; j.monsterSnakes = true; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_snakes_danger_v1", "1"); } } catch (e) { }
 (function () {
   "use strict";
 
@@ -126,7 +126,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, wildSnakes: false, monsterSnakes: false, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
+    powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
     sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
@@ -4528,7 +4528,7 @@ try { if (!localStorage.getItem("iti_snakes_clean1")) { ["iti_ag_prefs_v2", "iti
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, wildSnakes: false, monsterSnakes: false, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, boardColors: null
+    powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }

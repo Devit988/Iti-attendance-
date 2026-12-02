@@ -4856,7 +4856,7 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
             <div class="space-y-1.5">
               <label for="doc-name" class="doc-lbl">File name</label>
               <div class="flex items-center gap-2">
-                <input type="text" id="doc-name" class="doc-input" value="ITI_Document" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="ITI_Document">
+                <input type="text" id="doc-name" class="doc-input" value="Soboro_Document" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Soboro_Document">
                 <span class="text-xs font-extrabold text-slate-400 shrink-0">.pdf</span>
               </div>
             </div>
@@ -11774,6 +11774,7 @@ service cloud.firestore {
       ctx.font = "11px Inter, sans-serif";
       ctx.fillText("Trainee-built portal for Batch 2025–27 • NCVT Eligibility Summary", 28, height - 16);
 
+      window.dvPngWatermark(ctx, width, height, true);
       const url = canvas.toDataURL("image/png");
       const a = document.createElement("a");
       a.href = url;
@@ -12194,6 +12195,7 @@ service cloud.firestore {
       ctx.font = "10.5px Inter, sans-serif";
       ctx.fillText(`Trainee Performance Summary \u2022 Downloaded on ${formatDisplayDate(getTodayISO())}`, 28, 320);
 
+      window.dvPngWatermark(ctx, W, H, !bright, H - 10);
       const url = canvas.toDataURL("image/png");
       const a = document.createElement("a");
       a.href = url;
@@ -27757,7 +27759,7 @@ document.addEventListener("keydown", function (e) {
   function clampKb(v) { v = Math.round(+v); return isNaN(v) ? 400 : Math.max(20, Math.min(20480, v)); }
   function fileBase() {
     var v = ($("doc-name").value || "").replace(/\.pdf$/i, "").replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, "_").replace(/^[._]+|[._]+$/g, "").slice(0, 60);
-    return v || "ITI_Document";
+    return v || "Soboro_Document";
   }
 
   /* ---------------- add / remove / reorder ---------------- */
@@ -33207,6 +33209,25 @@ html.bright-mode #lk-bar button.pri{color:#fff}
 (function () {
   var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   var W = 1080, PAD = 48;
+  /* Small "Soboro • by DEVIT" mark, used by every PNG the app creates. */
+  window.dvPngWatermark = function (ctx, w, h, dark, baseline) {
+    try {
+      ctx.save();
+      ctx.font = "600 11px " + FONT;
+      ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = dark ? "rgba(148,163,184,0.8)" : "rgba(71,85,105,0.85)";
+      ctx.fillText("Soboro \u2022 by DEVIT", w - 24, baseline == null ? h - 16 : baseline);
+      ctx.restore();
+    } catch (e) {}
+  };
+  var DARK = { bg: "#0f172a", accent: "#f59e0b", title: "#ffffff", line: "rgba(148,163,184,0.25)", wm: "rgba(148,163,184,0.75)",
+    pills: [["rgba(16,185,129,0.16)", "rgba(16,185,129,0.5)", "#6ee7b7"], ["rgba(244,63,94,0.16)", "rgba(244,63,94,0.5)", "#fda4af"], ["rgba(148,163,184,0.16)", "rgba(148,163,184,0.45)", "#e2e8f0"]],
+    pt: "#34d399", pb: "rgba(16,185,129,0.12)", pd: "rgba(16,185,129,0.4)", pf: "#a7f3d0",
+    at: "#fb7185", ab: "rgba(244,63,94,0.12)", ad: "rgba(244,63,94,0.4)", af: "#fecdd3" };
+  var LIGHT = { bg: "#ffffff", accent: "#f59e0b", title: "#0f172a", line: "rgba(100,116,139,0.3)", wm: "rgba(71,85,105,0.8)",
+    pills: [["#d1fae5", "#6ee7b7", "#047857"], ["#ffe4e6", "#fda4af", "#be123c"], ["#e2e8f0", "#cbd5e1", "#334155"]],
+    pt: "#047857", pb: "#ecfdf5", pd: "#a7f3d0", pf: "#065f46",
+    at: "#be123c", ab: "#fff1f2", ad: "#fecdd3", af: "#9f1239" };
 
   function sortedByRno(arr) {
     return arr.slice().sort(function (x, y) {
@@ -33225,23 +33246,23 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   function paint(ctx, d, draw) {
     var y = 0;
     if (draw) {
-      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, d.height);
-      ctx.fillStyle = "#f59e0b"; ctx.fillRect(0, 0, W, 10);
+      ctx.fillStyle = d.pal.bg; ctx.fillRect(0, 0, W, d.height);
+      ctx.fillStyle = d.pal.accent; ctx.fillRect(0, 0, W, 10);
     }
     y = PAD + 10;
     ctx.textBaseline = "alphabetic";
     ctx.font = "700 24px " + FONT;
-    if (draw) { ctx.fillStyle = "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("DAILY ATTENDANCE", PAD, y + 24); }
+    if (draw) { ctx.fillStyle = d.pal === LIGHT ? "#d97706" : "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("DAILY ATTENDANCE", PAD, y + 24); }
     y += 24 + 22;
     ctx.font = "800 56px " + FONT;
-    if (draw) { ctx.fillStyle = "#ffffff"; ctx.fillText(d.dateLabel, PAD, y + 50); }
+    if (draw) { ctx.fillStyle = d.pal.title; ctx.fillText(d.dateLabel, PAD, y + 50); }
     y += 50 + 34;
 
     /* count pills */
     var pills = [
-      [d.p, "Present", "rgba(16,185,129,0.16)", "rgba(16,185,129,0.5)", "#6ee7b7"],
-      [d.a, "Absent", "rgba(244,63,94,0.16)", "rgba(244,63,94,0.5)", "#fda4af"],
-      [d.total, "Total", "rgba(148,163,184,0.16)", "rgba(148,163,184,0.45)", "#e2e8f0"]
+      [d.p, "Present"].concat(d.pal.pills[0]),
+      [d.a, "Absent"].concat(d.pal.pills[1]),
+      [d.total, "Total"].concat(d.pal.pills[2])
     ];
     var x = PAD, ph = 84;
     pills.forEach(function (p) {
@@ -33256,13 +33277,12 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       }
       x += w + 16;
     });
-    if (draw) { ctx.font = "800 36px " + FONT; ctx.fillStyle = "#fbbf24"; ctx.textAlign = "left"; ctx.fillText(d.pct + "%", x + 6, y + 56); }
     y += ph + 38;
 
     /* name sections */
     function section(title, list, tc, bg, bd, fg) {
       if (!list.length) return;
-      if (draw) { ctx.fillStyle = "rgba(148,163,184,0.25)"; ctx.fillRect(PAD, y, W - PAD * 2, 2); }
+      if (draw) { ctx.fillStyle = d.pal.line; ctx.fillRect(PAD, y, W - PAD * 2, 2); }
       y += 34;
       ctx.font = "800 28px " + FONT;
       if (draw) { ctx.fillStyle = tc; ctx.textAlign = "left"; ctx.fillText(title + " (" + list.length + ")", PAD, y + 26); }
@@ -33281,13 +33301,13 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       });
       y += ch + 34;
     }
-    section("PRESENT", d.present, "#34d399", "rgba(16,185,129,0.12)", "rgba(16,185,129,0.4)", "#a7f3d0");
-    section("ABSENT", d.absent, "#fb7185", "rgba(244,63,94,0.12)", "rgba(244,63,94,0.4)", "#fecdd3");
+    section("PRESENT", d.present, d.pal.pt, d.pal.pb, d.pal.pd, d.pal.pf);
+    section("ABSENT", d.absent, d.pal.at, d.pal.ab, d.pal.ad, d.pal.af);
 
     /* small watermark */
     y += 4;
     if (draw) {
-      ctx.font = "600 22px " + FONT; ctx.fillStyle = "rgba(148,163,184,0.75)"; ctx.textAlign = "right";
+      ctx.font = "600 22px " + FONT; ctx.fillStyle = d.pal.wm; ctx.textAlign = "right";
       ctx.fillText("Soboro \u2022 by DEVIT", W - PAD, y + 22);
     }
     y += 22 + PAD * 0.7;
@@ -33300,7 +33320,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var total = P.length + A.length;
     var d = {
       dateLabel: formatDayAndDate(iso), p: P.length, a: A.length, total: total,
-      pct: total ? Math.round((P.length / total) * 100) : 0, present: P, absent: A, height: 0
+      pal: document.documentElement.classList.contains("bright-mode") ? LIGHT : DARK, present: P, absent: A, height: 0
     };
     var c = document.createElement("canvas"); c.width = W; c.height = 10;
     d.height = paint(c.getContext("2d"), d, false);

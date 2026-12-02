@@ -126,7 +126,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
+    powerCards: true, cinematicFx: true, boardShake: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
     sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
@@ -1186,6 +1186,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof s.eco === "boolean") p.eco = s.eco;
       if (typeof s.powerCards === "boolean") p.powerCards = s.powerCards;
       if (typeof s.cinematicFx === "boolean") p.cinematicFx = s.cinematicFx;
+      if (typeof s.boardShake === "boolean") p.boardShake = s.boardShake;
       if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
       if (typeof s.monsterSnakes === "boolean") p.monsterSnakes = s.monsterSnakes;
       if (typeof s.audioDyn === "boolean") p.audioDyn = s.audioDyn;
@@ -2514,7 +2515,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "cam") val = normCam(val);
     if (key === "camPow") val = normCamPow(val);
     if (key === "biteStyle" && ["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(val) < 0) return false;
-    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
+    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
@@ -2635,6 +2636,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var prev = P.tab;
     if (prev !== id && GAMES[prev] && GAMES[prev].onHide) { try { GAMES[prev].onHide(); } catch (e) { } }
     musPrevUntil = 0;
+    root.classList.add("ag-tab-swap");
+    clearTimeout(root._tabSwapT);
+    root._tabSwapT = setTimeout(function () { if (root) root.classList.remove("ag-tab-swap"); }, 60);
     P.tab = id; savePrefs(); setPlaying(false); musicSync();
     if (id !== "quiz") mountGame(id);
     applyVars(); syncUI();
@@ -3522,6 +3526,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx button:disabled{cursor:default}",
         R + ".lx-gap{display:flex;flex-direction:column;gap:10px}",
         R + ".lx-enter{animation:lxEnter .55s cubic-bezier(.2,.9,.3,1.1) both}",
+      R + ".ag-no-enter .lx-enter," + R + ".ag-no-enter .sl-hero," + R + ".ag-no-enter .lx-hero{animation:none!important}",
+      R + ".ag-tab-swap .ag-pane:not(.ag-off) .lx-enter," + R + ".ag-tab-swap .ag-pane:not(.ag-off) .sl-hero," + R + ".ag-tab-swap .ag-pane:not(.ag-off) .lx-hero{animation:none!important}",
+      R + "button{-webkit-tap-highlight-color:transparent}",
 
         /* hero */
         R + ".lx-hero{position:relative;overflow:hidden;width:100%;max-width:30rem;margin:0 auto;border-radius:22px;padding:18px 16px;color:#fff;border:1px solid rgba(255,255,255,.14);background:radial-gradient(120% 100% at 90% -10%,rgba(251,191,36,.38),transparent 55%),radial-gradient(90% 90% at -10% 110%,rgba(56,189,248,.32),transparent 55%),radial-gradient(70% 70% at 50% 125%,rgba(239,68,68,.25),transparent 60%),linear-gradient(160deg,#1e1b4b,#0b1020);box-shadow:0 18px 40px -18px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.18)}",
@@ -4528,7 +4535,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -4554,6 +4561,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof base.eco === "boolean") s.eco = base.eco;
       if (typeof base.powerCards === "boolean") s.powerCards = base.powerCards;
       if (typeof base.cinematicFx === "boolean") s.cinematicFx = base.cinematicFx;
+      if (typeof base.boardShake === "boolean") s.boardShake = base.boardShake;
       if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
       if (typeof base.monsterSnakes === "boolean") s.monsterSnakes = base.monsterSnakes;
       if (typeof base.audioDyn === "boolean") s.audioDyn = base.audioDyn;
@@ -4607,6 +4615,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof saved.eco === "boolean") s.eco = saved.eco;
       if (typeof saved.powerCards === "boolean") s.powerCards = saved.powerCards;
       if (typeof saved.cinematicFx === "boolean") s.cinematicFx = saved.cinematicFx;
+      if (typeof saved.boardShake === "boolean") s.boardShake = saved.boardShake;
       if (typeof saved.uiAnim === "boolean") s.uiAnim = saved.uiAnim;
       if (typeof saved.wildSnakes === "boolean") s.wildSnakes = saved.wildSnakes;
       if (typeof saved.monsterSnakes === "boolean") s.monsterSnakes = saved.monsterSnakes;
@@ -4668,7 +4677,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -7799,6 +7808,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       '<div class="ag-lbl">Effects</div><div class="as-togs">' +
       togB("uiAnim", "🎛️", "Menu &amp; screen motion", "Glows, floats, shines and card pulses") +
       togB("cinematicFx", "🎬", "Cinematic effects", "Bursts, flashes and big-roll comets") +
+      togB("boardShake", "📳", "Board shake &amp; wiggle", "Impact shake on bites, slams and wins") +
       togB("eco", "🔋", "Battery saver", "Lighter effects for a cooler phone") +
       togB("powerCards", "🃏", "Power cards", "Lucky 6, Shield and ±1 Nudge") + '</div>' +
       '<div class="ag-lbl">Action camera zoom</div><div class="ag-seg">' + seg("cam", "off", "Off") + seg("cam", "special", "Special") + seg("cam", "big", "4-6 + ✨") + seg("cam", "all", "All") + '</div><div id="as-cam-note" style="font-size:10.5px;color:var(--ag-t2);font-weight:700;margin-top:4px;text-align:center"></div>' +
@@ -7839,9 +7849,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
 
   var ANIM_MODES = {
-    full:     { uiAnim: true,  cinematicFx: true,  eco: false, cam: "big" },
-    balanced: { uiAnim: true,  cinematicFx: true,  eco: true,  cam: "special" },
-    calm:     { uiAnim: false, cinematicFx: false, eco: true,  cam: "off" }
+    full:     { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: false, cam: "big" },
+    balanced: { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: true,  cam: "special" },
+    calm:     { uiAnim: false, cinematicFx: false, boardShake: false, eco: true,  cam: "off" }
   };
   function animModeOf() {
     for (var m in ANIM_MODES) { var o = ANIM_MODES[m], ok = true, k; for (k in o) if (S[k] !== o[k]) { ok = false; break; } if (ok) return m; }
@@ -8379,7 +8389,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         else if (p === "sfxL" || p === "sfxS") setTimeout(function () { api.playSfx("home"); }, 140);
       } else if (a === "tog") {
         var tp = b.getAttribute("data-p");
-        if (tp === "uiAnim" || tp === "cinematicFx" || tp === "eco" || tp === "powerCards") { S[tp] = !S[tp]; commit(tp); api.playSfx("click"); buzz(10); }
+        if (tp === "uiAnim" || tp === "cinematicFx" || tp === "boardShake" || tp === "eco" || tp === "powerCards") { S[tp] = !S[tp]; commit(tp); api.playSfx("click"); buzz(10); }
       } else if (a === "animmode") {
         var am = ANIM_MODES[k];
         if (am) { for (var ak in am) S[ak] = am[ak]; commit("all"); api.playSfx("home"); buzz(14); }

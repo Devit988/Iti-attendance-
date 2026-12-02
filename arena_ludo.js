@@ -2554,6 +2554,25 @@ function seriesHTML(box) {
 }
 function preview(c, cw, t) {
   var pl = st.players[st.turn], dv = st.dice;
+  if (st && st.blockade) {
+    pl.tokens.forEach(function (stB, tkB) {
+      if (st.validTokens.indexOf(tkB) >= 0) return;
+      var pthB = ldMovePath(pl, stB, dv);
+      if (!pthB) return;
+      var wallSq = -1;
+      for (var wj = 0; wj < pthB.length; wj++) {
+        if (isTrackStep(pthB[wj]) && isBlockadeSq(trackIdx(pl.seat, pthB[wj]), pl)) { wallSq = pthB[wj]; break; }
+      }
+      if (wallSq >= 0) {
+        var wpB = tokenCoords(pl.seat, tkB, wallSq, size);
+        c.save(); c.globalAlpha = 0.88;
+        c.font = Math.max(10, Math.round(cw * 0.44)) + "px sans-serif";
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("🧱", wpB.x, wpB.y - cw * 0.56);
+        c.restore();
+      }
+    });
+  }
   st.validTokens.forEach(function (tk) {
     var step = pl.tokens[tk], dest = ldDestStep(pl, step, dv), a = tokenCoords(pl.seat, tk, step, size), b = tokenCoords(pl.seat, tk, dest < 0 ? 0 : dest, size), m = scoreMove(pl, tk, dv);
     var sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 240), em = m.why === "capture an opponent" ? "⚔️" : m.why === "finish a piece" ? "🏠" : m.why === "grab a mystery crate" ? "🎁" : m.why === "form a blockade" ? "🧱" : m.why === "land on a safe square" ? "⭐" : m.why === "escape danger" ? "💨" : "";
@@ -2591,7 +2610,15 @@ function preview(c, cw, t) {
 
       var valid = legalMoves(pl, val);
       if (!valid.length) {
-        setMsg("No valid moves for " + pl.name);
+        var hitWall = false;
+        if (st && st.blockade) {
+          for (var bt = 0; bt < pl.tokens.length; bt++) {
+            var bpth = ldMovePath(pl, pl.tokens[bt], val);
+            if (bpth && bpth.some(function (st0) { return isTrackStep(st0) && isBlockadeSq(trackIdx(pl.seat, st0), pl); })) { hitWall = true; break; }
+          }
+        }
+        setMsg(hitWall ? ("🧱 Blocked by a 2-piece wall! No moves for " + pl.name) : ("No valid moves for " + pl.name));
+        if (hitWall) { toast("🧱 BLOCKED BY WALL!", "#f97316"); playSfx("error"); }
         if (rm) { st.moveId = Math.max((st.moveId || 0) + 1, Date.now()); rm.F.updateDoc(rm.ref, { "ld.lastSkip": { by: st.turn, dice: val, reason: "nomove", id: st.moveId }, "ld.dice": val }).catch(function () { }); }
         /* clean no-move transition */
         later(function () { endTurn(val === 6, true); }, api.dur(800));
@@ -3319,6 +3346,8 @@ function preview(c, cw, t) {
     }
 
     function renderSetup() { cfg.series = {};
+      var inPlace = !!(host && host.querySelector(".arc-lobby"));
+      if (host) host.classList.toggle("ag-no-enter", inPlace);
       var m = cfg.mode, seats = seatMap(cfg.count), cols = seatColors(), i, h = '<div class="lx lx-gap">';
       h += '<div class="lx-hero lx-enter">' +
         '<i class="lx-orb" style="color:' + cols[0] + ';width:14px;height:14px;left:54%;top:16%"></i>' +
@@ -3614,6 +3643,7 @@ function preview(c, cw, t) {
     }
     function render() {
       if (!host) return;
+      if (view !== "setup") host.classList.remove("ag-no-enter");
       setPlaying(view === "game" && !!st, ldExitToSetup);
       if (view !== "game") { if (raf) { window.cancelAnimationFrame(raf); raf = 0; } }
       if (view === "lobby" && rm) renderLobby();

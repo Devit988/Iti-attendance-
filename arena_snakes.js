@@ -728,7 +728,7 @@
     function addRing(x, y, col, max, dur) { fx.rings.push({ x: x, y: y, col: col, max: max, t0: performance.now(), dur: dur || 520 }); }
     function flashBoard(rgb, a, dur) { if (!cinematicFxOn()) return; fx.flash = { rgb: rgb, a: a, t0: performance.now(), dur: dur || 520 }; }
     function shakeBoard() {
-      if (REDUCE_SL || !cinematicFxOn()) return;
+      if (REDUCE_SL || !cinematicFxOn() || C.P.boardShake === false) return;
       var w = q(".bg-cv-wrap", host); if (!w) return;
       w.classList.remove("sl-shake"); void w.offsetWidth; w.classList.add("sl-shake");
       setTimeout(function () { w.classList.remove("sl-shake"); }, 560);
@@ -1089,12 +1089,12 @@
       c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.06, pts[i][1] + cw * 0.1); c.stroke();
       for (i = N; i >= 1; i--) {
         tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        var rx = (thr && !REDUCE_SL && i > N - 5) ? Math.sin(now * 0.055 + i) * cw * 0.06 : 0;
+        var rx = (thr && !REDUCE_SL && C.P.boardShake !== false && i > N - 5) ? Math.sin(now * 0.042 + i) * cw * 0.038 : 0;
         c.strokeStyle = dark; c.lineWidth = wd + cw * 0.055; c.beginPath(); c.moveTo(a[0] + rx, a[1]); c.lineTo(b2[0] + rx, b2[1]); c.stroke();
       }
       for (i = N; i >= 1; i--) {
         tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        var rx2 = (thr && !REDUCE_SL && i > N - 5) ? Math.sin(now * 0.055 + i) * cw * 0.06 : 0;
+        var rx2 = (thr && !REDUCE_SL && C.P.boardShake !== false && i > N - 5) ? Math.sin(now * 0.042 + i) * cw * 0.038 : 0;
         c.strokeStyle = (Math.floor(i / 3) % 2) ? mid : col; c.lineWidth = wd; c.beginPath(); c.moveTo(a[0] + rx2, a[1]); c.lineTo(b2[0] + rx2, b2[1]); c.stroke();
       }
       for (i = N; i >= 1; i--) {
@@ -1607,12 +1607,13 @@
       } else {
         cam.hold = null;
       }
-      var fk = 1 - Math.exp(-(a ? 7.2 : 9.0) * dt), fp = 1 - Math.exp(-(a ? 11.0 : 7.5) * dt);
+      var fk = 1 - Math.exp(-(a ? 5.6 : 8.2) * dt), fp = 1 - Math.exp(-(a ? 7.4 : 6.8) * dt);
       var shCam = sizeH || boardH(size);
       cam.k += (tk - cam.k) * fk;
       if (a) {
-        if (cam.x === 0 && cam.y === 0) { cam.x = a.x; cam.y = a.y; }
-        cam.x += (a.x - cam.x) * fp; cam.y += (a.y - cam.y) * fp;
+        var ax = a.cx != null ? a.cx : a.x, ay = a.cy != null ? a.cy : a.y;
+        if (cam.x === 0 && cam.y === 0) { cam.x = ax; cam.y = ay; }
+        cam.x += (ax - cam.x) * fp; cam.y += (ay - cam.y) * fp;
       } else if (cam.k > 1.004) {
         cam.x += (size / 2 - cam.x) * fp; cam.y += (shCam / 2 - cam.y) * fp;
       }
@@ -1712,7 +1713,7 @@
       var dx = to.x - from.x, dy = to.y - from.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
       var rungs = Math.max(3, Math.round(len / (cw * 0.42))), t0 = performance.now(), MS = 1300, lastSp = 0, pLast = 0;
       playSfx("climb"); vibrate([20, 25, 30]);
-      popText("LADDER!", from.x, from.y - cw * 0.5, "#bbf7d0", cw * 0.52, 950);
+      popText("🪜 " + pos0 + " → " + dest + " (+" + (dest - pos0) + ")", from.x, from.y - cw * 0.55, "#bbf7d0", cw * 0.48, 1150);
       addRing(from.x, from.y, "#4ade80", cw * 1.4, 520);
       spawnBurst(from.x, from.y, ["#34d399", "#bbf7d0"], 14, {});
       climbFx = { from: from, to: to, u: 0 };
@@ -1725,7 +1726,7 @@
         var launch = ue > 0.84 ? Math.sin(((ue - 0.84) / 0.16) * Math.PI) * cw * 0.38 : 0;
         var hop = Math.abs(Math.sin(ue * rungs * Math.PI)) * cw * 0.12 + launch;
         var x = from.x + dx * ue + (-dy / len) * sway * cw * 0.05, y = from.y + dy * ue - hop;
-        pl.anim = { x: x, y: y, s: ue > 0.84 ? 1.2 : 1.1, lift: 0.8 + (launch > 0 ? 1.1 : 0), sq: ue > 0.95 ? 0.16 : 0 };
+        pl.anim = { x: x, y: y, cx: from.x + dx * ue, cy: from.y + dy * ue, s: ue > 0.84 ? 1.2 : 1.1, lift: 0.8 + (launch > 0 ? 1.1 : 0), sq: ue > 0.95 ? 0.16 : 0 };
         climbFx.u = ue; climbFx.sway = sway;
         if (now - lastSp > 45) { lastSp = now; spawnBurst(x, y, ["#fde047", "#ffffff"], 2, { sp: 0.3, spr: 0.8, g: 0.04, sz: 1.6, szr: 1.6, d: 0.05 }); }
         if (u < 1) { window.requestAnimationFrame(tick); return; }
@@ -1776,7 +1777,7 @@
             playSfx("chomp"); vibrate(BS.hv);
           }
           var shv = e < STRIKE ? Math.sin(e * 0.11 / BS.ts) * cw * 0.05 * (e / STRIKE) : Math.sin(e * 0.2 / BS.ts) * cw * 0.03 * BS.shake * Math.max(0, 1 - (e - STRIKE) / (380 * BS.ts));
-          pl.anim = { x: c0.x + shv, y: c0.y, s: e < 260 * BS.ts ? 1 + 0.06 * (e / (260 * BS.ts)) : 1, lift: 0.4 + (e < STRIKE ? 0.25 * (e / STRIKE) : 0), sq: e >= STRIKE ? 0.3 * BS.sq * Math.sin((e - STRIKE) * 0.07 / BS.ts) : 0, tint: e >= STRIKE ? 1 : 0, tintCol: BS.cols[0] };
+          pl.anim = { x: c0.x + shv, y: c0.y, cx: c0.x, cy: c0.y, s: e < 260 * BS.ts ? 1 + 0.06 * (e / (260 * BS.ts)) : 1, lift: 0.4 + (e < STRIKE ? 0.25 * (e / STRIKE) : 0), sq: e >= STRIKE ? 0.3 * BS.sq * Math.sin((e - STRIKE) * 0.07 / BS.ts) : 0, tint: e >= STRIKE ? 1 : 0, tintCol: BS.cols[0] };
           window.requestAnimationFrame(tick);
         } else if (e < BITE_END + SLIDE) {
           if (!slid) { slid = true; playSfx("swallow"); flashBoard(BS.flash, Math.min(0.24, BS.fa * 0.45), 520); vibrate([20, 30, 20]); }
@@ -2616,6 +2617,7 @@
           var pickC = outcomes[Math.floor(Math.random() * outcomes.length)];
           if (pickC === "shield" && pl.shield > 0) pickC = "boost";
           if (pickC === "card" && slGiveCard(pl, pl.pos)) {
+            popText("🎁 POWER CARD!", crC.x, crC.y - crC.cw * 0.3, "#e9d5ff", crC.cw * 0.44, 1050);
             setMsg("🎁 " + pl.name + " opened a Mystery Crate: +1 Power Card!");
             updateHUD(); finishTurn(rolledSix, isActor);
           } else if (pickC === "shield") {
@@ -3171,6 +3173,8 @@
     }
 
     function renderSetup() {
+      var inPlace = !!(host && host.querySelector(".arc-lobby"));
+      if (host) host.classList.toggle("ag-no-enter", inPlace);
       var K0 = dkit(); if (K0) K0.css();
       var m = cfg.mode, cols = slColors(), i;
       var brBan = (slBr && nextBracketMatch(slBr)) ? '<div class="lx-resume ag-glass lx-enter"><div class="lx-res-info"><div class="lx-res-t">🏆 Active 4P Cup Bracket</div><div class="lx-res-s">Next: ' + esc(bracketMatchLabel(nextBracketMatch(slBr))) + '</div></div><button type="button" class="lx-res-go" data-sl="tr_open">Open</button><button type="button" class="lx-res-x" data-sl="tr_clear" aria-label="Clear bracket">✕</button></div>' : '';
@@ -3499,6 +3503,7 @@
     }
     function render() {
       if (!host) return;
+      if (view !== "setup") host.classList.remove("ag-no-enter");
       setPlaying(view === "game" && !!st, slExitToSetup);
       if (view === "lobby" && rm) renderLobby();
       else if (view === "bracket" && slBr) renderBracket();

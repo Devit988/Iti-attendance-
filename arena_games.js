@@ -126,7 +126,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
+    diceThrow: "classic", density: "cozy", watermark: "",
     sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
@@ -145,6 +146,44 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function normWatermark(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6); }
+  var SEED_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function normSeed(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); }
+  function makeSeedCode() { var out = ""; for (var i = 0; i < 6; i++) out += SEED_ALPHA[Math.floor(Math.random() * SEED_ALPHA.length)]; return out; }
+  function makeMatchRng(seedStr) {
+    var str = String(seedStr || "SOBORO"), h = 2166136261 >>> 0, i;
+    for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    var a = h || 1337;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function diceThrowDur(baseMs) {
+    var dt = P.diceThrow || "classic";
+    var m = dt === "flick" ? 0.62 : (dt === "high" ? 1.12 : (dt === "slam" ? 1.06 : 1));
+    return Math.round(api.dur((baseMs || 1050) * m));
+  }
+  function drawWatermark(c, cx, cy, sz, dark) {
+    var wm = normWatermark(api.getWatermark ? api.getWatermark() : P.watermark);
+    if (!wm || !c || !sz) return;
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(-0.24);
+    var fs = Math.max(18, Math.round(sz * 0.145));
+    c.font = "900 " + fs + "px sans-serif";
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.globalAlpha = dark ? 0.11 : 0.095;
+    c.fillStyle = dark ? "#ffffff" : "#0f172a";
+    c.fillText(wm, 0, 0, sz * 0.72);
+    c.lineWidth = Math.max(1.5, fs * 0.045);
+    c.strokeStyle = dark ? "#fde047" : "#475569";
+    var tw = Math.min(sz * 0.76, c.measureText(wm).width + fs * 0.55), th = fs * 1.18;
+    rr(c, -tw / 2, -th / 2, tw, th, th * 0.28); c.stroke();
+    c.restore();
+  }
   function bright() { return document.documentElement.classList.contains("bright-mode"); }
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
   function nameOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i][1]; return ""; }
@@ -641,11 +680,11 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function cardGainFx(ft, c) {
     if (!ft) return;
     c = c || {};
-    var prev = ft._cn, now = { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 }, tNow = Date.now();
+    var prev = ft._cn, now = { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0, flute: c.flute | 0, trap: c.trap | 0 }, tNow = Date.now();
     ft._cn = now;
     if (!prev) return;
     ft._cg = ft._cg || {};
-    ["gold", "shield", "nudge"].forEach(function (k) {
+    ["gold", "shield", "nudge", "flute", "trap"].forEach(function (k) {
       var gained = now[k] > prev[k];
       if (gained) ft._cg[k] = tNow + 880;
       var rem = (ft._cg[k] || 0) - tNow;
@@ -715,9 +754,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function drawPaintedPowerCard(c, kind, x, y, w, h) {
     var k = kind || "gold", rC = w * 0.14;
     var spC = api.getPowerCardSprite ? api.getPowerCardSprite(k) : null;
-    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : "#38bdf8");
-    var txtCol = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : "#e0f2fe");
-    var title = k === "gold" ? "LUCKY 6" : (k === "nudge" ? "±1 NUDGE" : "SHIELD");
+    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : (k === "flute" ? "#10b981" : (k === "trap" ? "#d97706" : "#38bdf8")));
+    var txtCol = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : (k === "flute" ? "#a7f3d0" : (k === "trap" ? "#fde68a" : "#e0f2fe")));
+    var title = k === "gold" ? "LUCKY 6" : (k === "nudge" ? "±1 NUDGE" : (k === "flute" ? "FLUTE" : (k === "trap" ? "MUD TRAP" : "SHIELD")));
     if (spC) {
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
       c.drawImage(spC, x, y, w, h);
@@ -726,6 +765,11 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       c.fillStyle = col; c.fill(); c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(1.5, w * 0.04); c.stroke();
       var im0 = PC_IMG[k];
       if (im0 && im0.complete && im0.naturalWidth > 0) c.drawImage(im0, x + w * 0.2, y + h * 0.22, w * 0.6, w * 0.6);
+      else {
+        c.save(); c.font = Math.round(w * 0.48) + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(k === "flute" ? "🪈" : (k === "trap" ? "🟤" : "🎴"), x + w * 0.5, y + h * 0.44);
+        c.restore();
+      }
       c.save();
       c.fillStyle = "rgba(10, 14, 28, 0.86)";
       rr(c, x + w * 0.1, y + h * 0.76, w * 0.8, h * 0.14, h * 0.05);
@@ -763,10 +807,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var bw = (cast.bounds && cast.bounds.w != null) ? cast.bounds.w : W;
     var bh = (cast.bounds && cast.bounds.h != null) ? cast.bounds.h : H;
     var cx = cast.cx != null ? cast.cx : W * 0.5, cy = cast.cy != null ? cast.cy : H * 0.5;
-    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : "#38bdf8");
-    var hi  = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : "#e0f2fe");
-    var dk  = k === "gold" ? "#451a03" : (k === "nudge" ? "#2e1065" : "#082f49");
-    var rgb = k === "gold" ? "251,191,36" : (k === "nudge" ? "192,132,252" : "56,189,248");
+    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : (k === "flute" ? "#10b981" : (k === "trap" ? "#d97706" : "#38bdf8")));
+    var hi  = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : (k === "flute" ? "#a7f3d0" : (k === "trap" ? "#fde68a" : "#e0f2fe")));
+    var dk  = k === "gold" ? "#451a03" : (k === "nudge" ? "#2e1065" : (k === "flute" ? "#064e3b" : (k === "trap" ? "#451a03" : "#082f49")));
+    var rgb = k === "gold" ? "251,191,36" : (k === "nudge" ? "192,132,252" : (k === "flute" ? "16,185,129" : (k === "trap" ? "217,119,6" : "56,189,248")));
     var base = Math.min(W, H), eco = ecoNow(), i;
 
     /* Trigger impact micro-shake + camera punch + burst once when card locks at center (never while paused) */
@@ -1187,6 +1231,11 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof s.powerCards === "boolean") p.powerCards = s.powerCards;
       if (typeof s.cinematicFx === "boolean") p.cinematicFx = s.cinematicFx;
       if (typeof s.boardShake === "boolean") p.boardShake = s.boardShake;
+      if (typeof s.crowdAudio === "boolean") p.crowdAudio = s.crowdAudio;
+      if (typeof s.showFps === "boolean") p.showFps = s.showFps;
+      if (["classic", "high", "slam", "flick"].indexOf(s.diceThrow) >= 0) p.diceThrow = s.diceThrow;
+      if (s.density === "cozy" || s.density === "compact") p.density = s.density;
+      if (typeof s.watermark === "string") p.watermark = normWatermark(s.watermark);
       if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
       if (typeof s.monsterSnakes === "boolean") p.monsterSnakes = s.monsterSnakes;
       if (typeof s.audioDyn === "boolean") p.audioDyn = s.audioDyn;
@@ -1321,6 +1370,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R + ".cp-avcat{flex:none;padding:3px 8px;border-radius:999px;border:1px solid var(--ag-bd);background:var(--ag-bg);color:var(--ag-t2);font-size:9.5px;font-weight:800;transition:.14s}",
       R + ".cp-avcat.on{background:var(--ag-on);border-color:var(--ag-onb);color:var(--ag-actx)}",
       R + ".cp-avcv{display:block;width:32px;height:32px;border-radius:50%;pointer-events:none;background:rgba(2,6,23,.28)}",
+      R + ".cp-trow{display:flex;flex-wrap:wrap;gap:4px}",
+      R + ".cp-tbtn{padding:4px 8px;border-radius:999px;border:1.2px solid var(--ag-bd);background:var(--ag-bg);color:var(--ag-t2);font-size:10px;font-weight:800;transition:transform .12s,border-color .16s,background .16s}",
+      R + ".cp-tbtn:active{transform:scale(.93)}",
+      R + ".cp-tbtn.on{border-color:var(--ag-onb);background:var(--ag-on);color:var(--ag-actx)}",
       R + ".cp-lob-av{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:rgba(15,23,42,.38);border:1.5px solid rgba(255,255,255,.55);font-size:11px;font-weight:900}"
     ].join("\n");
     document.head.appendChild(st);
@@ -1356,8 +1409,21 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (arguments.length >= 8 && arguments[7] !== false) {
       h += avatarPickerInnerHTML(ns, arguments[7] || "", false, arguments[8] || "all");
     }
+    if (arguments.length >= 10 && arguments[9] !== false) {
+      h += trailPickerInnerHTML(ns, arguments[9] || "");
+    }
     h += '</div>';
     return h;
+  }
+  var SEAT_TRAILS = [["", "✨ Studio"], ["spark", "⚡ Sparks"], ["fire", "🔥 Blaze"], ["star", "⭐ Star"], ["rainbow", "🌈 Prism"], ["bubbles", "🫧 Bubbles"], ["hearts", "💖 Love"], ["magic", "🪄 Magic"], ["leaves", "🍃 Leaves"], ["snow", "❄️ Snow"], ["embers", "☄️ Embers"], ["none", "Clean"]];
+  function trailPickerInnerHTML(ns, curTrail) {
+    cpCss();
+    var lbl = "Studio Default", i;
+    for (i = 0; i < SEAT_TRAILS.length; i++) if (SEAT_TRAILS[i][0] === curTrail) { lbl = SEAT_TRAILS[i][1]; break; }
+    return '<div class="cp-psec"><div class="cp-head" style="margin-bottom:6px"><span>☄️ Hop Trail · <b>' + esc(lbl) + '</b></span></div>' +
+      '<div class="cp-trow">' + SEAT_TRAILS.map(function (tr) {
+        return '<button type="button" class="cp-tbtn' + ((curTrail || "") === tr[0] ? " on" : "") + '" data-' + ns + '="trail" data-k="' + tr[0] + '">' + tr[1] + '</button>';
+      }).join("") + '</div></div>';
   }
   function pieceLabelOf(id) {
     if (!id) return "Studio Default";
@@ -2218,13 +2284,47 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       swallow: function () { R(900, 600, "sawtooth", 0.09, 0, 100); R(450, 600, "square", 0.05, 0, 60); }
     }
   };
-  var prevSfxT = [];
+  var prevSfxT = [], lastCrowdAt = 0;
+  function playCrowd(kind) {
+    if (P.mute || document.hidden || P.crowdAudio === false) return false;
+    var now = Date.now();
+    if (now - lastCrowdAt < 650) return false;
+    lastCrowdAt = now;
+    var a = audio(); if (!a) return false;
+    unlockAudio();
+    try {
+      if (kind === "gasp") {
+        noise(310, 0.14, 0, 950, 2600, 2.2, "bandpass");
+        noise(220, 0.08, 60, 1800, 720, 1.8, "bandpass");
+        R(290, 240, "sine", 0.055, 20, 195);
+      } else {
+        noise(680, 0.11, 0, 750, 1950, 0.9, "bandpass");
+        noise(540, 0.085, 160, 1200, 2900, 1.1, "bandpass");
+        R(523.25, 160, "triangle", 0.055, 40, 659.25);
+        R(659.25, 220, "sine", 0.05, 150, 1046.5);
+      }
+    } catch (e) { return false; }
+    return true;
+  }
   function previewSfx(kind) {
     while (prevSfxT.length) clearTimeout(prevSfxT.pop());
     if (kind === "ladderSfx") { playSfx("climb"); return; }
     playSfx("bite");
     prevSfxT.push(setTimeout(function () { playSfx("chomp"); }, 380));
     prevSfxT.push(setTimeout(function () { playSfx("swallow"); }, 800));
+  }
+  function previewSoundboard(game) {
+    while (prevSfxT.length) clearTimeout(prevSfxT.pop());
+    var isSL = (game || P.tab) === "snakes";
+    playSfx("dice");
+    prevSfxT.push(setTimeout(function () { playHopSfx(0); }, 480));
+    prevSfxT.push(setTimeout(function () { playHopSfx(2); }, 700));
+    prevSfxT.push(setTimeout(function () { playHopSfx(4); }, 920));
+    prevSfxT.push(setTimeout(function () { playSfx(isSL ? "climb" : "capture"); }, 1150));
+    prevSfxT.push(setTimeout(function () {
+      playSfx(isSL ? "bite" : "home");
+      playCrowd("cheer");
+    }, 1720));
   }
   function tone(f, ms, type, vol, delay, to) {
     var a = audio(); if (!a) return;
@@ -2515,7 +2615,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "cam") val = normCam(val);
     if (key === "camPow") val = normCamPow(val);
     if (key === "biteStyle" && ["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(val) < 0) return false;
-    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
+    if (key === "diceThrow" && ["classic", "high", "slam", "flick"].indexOf(val) < 0) return false;
+    if (key === "density" && val !== "cozy" && val !== "compact") return false;
+    if (key === "watermark") val = normWatermark(val);
+    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "crowdAudio" || key === "showFps" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
@@ -3247,6 +3350,15 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     SND: SND,
     previewTrack: previewTrack,
     previewSfx: previewSfx,
+    previewSoundboard: previewSoundboard,
+    playCrowd: playCrowd,
+    drawWatermark: drawWatermark,
+    diceThrowDur: diceThrowDur,
+    makeSeedCode: makeSeedCode,
+    normSeed: normSeed,
+    makeMatchRng: makeMatchRng,
+    getWatermark: function () { return P.watermark || ""; },
+    getDiceThrow: function () { return P.diceThrow || "classic"; },
     vibrate: vibrate,
     toggleStudio: toggleInGameStudio,
     speed: function () { return agShowcaseFast ? 2 : P.speed; },
@@ -3472,6 +3584,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     piecePickerInnerHTML: piecePickerInnerHTML,
     playHopSfx: playHopSfx,
     playSfx: playSfx,
+    playCrowd: playCrowd,
+    drawWatermark: drawWatermark,
+    diceThrowDur: diceThrowDur,
+    makeSeedCode: makeSeedCode,
+    normSeed: normSeed,
+    makeMatchRng: makeMatchRng,
+    normWatermark: normWatermark,
     podiumHTML: podiumHTML,
     powerCardsOn: powerCardsOn,
     preloadPlayerAvatars: preloadPlayerAvatars,
@@ -3741,6 +3860,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-buff{display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border-radius:999px;font-size:9.5px;line-height:1.15;font-weight:900;white-space:nowrap;color:#fff!important;border:1px solid rgba(255,255,255,.5)}",
         R + ".lx-buff.sh{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#bae6fd}",
         R + ".lx-buff.gd{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde047}",
+        R + ".lx-buff.bnt{background:linear-gradient(135deg,#ef4444,#b91c1c);border-color:#fca5a5}",
+        R + ".lx-buff.fog{background:rgba(30,41,59,.92);border-color:rgba(148,163,184,.55);color:#cbd5e1!important}",
+        R + ".lx-swap-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:3px 9px;border-radius:999px;border:1.5px solid #a7f3d0;background:linear-gradient(135deg,#06b6d4,#10b981);color:#fff!important;font-size:9.8px;line-height:1.15;font-weight:900;white-space:nowrap;box-shadow:0 0 12px -2px rgba(16,185,129,.9);animation:lxPcd 1.5s ease-in-out infinite}",
+        R + ".lx-swap-btn:active{transform:scale(.92)}",
         R + ".lx-buff .lx-pci{width:11px;height:11px}",
         R + ".lx-pbtn{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:1.5px 6px;margin-top:0;border-radius:999px;border:1.2px solid rgba(255,255,255,.45);background:rgba(15,23,42,.78);color:#fff!important;font-size:9px;line-height:1.15;font-weight:900;white-space:nowrap;letter-spacing:.01em;text-shadow:0 1px 1px rgba(0,0,0,.45);transition:transform .12s,background .2s,box-shadow .2s}",
         R + ".lx-pbtn:active{transform:scale(.9)}",
@@ -3846,6 +3969,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-well.dice-gold{border-color:#fde047!important;box-shadow:inset 0 0 14px rgba(253,224,71,.55),0 0 16px #fbbf24!important}",
         R + ".lx-well.dice-nudge{border-color:#d8b4fe!important;box-shadow:inset 0 0 14px rgba(192,132,252,.55),0 0 16px #a855f7!important}",
         R + ".lx-well.dice-hot{border-color:#fb923c!important;box-shadow:inset 0 0 14px rgba(249,115,22,.55),0 0 16px #ef4444!important}",
+        R + ".lx-well.dice-drama{border-color:#fde047!important;box-shadow:inset 0 0 16px rgba(251,191,36,.65),0 0 22px 2px rgba(239,68,68,.85)!important;animation:lxWellGlow .85s ease-in-out infinite!important}",
         R + ".lx-well .lx-die{--s:29px;margin:0!important;perspective:420px}",
         R + ".lx-well .lx-tilt{transform:rotateX(-11deg) rotateY(12deg);transform-origin:50% 50%}",
         R + ".lx-few .lx-dwrap.lx-well," + R + ".lx-few .lx-well{width:72px;height:72px;border-radius:16px}",
@@ -4020,6 +4144,38 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         "@keyframes lxWellReady{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}",
         "@keyframes lxWellRoll{0%{transform:scale(1)}18%{transform:scale(.8)}58%{transform:scale(.84)}84%{transform:scale(.96)}93%{transform:scale(1.04)}100%{transform:scale(1)}}",
         "@keyframes lxWellLand{0%{transform:scale(1.07)}55%{transform:scale(.94)}100%{transform:scale(1)}}",
+        "#quiz-arena-root[data-as-dthrow='high'] .lx-well .lx-die.jump{animation:lxWellRollHigh var(--jd,1.1s) cubic-bezier(.22,.82,.35,1)}",
+        "@keyframes lxWellRollHigh{0%{transform:translateY(0) scale(1)}28%{transform:translateY(-22px) scale(1.24)}58%{transform:translateY(-10px) scale(1.12)}82%{transform:translateY(2px) scale(.94)}92%{transform:translateY(-4px) scale(1.05)}100%{transform:translateY(0) scale(1)}}",
+        "#quiz-arena-root[data-as-dthrow='slam'] .lx-well .lx-die.jump{animation:lxWellRollSlam var(--jd,1.05s) cubic-bezier(.18,.88,.28,1)}",
+        "@keyframes lxWellRollSlam{0%{transform:translateY(0) scale(1)}26%{transform:translateY(-16px) scale(1.22)}68%{transform:translateY(-14px) scale(1.16)}82%{transform:translateY(4px) scale(1.18,.82)}91%{transform:translateY(-2px) scale(.94,1.06)}100%{transform:translateY(0) scale(1)}}",
+        "#quiz-arena-root[data-as-dthrow='flick'] .lx-well .lx-die.jump{animation:lxWellRollFlick var(--jd,.65s) cubic-bezier(.2,1.1,.4,1)}",
+        "@keyframes lxWellRollFlick{0%{transform:scale(1)}35%{transform:scale(.86) rotate(-6deg)}75%{transform:scale(1.06) rotate(3deg)}100%{transform:scale(1) rotate(0)}}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-pc.lx-emb{padding:2px 5px;gap:4px;border-radius:12px;border-width:2px;min-height:0}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-avw{width:34px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-emb .lx-av{width:28px;height:28px;font-size:12.5px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-emb .lx-nm{font-size:8.2px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-well{width:36px;height:36px;border-radius:9px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-well .lx-die{--s:24px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-few .lx-pc.lx-emb{padding:4px 8px;min-height:58px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-few .lx-well{width:54px;height:54px;border-radius:13px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-few .lx-well .lx-die{--s:37px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-pfoot .lx-pcards .lx-pcd{height:clamp(38px,6dvh,50px);border-radius:7px}",
+        "#quiz-arena-root[data-ag-density='compact'] .lx-util{padding:2.5px 7px}",
+        "html.ag-game-on #quiz-arena-root[data-ag-density='compact'] #ag-pane-ludo .lx-bw{width:min(100%,calc(100dvh - 186px),calc(100vw - 2px))}",
+        "html.ag-game-on #quiz-arena-root[data-ag-density='compact'] #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100dvh - 202px),calc(100vw - 2px))}",
+        R + ".arc-seed-row{display:flex;align-items:center;gap:6px;margin-top:9px}",
+        R + ".arc-seed-in{flex:1;min-width:0;padding:6px 10px;border-radius:11px;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;outline:none}",
+        R + ".arc-seed-in:focus{border-color:var(--ag-onb)}",
+        R + ".arc-seed-btn{flex:none;padding:6px 10px;border-radius:11px;border:1.2px solid var(--ag-bd);background:var(--ag-bg2);color:var(--ag-tx);font-size:11px;font-weight:800}",
+        R + ".arc-seed-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:14px;background:rgba(15,23,42,.56);border:1.2px solid rgba(56,189,248,.42);margin-top:10px;color:#f8fafc}",
+        R + ".arc-seed-code{font-family:monospace;font-size:15px;font-weight:900;letter-spacing:.16em;color:#7dd3fc}",
+        R + ".arc-seed-acts{display:flex;gap:5px;flex:none}",
+        R + ".arc-seed-pill{padding:5px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.14);color:#fff!important;font-size:11px;font-weight:800}",
+        R + ".arc-seed-pill.go{background:linear-gradient(135deg,#0ea5e9,#2563eb);border-color:#bae6fd}",
+        "#ag-fps-pill{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:2147483400;pointer-events:none;padding:3px 8px;border-radius:999px;background:rgba(2,6,23,.78);border:1px solid rgba(148,163,184,.35);color:#86efac;font:900 10px/1.2 monospace;letter-spacing:.04em;box-shadow:0 4px 12px rgba(0,0,0,.5);display:none}",
+        "html.ag-game-on #ag-fps-pill.on{display:inline-flex;align-items:center;gap:5px}",
+        "#ag-fps-pill.warn{color:#fde047}",
+        "#ag-fps-pill.low{color:#fca5a5}",
         "@keyframes lxWellNudge{0%,100%{transform:scale(1)}25%{transform:scale(1.06);box-shadow:0 0 14px 2px #fde047}50%{transform:scale(.97)}75%{transform:scale(1.05);box-shadow:0 0 12px 1px #fde047}}",
         "@keyframes lxSh{0%{transform:scale(1);opacity:1}20%{transform:scale(.45);opacity:.35}42%{transform:scale(1);opacity:1}56%{transform:scale(.7);opacity:.6}72%{transform:scale(1)}100%{transform:scale(1)}}",
         "@keyframes lxPulse{0%{transform:scale(.7);opacity:.85}100%{transform:scale(1.55);opacity:0}}",
@@ -4066,6 +4222,16 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-pcd.has{opacity:1;border-color:rgba(253,224,71,.8);background:rgba(30,41,59,.9);box-shadow:0 0 8px -2px rgba(251,191,36,.65)}",
         R + ".lx-pcd.shield.has{border-color:rgba(125,211,252,.85);box-shadow:0 0 8px -2px rgba(56,189,248,.6)}",
         R + ".lx-pcd.nudge.has{border-color:rgba(216,180,254,.88);box-shadow:0 0 8px -2px rgba(168,85,247,.65)}",
+        R + ".lx-pcd.flute.has{border-color:rgba(110,231,183,.9);box-shadow:0 0 8px -2px rgba(16,185,129,.7)}",
+        R + ".lx-pcd.trap.has{border-color:rgba(251,191,36,.88);box-shadow:0 0 8px -2px rgba(217,119,6,.7)}",
+        R + ".lx-pcd.flute.live{opacity:1;background:linear-gradient(135deg,#10b981,#047857);border-color:#a7f3d0;box-shadow:0 0 12px -2px #10b981}",
+        R + ".lx-pcd.trap.live{opacity:1;background:linear-gradient(135deg,#b45309,#78350f);border-color:#fde68a;box-shadow:0 0 12px -2px #d97706}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.flute{background:linear-gradient(160deg,#065f46,#022c22)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.trap{background:linear-gradient(160deg,#78350f,#451a03)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.flute .lx-pemo," + R + ".lx-pfoot .lx-pcards .lx-pcd.trap .lx-pemo{font-size:clamp(16px,2.5dvh,22px);line-height:1;margin-bottom:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}",
+        R + ".lx-buff.vnm{background:linear-gradient(135deg,#65a30d,#3f6212);border-color:#bef264}",
+        R + ".lx-buff.cn{background:linear-gradient(135deg,#eab308,#b45309);border-color:#fef08a}",
+        R + ".lx-buff.flt{background:linear-gradient(135deg,#059669,#0d9488);border-color:#a7f3d0}",
         R + ".lx-pcd.live{opacity:1;background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde047;box-shadow:0 0 12px -2px #fbbf24;animation:lxPcd 1.6s ease-in-out infinite}",
         R + ".lx-pcd.shield.live{opacity:1;background:linear-gradient(135deg,#38bdf8,#2563eb);border-color:#bae6fd;box-shadow:0 0 12px -2px #38bdf8}",
         R + ".lx-pcd.on{opacity:1;background:linear-gradient(135deg,#22c55e,#15803d);border-color:#fff;box-shadow:0 0 10px -1px #4ade80}",
@@ -4097,6 +4263,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-pfoot .lx-pcards .lx-pcd:active:not(:disabled){animation:none;transform:scale(.92)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.shield.live{border-color:#bae6fd;box-shadow:0 0 14px 2px rgba(56,189,248,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.nudge.live{border-color:#e9d5ff;box-shadow:0 0 14px 2px rgba(168,85,247,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.flute.live{border-color:#a7f3d0;box-shadow:0 0 14px 2px rgba(16,185,129,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.trap.live{border-color:#fde68a;box-shadow:0 0 14px 2px rgba(217,119,6,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.on{animation:lxCardArm .45s cubic-bezier(.2,1.5,.4,1);border-color:#86efac;box-shadow:0 0 16px 3px rgba(74,222,128,.95),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.on b{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff!important}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.zero{opacity:.52;filter:grayscale(.68) brightness(.8);border-color:rgba(255,255,255,.18)}",
@@ -4535,7 +4703,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", perGameMode: false, perGame: null, favPresets: [], boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -4562,6 +4730,11 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof base.powerCards === "boolean") s.powerCards = base.powerCards;
       if (typeof base.cinematicFx === "boolean") s.cinematicFx = base.cinematicFx;
       if (typeof base.boardShake === "boolean") s.boardShake = base.boardShake;
+      if (typeof base.crowdAudio === "boolean") s.crowdAudio = base.crowdAudio;
+      if (typeof base.showFps === "boolean") s.showFps = base.showFps;
+      if (["classic", "high", "slam", "flick"].indexOf(base.diceThrow) >= 0) s.diceThrow = base.diceThrow;
+      if (base.density === "cozy" || base.density === "compact") s.density = base.density;
+      if (typeof base.watermark === "string") s.watermark = base.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
       if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
       if (typeof base.monsterSnakes === "boolean") s.monsterSnakes = base.monsterSnakes;
       if (typeof base.audioDyn === "boolean") s.audioDyn = base.audioDyn;
@@ -4616,6 +4789,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof saved.powerCards === "boolean") s.powerCards = saved.powerCards;
       if (typeof saved.cinematicFx === "boolean") s.cinematicFx = saved.cinematicFx;
       if (typeof saved.boardShake === "boolean") s.boardShake = saved.boardShake;
+      if (typeof saved.crowdAudio === "boolean") s.crowdAudio = saved.crowdAudio;
+      if (typeof saved.showFps === "boolean") s.showFps = saved.showFps;
+      if (["classic", "high", "slam", "flick"].indexOf(saved.diceThrow) >= 0) s.diceThrow = saved.diceThrow;
+      if (saved.density === "cozy" || saved.density === "compact") s.density = saved.density;
+      if (typeof saved.watermark === "string") s.watermark = saved.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
+      if (typeof saved.perGameMode === "boolean") s.perGameMode = saved.perGameMode;
+      if (saved.perGame && typeof saved.perGame === "object") s.perGame = saved.perGame;
+      if (Array.isArray(saved.favPresets)) s.favPresets = saved.favPresets.filter(function (id) { return PRESETS.some(function (pr) { return pr.id === id; }); }).slice(0, 4);
       if (typeof saved.uiAnim === "boolean") s.uiAnim = saved.uiAnim;
       if (typeof saved.wildSnakes === "boolean") s.wildSnakes = saved.wildSnakes;
       if (typeof saved.monsterSnakes === "boolean") s.monsterSnakes = saved.monsterSnakes;
@@ -4677,7 +4858,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -6542,28 +6723,29 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     c.restore();
   }
 
-  function spawnTrail(particles, x, y, col, sz) {
-    if (S.trail === "none") return;
+  function spawnTrail(particles, x, y, col, sz, trOverride) {
+    var tr = trOverride || S.trail;
+    if (tr === "none") return;
     sz = sz || 440;
-    if (S.trail === "fire") {
+    if (tr === "fire") {
       particles.push({ k: "s", x: x, y: y, vx: (Math.random() - 0.5) * 0.9, vy: -1.0 - Math.random() * 1.1, life: 0.95, col: Math.random() < 0.5 ? "#f97316" : "#fde047", r: sz * 0.014 });
-    } else if (S.trail === "embers") {
+    } else if (tr === "embers") {
       particles.push({ k: "s", x: x, y: y, vx: (Math.random() - 0.5) * 0.6, vy: -1.3 - Math.random() * 1.3, life: 1, col: ["#ef4444", "#fb923c", "#fde047"][Math.floor(Math.random() * 3)], r: sz * 0.011 });
-    } else if (S.trail === "magic") {
+    } else if (tr === "magic") {
       particles.push({ k: "s", x: x, y: y, vx: (Math.random() - 0.5) * 1.1, vy: (Math.random() - 0.5) * 1.1 - 0.3, life: 1, col: ["#e879f9", "#22d3ee", "#a78bfa", "#ffffff"][Math.floor(Math.random() * 4)], r: sz * 0.012 });
-    } else if (S.trail === "star") {
+    } else if (tr === "star") {
       particles.push({ k: "s", x: x, y: y, vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, life: 0.95, col: Math.random() < 0.4 ? "#ffffff" : "#fde047", r: sz * 0.013 });
-    } else if (S.trail === "rainbow") {
+    } else if (tr === "rainbow") {
       particles.push({ k: "s", x: x, y: y, vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.7, life: 0.95, col: "hsl(" + Math.round((performance.now() * 0.55) % 360) + ",95%,62%)", r: sz * 0.014 });
-    } else if (S.trail === "hearts") {
+    } else if (tr === "hearts") {
       particles.push({ k: "h", x: x, y: y, vx: (Math.random() - 0.5) * 0.5, vy: -0.7 - Math.random() * 0.7, life: 1, col: Math.random() < 0.5 ? "#fb7185" : "#f472b6", r: sz * 0.02 });
-    } else if (S.trail === "bubbles") {
+    } else if (tr === "bubbles") {
       particles.push({ k: "bb", x: x, y: y, vx: (Math.random() - 0.5) * 0.5, vy: -0.5 - Math.random() * 0.6, life: 1, col: "#bae6fd", r: sz * (0.009 + Math.random() * 0.012) });
-    } else if (S.trail === "leaves") {
+    } else if (tr === "leaves") {
       particles.push({ k: "lf", x: x, y: y, vx: (Math.random() - 0.5) * 0.6, vy: 0.25 + Math.random() * 0.45, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.22, life: 1, col: Math.random() < 0.5 ? "#4ade80" : (Math.random() < 0.5 ? "#22c55e" : "#bef264"), r: sz * 0.019 });
-    } else if (S.trail === "snow") {
+    } else if (tr === "snow") {
       particles.push({ k: "sn", x: x, y: y, vx: (Math.random() - 0.5) * 0.6, vy: 0.3 + Math.random() * 0.4, life: 1, col: "#ffffff", r: sz * (0.007 + Math.random() * 0.008) });
-    } else if (S.trail === "confetti") {
+    } else if (tr === "confetti") {
       particles.push({ k: "c", x: x, y: y, vx: (Math.random() - 0.5) * 1.8, vy: -0.9 - Math.random() * 1.2, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.4, w: sz * 0.012, h: sz * 0.022, life: 0.6, col: "hsl(" + Math.floor(Math.random() * 360) + ",90%,60%)" });
     } else {
       particles.push({ k: "d", x: x, y: y, life: 0.82, col: col, r: sz * 0.017 });
@@ -7293,16 +7475,57 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     rs.setProperty("--ag-k", String(1 / S.speed));
     root.setAttribute("data-ag-dpos", S.dpos || "split");
     root.setAttribute("data-ag-eco", S.eco ? "1" : "0");
+    root.setAttribute("data-ag-density", S.density || "cozy");
     root.setAttribute("data-as-anim", S.uiAnim === false ? "off" : "on");
     root.setAttribute("data-ag-style", S.style);
     root.setAttribute("data-ag-board", S.board);
     root.setAttribute("data-ag-piece", S.piece);
     root.setAttribute("data-as-dice", S.dice);
+    root.setAttribute("data-as-dthrow", S.diceThrow || "classic");
     root.setAttribute("data-as-dmode", DICE_NUM_IDS.indexOf(S.dice) >= 0 ? "num" : (S.dice === "heart" ? "heart" : (S.dice === "superking" ? "king" : "pip")));
     root.removeAttribute("data-ag-dice");
+    syncFpsMonitor();
+  }
+  var fpsRaf = 0, fpsFrames = 0, fpsLast = 0;
+  function syncFpsMonitor() {
+    var pill = document.getElementById("ag-fps-pill");
+    if (!S.showFps) {
+      if (fpsRaf) { window.cancelAnimationFrame(fpsRaf); fpsRaf = 0; }
+      if (pill) pill.classList.remove("on");
+      return;
+    }
+    if (!pill) {
+      pill = document.createElement("div");
+      pill.id = "ag-fps-pill";
+      pill.textContent = "60 FPS";
+      document.body.appendChild(pill);
+    }
+    pill.classList.add("on");
+    if (fpsRaf) return;
+    fpsFrames = 0; fpsLast = performance.now();
+    function tickFps(now) {
+      fpsRaf = 0;
+      if (!S.showFps) { if (pill) pill.classList.remove("on"); return; }
+      if (!document.hidden && document.documentElement.classList.contains("ag-game-on")) {
+        fpsFrames++;
+        var dt = now - fpsLast;
+        if (dt >= 500) {
+          var fps = Math.round((fpsFrames * 1000) / dt);
+          fpsFrames = 0; fpsLast = now;
+          pill.textContent = fps + " FPS" + (S.eco ? " · 🔋 ECO" : "");
+          pill.classList.toggle("warn", fps >= 30 && fps < 48);
+          pill.classList.toggle("low", fps < 30);
+        }
+      } else {
+        fpsFrames = 0; fpsLast = now;
+      }
+      fpsRaf = window.requestAnimationFrame(tickFps);
+    }
+    fpsRaf = window.requestAnimationFrame(tickFps);
   }
 
   function syncOuterPrefs(key) {
+    if (key === "perGameTab") key = "all";
     var curP = api.getPrefs ? api.getPrefs() : null;
     function push(k, v) { if (!curP || curP[k] !== v) origSetPref(k, v); }
     if (key === "style" || key === "all") push("style", S.style);
@@ -7326,6 +7549,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "eco" || key === "all") push("eco", S.eco);
     if (key === "powerCards" || key === "all") push("powerCards", S.powerCards);
     if (key === "cinematicFx" || key === "all") push("cinematicFx", S.cinematicFx);
+    if (key === "boardShake" || key === "all") push("boardShake", S.boardShake);
+    if (key === "crowdAudio" || key === "all") push("crowdAudio", S.crowdAudio);
+    if (key === "showFps" || key === "all") push("showFps", S.showFps);
+    if (key === "diceThrow" || key === "all") push("diceThrow", S.diceThrow);
+    if (key === "density" || key === "all") push("density", S.density);
+    if (key === "watermark" || key === "all") push("watermark", S.watermark);
     if (key === "wildSnakes" || key === "all") push("wildSnakes", S.wildSnakes);
     if (key === "monsterSnakes" || key === "all") push("monsterSnakes", S.monsterSnakes);
     if (key === "audioDyn" || key === "all") push("audioDyn", S.audioDyn);
@@ -7337,7 +7566,25 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "hpow" || key === "all") push("hpow", S.hpow);
   }
 
+  var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "watermark"];
+  function snapPerGame(tabId) {
+    if (!S.perGameMode || (tabId !== "ludo" && tabId !== "snakes") || savedLook) return;
+    if (!S.perGame || typeof S.perGame !== "object") S.perGame = {};
+    var o = {};
+    PER_GAME_KEYS.forEach(function (k) { o[k] = k === "boardColors" && S[k] ? Object.assign({}, S[k]) : S[k]; });
+    S.perGame[tabId] = o;
+  }
+  function loadPerGame(tabId) {
+    if (!S.perGameMode || (tabId !== "ludo" && tabId !== "snakes") || savedLook) return false;
+    var o = S.perGame && S.perGame[tabId];
+    if (!o || typeof o !== "object") return false;
+    PER_GAME_KEYS.forEach(function (k) {
+      if (k in o) S[k] = k === "boardColors" && o[k] ? cleanBoardColors(o[k]) : o[k];
+    });
+    return true;
+  }
   function commit(key) {
+    if (key !== "open" && key !== "czTab" && key !== "perGameTab") snapPerGame(api.getTab());
     saveStudio();
     syncOuterPrefs(key);
     ensureBoardArt(S.board); ensurePieceArt(S.piece);
@@ -7354,6 +7601,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
 
   /* ---------- Shared look for online rooms: host's theme is shown on every phone ---------- */
+  api.getWatermark = function () { return S.watermark || ""; };
+  api.getDiceThrow = function () { return S.diceThrow || "classic"; };
   api.getLook = function () { var o = {}; LOOK_KEYS.forEach(function (k) { o[k] = S[k]; }); return o; };
   api.applyLook = function (l) {
     if (!l || typeof l !== "object") return;
@@ -7517,6 +7766,20 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R + ".as-pr:active{transform:scale(.97)}",
       R + ".as-pr.on{border-color:#fde047;box-shadow:0 0 0 2px #fde047,0 10px 22px -8px rgba(251,191,36,.65)}",
       R + ".as-pr[data-k='kingdom']{grid-column:1/-1}",
+      R + ".as-pin{position:absolute;top:6px;right:6px;z-index:3;width:24px;height:24px;border-radius:999px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.38);background:rgba(15,23,42,.55);color:rgba(255,255,255,.78);font-size:12px;line-height:1;transition:transform .12s,background .18s,color .18s}",
+      R + ".as-pin:active{transform:scale(.86)}",
+      R + ".as-pin.on{background:linear-gradient(135deg,#fde047,#f59e0b);color:#2b1200!important;border-color:#fffbeb;box-shadow:0 2px 8px rgba(251,191,36,.75)}",
+      R + ".as-pr:has(.as-new) .as-pin{right:42px}",
+      R + ".as-fav-box{margin-bottom:8px;padding:7px 8px;border-radius:14px;background:rgba(251,191,36,.12);border:1.2px solid rgba(251,191,36,.38)}",
+      R + ".as-fav-hd{font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ag-actx);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}",
+      R + ".as-fav-row{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}",
+      R + ".as-calm-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;margin-bottom:8px;border-radius:13px;border:1.5px solid rgba(56,189,248,.55);background:linear-gradient(135deg,rgba(14,165,233,.22),rgba(15,23,42,.45));color:var(--ag-tx);font-size:12px;font-weight:900;transition:transform .12s}",
+      R + ".as-calm-btn:active{transform:scale(.97)}",
+      R + ".as-wm-row{display:flex;align-items:center;gap:6px;margin-top:4px}",
+      R + ".as-wm-in{flex:1;min-width:0;padding:7px 10px;border-radius:11px;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);color:var(--ag-tx);font-size:12.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;outline:none}",
+      R + ".as-wm-in:focus{border-color:var(--ag-onb)}",
+      R + ".as-sb-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1.2px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10.5px;font-weight:900;transition:transform .12s}",
+      R + ".as-sb-btn:active{transform:scale(.93)}",
       R + ".as-pf{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}",
       R + ".as-pf::-webkit-scrollbar{display:none}",
       R + ".as-pf button{flex:none;padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--ag-bg2);border:1px solid var(--ag-bd);color:var(--ag-t2);transition:.15s}",
@@ -7729,12 +7992,17 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }).join("") + '</div>';
 
     var PR_FILTERS = [["all", "All"], ["new", "✨ New"], ["storybook", "Storybook"], ["luxury", "Luxury"], ["neon", "Neon"], ["cute", "Cute"]];
-    h += '<div class="as-pane" data-asp="presets"><div class="ag-lbl" style="margin-top:.1rem">' + PRESETS.length + ' one-tap themes</div>' +
+    h += '<div class="as-pane" data-asp="presets">' +
+      '<div class="ag-lbl" style="margin-top:.1rem;display:flex;justify-content:space-between;align-items:center"><span>Theme profile mode</span><span id="as-pg-badge" style="color:var(--ag-actx)"></span></div>' +
+      '<div class="ag-seg" style="margin-bottom:8px">' + seg("perGameMode", "false", "🔗 Shared") + seg("perGameMode", "true", "🎮 Per-Game") + '</div>' +
+      '<div id="as-fav-wrap" class="as-fav-box ag-off"></div>' +
+      '<div class="ag-lbl">' + PRESETS.length + ' one-tap themes <span style="opacity:.7;text-transform:none;letter-spacing:0">(tap ★ to pin)</span></div>' +
       '<div class="as-pf">' + PR_FILTERS.map(function (f) { return '<button type="button" data-as="pcat" data-k="' + f[0] + '"' + (f[0] === "all" ? ' class="on"' : '') + '>' + f[1] + '</button>'; }).join("") + '</div>' +
       '<div class="as-presets">' +
       PRESETS.map(function (pr) {
         return '<button type="button" class="as-pr" data-as="preset" data-k="' + pr.id + '" data-cat="' + (pr.cat || "storybook") + '"' + (pr.isNew ? ' data-new="1"' : '') + ' style="background:' + pr.grad + '">' +
           (pr.isNew ? '<span class="as-new">NEW</span>' : '') +
+          '<span class="as-pin" role="button" tabindex="0" data-as="favpreset" data-k="' + pr.id + '" title="Pin favorite theme" aria-label="Pin ' + pr.name + '">★</span>' +
           '<span class="as-pr-e">' + pr.emoji + '</span><span class="as-pr-n">' + pr.name + '</span><span class="as-pr-s">' + pr.sub + '</span></button>';
       }).join("") + '</div></div>';
 
@@ -7755,7 +8023,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       }).join("") + '</div>' +
       '<div class="as-bcfoot"><span id="as-bc-stat" class="as-bcstat">Using theme default</span>' +
       '<button type="button" class="ag-reset" style="margin:0;padding:.3rem .65rem;font-size:10.5px" data-as="bcreset">' + ico("rotate-ccw") + 'Reset Colors</button></div>' +
-      '</div></div>';
+      '</div>' +
+      '<div class="ag-lbl">Custom board watermark / batch crest</div>' +
+      '<div class="as-wm-row"><input id="as-wm-in" class="as-wm-in" type="text" maxlength="6" placeholder="e.g. ITI25" value="' + (S.watermark || "") + '" aria-label="Custom board watermark">' +
+      '<button type="button" class="ag-reset" style="margin:0;padding:.38rem .75rem;font-size:11px" data-as="wmclear">Clear</button></div></div>';
 
     h += '<div class="as-pane ag-off" data-asp="pieces"><div class="ag-lbl" style="margin-top:.1rem">Piece art style</div><div class="ag-seg">' + seg("pieceArt", "false", "Classic 3D") + seg("pieceArt", "true", "Painted") + '</div><div class="ag-lbl">' + PIECES.length + ' bespoke 3D pieces</div><div class="as-pieces">' +
       PIECES.map(function (p) {
@@ -7784,7 +8055,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         return '<button type="button" class="as-dskin" data-as="set" data-p="dice" data-k="' + d[0] + '">' +
           '<span class="as-dchip" style="background:' + bgCss + ';color:' + d[4] + ';border-color:' + d[4] + '">' + glyph + '</span>' +
           '<span class="ag-bn">' + d[1] + '</span></button>';
-      }).join("") + '</div><div class="ag-lbl">Hop trail FX</div><div class="ag-seg as-wrap">' +
+      }).join("") + '</div><div class="ag-lbl">3D dice throw style</div><div class="ag-seg as-wrap">' +
+      seg("diceThrow", "classic", "🎲 Classic") + seg("diceThrow", "high", "🚀 High Toss") + seg("diceThrow", "slam", "💥 Slam") + seg("diceThrow", "flick", "⚡ Flick") +
+      '</div><div class="ag-lbl">Hop trail FX</div><div class="ag-seg as-wrap">' +
       TRAILS.map(function (t) { return seg("trail", t[0], t[1]); }).join("") + '</div>' +
       '<div data-g="ludo"><div class="ag-lbl">Center emblem style</div><div class="ag-seg">' + seg("centerArt", "false", "Classic") + seg("centerArt", "true", "Painted") + '</div><div class="ag-lbl">Ludo center emblem</div><div class="as-centers">' +
       CENTERS.map(function (c) {
@@ -7804,13 +8077,16 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var togB = function (p, ic, t, sub) { return '<button type="button" class="as-tog" data-as="tog" data-p="' + p + '" role="switch" aria-checked="false"><span class="as-tog-ic">' + ic + '</span><span class="as-tog-tx"><b>' + t + '</b><small>' + sub + '</small></span><span class="as-knob"><i></i></span></button>'; };
     var modeB = function (k, e, t, sub) { return '<button type="button" class="as-mode" data-as="animmode" data-k="' + k + '"><span class="as-mode-e">' + e + '</span><b>' + t + '</b><small>' + sub + '</small></button>'; };
     h += '<div class="as-pane ag-off" data-asp="anim"><div class="as-hero"><span class="as-hero-e">🕹️</span><span><b>Motion Lab</b><small>Pick a vibe, or switch each effect on or off</small></span></div>' +
+      '<button type="button" class="as-calm-btn" data-as="calm_all">🌙 One-Tap Calm Everything (Low Battery &amp; Zero Distractions)</button>' +
       '<div class="ag-lbl">Quick vibe</div><div class="as-modes">' + modeB("full", "🎆", "Full Arcade", "All effects") + modeB("balanced", "⚡", "Balanced", "Smooth + light") + modeB("calm", "🌙", "Calm", "Minimal motion") + '</div>' +
-      '<div class="ag-lbl">Effects</div><div class="as-togs">' +
+      '<div class="ag-lbl">Effects &amp; telemetry</div><div class="as-togs">' +
       togB("uiAnim", "🎛️", "Menu &amp; screen motion", "Glows, floats, shines and card pulses") +
       togB("cinematicFx", "🎬", "Cinematic effects", "Bursts, flashes and big-roll comets") +
       togB("boardShake", "📳", "Board shake &amp; wiggle", "Impact shake on bites, slams and wins") +
       togB("eco", "🔋", "Battery saver", "Lighter effects for a cooler phone") +
+      togB("showFps", "📊", "Battery &amp; FPS indicator", "Live corner FPS + Eco badge during matches") +
       togB("powerCards", "🃏", "Power cards", "Lucky 6, Shield and ±1 Nudge") + '</div>' +
+      '<div class="ag-lbl">Card &amp; tray spacing</div><div class="ag-seg">' + seg("density", "cozy", "🛋️ Cozy") + seg("density", "compact", "📱 Compact (More Board)") + '</div>' +
       '<div class="ag-lbl">Action camera zoom</div><div class="ag-seg">' + seg("cam", "off", "Off") + seg("cam", "special", "Special") + seg("cam", "big", "4-6 + ✨") + seg("cam", "all", "All") + '</div><div id="as-cam-note" style="font-size:10.5px;color:var(--ag-t2);font-weight:700;margin-top:4px;text-align:center"></div>' +
       '<div class="ag-lbl">Zoom intensity</div><div class="ag-seg">' + seg("camPow", "subtle", "Subtle") + seg("camPow", "normal", "Normal") + seg("camPow", "cine", "Cinema") + '</div></div>';
 
@@ -7824,9 +8100,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       '<div class="ag-lbl ag-vol-l"><span>Music volume</span><b id="ag-mus-n">' + (S.music ? S.music + '%' : 'Off') + '</b></div>' +
       '<div class="ag-vol">' + ico("music") + '<input type="range" id="ag-mus" min="0" max="100" step="5" value="' + S.music + '" aria-label="Music volume">' + ico("music-2") + '</div>' +
       '<div data-g="ludo"><div class="ag-lbl">🎲 Ludo music</div><div class="ag-seg as-wrap">' + SND.tracksLudo.map(function (m0) { return seg("trackL", m0[0], m0[1]); }).join("") + '</div>' +
-      '<div class="ag-lbl">🎲 Ludo sound pack</div><div class="ag-seg as-wrap">' + seg("sfxL", "auto", "Preset ★") + SND.sfxLudo.map(function (sf) { return seg("sfxL", sf[0], sf[1]); }).join("") + '</div></div>' +
+      '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎲 Ludo sound pack</span><button type="button" class="as-sb-btn" data-as="sfxpreview" data-k="ludo">▶ Preview 2s</button></div><div class="ag-seg as-wrap">' + seg("sfxL", "auto", "Preset ★") + SND.sfxLudo.map(function (sf) { return seg("sfxL", sf[0], sf[1]); }).join("") + '</div></div>' +
       '<div data-g="snakes" class="ag-off"><div class="ag-lbl">🐍 Snakes &amp; Ladders music</div><div class="ag-seg as-wrap">' + SND.tracksSnakes.map(function (m0) { return seg("trackS", m0[0], m0[1]); }).join("") + '</div>' +
-      '<div class="ag-lbl">🐍 Snakes &amp; Ladders sound pack</div><div class="ag-seg as-wrap">' + seg("sfxS", "auto", "Preset ★") + SND.sfxSnakes.map(function (sf) { return seg("sfxS", sf[0], sf[1]); }).join("") + '</div>' +
+      '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🐍 Snakes &amp; Ladders sound pack</span><button type="button" class="as-sb-btn" data-as="sfxpreview" data-k="snakes">▶ Preview 2s</button></div><div class="ag-seg as-wrap">' + seg("sfxS", "auto", "Preset ★") + SND.sfxSnakes.map(function (sf) { return seg("sfxS", sf[0], sf[1]); }).join("") + '</div>' +
       '<div class="ag-lbl">🪜 Ladder climb sound</div><div class="ag-seg as-wrap">' + SND.ladder.map(function (x) { return seg("ladderSfx", x[0], x[1]); }).join("") + '</div>' +
       '<div class="ag-lbl">🐍 Snake bite sound</div><div class="ag-seg as-wrap">' + SND.snake.map(function (x) { return seg("snakeSfx", x[0], x[1]); }).join("") + '</div></div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Haptic buzz</div><div class="ag-seg">' + seg("haptic", "true", "On") + seg("haptic", "false", "Off") + '</div></div>' +
@@ -7837,6 +8113,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       '<div class="ag-two"><div><div class="ag-lbl">Monster snakes</div><div class="ag-seg">' + seg("monsterSnakes", "true", "On") + seg("monsterSnakes", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Snake species</div><div class="ag-seg">' + seg("wildSnakes", "true", "On") + seg("wildSnakes", "false", "Off") + '</div></div></div></div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Audio Dynamics</div><div class="ag-seg">' + seg("audioDyn", "true", "On") + seg("audioDyn", "false", "Off") + '</div></div>' +
+      '<div><div class="ag-lbl">Crowd Audio</div><div class="ag-seg">' + seg("crowdAudio", "true", "On") + seg("crowdAudio", "false", "Off") + '</div></div></div>' +
+      '<div class="ag-two"><div><div class="ag-lbl">Card Spacing</div><div class="ag-seg">' + seg("density", "cozy", "Cozy") + seg("density", "compact", "Compact") + '</div></div>' +
       '<div data-g="ludo"><div class="ag-lbl">Auto-Rotate Yard</div><div class="ag-seg">' + seg("autoRotate", "true", "On") + seg("autoRotate", "false", "Off") + '</div></div></div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Screen Wake Lock</div><div class="ag-seg">' + seg("wakeLock", "true", "On") + seg("wakeLock", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Back-Swipe Guard</div><div class="ag-seg">' + seg("backGuard", "true", "On") + seg("backGuard", "false", "Off") + '</div></div></div>' +
@@ -7887,7 +8165,28 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
 
     cz.querySelectorAll("[data-as='cztab']").forEach(function (el) { el.classList.toggle("on", el.getAttribute("data-k") === S.czTab); });
     cz.querySelectorAll(".as-pane").forEach(function (el) { el.classList.toggle("ag-off", el.getAttribute("data-asp") !== S.czTab); });
+    var pgB = cz.querySelector("#as-pg-badge");
+    if (pgB) pgB.textContent = S.perGameMode ? (isSLtab ? "Saving for Snakes & Ladders" : "Saving for Ludo") : "Applies to both games";
+    var favs = Array.isArray(S.favPresets) ? S.favPresets : [];
+    var favBox = cz.querySelector("#as-fav-wrap");
+    if (favBox) {
+      if (favs.length) {
+        favBox.classList.remove("ag-off");
+        favBox.innerHTML = '<div class="as-fav-hd"><span>★ Pinned Favorites (' + favs.length + '/4)</span><span>Quick tap</span></div><div class="as-fav-row">' + favs.map(function (fid) {
+          var fpr = PRESETS.find(function (x) { return x.id === fid; });
+          if (!fpr) return "";
+          return '<button type="button" class="as-pr' + (fpr.id === ap ? " on" : "") + '" data-as="preset" data-k="' + fpr.id + '" style="background:' + fpr.grad + ';padding:8px 9px">' +
+            '<span class="as-pin on" role="button" tabindex="0" data-as="favpreset" data-k="' + fpr.id + '" title="Unpin favorite">★</span>' +
+            '<span class="as-pr-e" style="font-size:15px">' + fpr.emoji + '</span><span class="as-pr-n" style="font-size:11.5px">' + fpr.name + '</span></button>';
+        }).join("") + '</div>';
+      } else {
+        favBox.classList.add("ag-off");
+        favBox.innerHTML = "";
+      }
+    }
     cz.querySelectorAll("[data-as='preset']").forEach(function (el) { el.classList.toggle("on", el.getAttribute("data-k") === ap); });
+    cz.querySelectorAll("[data-as='favpreset']").forEach(function (el) { el.classList.toggle("on", favs.indexOf(el.getAttribute("data-k")) >= 0); });
+    var wmIn = cz.querySelector("#as-wm-in"); if (wmIn && document.activeElement !== wmIn) wmIn.value = S.watermark || "";
     cz.querySelectorAll("[data-as='set']").forEach(function (el) {
       el.classList.toggle("on", String(S[el.getAttribute("data-p")]) === el.getAttribute("data-k"));
     });
@@ -8309,6 +8608,11 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         commit("board");
         return;
       }
+      if (t.id === "as-wm-in") {
+        S.watermark = String(t.value || "").toUpperCase().replace(/[^A-Z0-9 _-]/g, "").slice(0, 6);
+        commit("watermark");
+        return;
+      }
       if (t.id !== "ag-mus") return;
       S.music = Math.max(0, Math.min(100, Math.round(+t.value) || 0));
       api.setMusic(S.music);
@@ -8360,6 +8664,26 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         if (k === "fx") ensureDiceArt();
         if (k === "pieces") { ensureAllPiecePacks(); ensureAllAvatarPacks(); }
         syncStudio(); api.playSfx("tab");
+      } else if (a === "favpreset") {
+        e.stopPropagation();
+        if (!Array.isArray(S.favPresets)) S.favPresets = [];
+        var fi = S.favPresets.indexOf(k);
+        if (fi >= 0) S.favPresets.splice(fi, 1);
+        else {
+          S.favPresets.unshift(k);
+          if (S.favPresets.length > 4) S.favPresets.length = 4;
+        }
+        saveStudio(); syncStudio(); api.playSfx("click"); buzz(10);
+      } else if (a === "wmclear") {
+        S.watermark = "";
+        var wmi = root.querySelector("#as-wm-in"); if (wmi) wmi.value = "";
+        commit("watermark"); api.playSfx("click"); buzz(10);
+      } else if (a === "calm_all") {
+        var cm = ANIM_MODES.calm;
+        for (var ck in cm) S[ck] = cm[ck];
+        commit("all"); api.playSfx("click"); buzz(10);
+      } else if (a === "sfxpreview") {
+        api.previewSoundboard(k || api.getTab()); buzz(12);
       } else if (a === "preset") {
         for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === k) {
           var st = PRESETS[i].set, pk; for (pk in st) S[pk] = st[pk];
@@ -8383,13 +8707,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       } else if (a === "set") {
         var p = b.getAttribute("data-p"), v = k === "true" ? true : k === "false" ? false : (p === "speed" ? +k : k);
         S[p] = v; if (p === "board") S.boardColors = null;
+        if (p === "perGameMode" && v) { snapPerGame(api.getTab()); }
         commit(p); api.playSfx("click"); buzz(10);
         if (p === "trackL" || p === "trackS") api.previewTrack();
         else if (p === "ladderSfx" || p === "snakeSfx") setTimeout(function () { api.previewSfx(p); }, 140);
         else if (p === "sfxL" || p === "sfxS") setTimeout(function () { api.playSfx("home"); }, 140);
       } else if (a === "tog") {
         var tp = b.getAttribute("data-p");
-        if (tp === "uiAnim" || tp === "cinematicFx" || tp === "boardShake" || tp === "eco" || tp === "powerCards") { S[tp] = !S[tp]; commit(tp); api.playSfx("click"); buzz(10); }
+        if (tp === "uiAnim" || tp === "cinematicFx" || tp === "boardShake" || tp === "crowdAudio" || tp === "showFps" || tp === "eco" || tp === "powerCards") { S[tp] = !S[tp]; commit(tp); api.playSfx("click"); buzz(10); }
       } else if (a === "animmode") {
         var am = ANIM_MODES[k];
         if (am) { for (var ak in am) S[ak] = am[ak]; commit("all"); api.playSfx("home"); buzz(14); }
@@ -8400,7 +8725,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       } else if (a === "history") {
         api.showHistory(api.getTab());
       } else if (a === "reset") {
-        var o = S.open, ct = S.czTab; for (var dk in DEFAULTS) S[dk] = DEFAULTS[dk]; S.open = o; S.czTab = ct;
+        var o = S.open, ct = S.czTab; for (var dk in DEFAULTS) S[dk] = Array.isArray(DEFAULTS[dk]) ? DEFAULTS[dk].slice() : (DEFAULTS[dk] && typeof DEFAULTS[dk] === "object" ? Object.assign({}, DEFAULTS[dk]) : DEFAULTS[dk]); S.open = o; S.czTab = ct;
         commit("all"); api.playSfx("click");
       }
     });
@@ -8410,7 +8735,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         S.speed = prefs.speed; saveStudio(); applyRootAttrs(); syncStudio();
       } else if (key === "mute" && prefs && typeof prefs.mute === "boolean" && S.mute !== prefs.mute) {
         S.mute = prefs.mute; saveStudio(); syncStudio();
-      } else if (key === "tab" || key === "theme") {
+      } else if (key === "tab") {
+        if (loadPerGame(api.getTab())) {
+          commit("perGameTab");
+        } else {
+          ensureBoardArt(S.board);
+          applyRootAttrs(); syncStudio(); drawThumbs();
+        }
+      } else if (key === "theme") {
         ensureBoardArt(S.board);
         applyRootAttrs(); syncStudio(); drawThumbs();
       }

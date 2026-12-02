@@ -22,7 +22,7 @@
   var makeBracket = C.makeBracket, makeNudger = C.makeNudger, makeTurnTimer = C.makeTurnTimer, microShakeEl = C.microShakeEl;
   var mixUniqueAvatars = C.mixUniqueAvatars, mixUniquePieces = C.mixUniquePieces, nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML;
   var paintAvatarPickers = C.paintAvatarPickers, paintPiecePickers = C.paintPiecePickers, paintPodiumTokens = C.paintPodiumTokens, pauseOverlayHTML = C.pauseOverlayHTML;
-  var pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML, playHopSfx = C.playHopSfx, playSfx = C.playSfx;
+  var pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML, playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng;
   var podiumHTML = C.podiumHTML, powerCardsOn = C.powerCardsOn, preloadPlayerAvatars = C.preloadPlayerAvatars, preloadPlayerPieces = C.preloadPlayerPieces;
   var pulseDiceWellEl = C.pulseDiceWellEl, q = C.q, qa = C.qa, quickToolsHTML = C.quickToolsHTML;
   var recordHistory = C.recordHistory, recordWeeklyLb = C.recordWeeklyLb, registerGame = C.registerGame, rejoinBannerHTML = C.rejoinBannerHTML;
@@ -91,16 +91,22 @@
     var LD_RULES_KEY = "iti_ld_rules_v1";
     function loadLdRules() {
       var o = loadJsonLS(LD_RULES_KEY) || {};
-      return { rush: !!o.rush, capUnlock: !!o.capUnlock, blockade: !!o.blockade, suddenDeath: !!o.suddenDeath, crates: !!o.crates };
+      return {
+        rush: !!o.rush && !o.bounty, capUnlock: !!o.capUnlock, blockade: !!o.blockade, suddenDeath: !!o.suddenDeath, crates: !!o.crates,
+        bounty: !!o.bounty, revenge: !!o.revenge, lastStand: !!o.lastStand, noMercy: !!o.noMercy, starWarp: !!o.starWarp, shieldSwap: !!o.shieldSwap, fogYard: !!o.fogYard
+      };
     }
     function saveLdRules() {
-      saveJsonLS(LD_RULES_KEY, { rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, crates: !!cfg.crates });
+      saveJsonLS(LD_RULES_KEY, {
+        rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, crates: !!cfg.crates,
+        bounty: !!cfg.bounty, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!cfg.shieldSwap, fogYard: !!cfg.fogYard
+      });
     }
     var initR = loadLdRules();
-    var RUSH_ROUNDS = 15, SUDDEN_TURN = 35;
+    var RUSH_ROUNDS = 15, SUDDEN_TURN = 35, BOUNTY_GOAL = 5;
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
-    var LD_PC_KEY = "iti_ld_pieces_v1", LD_AV_KEY = "iti_ld_avatars_v1";
-    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, showcase: false, advOpen: ls("iti_ld_adv_open") !== "0", count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
+    var LD_PC_KEY = "iti_ld_pieces_v1", LD_AV_KEY = "iti_ld_avatars_v1", LD_TR_KEY = "iti_ld_trails_v1";
+    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, bounty: initR.bounty, revenge: initR.revenge, lastStand: initR.lastStand, noMercy: initR.noMercy, starWarp: initR.starWarp, shieldSwap: initR.shieldSwap, fogYard: initR.fogYard, showcase: false, advOpen: ls("iti_ld_adv_open") !== "0", count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", matchSeed: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), trails: loadSeatPieces(LD_TR_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0; /* adaptive HD: starts sharp, steps down by itself if frames get slow */
@@ -171,7 +177,13 @@
     }
     var gen = 0;
     function later(fn, ms) { var g = gen; function run() { if (g !== gen) return; if (st && st.paused) { setTimeout(run, 120); return; } fn(); } return setTimeout(run, ms); }
-    var dieRots = {}, lastTurnShown = -1, resizeBound = false, perDie = false;
+    var dieRots = {}, lastTurnShown = -1, resizeBound = false, subBound = false, perDie = false;
+    function isLastPieceDrama(pl) {
+      if (!pl || pl.done || !pl.tokens || pl.tokens.length < 2) return false;
+      var left = 0;
+      for (var i = 0; i < pl.tokens.length; i++) if (pl.tokens[i] !== 56) left++;
+      return left === 1;
+    }
     function rotOf(i) { i = i || 0; return dieRots[i] || (dieRots[i] = { x: 0, y: 0 }); }
     function dieEl(i) { return q(perDie ? "#ld-die-" + i : "#ld-die", host); }
     function dwEl(i) { return q(perDie ? "#ld-dw-" + i : ".lx-dwrap", host); }
@@ -304,7 +316,8 @@
       var scrRdy = (api.hasScrollArtReady && api.hasScrollArtReady()) ? "1" : "0";
       var rq = ldRotQ();
       var full = fullSz || (size + padX * 2);
-      var key = size + "|" + full + "|" + dpr + "|" + padX + "|" + padY + "|" + rq + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|" + (api.getPaletteId ? api.getPaletteId() : C.P.palette) + "|" + cols.join(",") + "|" + scrKey + ":" + scrRdy + "|v59";
+      var wmNow = api.getWatermark ? api.getWatermark() : "";
+      var key = size + "|" + full + "|" + dpr + "|" + padX + "|" + padY + "|" + rq + "|" + b.id + "|" + (b.modern ? "m" : "c") + "|" + b.dark + "|" + b.base + "|" + b.cellA + "|" + b.cellB + "|" + b.line + "|" + b.frame + "|" + (api.getPaletteId ? api.getPaletteId() : C.P.palette) + "|" + cols.join(",") + "|" + scrKey + ":" + scrRdy + "|" + wmNow + "|v60";
       if (key === offKey) return;
       offKey = key;
       var bw0 = q(".lx-bw", host); if (bw0) bw0.classList.toggle("has-scroll", hasScr);
@@ -794,6 +807,7 @@
 
       c.restore();
       kMode = false;
+      if (wmNow && drawWatermark) drawWatermark(c, size / 2, size / 2, size, !!b.dark);
       if (!hasScr && !P_LAG && !D_REEF) {
         if (K && api.noisePattern) { var kp = api.noisePattern(c); if (kp) { c.save(); rr(c, 0, 0, size, size, size * 0.045); c.clip(); c.globalAlpha = 0.24; c.fillStyle = kp; c.fillRect(0, 0, size, size); c.restore(); } }
         c.save(); rr(c, 0, 0, size, size, size * 0.045); c.clip();
@@ -817,9 +831,9 @@
         particles.push({ k: "s", x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col: pc, r: (1.4 + Math.random() * 2.4) * Math.max(.8, k) });
       }
     }
-    function spawnTrail(x, y, col) {
+    function spawnTrail(x, y, col, trOverride) {
       if (REDUCE) return;
-      if (api.spawnTrail) { api.spawnTrail(particles, x, y, col, size || 440); return; }
+      if (api.spawnTrail) { api.spawnTrail(particles, x, y, col, size || 440, trOverride || ""); return; }
       if (C.P.trail === "none") return;
       var sz = size || 440;
       if (C.P.trail === "fire") {
@@ -995,8 +1009,24 @@
           c.beginPath(); c.arc(srp.x, srp.y, cw * 0.44, 0, TAU); c.fill();
         }
       }
+      /* Home-Lane Sniping (No-Mercy) crosshair indicators on entry tiles */
+      if (st.noMercy && !st.bounty && !st.winner) {
+        for (i = 0; i < st.players.length; i++) {
+          var nmPl = st.players[i];
+          if (nmPl.done) continue;
+          var nmSq = TRACK[trackIdx(nmPl.seat, 50)], nmP = rotPt((nmSq[0] + 0.5) * cw, (nmSq[1] + 0.5) * cw, size, rq);
+          c.save();
+          c.strokeStyle = "rgba(239,68,68," + (0.45 + 0.35 * slow).toFixed(2) + ")";
+          c.lineWidth = Math.max(1.4, cw * 0.055);
+          c.beginPath(); c.arc(nmP.x, nmP.y, cw * 0.36, 0, TAU); c.stroke();
+          c.font = Math.max(8, Math.round(cw * 0.3)) + "px sans-serif";
+          c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText("🎯", nmP.x, nmP.y - cw * 0.32);
+          c.restore();
+        }
+      }
       /* Capture-to-Unlock padlock on locked home-lane entrances */
-      if (st.capUnlock && !st.winner) {
+      if (st.capUnlock && !st.bounty && !st.winner) {
         for (i = 0; i < st.players.length; i++) {
           var lpl = st.players[i];
           if (!lpl.unlocked && !lpl.done) {
@@ -1058,7 +1088,7 @@
       if (C.P.hints && st.awaitMove && st.validTokens.length && st.players[st.turn]) {
         var vp = st.players[st.turn];
         for (j = 0; j < st.validTokens.length; j++) {
-          var vt = st.validTokens[j], cur = vp.tokens[vt], ds = ldDestStep(vp, cur, st.dice);
+          var vt = st.validTokens[j], cur = vp.tokens[vt], ds = ldDestStep(vp, cur, st.dice, vt);
           if (ds < 0 || (ds > 56 && ds !== 57)) continue;
           var dp = tokenCoords(vp.seat, vt, ds, size);
           c.save(); c.translate(dp.x, dp.y);
@@ -1076,20 +1106,53 @@
         rr(c, sg.x - cw * 0.44, sg.y - cw * 0.44, cw * 0.88, cw * 0.88, cw * 0.18); c.fill(); c.restore();
       }
 
-      /* Home-lane runway glow + Exact-Roll Finish Indicator */
+      /* Sudden Death active board callout pill */
+      if (suddenOn && !st.winner) {
+        c.save();
+        var sdTxt = "💀 SUDDEN DEATH · NO SAFE STARS";
+        var sdFs = Math.max(8.5, Math.round(cw * 0.28));
+        c.font = "900 " + sdFs + "px sans-serif";
+        var sdW = Math.min(size * 0.72, c.measureText(sdTxt).width + cw * 0.55), sdH = cw * 0.54;
+        var sdX = (size - sdW) / 2, sdY = cw * 0.12;
+        c.fillStyle = "rgba(127,29,29,.88)"; c.strokeStyle = "rgba(252,165,165,.9)"; c.lineWidth = 1.4;
+        rr(c, sdX, sdY, sdW, sdH, sdH / 2); c.fill(); c.stroke();
+        c.fillStyle = "#fef2f2"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(sdTxt, size / 2, sdY + sdH / 2 + 0.5, sdW - cw * 0.2);
+        c.restore();
+      }
+
+      /* Home-Stretch Tension & Ring (1-6 steps from finishing) */
       if (!st.winner && st.players[st.turn]) {
-        var hp0 = st.players[st.turn], homeSteps = hp0.tokens.filter(function (v) { return v >= 51 && v <= 55; });
-        if (homeSteps.length && !REDUCE && cinematicFxOn()) {
-          var wave = (t / 200) % 5;
+        var hp0 = st.players[st.turn], nearFinSteps = canEnterHome(hp0) ? hp0.tokens.filter(function (v) { return v >= 50 && v <= 55; }) : [];
+        if (nearFinSteps.length) {
+          var minNear = Math.min.apply(null, nearFinSteps);
+          var startLane = Math.max(0, minNear - 50);
+          var wave = REDUCE ? 2 : (t / 170) % 5, hPulse = REDUCE ? 0.65 : (0.55 + 0.45 * Math.sin(t / 190));
           for (j = 0; j < 5; j++) {
-            var hc2 = HOME_LANES[hp0.seat][j], hrp = rotPt((hc2[0] + 0.5) * cw, (hc2[1] + 0.5) * cw, size, rq), ga = Math.max(0, 1 - Math.abs(wave - j)) * 0.55;
-            if (ga > 0.04) {
-              c.save(); c.fillStyle = "rgba(254,240,138," + ga.toFixed(2) + ")";
-              rr(c, hrp.x - cw * 0.38, hrp.y - cw * 0.38, cw * 0.76, cw * 0.76, cw * 0.16); c.fill(); c.restore();
+            var hc2 = HOME_LANES[hp0.seat][j], hrp = rotPt((hc2[0] + 0.5) * cw, (hc2[1] + 0.5) * cw, size, rq);
+            var isAhead = j >= startLane - 1;
+            var ga = (isAhead ? (0.24 + 0.24 * hPulse) : 0.08) + (REDUCE ? 0 : Math.max(0, 1 - Math.abs(wave - j)) * 0.42);
+            if (ga > 0.05) {
+              c.save();
+              c.fillStyle = "rgba(254,240,138," + Math.min(0.75, ga).toFixed(2) + ")";
+              rr(c, hrp.x - cw * 0.41, hrp.y - cw * 0.41, cw * 0.82, cw * 0.82, cw * 0.17); c.fill();
+              if (isAhead) {
+                c.strokeStyle = "rgba(253,224,71," + (0.55 + 0.4 * hPulse).toFixed(2) + ")";
+                c.lineWidth = Math.max(1.5, cw * 0.065);
+                if (!ecoNow() && cinematicFxOn()) { c.shadowColor = "#fbbf24"; c.shadowBlur = cw * 0.26; }
+                c.stroke();
+              }
+              c.restore();
             }
           }
+          /* Pulsing tension ring at Home goal center mouth */
+          c.save();
+          c.strokeStyle = "rgba(253,224,71," + (0.5 + 0.45 * hPulse).toFixed(2) + ")";
+          c.lineWidth = Math.max(2, cw * 0.08);
+          if (!ecoNow() && cinematicFxOn()) { c.shadowColor = "#f59e0b"; c.shadowBlur = cw * 0.35; }
+          c.beginPath(); c.arc(size / 2, size / 2, cw * (0.76 + 0.12 * hPulse), 0, TAU); c.stroke();
+          c.restore();
         }
-        /* Exact-Roll Finish Indicator now lives cleanly inside each player's footer tray below their dice card */
       }
 
       var curPc = api.getPiece ? api.getPiece() : C.P.piece;
@@ -1465,7 +1528,102 @@
       return SAFE_TRACK.indexOf(sq) >= 0;
     }
     function canEnterHome(pl) {
+      if (st && st.bounty) return false;
       return !st || !st.capUnlock || !!(pl && pl.unlocked);
+    }
+    function isLastStand(pl) {
+      if (!st || !st.lastStand || st.bounty || st.winner || !pl || pl.done) return false;
+      var myHome = pl.tokens.filter(function (v) { return v === 56; }).length;
+      if (myHome > 0) return false;
+      var req = Math.max(1, pl.tokens.length - 1);
+      for (var i = 0; i < st.players.length; i++) {
+        var o = st.players[i];
+        if (o === pl || (st.teams && o.team === pl.team)) continue;
+        var oHome = o.tokens.filter(function (v) { return v === 56; }).length;
+        if (oHome >= req) return true;
+      }
+      return false;
+    }
+    function canExitYard(pl, tIdx, dice) {
+      if (dice === 6) return true;
+      if (dice !== 5) return false;
+      if (st && st.bounty) return true;
+      if (st && st.revenge && pl && pl.revenge && tIdx != null && pl.revenge[tIdx]) return true;
+      if (isLastStand(pl)) return true;
+      return false;
+    }
+    function nextSafeStarStep(pl, cur) {
+      if (!st || !st.starWarp || !isTrackStep(cur) || cur === 57) return -1;
+      var sq = trackIdx(pl.seat, cur);
+      if (!isSafeSq(sq)) return -1;
+      var idx = SAFE_TRACK.indexOf(sq);
+      if (idx < 0) return -1;
+      var nextSq = SAFE_TRACK[(idx + 1) % SAFE_TRACK.length];
+      var dist = (nextSq - sq + 52) % 52;
+      if (canEnterHome(pl)) {
+        var dest = cur + dist;
+        if (dest > 50) return -1;
+        return dest;
+      }
+      var n52 = (cur + dist) % 52;
+      return n52 === 51 ? 57 : n52;
+    }
+    function isFogHidden(idx) {
+      if (!st || !st.fogYard || st.winner || !st.players[idx]) return false;
+      var viewer = rm ? (rm.spectator ? -1 : st.players.findIndex(function (p) { return p.uid === rm.uid; })) : (ldIsLocal() ? st.turn : ldHumanIdx());
+      if (viewer < 0) return false;
+      if (idx === viewer) return false;
+      if (st.teams && st.players[viewer] && st.players[idx].team === st.players[viewer].team) return false;
+      return true;
+    }
+    function bountyKOsOf(pIdx) {
+      if (!st || !st.players[pIdx]) return 0;
+      if (!st.teams) return stat(pIdx).cap || 0;
+      var tm = st.players[pIdx].team, tot = 0;
+      for (var i = 0; i < st.players.length; i++) if (st.players[i].team === tm) tot += (stat(i).cap || 0);
+      return tot;
+    }
+    function findShieldSwapTarget(pl) {
+      if (!st || !st.teams || !st.shieldSwap || st.winner || st.busy || st.awaitMove || !pl || pl.done) return null;
+      if (!st.teamSwaps || !(st.teamSwaps[pl.team] > 0)) return null;
+      var myY = pl.tokens.indexOf(-1);
+      if (myY < 0 || !pl.tokens.every(function (v) { return v < 0 || v === 56; })) return null;
+      for (var i = 0; i < st.players.length; i++) {
+        var mate = st.players[i];
+        if (mate === pl || mate.team !== pl.team || mate.done) continue;
+        for (var mt = 0; mt < mate.tokens.length; mt++) {
+          var ms = mate.tokens[mt];
+          if (isTrackStep(ms) && SAFE_TRACK.indexOf(trackIdx(mate.seat, ms)) >= 0) {
+            return { mate: mate, mt: mt, sq: trackIdx(mate.seat, ms), myT: myY };
+          }
+        }
+      }
+      return null;
+    }
+    function doShieldSwap() {
+      if (!st || st.paused || st.winner || st.busy || st.awaitMove || !canActNow()) return;
+      var pl = st.players[st.turn], sw = findShieldSwapTarget(pl);
+      if (!sw) return;
+      var rel = (sw.sq - START_IDX[pl.seat] + 52) % 52;
+      var newStep = rel === 51 ? 57 : rel;
+      var pFrom = tokenCoords(sw.mate.seat, sw.mt, sw.mate.tokens[sw.mt], size);
+      var pYard = tokenCoords(pl.seat, sw.myT, -1, size);
+      pl.tokens[sw.myT] = newStep;
+      sw.mate.tokens[sw.mt] = -1;
+      if (st.revenge) { sw.mate.revenge = sw.mate.revenge || []; sw.mate.revenge[sw.mt] = true; }
+      st.teamSwaps[pl.team]--;
+      spawnRing(pFrom.x, pFrom.y, "#34d399", size * 0.16);
+      spawnRing(pYard.x, pYard.y, "#38bdf8", size * 0.14);
+      spawnSparks(pFrom.x, pFrom.y, "#34d399", 22);
+      ldPop("🔄 2v2 SAFE SWAP!", size / 2, size * 0.34, "#34d399", 1350, { banner: true });
+      toast("🔄 2v2 SAFE SWAP!", "#10b981");
+      feed("🔄 " + pl.name + " & " + sw.mate.name + " swapped onto a Safe Star!");
+      playSfx("shield"); vibrate("card");
+      if (rm) {
+        st.moveId = Math.max((st.moveId || 0) + 1, Date.now());
+        pushOnlineState(st.turn, -1, "🔄 " + pl.name + " used 2v2 Safe Swap!");
+      }
+      ldSaveGame(); updateHUD(); drawFrame(); kickLoop();
     }
     function isBlockadeSq(sq, moverPl) {
       if (!st || !st.blockade || START_IDX.indexOf(sq) >= 0) return false;
@@ -1483,10 +1641,14 @@
       }
       return false;
     }
-    function ldMovePath(pl, cur, dice) {
+    function ldMovePath(pl, cur, dice, tIdx) {
       if (cur < 0) {
-        if (dice !== 6) return null;
+        if (!canExitYard(pl, tIdx, dice)) return null;
         return [0];
+      }
+      if (dice === 6) {
+        var warpDest = nextSafeStarStep(pl, cur);
+        if (warpDest >= 0) return [warpDest];
       }
       var path = [], s, k;
       if (canEnterHome(pl)) {
@@ -1497,7 +1659,7 @@
           for (s = cur + 1; s <= cur + dice; s++) path.push(s);
         }
       } else {
-        /* Capture to Unlock Home: loop smoothly around all 52 outer track tiles (step 57 = TRACK[51]) */
+        /* Capture to Unlock Home / Bounty Hunt: loop smoothly around all 52 outer track tiles (step 57 = TRACK[51]) */
         var base52 = cur === 57 ? 51 : cur;
         for (k = 1; k <= dice; k++) {
           var n52 = (base52 + k) % 52;
@@ -1506,8 +1668,8 @@
       }
       return path;
     }
-    function ldDestStep(pl, cur, dice) {
-      var path = ldMovePath(pl, cur, dice);
+    function ldDestStep(pl, cur, dice, tIdx) {
+      var path = ldMovePath(pl, cur, dice, tIdx);
       return path && path.length ? path[path.length - 1] : -99;
     }
     function ldSpawnCrates(existing, players, want) {
@@ -1535,9 +1697,10 @@
       var valid = [];
       for (var t = 0; t < pl.tokens.length; t++) {
         var s = pl.tokens[t];
-        var path = ldMovePath(pl, s, dice);
+        var path = ldMovePath(pl, s, dice, t);
         if (!path) continue;
-        if (st && st.blockade) {
+        var isWarpL = s >= 0 && dice === 6 && path.length === 1 && nextSafeStarStep(pl, s) === path[0];
+        if (st && st.blockade && !isWarpL) {
           var blocked = false;
           for (var j = 0; j < path.length; j++) {
             if (isTrackStep(path[j]) && isBlockadeSq(trackIdx(pl.seat, path[j]), pl)) { blocked = true; break; }
@@ -1580,7 +1743,7 @@
             if (ldComet.length > 22) ldComet.shift();
             if (Math.random() < 0.5) spawnSparks(gx, tyAir, "#fde047", 1);
           }
-          if (Math.random() < (o.trail || 0.72)) spawnTrail(gx, tyAir, pl.color);
+          if (Math.random() < (o.trail || 0.72)) spawnTrail(gx, tyAir, pl.color, pl.trail || "");
           if (!REDUCE && !ecoNow() && cinematicFxOn() && pm.fx && (pm.fx.on === "mid" || pm.fx.on === "both") && Math.random() < 0.24) {
             spawnSparks(gx, tyAir, pm.fx.cols[Math.floor(Math.random() * pm.fx.cols.length)], 1);
           }
@@ -1611,7 +1774,10 @@
         "ld.turns": st.turns || 0,
         "ld.suddenActive": !!st.suddenActive,
         "ld.scores": st.players.map(function (p) { return p.pts || 0; }),
+        "ld.caps": st.players.map(function (p, i) { return stat(i).cap || 0; }),
         "ld.unlocked": st.players.map(function (p) { return !!p.unlocked; }),
+        "ld.revenge": st.players.map(function (p) { return { r: (p.revenge || []).slice() }; }),
+        "ld.teamSwaps": st.teamSwaps ? st.teamSwaps.slice() : [1, 1],
         "ld.dice": st.dice,
         "ld.sixes": st.sixes,
         "ld.moveId": st.moveId || 0,
@@ -1627,10 +1793,10 @@
       var pnTurn = st.pendingNudge ? st.pendingNudge.turn : -1;
       var savedSixes = st.awaitMove ? Math.max(0, (st.sixes || 0) - (st.dice === 6 ? 1 : 0)) : (st.sixes || 0);
       saveJsonLS(LD_SAVE_KEY, {
-        mode: cfg.mode, tournKey: st.tournKey || "", turbo: !!cfg.turbo, teams: !!st.teams, rush: !!st.rush, capUnlock: !!st.capUnlock, blockade: !!st.blockade, suddenDeath: !!st.suddenDeath, suddenActive: !!st.suddenActive, cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), diff: cfg.diff || "normal", count: st.players.length,
+        mode: cfg.mode, tournKey: st.tournKey || "", seed: st.seed || "", turbo: !!cfg.turbo, teams: !!st.teams, rush: !!st.rush, bounty: !!st.bounty, capUnlock: !!st.capUnlock, blockade: !!st.blockade, suddenDeath: !!st.suddenDeath, suddenActive: !!st.suddenActive, revenge: !!st.revenge, lastStand: !!st.lastStand, noMercy: !!st.noMercy, starWarp: !!st.starWarp, shieldSwap: !!st.shieldSwap, fogYard: !!st.fogYard, teamSwaps: st.teamSwaps ? st.teamSwaps.slice() : [1, 1], cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), diff: cfg.diff || "normal", count: st.players.length,
         players: st.players.map(function (p, idx) {
           var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnTurn ? 1 : 0) } : { gold: 0, shield: 0, nudge: idx === pnTurn ? 1 : 0 };
-          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: p.tokens.slice(), bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: c0 };
+          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", tokens: p.tokens.slice(), revenge: (p.revenge || []).slice(), bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: c0 };
         }),
         turn: st.turn, dice: st.dice, sixes: savedSixes, turns: st.turns || 0,
         force: st.force || 0, nudgeArmed: pnTurn >= 0 ? false : !!st.nudgeArmed, undos: st.undos == null ? 3 : st.undos,
@@ -1654,14 +1820,14 @@
       var sv = loadJsonLS(LD_SAVE_KEY);
       if (!sv || !sv.players || !sv.players.length) return;
       gen++; clearTimeout(diceT); clearTimeout(botT); ldTimer.stop(); clearTimeout(ldPilotT); rm = null; lookEnd();
-      cfg.mode = sv.mode || "ai"; cfg.turbo = !!sv.turbo; cfg.teams = !!sv.teams; cfg.rush = !!sv.rush; cfg.capUnlock = !!sv.capUnlock; cfg.blockade = !!sv.blockade; cfg.suddenDeath = !!sv.suddenDeath; cfg.crates = !!sv.cratesOn; cfg.diff = sv.diff || "normal"; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
+      cfg.mode = sv.mode || "ai"; cfg.turbo = !!sv.turbo; cfg.teams = !!sv.teams; cfg.rush = !!sv.rush; cfg.bounty = !!sv.bounty; cfg.capUnlock = !!sv.capUnlock; cfg.blockade = !!sv.blockade; cfg.suddenDeath = !!sv.suddenDeath; cfg.revenge = !!sv.revenge; cfg.lastStand = !!sv.lastStand; cfg.noMercy = !!sv.noMercy; cfg.starWarp = !!sv.starWarp; cfg.shieldSwap = !!sv.shieldSwap; cfg.fogYard = !!sv.fogYard; cfg.crates = !!sv.cratesOn; cfg.diff = sv.diff || "normal"; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
-        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: (p.tokens || [-1, -1]).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
+        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", tokens: (p.tokens || [-1, -1]).slice(), revenge: (p.revenge || []).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
-        players: pls, tournKey: sv.tournKey || "", teams: !!sv.teams, rush: !!sv.rush, capUnlock: !!sv.capUnlock, blockade: !!sv.blockade, suddenDeath: !!sv.suddenDeath, suddenActive: !!sv.suddenActive, cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], stats: sv.stats || [], t0: sv.t0 || Date.now(), introT0: 0,
+        players: pls, tournKey: sv.tournKey || "", seed: sv.seed || "", rng: sv.seed ? makeMatchRng(sv.seed) : null, teams: !!sv.teams, rush: !!sv.rush, bounty: !!sv.bounty, capUnlock: !!sv.capUnlock, blockade: !!sv.blockade, suddenDeath: !!sv.suddenDeath, suddenActive: !!sv.suddenActive, revenge: !!sv.revenge, lastStand: !!sv.lastStand, noMercy: !!sv.noMercy, starWarp: !!sv.starWarp, shieldSwap: !!sv.shieldSwap, fogYard: !!sv.fogYard, teamSwaps: Array.isArray(sv.teamSwaps) ? sv.teamSwaps.slice() : [1, 1], cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], stats: sv.stats || [], t0: sv.t0 || Date.now(), introT0: 0,
         feedTxt: "▶ Match resumed!", turn: Math.min(sv.turn || 0, pls.length - 1), dice: sv.dice || 6, sixes: sv.sixes || 0, turns: sv.turns || 0,
         force: sv.force || 0, nudgeArmed: !!sv.nudgeArmed, undos: sv.undos == null ? 3 : sv.undos,
         moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, order: ord,
@@ -1809,14 +1975,17 @@
           }
           return copy;
         });
-        st.snap = { tk: st.players.map(function (p) { return p.tokens.slice(); }), stats: JSON.stringify(st.stats || []), pi: pIdx, cards: JSON.stringify(snapCards), sh: st.players.map(function (p) { return p.shield || 0; }), pts: st.players.map(function (p) { return p.pts || 0; }), unl: st.players.map(function (p) { return !!p.unlocked; }), dn: st.players.map(function (p) { return !!p.done; }), ord: (st.order || []).map(function (p) { return st.players.indexOf(p); }), sx: Math.max(0, (st.sixes || 0) - (dice === 6 ? 1 : 0)), turns: st.turns || 0, sdAct: !!st.suddenActive, cr: (st.crates || []).slice() };
+        st.snap = { tk: st.players.map(function (p) { return p.tokens.slice(); }), rev: st.players.map(function (p) { return (p.revenge || []).slice(); }), tsw: st.teamSwaps ? st.teamSwaps.slice() : [1, 1], stats: JSON.stringify(st.stats || []), pi: pIdx, cards: JSON.stringify(snapCards), sh: st.players.map(function (p) { return p.shield || 0; }), pts: st.players.map(function (p) { return p.pts || 0; }), unl: st.players.map(function (p) { return !!p.unlocked; }), dn: st.players.map(function (p) { return !!p.done; }), ord: (st.order || []).map(function (p) { return st.players.indexOf(p); }), sx: Math.max(0, (st.sixes || 0) - (dice === 6 ? 1 : 0)), turns: st.turns || 0, sdAct: !!st.suddenActive, cr: (st.crates || []).slice() };
       }
       st._turnSpentCard = null;
       stat(pIdx).moves++; if (dice === 6) stat(pIdx).six++;
       st.awaitMove = false; st.validTokens = []; st.busy = true; updateHUD();
 
-      var path = ldMovePath(pl, cur, dice) || [cur < 0 ? 0 : Math.min(56, cur + dice)];
-      var entering = cur < 0, wrappedLock = !entering && !canEnterHome(pl) && ((cur === 57 ? 51 : cur) + dice > 50);
+      var path = ldMovePath(pl, cur, dice, tIdx) || [cur < 0 ? 0 : Math.min(56, cur + dice)];
+      var entering = cur < 0, isStarWarp = !entering && dice === 6 && path.length === 1 && nextSafeStarStep(pl, cur) === path[0];
+      var usedRevenge = entering && dice === 5 && !!(st.revenge && pl.revenge && pl.revenge[tIdx]);
+      var usedLastStand = entering && dice === 5 && !usedRevenge && isLastStand(pl);
+      var wrappedLock = !entering && !st.bounty && !canEnterHome(pl) && ((cur === 57 ? 51 : cur) + dice > 50);
       var destPlan = path[path.length - 1], willCap = false, cm0 = camModeNow();
       if (isTrackStep(destPlan)) {
         var sqPlan = trackIdx(pl.seat, destPlan);
@@ -1837,13 +2006,26 @@
       animateHop(pl, tIdx, path, function () {
         var dest = pl.tokens[tIdx], bonus = dice === 6, lp = tokenCoords(pl.seat, tIdx, dest, size), caps = [];
         spawnRing(lp.x, lp.y, pl.color, size * 0.07);
-        if (entering) { addPts(pl, 5, lp.x, lp.y, "🚀"); ldCamFocus(lp.x, lp.y, 1.38, 520); feed("🚀 " + pl.name + " deploys a piece"); spawnSparks(lp.x, lp.y, pl.color, 16); spawnRing(lp.x, lp.y, "#ffffff", size * 0.11); playSfx("six"); if (!pl.bot) vibrate("deploy"); }
+        if (entering) {
+          if (pl.revenge) pl.revenge[tIdx] = false;
+          addPts(pl, 5, lp.x, lp.y, "🚀"); ldCamFocus(lp.x, lp.y, 1.38, 520);
+          if (usedRevenge) { ldPop("🔥 REVENGE EXIT!", lp.x, lp.y - size * 0.06, "#fb923c", 1150); feed("🔥 " + pl.name + " re-deployed with Revenge (5)!"); }
+          else if (usedLastStand) { ldPop("⚡ LAST STAND!", lp.x, lp.y - size * 0.06, "#fde047", 1150); feed("⚡ " + pl.name + " deployed with Last-Stand Boost!"); }
+          else feed("🚀 " + pl.name + " deploys a piece");
+          spawnSparks(lp.x, lp.y, usedRevenge ? "#f97316" : pl.color, 16); spawnRing(lp.x, lp.y, "#ffffff", size * 0.11); playSfx("six"); if (!pl.bot) vibrate("deploy");
+        }
+        else if (isStarWarp) {
+          addPts(pl, 12, lp.x, lp.y, "✨"); ldCamFocus(lp.x, lp.y, 1.42, 650);
+          spawnRing(lp.x, lp.y, "#c084fc", size * 0.15); spawnSparks(lp.x, lp.y, "#e879f9", 22);
+          ldPop("✨ STAR WARP!", lp.x, lp.y - size * 0.06, "#e9d5ff", 1150); toast("✨ SAFE-STAR WARP!", "#a855f7");
+          feed("✨ " + pl.name + " warped straight to the next Safe Star!"); playSfx("nudge_up"); if (!pl.bot) vibrate("card");
+        }
         else { addPts(pl, dice); }
         if (wrappedLock) { ldPop("🔒 CAPTURE TO UNLOCK!", lp.x, lp.y - size * 0.06, "#fca5a5", 1150); feed("🔒 " + pl.name + " needs a capture to enter Home!"); }
         if (dest === 56) {
           addPts(pl, 50, lp.x, lp.y, "🏠");
           ldCamFocus(lp.x, lp.y, 1.46, 950);
-          bonus = true; stat(pIdx).home++; giveCard(pl, 0, lp); playSfx("home"); feed("🏠 " + pl.name + " gets a piece home (" + pl.tokens.filter(function (v) { return v === 56; }).length + "/" + pl.tokens.length + ")");
+          bonus = true; stat(pIdx).home++; giveCard(pl, 0, lp); playSfx("home"); playCrowd("cheer"); feed("🏠 " + pl.name + " gets a piece home (" + pl.tokens.filter(function (v) { return v === 56; }).length + "/" + pl.tokens.length + ")");
           spawnSparks(lp.x, lp.y, pl.color, 24); spawnRing(lp.x, lp.y, "#fde047", size * 0.16); spawnConfetti(lp.x, lp.y, 28);
           ldPop("🏠 HOME!", lp.x, lp.y - size * 0.05, "#fde047", 1200);
           vibrate([40, 40, 70, 40, 120]);
@@ -1872,9 +2054,12 @@
               var op = st.players[o], shDeflected = false;
               if (st.teams && op.team === pl.team) continue;
               for (var ot = 0; ot < op.tokens.length; ot++) {
-                if (isTrackStep(op.tokens[ot]) && trackIdx(op.seat, op.tokens[ot]) === tSq) {
-                  var hitPos = tokenCoords(op.seat, ot, op.tokens[ot], size);
-                  if (op.shield > 0) {
+                var oStep = op.tokens[ot];
+                var onSameTrack = isTrackStep(oStep) && trackIdx(op.seat, oStep) === tSq;
+                var isSnipe = !!(st.noMercy && !st.bounty && trackIdx(op.seat, 50) === tSq && (oStep === 50 || oStep === 51));
+                if (onSameTrack || isSnipe) {
+                  var hitPos = tokenCoords(op.seat, ot, oStep, size);
+                  if (op.shield > 0 && !isSnipe) {
                     if (!shDeflected) {
                       shDeflected = true;
                       /* Shield Deflect FX (once per shielded rival even if stacked) */
@@ -1887,7 +2072,13 @@
                     }
                   } else {
                     ldCamFocus(hitPos.x, hitPos.y, 1.48, 950);
-                    caps.push({ op: op, ot: ot, from: op.tokens[ot] }); bonus = true; stat(pIdx).cap++; stat(o).lost++; addPts(pl, 25, hitPos.x, hitPos.y, "⚔️");
+                    caps.push({ op: op, ot: ot, from: oStep === 51 ? 50 : oStep, snipe: isSnipe }); bonus = true; stat(pIdx).cap++; stat(o).lost++; addPts(pl, isSnipe ? 35 : 25, hitPos.x, hitPos.y, isSnipe ? "🎯" : "⚔️");
+                    if (st.revenge) { op.revenge = op.revenge || []; op.revenge[ot] = true; }
+                    if (isSnipe) {
+                      ldPop("🎯 HOME-LANE SNIPE!", hitPos.x, hitPos.y - size * 0.09, "#fca5a5", 1350);
+                      toast("🎯 NO-MERCY SNIPE!", "#dc2626");
+                      feed("🎯 NO MERCY! " + pl.name + " sniped " + op.name + " at the Home gate!");
+                    }
                     if (st.capUnlock && !pl.unlocked) {
                       pl.unlocked = true;
                       if (st.teams) st.players.forEach(function (tm) { if (tm.team === pl.team) tm.unlocked = true; });
@@ -1914,6 +2105,17 @@
         }
         updateHUD();
         if (caps.length) {
+          if (caps.some(function (cc) { return cc.from >= 38; })) playCrowd("gasp");
+          if (caps.length >= 2) {
+            playCrowd("cheer");
+            var streakTxt = caps.length === 2 ? "🔥 DOUBLE KO!" : (caps.length === 3 ? "⚡ TRIPLE KO!" : "💥 MEGA KO ×" + caps.length + "!");
+            ldPop(streakTxt, size / 2, size * 0.34, "#fde047", 1550, { banner: true, fsz: Math.max(16, Math.round(size * 0.062)) });
+            toast(streakTxt, "#f97316");
+            feed(streakTxt + " " + pl.name + " wiped out " + caps.length + " rival pieces in one strike!");
+            spawnConfetti(lp.x, lp.y, 18);
+            spawnRing(lp.x, lp.y, "#fde047", size * 0.22);
+            playSfx("home");
+          }
           /* brief capture hitstop, then captured pieces spin & retrace home */
           var left = caps.length;
           later(function () {
@@ -1923,7 +2125,23 @@
               animateReturn(c.op, c.ot, c.from, function () {
                 var yp = tokenCoords(c.op.seat, c.ot, -1, size);
                 spawnRing(yp.x, yp.y, c.op.color, size * 0.1); spawnRing(yp.x, yp.y, "#ffffff", size * 0.06); spawnSparks(yp.x, yp.y, c.op.color, 16);
-                if (--left === 0) { updateHUD(); endTurn(bonus, isActor); }
+                if (--left === 0) {
+                  updateHUD();
+                  if (st.bounty && bountyKOsOf(pIdx) >= BOUNTY_GOAL) {
+                    if (st.teams) st.winTeam = pl.team;
+                    st.winner = pl; st.busy = false; if (!rm) ldClearSave();
+                    playSfx("win"); playCrowd("cheer");
+                    spawnConfetti(size / 2, size * 0.6, 32);
+                    later(function () { celebrateWin(pl, 1, st.teams ? ("⚔️ TEAM " + (pl.team === 0 ? "A" : "B") + " BOUNTY WIN!") : "⚔️ BOUNTY CHAMPION!"); }, 180);
+                    later(function () { fireworks(pl); }, 420);
+                    vibrate([40, 40, 80, 40, 160]);
+                    if (rm && isActor) pushOnlineState(st.turn, pIdx, "⚔️ " + pl.name + " reached " + BOUNTY_GOAL + " KOs and won Bounty Hunt!");
+                    updateHUD(); drawFrame(); kickLoop();
+                    later(function () { view = "result"; render(); }, 4600);
+                    return;
+                  }
+                  endTurn(bonus, isActor);
+                }
               });
             });
           }, api.dur(560));
@@ -1955,7 +2173,7 @@
           return;
         }
         endTurn(bonus, isActor);
-      }, entering ? { ms: 330, arc: 0.1, sixComet: dice === 6 } : (dice === 6 ? { sixComet: true } : null));
+      }, entering ? { ms: 330, arc: 0.1, sixComet: dice === 6 } : (isStarWarp ? { ms: 380, arc: 0.15, sixComet: true } : (dice === 6 ? { sixComet: true } : null)));
     }
 
     function ldFinShow() { if (!st || !host || view !== "game") return; st.finPanel = true; var w = q(".lx-bw", host); if (w && !q(".lx-fin", w)) w.appendChild(finPanel("ld", st)); }
@@ -2024,19 +2242,27 @@ function threat(pl, sq) {
   return n;
 }
 function scoreMove(pl, t, dice) {
-  var cur = pl.tokens[t], dest = ldDestStep(pl, cur, dice), sc = 0, why = "", safe = false;
+  var cur = pl.tokens[t], dest = ldDestStep(pl, cur, dice, t), sc = 0, why = "", safe = false;
   if (dest === 56) { sc += 100; why = "finish a piece"; }
   else if (isTrackStep(dest)) {
     var sq = trackIdx(pl.seat, dest); safe = isSafeSq(sq);
     if (!safe) st.players.forEach(function (o) {
       if (o === pl || (st.teams && o.team === pl.team)) return;
       o.tokens.forEach(function (s) {
-        if (!(o.shield > 0) && isTrackStep(s) && trackIdx(o.seat, s) === sq) {
-          sc += (st.capUnlock && !pl.unlocked ? 120 : 80) + (s === 57 ? 51 : s) * 0.5;
-          why = "capture an opponent";
+        var hitSame = isTrackStep(s) && trackIdx(o.seat, s) === sq;
+        var hitSnipe = !!(st.noMercy && !st.bounty && trackIdx(o.seat, 50) === sq && (s === 50 || s === 51));
+        if ((hitSame && !(o.shield > 0)) || hitSnipe) {
+          sc += (st.bounty ? 150 : (st.capUnlock && !pl.unlocked ? 120 : 80)) + (hitSnipe ? 35 : 0) + (s === 57 ? 51 : s) * 0.5;
+          why = hitSnipe ? "snipe at Home gate" : "capture an opponent";
+        } else if (st.bounty && isTrackStep(s)) {
+          var dCh = (trackIdx(o.seat, s) - sq + 52) % 52;
+          if (dCh >= 1 && dCh <= 6 && !isSafeSq(trackIdx(o.seat, s))) sc += 26;
         }
       });
     });
+    if (cur >= 0 && dice === 6 && nextSafeStarStep(pl, cur) === dest) {
+      sc += 42; why = why || "warp to the next Safe Star";
+    }
     if (st.blockade && START_IDX.indexOf(sq) < 0) {
       var hasAlly = pl.tokens.some(function (s, idx2) { return idx2 !== t && isTrackStep(s) && trackIdx(pl.seat, s) === sq; }) ||
         (st.teams && st.players.some(function (tm) { return tm !== pl && tm.team === pl.team && tm.tokens.some(function (s) { return isTrackStep(s) && trackIdx(tm.seat, s) === sq; }); }));
@@ -2158,7 +2384,8 @@ function doUndo() {
     });
   });
   var cd = JSON.parse(st.snap.cards || "[]");
-  st.players.forEach(function (p, i) { p.tokens = st.snap.tk[i].slice(); p.anims = []; p.cards = cd[i] || undefined; p.shield = st.snap.sh ? st.snap.sh[i] : 0; if (st.snap.pts) p.pts = st.snap.pts[i] || 0; if (st.snap.unl) p.unlocked = !!st.snap.unl[i]; if (st.snap.dn) p.done = !!st.snap.dn[i]; });
+  st.players.forEach(function (p, i) { p.tokens = st.snap.tk[i].slice(); p.revenge = st.snap.rev && st.snap.rev[i] ? st.snap.rev[i].slice() : []; p.anims = []; p.cards = cd[i] || undefined; p.shield = st.snap.sh ? st.snap.sh[i] : 0; if (st.snap.pts) p.pts = st.snap.pts[i] || 0; if (st.snap.unl) p.unlocked = !!st.snap.unl[i]; if (st.snap.dn) p.done = !!st.snap.dn[i]; });
+  if (st.snap.tsw) st.teamSwaps = st.snap.tsw.slice();
   if (st.snap.ord) st.order = st.snap.ord.map(function (i) { return st.players[i]; }).filter(Boolean);
   if (st.snap.turns != null) st.turns = st.snap.turns;
   if (st.snap.sdAct != null) st.suddenActive = !!st.snap.sdAct;
@@ -2382,21 +2609,34 @@ function ldMidPilotHTML(idx) {
 }
 function ldPlayerFootHTML(idx) {
   if (!st || !st.players[idx]) return "";
-  var p = st.players[idx];
+  var p = st.players[idx], fogHid = isFogHidden(idx);
   var statH = "";
-  if (!st.winner && !p.done && idx === st.turn && st.sixes === 2) {
-    statH += '<span class="lx-hot6" title="One more 6 burns your turn!">🔥 6×2</span>';
+  if (st.bounty && !st.winner) {
+    statH += '<span class="lx-buff bnt" title="First to ' + BOUNTY_GOAL + ' captures wins">⚔️ ' + bountyKOsOf(idx) + '/' + BOUNTY_GOAL + ' KO</span>';
   }
-  if (!st.winner && !p.done) {
-    var needs = ldNeedNums(p);
-    if (needs.length) statH += '<span class="lx-need">🎯 Need ' + needs.slice(0, 2).join(",") + '</span>';
-  }
-  if (!rm && powerCardsOn() && p.bot && !st.winner) {
-    if (p.shield > 0) statH += '<span class="lx-buff sh">' + pcIco("pc_shield", "🛡️") + 'ON</span>';
-    if (idx === st.turn && st.force) statH += '<span class="lx-buff gd">' + pcIco("pc_gold", "✨") + '6</span>';
+  if (fogHid) {
+    statH += '<span class="lx-buff fog" title="Fog-of-War Yard hides rival timers &amp; cards">🌫️ ❓</span>';
+  } else {
+    if (!st.winner && !p.done && idx === st.turn && st.sixes === 2) {
+      statH += '<span class="lx-hot6" title="One more 6 burns your turn!">🔥 6×2</span>';
+    }
+    if (!st.winner && !p.done && isLastStand(p)) {
+      statH += '<span class="lx-buff gd" title="Trailing with 0 Home — exit yard on 5 or 6!">🔥 5/6 EXIT</span>';
+    }
+    if (!st.winner && !p.done && !st.bounty) {
+      var needs = ldNeedNums(p);
+      if (needs.length) statH += '<span class="lx-need">🎯 Need ' + needs.slice(0, 2).join(",") + '</span>';
+    }
+    if (!rm && powerCardsOn() && p.bot && !st.winner) {
+      if (p.shield > 0) statH += '<span class="lx-buff sh">' + pcIco("pc_shield", "🛡️") + 'ON</span>';
+      if (idx === st.turn && st.force) statH += '<span class="lx-buff gd">' + pcIco("pc_gold", "✨") + '6</span>';
+    }
+    if (idx === st.turn && canActNow() && findShieldSwapTarget(p)) {
+      statH += '<button type="button" class="lx-swap-btn" data-ld="shieldswap" title="One-time 2v2 swap with partner on a Safe Star">🔄 Safe Swap</button>';
+    }
   }
   var cardsH = "";
-  if (!rm && powerCardsOn() && !p.bot && !p.done) {
+  if (!rm && powerCardsOn() && !p.bot && !p.done && !fogHid) {
     var c = p.cards || { gold: 0, shield: 0, nudge: 0 };
     var live = idx === st.turn && !st.busy && !st.awaitMove && !st.winner;
     var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed;
@@ -2432,17 +2672,71 @@ function ambient(c, t) {
   c.restore();
 }
 function overlays(c, list, cw, t) {
-  var cur = st.players[st.turn], i, it, sp, k, ang, sq; if (C.P.hints && st.awaitMove && canActNow() && st.validTokens) preview(c, cw, t);
+  var cur = st.players[st.turn], i, it, sp, k, ang, sq;
+  /* Last-Piece Drama Mode: subtle radial spotlight & golden pulse around a player's final active piece */
+  if (cur && !st.winner && isLastPieceDrama(cur)) {
+    var dramaIt = null;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].pl === cur && list[i].step !== 56) { dramaIt = list[i]; break; }
+    }
+    if (dramaIt && dramaIt.screenX != null) {
+      var dy0 = dramaIt.anim ? (dramaIt.anim.y - (dramaIt.anim.liftPx != null ? dramaIt.anim.liftPx : cw * 0.14) - cw * 0.04) : dramaIt.screenY;
+      var dp0 = REDUCE ? 0.6 : (0.5 + 0.5 * Math.sin(t / 200));
+      if (!REDUCE && !ecoNow() && cinematicFxOn()) {
+        c.save();
+        var vg = c.createRadialGradient(dramaIt.screenX, dy0, cw * 1.15, dramaIt.screenX, dy0, size * 0.82);
+        vg.addColorStop(0, "rgba(6,10,24,0)");
+        vg.addColorStop(0.55, "rgba(6,10,24,0.12)");
+        vg.addColorStop(1, "rgba(6,10,24,0.28)");
+        c.fillStyle = vg;
+        c.fillRect(-padX, -padY, fullSz || (size + padX * 2), fullSz || (size + padY * 2));
+        c.restore();
+      }
+      c.save();
+      c.strokeStyle = "rgba(253,224,71," + (0.62 + 0.35 * dp0).toFixed(2) + ")";
+      c.lineWidth = Math.max(2.2, cw * 0.085);
+      if (!ecoNow()) { c.shadowColor = "#f59e0b"; c.shadowBlur = cw * 0.42; }
+      c.beginPath(); c.arc(dramaIt.screenX, dy0, cw * (0.68 + 0.1 * dp0), 0, TAU); c.stroke();
+      c.restore();
+    }
+  }
+  if (C.P.hints && st.awaitMove && canActNow() && st.validTokens) preview(c, cw, t);
   for (i = 0; i < list.length; i++) {
     it = list[i]; if (it.screenX == null) continue;
     var oy = it.anim ? (it.anim.y - (it.anim.liftPx != null ? it.anim.liftPx : cw * 0.14) - cw * 0.04) : it.screenY;
-    if (it.pl.shield > 0) {
+    /* 2v2 Teammate Highlight Ring */
+    if (st.teams && cur && !st.winner && it.pl !== cur && it.pl.team === cur.team && !it.pl.done && it.step >= 0 && it.step < 56) {
+      var tpA = REDUCE ? 0.65 : (0.48 + 0.36 * Math.sin(t / 320 + i));
+      c.save();
+      c.strokeStyle = "rgba(52,211,153," + tpA.toFixed(2) + ")";
+      c.lineWidth = Math.max(2, cw * 0.075);
+      c.setLineDash([cw * 0.13, cw * 0.09]);
+      c.lineDashOffset = -t / 90;
+      c.beginPath(); c.arc(it.screenX, oy, cw * 0.58, 0, TAU); c.stroke();
+      c.setLineDash([]);
+      if (!it.anim) {
+        c.font = Math.max(8, Math.round(cw * 0.32)) + "px sans-serif";
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("🤝", it.screenX, oy - cw * 0.62);
+      }
+      c.restore();
+    }
+    var fogHidO = isFogHidden(it.pIdx);
+    if (it.pl.shield > 0 && !fogHidO) {
       sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 260 + i); c.save();
       c.strokeStyle = "rgba(125,211,252," + (0.55 + 0.35 * sp).toFixed(2) + ")"; c.fillStyle = "rgba(56,189,248," + (0.1 + 0.08 * sp).toFixed(2) + ")"; c.lineWidth = 2.2;
       c.beginPath(); c.arc(it.screenX, oy, cw * (0.62 + 0.05 * sp), 0, TAU); c.fill(); c.stroke();
       c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1.6; c.beginPath(); c.arc(it.screenX, oy, cw * 0.5, Math.PI * 1.1, Math.PI * 1.45); c.stroke(); c.restore();
     }
-    if (st.force && it.pl === cur && !st.winner) {
+    if (st.revenge && it.step < 0 && it.pl.revenge && it.pl.revenge[it.tIdx] && !st.winner) {
+      sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 210 + i); c.save();
+      c.strokeStyle = "rgba(249,115,22," + (0.65 + 0.3 * sp).toFixed(2) + ")"; c.lineWidth = 2.2;
+      c.beginPath(); c.arc(it.screenX, oy, cw * (0.56 + 0.06 * sp), 0, TAU); c.stroke();
+      c.font = Math.max(8, Math.round(cw * 0.34)) + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("🔥", it.screenX + cw * 0.34, oy - cw * 0.36);
+      c.restore();
+    }
+    if (st.force && it.pl === cur && !st.winner && !fogHidO) {
       c.save(); c.fillStyle = "#fde047"; c.shadowColor = "#f59e0b"; c.shadowBlur = 8;
       for (k = 0; k < 3; k++) { ang = t / 320 + k * TAU / 3; c.beginPath(); c.arc(it.screenX + Math.cos(ang) * cw * 0.62, oy + Math.sin(ang) * cw * 0.62, cw * 0.07, 0, TAU); c.fill(); }
       c.restore();
@@ -2557,7 +2851,7 @@ function preview(c, cw, t) {
   if (st && st.blockade) {
     pl.tokens.forEach(function (stB, tkB) {
       if (st.validTokens.indexOf(tkB) >= 0) return;
-      var pthB = ldMovePath(pl, stB, dv);
+      var pthB = ldMovePath(pl, stB, dv, tkB);
       if (!pthB) return;
       var wallSq = -1;
       for (var wj = 0; wj < pthB.length; wj++) {
@@ -2574,15 +2868,57 @@ function preview(c, cw, t) {
     });
   }
   st.validTokens.forEach(function (tk) {
-    var step = pl.tokens[tk], dest = ldDestStep(pl, step, dv), a = tokenCoords(pl.seat, tk, step, size), b = tokenCoords(pl.seat, tk, dest < 0 ? 0 : dest, size), m = scoreMove(pl, tk, dv);
-    var sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 240), em = m.why === "capture an opponent" ? "⚔️" : m.why === "finish a piece" ? "🏠" : m.why === "grab a mystery crate" ? "🎁" : m.why === "form a blockade" ? "🧱" : m.why === "land on a safe square" ? "⭐" : m.why === "escape danger" ? "💨" : "";
-    c.save(); c.globalAlpha = 0.75; c.strokeStyle = pl.color; c.lineWidth = 2.4; c.setLineDash([cw * 0.12, cw * 0.1]); c.lineDashOffset = -t / 60;
-    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.setLineDash([]);
+    var step = pl.tokens[tk], dest = ldDestStep(pl, step, dv, tk), a = tokenCoords(pl.seat, tk, step, size), b = tokenCoords(pl.seat, tk, dest < 0 ? 0 : dest, size), m = scoreMove(pl, tk, dv);
+    var isW = step >= 0 && dv === 6 && nextSafeStarStep(pl, step) === dest;
+    var sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 240), em = m.why === "snipe at Home gate" ? "🎯" : m.why === "capture an opponent" ? "⚔️" : m.why === "warp to the next Safe Star" ? "✨" : m.why === "finish a piece" ? "🏠" : m.why === "grab a mystery crate" ? "🎁" : m.why === "form a blockade" ? "🧱" : m.why === "land on a safe square" ? "⭐" : m.why === "escape danger" ? "💨" : "";
+    c.save(); c.globalAlpha = isW ? 0.92 : 0.75; c.strokeStyle = isW ? "#c084fc" : pl.color; c.lineWidth = isW ? 3 : 2.4; c.setLineDash([cw * 0.14, cw * 0.1]); c.lineDashOffset = -t / 55;
+    c.beginPath(); c.moveTo(a.x, a.y);
+    if (isW) { c.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - cw * 1.15, b.x, b.y); } else { c.lineTo(b.x, b.y); }
+    c.stroke(); c.setLineDash([]);
     c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(b.x, b.y, cw * (0.34 + 0.06 * sp), 0, TAU); c.stroke();
     c.fillStyle = alpha(pl.color, 0.3); c.fill();
     if (em) { c.globalAlpha = 1; c.font = Math.round(cw * 0.5) + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(em, b.x, b.y - cw * 0.62); }
     c.restore();
   });
+  /* Hunt & Danger Distance Tags above nearby rivals (⚔️ N ahead to capture, ⚠️ N behind hunting) */
+  var huntSq = {}, dangerSq = {}, rqP = ldRotQ();
+  st.validTokens.forEach(function (tk) {
+    var step = pl.tokens[tk];
+    if (!isTrackStep(step)) return;
+    var mySq = trackIdx(pl.seat, step);
+    st.players.forEach(function (o) {
+      if (o === pl || o.done || (st.teams && o.team === pl.team)) return;
+      o.tokens.forEach(function (os) {
+        if (!isTrackStep(os)) return;
+        var oSq = trackIdx(o.seat, os);
+        var dAhead = (oSq - mySq + 52) % 52;
+        if (dAhead >= 1 && dAhead <= 6 && !isSafeSq(oSq) && !(o.shield > 0)) {
+          if (!huntSq[oSq] || dAhead < huntSq[oSq]) huntSq[oSq] = dAhead;
+        }
+        var dBehind = (mySq - oSq + 52) % 52;
+        if (dBehind >= 1 && dBehind <= 6 && !isSafeSq(mySq) && !(pl.shield > 0)) {
+          if (!dangerSq[oSq] || dBehind < dangerSq[oSq]) dangerSq[oSq] = dBehind;
+        }
+      });
+    });
+  });
+  var drawDistBadge = function (sqIdx, label, bgCol, bdCol, txCol, yOff) {
+    var tcB = TRACK[sqIdx], ptB = rotPt((tcB[0] + 0.5) * cw, (tcB[1] + 0.5) * cw, size, rqP);
+    var fsB = Math.max(8, Math.round(cw * 0.25));
+    c.save();
+    c.font = "900 " + fsB + "px sans-serif";
+    var bwB = Math.max(cw * 0.78, c.measureText(label).width + cw * 0.22), bhB = cw * 0.42;
+    var bxB = Math.max(2, Math.min(size - bwB - 2, ptB.x - bwB / 2));
+    var byB = Math.max(2, ptB.y - cw * yOff - bhB / 2);
+    c.fillStyle = bgCol; c.strokeStyle = bdCol; c.lineWidth = 1.4;
+    rr(c, bxB, byB, bwB, bhB, bhB / 2); c.fill(); c.stroke();
+    c.fillStyle = txCol; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(label, bxB + bwB / 2, byB + bhB / 2 + 0.5);
+    c.restore();
+  };
+  var skP;
+  for (skP in huntSq) drawDistBadge(+skP, "⚔️ " + huntSq[skP], "rgba(185,28,28,.92)", "#fde047", "#ffffff", 0.68);
+  for (skP in dangerSq) drawDistBadge(+skP, "⚠️ " + dangerSq[skP], "rgba(15,23,42,.92)", "#fb923c", "#fed7aa", huntSq[skP] ? 1.12 : 0.68);
 }
     function canActNow() {
       if (!st || st.paused || st.winner) return false;
@@ -2595,6 +2931,7 @@ function preview(c, cw, t) {
       if (val === 6) {
         st.sixes = (st.sixes || 0) + 1; playSfx("six"); vibrate([30, 30, 60]);
         if (st.sixes >= 3) {
+          playCrowd("gasp");
           setMsg(pl.name + " rolled three 6s! Turn skipped");
           toast("3 SIXES 💨", "#64748b");
           spawnSparks(size / 2, size / 2, "#94a3b8", 22);
@@ -2603,6 +2940,7 @@ function preview(c, cw, t) {
           later(function () { endTurn(false, true); }, api.dur(900));
           return;
         }
+        if (st.sixes === 2) playCrowd("cheer");
         toast(st.sixes === 2 ? "DOUBLE SIX! 🔥🔥" : "SIX! 🔥", pl.color);
         feed("🎲 " + pl.name + " rolled a SIX" + (st.sixes === 2 ? " — one more and the turn is lost!" : "!"));
         spawnSparks(size / 2, size / 2, pl.color, 18);
@@ -2613,7 +2951,7 @@ function preview(c, cw, t) {
         var hitWall = false;
         if (st && st.blockade) {
           for (var bt = 0; bt < pl.tokens.length; bt++) {
-            var bpth = ldMovePath(pl, pl.tokens[bt], val);
+            var bpth = ldMovePath(pl, pl.tokens[bt], val, bt);
             if (bpth && bpth.some(function (st0) { return isTrackStep(st0) && isBlockadeSq(trackIdx(pl.seat, st0), pl); })) { hitWall = true; break; }
           }
         }
@@ -2756,7 +3094,9 @@ function preview(c, cw, t) {
       }
       ldCam.hold = null;
       clearTimeout(ldPilotT); ldPilotT = 0; ldTimer.stop();
-      var turn = st.turn, usedGold = !!st.force; st._turnSpentCard = usedGold ? { gold: 1 } : null; var finalVal = st.force ? (function () { var f = st.force; st.force = 0; return f; })() : 1 + Math.floor(Math.random() * 6), ms = api.dur(1150);
+      var turn = st.turn, usedGold = !!st.force; st._turnSpentCard = usedGold ? { gold: 1 } : null;
+      var rngFnL = (!rm && st.rng) ? st.rng : Math.random;
+      var finalVal = st.force ? (function () { var f = st.force; st.force = 0; return f; })() : (1 + Math.floor(rngFnL() * 6)), ms = diceThrowDur(1150);
       st.busy = true; updateHUD(); playSfx("dice"); vibrate("roll"); kickLoop();
       dieVisual(turn, finalVal, ms);
       clearTimeout(diceT);
@@ -2764,6 +3104,7 @@ function preview(c, cw, t) {
         if (!st || !st.players[turn]) return;
         st.dice = finalVal; st.players[turn].lastDice = finalVal; refreshLast(turn);
         var d = dieEl(turn); if (d) { d.classList.remove("land"); void d.offsetWidth; d.classList.add("land"); }
+        if (api.getDiceThrow && api.getDiceThrow() === "slam" && size) { spawnRing(size / 2, size / 2, st.players[turn].color, size * 0.24); microShakeEl(q(".lx-bw", host)); vibrate(14); }
         if (!rm && st.nudgeArmed && !st.players[turn].bot && !ldIsPilot()) {
           st.nudgeArmed = false;
           ldShowNudge(turn, finalVal);
@@ -2797,7 +3138,7 @@ function preview(c, cw, t) {
       if (best < 0 && st.validTokens.length && st.players[st.turn]) {
         var dpPl = st.players[st.turn], dHits = [];
         for (var j = 0; j < st.validTokens.length; j++) {
-          var vt = st.validTokens[j], ds = ldDestStep(dpPl, dpPl.tokens[vt], st.dice);
+          var vt = st.validTokens[j], ds = ldDestStep(dpPl, dpPl.tokens[vt], st.dice, vt);
           if (ds < 0 || (ds > 56 && ds !== 57)) continue;
           var dc = tokenCoords(dpPl.seat, vt, ds, size), dd = Math.hypot(x - dc.x, y - dc.y);
           if (dd < hitR * 0.92) dHits.push({ tIdx: vt, d: dd });
@@ -2894,7 +3235,7 @@ function preview(c, cw, t) {
             var initAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
             var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", avatar: initAv, joinedAt: Date.now() };
             return F.setDoc(ref, {
-              gameType: "ludo", status: "waiting", hostId: f.uid, maxPlayers: cfg.count, turbo: !!cfg.turbo, teams: !!(cfg.count === 4 && cfg.teams), rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath,
+              gameType: "ludo", status: "waiting", hostId: f.uid, maxPlayers: cfg.count, turbo: !!cfg.turbo, teams: !!(cfg.count === 4 && cfg.teams), rush: !!cfg.rush, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!cfg.shieldSwap, fogYard: !!cfg.fogYard,
               expireAt: F.Timestamp.fromMillis(Date.now() + EXPIRE_MS), players: pl
             }).then(function () { return { code: code, ref: ref, f: f }; });
           });
@@ -2952,15 +3293,16 @@ function preview(c, cw, t) {
       rm.starting = true;
       var useTurbo = (isRematch && rm.rematchTurbo != null) ? !!rm.rematchTurbo : !!d.turbo;
       var useTeams = uids.length === 4 && ((isRematch && rm.rematchTeams != null) ? !!rm.rematchTeams : !!d.teams);
-      var useRush = !!d.rush, useCapU = !!d.capUnlock, useBlk = !!d.blockade, useSD = !!d.suddenDeath;
-      var initToks = uids.map(function () { return { t: useTurbo ? [0, -1] : [-1, -1, -1, -1] }; });
+      var useRush = !!d.rush && !d.bounty, useBnt = !!d.bounty, useCapU = !!d.capUnlock, useBlk = !!d.blockade, useSD = !!d.suddenDeath;
+      var useRev = !!d.revenge, useLS = !!d.lastStand, useNM = !!d.noMercy, useSW = !!d.starWarp, useShSw = !!d.shieldSwap, useFogY = !!d.fogYard;
+      var initToks = uids.map(function () { return { t: useBnt ? (useTurbo ? [0, -1] : [0, -1, -1, -1]) : (useTurbo ? [0, -1] : [-1, -1, -1, -1]) }; });
       var nextRound = isRematch ? (((d.ld && d.ld.round) || 1) + 1) : 1;
       var rmRef = rm;
       rm.F.updateDoc(rm.ref, {
         status: "playing",
         turbo: useTurbo,
         teams: useTeams,
-        ld: { round: nextRound, teams: useTeams, rush: useRush, capUnlock: useCapU, blockade: useBlk, suddenDeath: useSD, suddenActive: false, turns: 0, scores: uids.map(function () { return 0; }), unlocked: uids.map(function () { return false; }), order: uids, tokens: initToks, turn: 0, dice: 6, sixes: 0, moveId: 0, lastMove: null, winner: null, msg: d.players[uids[0]].name + "'s turn" }
+        ld: { round: nextRound, teams: useTeams, rush: useRush, bounty: useBnt, capUnlock: useCapU, blockade: useBlk, suddenDeath: useSD, suddenActive: false, revenge: useRev, lastStand: useLS, noMercy: useNM, starWarp: useSW, shieldSwap: useShSw, fogYard: useFogY, teamSwaps: [1, 1], turns: 0, scores: uids.map(function () { return 0; }), caps: uids.map(function () { return 0; }), unlocked: uids.map(function () { return false; }), revenge: uids.map(function () { return { r: [] }; }), order: uids, tokens: initToks, turn: 0, dice: 6, sixes: 0, moveId: 0, lastMove: null, winner: null, msg: d.players[uids[0]].name + "'s turn" }
       }).catch(function () { }).then(function () { if (rmRef) rmRef.starting = false; });
     }
 
@@ -3004,11 +3346,22 @@ function preview(c, cw, t) {
       if ((ld.moveId || 0) < latestId) return;
       st.turn = ld.turn; st.sixes = ld.sixes || 0;
       if (ld.turns != null) st.turns = ld.turns;
-      if (ld.suddenActive != null) st.suddenActive = !!ld.suddenActive;
+      if (ld.suddenActive != null) {
+        var wasSdR = !!st.suddenActive;
+        st.suddenActive = !!ld.suddenActive;
+        if (!wasSdR && st.suddenActive && st.suddenDeath) {
+          toast("💀 SUDDEN DEATH!", "#ef4444");
+          ldPop("💀 SAFE STARS GONE!", size / 2, size * 0.62, "#fca5a5", 1600);
+          playSfx("danger"); flash("#ef4444");
+        }
+      }
+      if (Array.isArray(ld.teamSwaps)) st.teamSwaps = ld.teamSwaps.slice();
       st.players.forEach(function (p, i) {
         if (ld.tokens[i] && ld.tokens[i].t) p.tokens = ld.tokens[i].t.slice();
         if (ld.scores && ld.scores[i] != null) p.pts = ld.scores[i];
+        if (Array.isArray(ld.caps) && ld.caps[i] != null) stat(i).cap = ld.caps[i] | 0;
         if (ld.unlocked && ld.unlocked[i] != null) p.unlocked = !!ld.unlocked[i];
+        if (Array.isArray(ld.revenge) && ld.revenge[i] && Array.isArray(ld.revenge[i].r)) p.revenge = ld.revenge[i].r.slice();
         if (st.teams) p.done = p.tokens.every(function (v) { return v === 56; });
       });
       if (ld.msg) setMsg(ld.msg);
@@ -3066,9 +3419,11 @@ function preview(c, cw, t) {
       }
       var wIdx = d.ld.winner != null ? d.ld.winner : 0;
       st.rush = !!d.ld.rush;
+      st.bounty = !!d.ld.bounty;
       st.players.forEach(function (p, i) {
         if (d.ld.tokens[i] && d.ld.tokens[i].t) p.tokens = d.ld.tokens[i].t.slice();
         if (d.ld.scores && d.ld.scores[i] != null) p.pts = d.ld.scores[i];
+        if (Array.isArray(d.ld.caps) && d.ld.caps[i] != null) stat(i).cap = d.ld.caps[i] | 0;
         if (st.teams) p.done = p.tokens.every(function (v) { return v === 56; });
       });
       st.winner = st.players[wIdx] || st.players[0];
@@ -3093,10 +3448,11 @@ function preview(c, cw, t) {
             if (!rm.spectator) saveOnlineRoom("ludo", rm.code);
             var pls = ld.order.map(function (u, idx) {
               var seat = seats[idx], toks = ((ld.tokens[idx] && ld.tokens[idx].t) || [-1, -1]).slice();
-              return { uid: u, seat: seat, team: seat % 2, done: useTeams && toks.every(function (v) { return v === 56; }), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), name: (d.players[u] && d.players[u].name) || seatName(seat), color: cols[seat], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", tokens: toks, bot: false, anims: [] };
+              return { uid: u, seat: seat, team: seat % 2, done: useTeams && toks.every(function (v) { return v === 56; }), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), revenge: (Array.isArray(ld.revenge) && ld.revenge[idx] && Array.isArray(ld.revenge[idx].r)) ? ld.revenge[idx].r.slice() : [], name: (d.players[u] && d.players[u].name) || seatName(seat), color: cols[seat], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", tokens: toks, bot: false, anims: [] };
             });
             preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
-            st = { round: ldRound, teams: useTeams, rush: !!ld.rush, capUnlock: !!ld.capUnlock, blockade: !!ld.blockade, suddenDeath: !!ld.suddenDeath, suddenActive: !!ld.suddenActive, turns: ld.turns || 0, players: pls, stats: [], t0: Date.now(), turn: ld.turn || 0, dice: ld.dice || 6, sixes: ld.sixes || 0, moveId: Math.max(ld.moveId || 0, (ld.lastMove && ld.lastMove.id) || 0, (ld.lastSkip && ld.lastSkip.id) || 0), busy: false, awaitMove: false, validTokens: [], winner: null, msg: ld.msg || "" };
+            var initStats = Array.isArray(ld.caps) ? pls.map(function (_, si0) { return { cap: ld.caps[si0] | 0, lost: 0, six: 0, home: 0, moves: 0 }; }) : [];
+            st = { round: ldRound, teams: useTeams, rush: !!ld.rush, bounty: !!ld.bounty, capUnlock: !!ld.capUnlock, blockade: !!ld.blockade, suddenDeath: !!ld.suddenDeath, suddenActive: !!ld.suddenActive, revenge: !!ld.revenge, lastStand: !!ld.lastStand, noMercy: !!ld.noMercy, starWarp: !!ld.starWarp, shieldSwap: !!ld.shieldSwap, fogYard: !!ld.fogYard, teamSwaps: Array.isArray(ld.teamSwaps) ? ld.teamSwaps.slice() : [1, 1], turns: ld.turns || 0, players: pls, stats: initStats, t0: Date.now(), turn: ld.turn || 0, dice: ld.dice || 6, sixes: ld.sixes || 0, moveId: Math.max(ld.moveId || 0, (ld.lastMove && ld.lastMove.id) || 0, (ld.lastSkip && ld.lastSkip.id) || 0), busy: false, awaitMove: false, validTokens: [], winner: null, msg: ld.msg || "" };
             gen++; rm.lastMoveId = (ld.lastMove && ld.lastMove.id) || 0; rm.lastSkipId = (ld.lastSkip && ld.lastSkip.id) || 0; rm.pending = []; rm.pendingFinish = null;
             if (C.P.autoMode === "pilot") setPref("autoMode", "smart");
             particles = []; view = "game"; render();
@@ -3109,24 +3465,38 @@ function preview(c, cw, t) {
               ldPop("👁️ " + (ld.react.name ? ld.react.name + ": " : "") + ld.react.emo, size / 2, size * 0.22, "#7dd3fc", 1250);
             } else if (ld.react.by !== myIdx) showReaction(ld.react.by, ld.react.emo);
           }
+          var remoteEvs = [], hadNewEv = false;
           if (ld.lastSkip && ld.lastSkip.id && ld.lastSkip.id !== rm.lastSkipId) {
             rm.lastSkipId = ld.lastSkip.id;
             st.moveId = Math.max(st.moveId || 0, ld.lastSkip.id, ld.moveId || 0);
+            hadNewEv = true;
             var skL = ld.lastSkip;
             if (st.players[skL.by] && st.players[skL.by].uid !== rm.uid) {
-              if (st.busy) { rm.pending = rm.pending || []; rm.pending.push({ _skip: true, by: skL.by, dice: skL.dice, reason: skL.reason }); }
-              else playRemoteLdSkip(skL);
+              remoteEvs.push({ _skip: true, id: skL.id, by: skL.by, dice: skL.dice, reason: skL.reason });
             }
           }
           if (ld.lastMove && ld.lastMove.id && ld.lastMove.id !== rm.lastMoveId) {
             rm.lastMoveId = ld.lastMove.id;
             st.moveId = Math.max(st.moveId || 0, ld.lastMove.id, ld.moveId || 0);
+            hadNewEv = true;
             var mvL = ld.lastMove;
             if (st.players[mvL.by] && st.players[mvL.by].uid !== rm.uid) {
-              if (st.busy) { rm.pending = rm.pending || []; rm.pending.push(mvL); }
-              else playRemoteLdMove(mvL);
+              remoteEvs.push({ _skip: false, id: mvL.id, by: mvL.by, tIdx: mvL.tIdx, dice: mvL.dice });
             }
-          } else if (!st.busy && (!st.awaitMove || ld.turn !== st.turn) && (ld.moveId || 0) >= Math.max(rm.lastMoveId || 0, rm.lastSkipId || 0)) {
+          }
+          if (remoteEvs.length > 1) remoteEvs.sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
+          for (var revI = 0; revI < remoteEvs.length; revI++) {
+            var rev = remoteEvs[revI];
+            if (st.busy) {
+              rm.pending = rm.pending || [];
+              rm.pending.push(rev);
+            } else if (rev._skip) {
+              playRemoteLdSkip(rev);
+            } else {
+              playRemoteLdMove(rev);
+            }
+          }
+          if (!hadNewEv && !st.busy && (!st.awaitMove || ld.turn !== st.turn) && (ld.moveId || 0) >= Math.max(rm.lastMoveId || 0, rm.lastSkipId || 0)) {
             var prevT = st.turn;
             st.awaitMove = false; st.validTokens = [];
             st.turn = ld.turn; st.sixes = ld.sixes || 0;
@@ -3137,11 +3507,22 @@ function preview(c, cw, t) {
               }
             }
             if (ld.turns != null) st.turns = ld.turns;
-            if (ld.suddenActive != null) st.suddenActive = !!ld.suddenActive;
+            if (ld.suddenActive != null) {
+              var wasSdA = !!st.suddenActive;
+              st.suddenActive = !!ld.suddenActive;
+              if (!wasSdA && st.suddenActive && st.suddenDeath) {
+                toast("💀 SUDDEN DEATH!", "#ef4444");
+                ldPop("💀 SAFE STARS GONE!", size / 2, size * 0.62, "#fca5a5", 1600);
+                playSfx("danger"); flash("#ef4444");
+              }
+            }
+            if (Array.isArray(ld.teamSwaps)) st.teamSwaps = ld.teamSwaps.slice();
             st.players.forEach(function (p, i) {
               if (ld.tokens[i] && ld.tokens[i].t) p.tokens = ld.tokens[i].t.slice();
               if (ld.scores && ld.scores[i] != null) p.pts = ld.scores[i];
+              if (Array.isArray(ld.caps) && ld.caps[i] != null) stat(i).cap = ld.caps[i] | 0;
               if (ld.unlocked && ld.unlocked[i] != null) p.unlocked = !!ld.unlocked[i];
+              if (Array.isArray(ld.revenge) && ld.revenge[i] && Array.isArray(ld.revenge[i].r)) p.revenge = ld.revenge[i].r.slice();
               if (st.teams) p.done = p.tokens.every(function (v) { return v === 56; });
             });
             if (ld.msg) setMsg(ld.msg);
@@ -3169,6 +3550,12 @@ function preview(c, cw, t) {
       var o = ldBr.opts || {};
       var bTurbo = o.turbo != null ? !!o.turbo : !!cfg.turbo;
       var bRush = o.rush != null ? !!o.rush : !!cfg.rush;
+      var bBnt = o.bounty != null ? !!o.bounty : !!cfg.bounty;
+      var bRev = o.revenge != null ? !!o.revenge : !!cfg.revenge;
+      var bLS = o.lastStand != null ? !!o.lastStand : !!cfg.lastStand;
+      var bNM = o.noMercy != null ? !!o.noMercy : !!cfg.noMercy;
+      var bSW = o.starWarp != null ? !!o.starWarp : !!cfg.starWarp;
+      var bFogY = o.fogYard != null ? !!o.fogYard : !!cfg.fogYard;
       var bCapU = o.capUnlock != null ? !!o.capUnlock : !!cfg.capUnlock;
       var bBlk = o.blockade != null ? !!o.blockade : !!cfg.blockade;
       var bSD = o.suddenDeath != null ? !!o.suddenDeath : !!cfg.suddenDeath;
@@ -3179,10 +3566,10 @@ function preview(c, cw, t) {
       gen++; clearTimeout(diceT); clearTimeout(botT); ldTimer.stop(); clearTimeout(ldPilotT); ldClearSave(); rm = null; lookEnd();
       var seats = seatMap(2), pls = [pa, pb].map(function (p, i) {
         var seat = seats[i];
-        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: bTurbo ? [0, -1] : [-1, -1, -1, -1], bot: !!p.bot, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } };
+        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: bBnt ? (bTurbo ? [0, -1] : [0, -1, -1, -1]) : (bTurbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: !!p.bot, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } };
       });
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
-      st = { players: pls, tournKey: mk, teams: false, rush: bRush, capUnlock: bCapU, blockade: bBlk, suddenDeath: bSD, suddenActive: false, cratesOn: bCrates, crates: bCrates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: bracketMatchLabel(mk) + " · Winner advances!", turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
+      st = { players: pls, tournKey: mk, teams: false, rush: bRush && !bBnt, bounty: bBnt, capUnlock: bCapU, blockade: bBlk, suddenDeath: bSD, suddenActive: false, revenge: bRev, lastStand: bLS, noMercy: bNM, starWarp: bSW, shieldSwap: false, fogYard: bFogY, teamSwaps: [1, 1], cratesOn: bCrates, crates: bCrates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: bracketMatchLabel(mk) + " · Winner advances!", turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldCastFxs = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
     function startOfflineMatch() {
@@ -3192,7 +3579,7 @@ function preview(c, cw, t) {
           var nmT = (cfg.names[ti] || "").trim() || (cfg.bots[ti] ? "Bot " + ti : seatName(ti));
           ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "", avatar: cfg.avatars[ti] || "" });
         }
-        ldBr = makeBracket("ludo", ps4, { turbo: !!cfg.turbo, diff: cfg.diff || "normal", rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, crates: !!cfg.crates });
+        ldBr = makeBracket("ludo", ps4, { turbo: !!cfg.turbo, diff: cfg.diff || "normal", rush: !!cfg.rush, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, fogYard: !!cfg.fogYard, crates: !!cfg.crates });
         saveJsonLS(LD_BR_KEY, ldBr);
         view = "bracket"; render();
         return;
@@ -3206,7 +3593,7 @@ function preview(c, cw, t) {
         var shPcsL = mixUniquePieces(4);
         for (i = 0; i < 4; i++) {
           seat = seats[i];
-          pls.push({ seat: seat, team: seat % 2, name: SHOWCASE_NAMES[i], color: cols[seat], piece: shPcsL[i] || "", tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: true, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
+          pls.push({ seat: seat, team: seat % 2, name: SHOWCASE_NAMES[i], color: cols[seat], piece: shPcsL[i] || "", tokens: cfg.bounty ? (cfg.turbo ? [0, -1] : [0, -1, -1, -1]) : (cfg.turbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: true, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
         }
       } else {
         showcaseSpeedOff();
@@ -3214,11 +3601,12 @@ function preview(c, cw, t) {
           seat = seats[i];
           var isBotL = cfg.mode === "local" ? !!cfg.localBots[i] : (cfg.mode === "ai" && i > 0);
           nm = (cfg.names[i] || "").trim() || (isBotL ? "Bot " + (cfg.mode === "ai" ? i : (i + 1)) : seatName(seat));
-          pls.push({ seat: seat, team: seat % 2, name: nm, color: cols[seat], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", tokens: cfg.turbo ? [0, -1] : [-1, -1, -1, -1], bot: isBotL, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
+          pls.push({ seat: seat, team: seat % 2, name: nm, color: cols[seat], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", trail: cfg.trails[i] || "", tokens: cfg.bounty ? (cfg.turbo ? [0, -1] : [0, -1, -1, -1]) : (cfg.turbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: isBotL, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
         }
       }
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
-      st = { players: pls, showcase: isShow, teams: useTeams, rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, suddenActive: false, cratesOn: !!cfg.crates, crates: cfg.crates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: isShow ? "📺 4-Bot Live Showcase at 2× speed!" : (cfg.rush ? "⚡ 15-Turn Points Rush! Score big to win!" : "🎴 Capture or get home to earn power cards!"), turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
+      var mSeedL = normSeed(cfg.matchSeed) || makeSeedCode();
+      st = { players: pls, seed: mSeedL, rng: makeMatchRng(mSeedL), showcase: isShow, teams: useTeams, rush: !!cfg.rush && !cfg.bounty, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, suddenActive: false, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!(useTeams && cfg.shieldSwap), fogYard: !!cfg.fogYard, teamSwaps: [1, 1], cratesOn: !!cfg.crates, crates: cfg.crates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: isShow ? "📺 4-Bot Live Showcase at 2× speed!" : (cfg.rush ? "⚡ 15-Turn Points Rush! Score big to win!" : "🎴 Capture or get home to earn power cards!"), turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldCastFxs = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
 
@@ -3281,7 +3669,9 @@ function preview(c, cw, t) {
           if (di) { di.disabled = !on; di.classList.toggle("ready", on); }
           if (wi) {
             if (wi.getAttribute("data-c") !== p.color) { wi.setAttribute("style", dieVars(p.color)); wi.setAttribute("data-c", p.color); }
-            wi.classList.toggle("ready", on); wi.classList.toggle("idle", i !== st.turn); wi.classList.toggle("dice-gold", isGold && i === st.turn); wi.classList.toggle("dice-nudge", !!(st.nudgeArmed && rdy && i === st.turn)); wi.classList.toggle("dice-hot", isHot && i === st.turn);
+            var isDrama = isLastPieceDrama(p) && !st.winner;
+            wi.classList.toggle("ready", on); wi.classList.toggle("idle", i !== st.turn); wi.classList.toggle("dice-gold", isGold && i === st.turn); wi.classList.toggle("dice-nudge", !!(st.nudgeArmed && rdy && i === st.turn)); wi.classList.toggle("dice-hot", isHot && i === st.turn); wi.classList.toggle("dice-drama", isDrama && on && !isGold && !isHot);
+            if (isDrama && i === st.turn && !p._dramaAnnounced && size) { p._dramaAnnounced = true; ldPop("⚡ FINAL PIECE!", size / 2, size * 0.28, "#fde047", 1300, { banner: true }); }
           }
         });
       } else {
@@ -3312,7 +3702,9 @@ function preview(c, cw, t) {
       }
       var mb = q("#ld-mode-badge", host);
       if (mb) {
-        if (st.suddenDeath && st.suddenActive) {
+        if (st.bounty) {
+          mb.style.display = ""; mb.className = "lx-mbadge sudden"; mb.textContent = "⚔️ " + BOUNTY_GOAL + " KO";
+        } else if (st.suddenDeath && st.suddenActive) {
           mb.style.display = ""; mb.className = "lx-mbadge sudden"; mb.textContent = "💀 SUDDEN";
         } else if (st.rush) {
           var curR = Math.min(RUSH_ROUNDS, Math.floor((st.turns || 0) / st.players.length) + 1);
@@ -3397,10 +3789,17 @@ function preview(c, cw, t) {
 
       /* DECK 2: Collapsible Arcade & House Rules with Live Active Chips */
       var ldChips = [];
+      if (cfg.bounty) ldChips.push(["⚔️ Bounty 5", "#dc2626"]);
       if (cfg.rush) ldChips.push(["⚡ 15T Rush", "#f59e0b"]);
-      if (cfg.capUnlock) ldChips.push(["⚔️ Kill", "#ef4444"]);
+      if (cfg.capUnlock) ldChips.push(["🔓 Kill", "#ef4444"]);
       if (cfg.blockade) ldChips.push(["🧱 Wall", "#f97316"]);
-      if (cfg.suddenDeath) ldChips.push(["💀 Sudden", "#dc2626"]);
+      if (cfg.suddenDeath) ldChips.push(["💀 Sudden", "#e11d48"]);
+      if (cfg.revenge) ldChips.push(["🔥 Revenge", "#ea580c"]);
+      if (cfg.lastStand) ldChips.push(["⚡ Last Stand", "#eab308"]);
+      if (cfg.noMercy) ldChips.push(["🎯 No Mercy", "#b91c1c"]);
+      if (cfg.starWarp) ldChips.push(["✨ Star Warp", "#a855f7"]);
+      if (cfg.shieldSwap && cfg.teams && cfg.count === 4) ldChips.push(["🔄 2v2 Swap", "#10b981"]);
+      if (cfg.fogYard) ldChips.push(["🌫️ Fog Yard", "#475569"]);
       if (m !== "online" && cfg.crates) ldChips.push(["🎁 Crates", "#ec4899"]);
       if (m !== "online" && m !== "tourn" && cfg.showcase) ldChips.push(["📺 4-Bot 2×", "#8b5cf6"]);
       if (!ldChips.length) ldChips.push(["Classic Rules", "#64748b"]);
@@ -3417,9 +3816,18 @@ function preview(c, cw, t) {
           '<button type="button" data-ld="rule" data-k="capUnlock" class="lx-rtog arc-sw' + (cfg.capUnlock ? " on" : "") + '" style="--ac:#ef4444;--ac2:#dc2626"><span class="arc-sw-top"><b>⚔️ Kill to Enter</b><i class="arc-tog"></i></span><small>1 capture unlocks Home</small></button>' +
           '<button type="button" data-ld="rule" data-k="blockade" class="lx-rtog arc-sw' + (cfg.blockade ? " on" : "") + '" style="--ac:#f97316;--ac2:#d97706"><span class="arc-sw-top"><b>🧱 Blockades</b><i class="arc-tog"></i></span><small>2+ pieces form a wall</small></button>' +
           '<button type="button" data-ld="rule" data-k="suddenDeath" class="lx-rtog arc-sw' + (cfg.suddenDeath ? " on" : "") + '" style="--ac:#e11d48;--ac2:#9f1239"><span class="arc-sw-top"><b>💀 Sudden Death</b><i class="arc-tog"></i></span><small>Stars off after Turn 35</small></button>' +
+          '<button type="button" data-ld="rule" data-k="bounty" class="lx-rtog arc-sw' + (cfg.bounty ? " on" : "") + '" style="--ac:#dc2626;--ac2:#991b1b"><span class="arc-sw-top"><b>⚔️ Bounty Hunt</b><i class="arc-tog"></i></span><small>First to 5 KOs wins!</small></button>' +
+          '<button type="button" data-ld="rule" data-k="revenge" class="lx-rtog arc-sw' + (cfg.revenge ? " on" : "") + '" style="--ac:#f97316;--ac2:#ea580c"><span class="arc-sw-top"><b>🔥 Revenge Buff</b><i class="arc-tog"></i></span><small>Captured exits on 5 or 6</small></button>' +
+          '<button type="button" data-ld="rule" data-k="lastStand" class="lx-rtog arc-sw' + (cfg.lastStand ? " on" : "") + '" style="--ac:#eab308;--ac2:#ca8a04"><span class="arc-sw-top"><b>⚡ Last-Stand</b><i class="arc-tog"></i></span><small>0 Home vs 3 → exit 5/6</small></button>' +
+          '<button type="button" data-ld="rule" data-k="noMercy" class="lx-rtog arc-sw' + (cfg.noMercy ? " on" : "") + '" style="--ac:#b91c1c;--ac2:#7f1d1d"><span class="arc-sw-top"><b>🎯 No-Mercy</b><i class="arc-tog"></i></span><small>Snipe at Home gate</small></button>' +
+          '<button type="button" data-ld="rule" data-k="starWarp" class="lx-rtog arc-sw' + (cfg.starWarp ? " on" : "") + '" style="--ac:#a855f7;--ac2:#7e22ce"><span class="arc-sw-top"><b>✨ Star Teleport</b><i class="arc-tog"></i></span><small>Roll 6 on Star → Warp</small></button>' +
+          '<button type="button" data-ld="rule" data-k="fogYard" class="lx-rtog arc-sw' + (cfg.fogYard ? " on" : "") + '" style="--ac:#64748b;--ac2:#334155"><span class="arc-sw-top"><b>🌫️ Fog-of-War</b><i class="arc-tog"></i></span><small>Hide rival cards/shields</small></button>' +
+          (m !== "tourn" && cfg.count === 4 && cfg.teams ? '<button type="button" data-ld="rule" data-k="shieldSwap" class="lx-rtog arc-sw' + (cfg.shieldSwap ? " on" : "") + '" style="--ac:#10b981;--ac2:#047857"><span class="arc-sw-top"><b>🔄 2v2 Safe Swap</b><i class="arc-tog"></i></span><small>1× partner Star swap</small></button>' : '') +
           (m !== "online" ? '<button type="button" data-ld="rule" data-k="crates" class="lx-rtog arc-sw' + (cfg.crates ? " on" : "") + '" style="--ac:#ec4899;--ac2:#db2777' + (m === "tourn" ? ';grid-column:1/-1' : '') + '"><span class="arc-sw-top"><b>🎁 Mystery Crates</b><i class="arc-tog"></i></span><small>Surprise gift tiles</small></button>' : '') +
           (m !== "online" && m !== "tourn" ? '<button type="button" data-ld="showcase" class="lx-rtog arc-sw' + (cfg.showcase ? " on" : "") + '" style="--ac:#a855f7;--ac2:#7c3aed"><span class="arc-sw-top"><b>📺 4-Bot Showcase</b><i class="arc-tog"></i></span><small>' + (cfg.showcase ? "Watch 4 bots @ 2×" : "Hands-free preview") + '</small></button>' : '') +
-          '</div></div>';
+          '</div>' +
+          (m !== "online" ? '<div class="lx-lbl" style="margin-top:10px">🌱 Match Seed (Optional · Replay Exact Rolls)</div><div class="arc-seed-row"><input id="ld-seed-in" class="arc-seed-in" type="text" maxlength="6" placeholder="Auto 6-char" value="' + esc(cfg.matchSeed || "") + '"><button type="button" class="arc-seed-btn" data-ld="seed_rand">🎲</button>' + (cfg.matchSeed ? '<button type="button" class="arc-seed-btn" data-ld="seed_clr">✕</button>' : '') + '</div>' : '') +
+          '</div>';
       }
       h += '</div>';
 
@@ -3458,7 +3866,7 @@ function preview(c, cw, t) {
         h += '</div>';
         if (cfg.pick != null && cfg.pick < nCntL) {
           var tk = [], j; for (j = 0; j < nCntL; j++) if (j !== cfg.pick) tk.push(cols[seatsL[j]]);
-          h += colorPickerHTML("ld", cols[seatsL[cfg.pick]], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "", cfg.avatars[cfg.pick] || "", cfg.avCat || "all");
+          h += colorPickerHTML("ld", cols[seatsL[cfg.pick]], tk, esc(cfg.names[cfg.pick] || "Player"), getPalette(), !!cfg.moreShades, cfg.pieces[cfg.pick] || "", cfg.avatars[cfg.pick] || "", cfg.avCat || "all", cfg.trails[cfg.pick] || "");
         }
         h += '<div style="margin-top:14px"><button type="button" class="lx-cta arc-go' + (m === "tourn" ? " arc-go-cup" : "") + '" data-ld="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'PLAY NOW') + '</button></div>';
       }
@@ -3470,7 +3878,7 @@ function preview(c, cw, t) {
       var d = rm.data, seats = seatMap(d.maxPlayers, true), cols = seatColors(), uids = Object.keys(d.players).sort(function (a, b) { return a === d.hostId ? -1 : b === d.hostId ? 1 : (d.players[a].joinedAt || 0) - (d.players[b].joinedAt || 0); });
       var wa = "https://wa.me/?text=" + encodeURIComponent("Join my Soboro Ludo match! 🎲\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=ludo");
       var h = '<div class="lx lx-gap"><div class="ag-glass lx-card lx-enter" style="text-align:center">';
-      var rTags = (d.rush ? " · ⚡15T" : "") + (d.capUnlock ? " · ⚔️Kill" : "") + (d.blockade ? " · 🧱Wall" : "") + (d.suddenDeath ? " · 💀SD" : "");
+      var rTags = (d.bounty ? " · ⚔️Bounty5" : "") + (d.rush ? " · ⚡15T" : "") + (d.capUnlock ? " · 🔓Kill" : "") + (d.blockade ? " · 🧱Wall" : "") + (d.suddenDeath ? " · 💀SD" : "") + (d.revenge ? " · 🔥Rev" : "") + (d.starWarp ? " · ✨Warp" : "") + (d.noMercy ? " · 🎯Snipe" : "");
       h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:13px;font-weight:900">🎲 Ludo Room · ' + (d.turbo ? "Turbo" : "Classic") + (d.teams ? " · 🤝 2v2" : "") + rTags + '</span><button type="button" class="lx-ib" data-ld="leave" aria-label="Leave room">' + ico("x") + '</button></div>';
       h += '<div class="lx-lbl" style="text-align:center">Room code</div><div class="lx-code">' + String(rm.code).split("").map(function (ch, i) { return '<span class="lx-dg" style="animation-delay:' + (i * 0.08) + 's">' + esc(ch) + '</span>'; }).join("") + '</div>';
       h += '<div class="lx-g2" style="margin:12px 0"><button type="button" class="bg-sec" style="border-radius:14px" data-ld="copy">' + ico("copy") + '<span class="lx-t">Copy Code</span></button>' +
@@ -3574,6 +3982,10 @@ function preview(c, cw, t) {
           var wa = a.team === winTeam ? 1 : 0, wb = b.team === winTeam ? 1 : 0;
           if (wb !== wa) return wb - wa;
         }
+        if (st.bounty) {
+          var ka = bountyKOsOf(st.players.indexOf(a)), kb = bountyKOsOf(st.players.indexOf(b));
+          if (kb !== ka) return kb - ka;
+        }
         if (st.rush) {
           var pa = a.pts || 0, pb = b.pts || 0;
           if (pb !== pa) return pb - pa;
@@ -3613,11 +4025,16 @@ function preview(c, cw, t) {
         '<div class="lx-wt">' + (isCupChamp ? "CUP CHAMPION" : (st.tournKey ? bracketMatchLabel(st.tournKey) : (st.teams ? "2v2 CHAMPIONS" : "ARENA WINNER"))) + '</div>' +
         '<div class="lx-wn">' + winLabel + '</div>' + (winSub ? '<div class="lx-wsub">🤝 ' + winSub + '</div>' : '');
       h += podiumHTML(ranked, function (pl) {
+        if (st.bounty) return "⚔️ " + (stat(st.players.indexOf(pl)).cap || 0) + " KOs";
         if (st.rush) return "⭐ " + (pl.pts || 0) + " pts";
         var done = pl.tokens.filter(function (v) { return v === 56; }).length;
         return done + "/" + pl.tokens.length + " Home";
       });
       h += resultExtras(ranked);
+      if (!rm && st.seed) {
+        h += '<div class="arc-seed-card"><div><div style="font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;opacity:.75">🌱 Match Seed</div><div class="arc-seed-code">' + esc(st.seed) + '</div></div>' +
+          '<div class="arc-seed-acts"><button type="button" class="arc-seed-pill" data-ld="copy_seed">📋 Copy</button><button type="button" class="arc-seed-pill go" data-ld="replay_seed">↻ Replay</button></div></div>';
+      }
       if (rm && rm.isHost) {
         if (rm.rematchTurbo == null) rm.rematchTurbo = !!(rm.data && rm.data.turbo);
         if (rm.rematchTeams == null) rm.rematchTeams = !!(st.teams);
@@ -3659,6 +4076,8 @@ function preview(c, cw, t) {
     registerGame("ludo", {
       mount: function (el) {
         host = el; lxCss(); bindKeys(); try { var dsv = localStorage.getItem("iti_ld_diff"); if (dsv === "easy" || dsv === "normal" || dsv === "hard" || dsv === "insane") cfg.diff = dsv; } catch (e) { }
+        if (!host._ldBound) {
+        host._ldBound = true;
         host.addEventListener("click", function (e) {   /* tap anywhere on the active player's card to roll */
           var cd = e.target.closest && e.target.closest(".lx-pc.turn");
           if (cd && host.contains(cd) && !e.target.closest("[data-ld]")) { var dd = cd.querySelector(".lx-die"); if (dd && !dd.disabled) dd.click(); }
@@ -3712,8 +4131,8 @@ function preview(c, cw, t) {
           else if (a === "colorreset" && cfg.pick != null) {
             if (cfg.mode !== "tourn" && cfg.pick === 0) cfg.seatOff = 0;
             var smR = cfg.mode === "tourn" ? [0, 1, 2, 3] : seatMap(cfg.count);
-            delete cfg.custom[smR[cfg.pick]]; delete cfg.pieces[cfg.pick]; delete cfg.avatars[cfg.pick];
-            saveSeatPieces(LD_PC_KEY, cfg.pieces); saveSeatPieces(LD_AV_KEY, cfg.avatars);
+            delete cfg.custom[smR[cfg.pick]]; delete cfg.pieces[cfg.pick]; delete cfg.avatars[cfg.pick]; delete cfg.trails[cfg.pick];
+            saveSeatPieces(LD_PC_KEY, cfg.pieces); saveSeatPieces(LD_AV_KEY, cfg.avatars); saveSeatPieces(LD_TR_KEY, cfg.trails);
             playSfx("click"); renderSetup();
           }
           else if (a === "piece" && cfg.pick != null) {
@@ -3726,6 +4145,14 @@ function preview(c, cw, t) {
             saveSeatPieces(LD_AV_KEY, cfg.avatars);
             playSfx("click"); renderSetup();
           }
+          else if (a === "trail" && cfg.pick != null) {
+            if (k) cfg.trails[cfg.pick] = k; else delete cfg.trails[cfg.pick];
+            saveSeatPieces(LD_TR_KEY, cfg.trails); playSfx("click"); renderSetup();
+          }
+          else if (a === "seed_rand") { cfg.matchSeed = makeSeedCode(); playSfx("click"); renderSetup(); }
+          else if (a === "seed_clr") { cfg.matchSeed = ""; playSfx("click"); renderSetup(); }
+          else if (a === "copy_seed" && st && st.seed) { copyText(st.seed); playSfx("click"); b.textContent = "✓ Copied"; setTimeout(function () { if (b) b.textContent = "📋 Copy"; }, 1400); }
+          else if (a === "replay_seed" && st && st.seed) { cfg.matchSeed = st.seed; playSfx("click"); startOfflineMatch(); }
           else if (a === "avcat") { cfg.avCat = k || "all"; playSfx("tab"); renderSetup(); }
           else if (a === "mixpieces") {
             cfg.pieces = mixUniquePieces(cfg.mode === "tourn" ? 4 : cfg.count);
@@ -3782,7 +4209,13 @@ function preview(c, cw, t) {
           else if (a === "tr_clear") { ldBr = null; saveJsonLS(LD_BR_KEY, null); playSfx("click"); renderSetup(); }
           else if (a === "tr_exit") { showcaseSpeedOff(); st = null; playSfx("click"); view = "setup"; render(); }
           else if (a === "teams") { cfg.teams = k === "1"; playSfx("click"); renderSetup(); }
-          else if (a === "rule" && (k === "rush" || k === "capUnlock" || k === "blockade" || k === "suddenDeath" || k === "crates")) { cfg[k] = !cfg[k]; saveLdRules(); playSfx("click"); renderSetup(); }
+          else if (a === "rule" && (k === "rush" || k === "bounty" || k === "capUnlock" || k === "blockade" || k === "suddenDeath" || k === "revenge" || k === "lastStand" || k === "noMercy" || k === "starWarp" || k === "shieldSwap" || k === "fogYard" || k === "crates")) {
+            cfg[k] = !cfg[k];
+            if (k === "bounty" && cfg.bounty) cfg.rush = false;
+            if (k === "rush" && cfg.rush) cfg.bounty = false;
+            saveLdRules(); playSfx("click"); renderSetup();
+          }
+          else if (a === "shieldswap") { doShieldSwap(); }
           else if (a === "onstart") { playSfx("click"); startOnlineMatch(false); }
           else if (a === "onrematch") { playSfx("click"); startOnlineMatch(true); }
           else if (a === "rmturbo" && rm && rm.isHost) { rm.rematchTurbo = k === "1"; playSfx("click"); renderResult(); }
@@ -3880,7 +4313,11 @@ function preview(c, cw, t) {
           if (idx != null) cfg.names[+idx] = e.target.value.slice(0, 14);
           if (e.target.getAttribute && e.target.getAttribute("data-ld-myname")) cfg.myName = e.target.value.slice(0, 14);
           if (e.target.id === "ld-code-in") { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); cfg.code = e.target.value; }
+          if (e.target.id === "ld-seed-in") { e.target.value = normSeed(e.target.value); cfg.matchSeed = e.target.value; }
         });
+        }
+        if (!subBound) {
+        subBound = true;
         api.subscribe(function (_, key) {
           if (key === "art") {
             if (view === "game") { offKey = ""; drawFrame(); kickLoop(); }
@@ -3909,7 +4346,7 @@ function preview(c, cw, t) {
             syncAutoBtn(q("#ld-auto-btn", host), ldIsLocal());
             if (st && view === "game") updateHUD();
           }
-          if (view === "game" && (key === "board" || key === "frameArt" || key === "all")) {
+          if (view === "game" && (key === "board" || key === "frameArt" || key === "watermark" || key === "density" || key === "perGameTab" || key === "all")) {
             offKey = ""; resizeBoard();
           } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "center" || key === "pieceArt" || key === "centerArt" || key === "diceArt" || key === "hints" || key === "theme")) {
             offKey = ""; drawFrame();
@@ -3917,6 +4354,7 @@ function preview(c, cw, t) {
             paintPiecePickers(host); paintAvatarPickers(host);
           }
         });
+        }
         if (!resizeBound) {
           resizeBound = true;
           var rt = 0;

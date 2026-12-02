@@ -8431,7 +8431,13 @@ service cloud.firestore {
           : `<i data-lucide="lock" class="w-3 h-3 text-amber-400"></i><span>View Only</span>`;
       }
 
-      const dayRec = appState.attendance[selectedDateStr] || {};
+      if (!isAdminUnlocked && attDraft) { attDraft = null; attRefreshBar(); }
+      if (attDraft && attDraft.iso !== selectedDateStr) {
+        const prevIso = attDraft.iso;
+        attCommitDraft();
+        showToast("Saved attendance for " + formatDisplayDate(prevIso), "success");
+      }
+      const dayRec = attDayRec(selectedDateStr);
       let pCount = 0;
       let aCount = 0;
       let xCount = 0;
@@ -8472,7 +8478,7 @@ service cloud.firestore {
           const rw = getTraineeRewardMeta(tr, rewardMaps, "attendance");
 
           const actionHTML = isAdminUnlocked
-            ? `<div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+            ? `<div class="flex items-center gap-1.5 shrink-0" data-act="${tr.id}" onclick="event.stopPropagation()">
                 <button type="button" onclick="toggleTraineeAttendance('${tr.id}', 'P')"
                   class="w-9 h-8 rounded-lg text-xs font-extrabold border transition btn-tap ${
                     isP ? "bg-emerald-500 border-emerald-400 text-slate-950" : "bg-slate-900 border-slate-700 text-slate-400 hover:text-emerald-300"
@@ -8845,51 +8851,173 @@ service cloud.firestore {
       }
     }
 
+    /* ===== Roll-call draft =====
+       Tapping P / A / P/A (or any bulk action) only edits a local draft. Nothing is saved, synced to
+       the cloud or re-rendered across the app until the admin taps Save. */
+    let attDraft = null; // { iso, rec, base }
+    const ATT_BTN = {
+      P: { on: "bg-emerald-500 border-emerald-400 text-slate-950", off: "bg-slate-900 border-slate-700 text-slate-400 hover:text-emerald-300" },
+      A: { on: "bg-rose-500 border-rose-400 text-white", off: "bg-slate-900 border-slate-700 text-slate-400 hover:text-rose-300" },
+      X: { on: "bg-violet-500 border-violet-400 text-white", off: "bg-slate-900 border-slate-700 text-slate-400 hover:text-violet-300" }
+    };
+    (function injectAttBarStyle() {
+      const st = document.createElement("style");
+      st.textContent =
+        "#att-save-bar{position:fixed;left:50%;bottom:calc(var(--nav-h,4.6rem) + var(--nav-offset,0px) + .6rem);z-index:61;display:flex;align-items:center;gap:.45rem;padding:.35rem .4rem .35rem .9rem;border-radius:999px;background:rgba(15,23,42,.93);border:1px solid rgba(245,158,11,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px -8px rgba(0,0,0,.55);max-width:calc(100vw - 1rem);white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,16px);transition:opacity .2s,transform .2s,visibility 0s linear .2s}" +
+        "#att-save-bar.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);transition:opacity .2s,transform .2s}" +
+        "#att-save-msg{font-size:11px;font-weight:700;color:#fbbf24}" +
+        "#att-save-bar button{font-size:12px;font-weight:800;padding:.4rem .85rem;border-radius:999px}" +
+        "#att-discard-btn{background:rgba(51,65,85,.9);color:#cbd5e1}" +
+        "#att-save-btn{background:#f59e0b;color:#0f172a}" +
+        "html.bright-mode #att-save-bar{background:rgba(255,255,255,.95);border-color:rgba(217,119,6,.5)}" +
+        "html.bright-mode #att-save-msg{color:#b45309}" +
+        "html.bright-mode #att-discard-btn{background:#e2e8f0;color:#334155}";
+      document.head.appendChild(st);
+    })();
+
+    function attDayRec(iso) {
+      return attDraft && attDraft.iso === iso ? attDraft.rec : (appState.attendance[iso] || {});
+    }
+    function attBeginDraft() {
+      if (!attDraft || attDraft.iso !== selectedDateStr) {
+        if (attDraft) attCommitDraft();
+        const saved = appState.attendance[selectedDateStr] || {};
+        attDraft = { iso: selectedDateStr, rec: Object.assign({}, saved), base: Object.assign({}, saved) };
+      }
+      return attDraft.rec;
+    }
+    function attDiffIds(d) {
+      const ids = new Set(Object.keys(d.rec).concat(Object.keys(d.base)));
+      return Array.from(ids).filter((id) => (d.rec[id] || "") !== (d.base[id] || ""));
+    }
+    function attCommitDraft() {
+      const d = attDraft;
+      if (!d) return;
+      attDraft = null;
+      const ids = attDiffIds(d);
+      if (ids.length) {
+        /* apply only what the admin changed, so edits made meanwhile on another device are not overwritten */
+        const cur = Object.assign({}, appState.attendance[d.iso] || {});
+        ids.forEach((id) => { if (d.rec[id]) cur[id] = d.rec[id]; else delete cur[id]; });
+        if (Object.keys(cur).length) appState.attendance[d.iso] = cur;
+        else delete appState.attendance[d.iso];
+        saveLocalState(true);
+        renderEligibilityChart();
+      }
+      attRefreshBar();
+    }
+    function attEnsureBar() {
+      let bar = document.getElementById("att-save-bar");
+      if (bar) return bar;
+      bar = document.createElement("div");
+      bar.id = "att-save-bar";
+      bar.innerHTML = '<span id="att-save-msg"></span><button type="button" id="att-discard-btn">Discard</button><button type="button" id="att-save-btn">Save</button>';
+      document.body.appendChild(bar);
+      bar.querySelector("#att-save-btn").onclick = function () { window.saveDayAttendance(); };
+      bar.querySelector("#att-discard-btn").onclick = function () { window.discardDayAttendance(); };
+      const v = document.getElementById("view-daily");
+      if (v && window.MutationObserver) new MutationObserver(attRefreshBar).observe(v, { attributes: true, attributeFilter: ["class"] });
+      return bar;
+    }
+    function attRefreshBar() {
+      const bar = attEnsureBar();
+      const n = attDraft ? attDiffIds(attDraft).length : 0;
+      const v = document.getElementById("view-daily");
+      bar.classList.toggle("show", n > 0 && !!v && !v.classList.contains("hidden"));
+      const msg = document.getElementById("att-save-msg");
+      if (msg) msg.textContent = n + " unsaved " + (n === 1 ? "change" : "changes");
+    }
+    function attAfterEdit() {
+      if (attDraft && !attDiffIds(attDraft).length) attDraft = null;
+      attRefreshBar();
+    }
+    function attPaintRow(id) {
+      const cur = attDayRec(selectedDateStr)[id] || "";
+      document.querySelectorAll("#daily-rollcall-list [data-act]").forEach((box) => {
+        if (box.getAttribute("data-act") !== String(id)) return;
+        ["P", "A", "X"].forEach((k, i) => {
+          const b = box.children[i];
+          if (!b) return;
+          const m = ATT_BTN[k];
+          (cur === k ? m.off : m.on).split(" ").forEach((c) => b.classList.remove(c));
+          (cur === k ? m.on : m.off).split(" ").forEach((c) => b.classList.add(c));
+        });
+      });
+    }
+    function attPaintSummary() {
+      const pill = document.getElementById("rollcall-summary-pill");
+      if (!pill) return;
+      const rec = attDayRec(selectedDateStr);
+      let p = 0, a = 0, x = 0;
+      appState.trainees.forEach((tr) => {
+        const v = rec[tr.id];
+        if (v === "P") p++; else if (v === "A") a++; else if (v === "X") x++;
+      });
+      pill.textContent = `${p} P / ${a} A` + (x ? ` / ${x} P/A` : "");
+    }
+    function attBulkEdit(fn) {
+      const rec = attBeginDraft();
+      fn(rec);
+      attAfterEdit();
+      renderDailyRollCall(false);
+    }
+    /* used when attendance is edited from the trainee report / admin form while a draft is open */
+    function attSyncExternal(iso, id, status) {
+      if (!attDraft || attDraft.iso !== iso) return;
+      if (status && status !== "CLEAR") { attDraft.rec[id] = status; attDraft.base[id] = status; }
+      else { delete attDraft.rec[id]; delete attDraft.base[id]; }
+      attRefreshBar();
+    }
+
+    window.saveDayAttendance = function () {
+      if (!attDraft) return;
+      attCommitDraft();
+      renderDailyRollCall(false);
+      showToast("Attendance saved", "success");
+    };
+    window.discardDayAttendance = function () {
+      if (!attDraft) return;
+      attDraft = null;
+      attRefreshBar();
+      renderDailyRollCall(false);
+      showToast("Changes discarded", "info");
+    };
+    window.addEventListener("beforeunload", function (e) {
+      if (attDraft && attDiffIds(attDraft).length) { e.preventDefault(); e.returnValue = ""; }
+    });
+
     function toggleTraineeAttendance(traineeId, status) {
       if (!isAdminUnlocked || isHolidayDate(selectedDateStr)) return;
-      if (!appState.attendance[selectedDateStr]) appState.attendance[selectedDateStr] = {};
-      if (appState.attendance[selectedDateStr][traineeId] === status) {
-        delete appState.attendance[selectedDateStr][traineeId];
-      } else {
-        appState.attendance[selectedDateStr][traineeId] = status;
-      }
-      saveLocalState(true);
-      renderDailyRollCall(false);
-      renderEligibilityChart();
-      if (window.lucide) lucide.createIcons();
+      const rec = attBeginDraft();
+      if (rec[traineeId] === status) delete rec[traineeId];
+      else rec[traineeId] = status;
+      attPaintRow(traineeId);
+      attPaintSummary();
+      attAfterEdit();
     }
 
     function markAllPresent() {
       if (!isAdminUnlocked || isHolidayDate(selectedDateStr)) return;
-      appState.attendance[selectedDateStr] = {};
-      appState.trainees.forEach((tr) => {
-        appState.attendance[selectedDateStr][tr.id] = "P";
+      attBulkEdit((rec) => {
+        Object.keys(rec).forEach((k) => delete rec[k]);
+        appState.trainees.forEach((tr) => { rec[tr.id] = "P"; });
       });
-      saveLocalState(true);
-      renderDailyRollCall();
-      renderEligibilityChart();
-      showToast("All trainees marked Present", "success");
+      showToast("All marked Present — tap Save to apply", "info");
     }
 
     function markAllAbsent() {
       if (!isAdminUnlocked || isHolidayDate(selectedDateStr)) return;
-      appState.attendance[selectedDateStr] = {};
-      appState.trainees.forEach((tr) => {
-        appState.attendance[selectedDateStr][tr.id] = "A";
+      attBulkEdit((rec) => {
+        Object.keys(rec).forEach((k) => delete rec[k]);
+        appState.trainees.forEach((tr) => { rec[tr.id] = "A"; });
       });
-      saveLocalState(true);
-      renderDailyRollCall();
-      renderEligibilityChart();
-      showToast("All trainees marked Absent", "info");
+      showToast("All marked Absent — tap Save to apply", "info");
     }
 
     function clearDayAttendance() {
       if (!isAdminUnlocked) return;
-      delete appState.attendance[selectedDateStr];
-      saveLocalState(true);
-      renderDailyRollCall();
-      renderEligibilityChart();
-      showToast("Cleared attendance for selected date", "info");
+      attBulkEdit((rec) => { Object.keys(rec).forEach((k) => delete rec[k]); });
+      showToast("Day cleared — tap Save to apply", "info");
     }
 
     function openHolidayEditorModal() {
@@ -8961,15 +9089,12 @@ service cloud.firestore {
     function applyPartialAttendance() {
       if (!isAdminUnlocked || isHolidayDate(selectedDateStr)) return;
       const presentSet = new Set(getPartialRegularTraineeIds());
-      appState.attendance[selectedDateStr] = {};
-      appState.trainees.forEach((tr) => {
-        appState.attendance[selectedDateStr][tr.id] = presentSet.has(tr.id) ? "P" : "A";
+      attBulkEdit((rec) => {
+        Object.keys(rec).forEach((k) => delete rec[k]);
+        appState.trainees.forEach((tr) => { rec[tr.id] = presentSet.has(tr.id) ? "P" : "A"; });
       });
-      saveLocalState(true);
-      renderDailyRollCall();
-      renderEligibilityChart();
       closeModal("modal-partial-attendance");
-      showToast("Partial Present/Absent applied", "success");
+      showToast("Partial Present/Absent applied — tap Save to apply", "info");
     }
 
     function handleSaveCompleteInternalExam(e) {
@@ -12088,6 +12213,7 @@ service cloud.firestore {
       } else {
         appState.attendance[iso][traineeId] = status;
       }
+      attSyncExternal(iso, traineeId, status);
       saveLocalState(true);
       renderTraineeReportModal();
       renderDailyRollCall(false);
@@ -12598,6 +12724,7 @@ service cloud.firestore {
       } else {
         appState.attendance[iso][id] = status;
       }
+      attSyncExternal(iso, id, status);
       saveLocalState(true);
       syncAdminDirectAttendanceUI();
       renderAllViews();
@@ -17561,11 +17688,14 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
     if (isHolidayDate(selectedDateStr)) { showToast("Selected date is a holiday", "info"); return; }
     var prev = sortedPrevDate();
     if (!prev) { showToast("No earlier attendance to copy", "info"); return; }
-    var cur = appState.attendance[selectedDateStr];
+    var cur = attDayRec(selectedDateStr);
     if (cur && Object.keys(cur).length && !confirm("Replace today's marks with " + formatDisplayDate(prev) + "?")) return;
-    appState.attendance[selectedDateStr] = Object.assign({}, appState.attendance[prev]);
-    saveLocalState(true); renderDailyRollCall(); renderEligibilityChart();
-    showToast("Copied from " + formatDisplayDate(prev), "success");
+    var src = appState.attendance[prev];
+    attBulkEdit(function (rec) {
+      Object.keys(rec).forEach(function (k) { delete rec[k]; });
+      Object.keys(src).forEach(function (k) { rec[k] = src[k]; });
+    });
+    showToast("Copied from " + formatDisplayDate(prev) + " — tap Save to apply", "info");
   };
   window.markRollRange = function (status) {
     if (!isAdminUnlocked || isHolidayDate(selectedDateStr)) return;
@@ -17573,15 +17703,14 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
     var b = parseInt(document.getElementById("rr-to").value, 10);
     if (isNaN(a) || isNaN(b)) { showToast("Enter From and To roll numbers", "error"); return; }
     if (a > b) { var t = a; a = b; b = t; }
-    var day = appState.attendance[selectedDateStr] = appState.attendance[selectedDateStr] || {};
-    var n = 0;
+    var ids = [];
     appState.trainees.forEach(function (tr) {
       var r = parseInt(String(tr.rno || "").replace(/\D/g, ""), 10);
-      if (!isNaN(r) && r >= a && r <= b) { day[tr.id] = status; n++; }
+      if (!isNaN(r) && r >= a && r <= b) ids.push(tr.id);
     });
-    if (!n) { showToast("No trainees in that roll range", "info"); return; }
-    saveLocalState(true); renderDailyRollCall(); renderEligibilityChart();
-    showToast(n + " marked " + (status === "P" ? "Present" : status === "X" ? "Proxy (P/A)" : "Absent"), "success");
+    if (!ids.length) { showToast("No trainees in that roll range", "info"); return; }
+    attBulkEdit(function (rec) { ids.forEach(function (id) { rec[id] = status; }); });
+    showToast(ids.length + " marked " + (status === "P" ? "Present" : status === "X" ? "Proxy (P/A)" : "Absent") + " — tap Save to apply", "info");
   };
   window.openLowAttendanceAlert = function () {
     if (!isAdminUnlocked) return;
@@ -33071,6 +33200,166 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     window.addEventListener("load", function () { applyBar(); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
+
+<script id="att-share-png-script">
+(function () {
+  var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  var W = 1080, PAD = 48;
+
+  function sortedByRno(arr) {
+    return arr.slice().sort(function (x, y) {
+      return String(x.rno || "").localeCompare(String(y.rno || ""), undefined, { numeric: true });
+    });
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  /* One layout routine: measure pass (draw=false) gives the height, second pass paints. */
+  function paint(ctx, d, draw) {
+    var y = 0;
+    if (draw) {
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, d.height);
+      ctx.fillStyle = "#f59e0b"; ctx.fillRect(0, 0, W, 10);
+    }
+    y = PAD + 10;
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "700 24px " + FONT;
+    if (draw) { ctx.fillStyle = "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("DAILY ATTENDANCE", PAD, y + 24); }
+    y += 24 + 22;
+    ctx.font = "800 56px " + FONT;
+    if (draw) { ctx.fillStyle = "#ffffff"; ctx.fillText(d.dateLabel, PAD, y + 50); }
+    y += 50 + 34;
+
+    /* count pills */
+    var pills = [
+      [d.p, "Present", "rgba(16,185,129,0.16)", "rgba(16,185,129,0.5)", "#6ee7b7"],
+      [d.a, "Absent", "rgba(244,63,94,0.16)", "rgba(244,63,94,0.5)", "#fda4af"],
+      [d.total, "Total", "rgba(148,163,184,0.16)", "rgba(148,163,184,0.45)", "#e2e8f0"]
+    ];
+    var x = PAD, ph = 84;
+    pills.forEach(function (p) {
+      ctx.font = "800 46px " + FONT; var nw = ctx.measureText(String(p[0])).width;
+      ctx.font = "700 26px " + FONT; var lw = ctx.measureText(p[1]).width;
+      var w = 26 + nw + 12 + lw + 26;
+      if (draw) {
+        rr(ctx, x, y, w, ph, 26); ctx.fillStyle = p[2]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = p[3]; ctx.stroke();
+        ctx.fillStyle = p[4]; ctx.textAlign = "left";
+        ctx.font = "800 46px " + FONT; ctx.fillText(String(p[0]), x + 26, y + 58);
+        ctx.font = "700 26px " + FONT; ctx.fillText(p[1], x + 26 + nw + 12, y + 57);
+      }
+      x += w + 16;
+    });
+    if (draw) { ctx.font = "800 36px " + FONT; ctx.fillStyle = "#fbbf24"; ctx.textAlign = "left"; ctx.fillText(d.pct + "%", x + 6, y + 56); }
+    y += ph + 38;
+
+    /* name sections */
+    function section(title, list, tc, bg, bd, fg) {
+      if (!list.length) return;
+      if (draw) { ctx.fillStyle = "rgba(148,163,184,0.25)"; ctx.fillRect(PAD, y, W - PAD * 2, 2); }
+      y += 34;
+      ctx.font = "800 28px " + FONT;
+      if (draw) { ctx.fillStyle = tc; ctx.textAlign = "left"; ctx.fillText(title + " (" + list.length + ")", PAD, y + 26); }
+      y += 26 + 20;
+      var cx = PAD, ch = 60, gap = 14;
+      ctx.font = "600 30px " + FONT;
+      list.forEach(function (t) {
+        var label = (t.rno ? String(t.rno) + ". " : "") + (t.name || "");
+        var w = ctx.measureText(label).width + 44;
+        if (cx + w > W - PAD && cx > PAD) { cx = PAD; y += ch + gap; }
+        if (draw) {
+          rr(ctx, cx, y, w, ch, 30); ctx.fillStyle = bg; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = bd; ctx.stroke();
+          ctx.fillStyle = fg; ctx.textAlign = "left"; ctx.font = "600 30px " + FONT; ctx.fillText(label, cx + 22, y + 40);
+        }
+        cx += w + gap;
+      });
+      y += ch + 34;
+    }
+    section("PRESENT", d.present, "#34d399", "rgba(16,185,129,0.12)", "rgba(16,185,129,0.4)", "#a7f3d0");
+    section("ABSENT", d.absent, "#fb7185", "rgba(244,63,94,0.12)", "rgba(244,63,94,0.4)", "#fecdd3");
+
+    /* small watermark */
+    y += 4;
+    if (draw) {
+      ctx.font = "600 22px " + FONT; ctx.fillStyle = "rgba(148,163,184,0.75)"; ctx.textAlign = "right";
+      ctx.fillText("Soboro \u2022 by DEVIT", W - PAD, y + 22);
+    }
+    y += 22 + PAD * 0.7;
+    return Math.ceil(y);
+  }
+
+  function buildCanvas(iso, b) {
+    /* Proxy (P/A) trainees are deliberately left out of the image and of its totals. */
+    var P = sortedByRno(b.present), A = sortedByRno(b.absent);
+    var total = P.length + A.length;
+    var d = {
+      dateLabel: formatDayAndDate(iso), p: P.length, a: A.length, total: total,
+      pct: total ? Math.round((P.length / total) * 100) : 0, present: P, absent: A, height: 0
+    };
+    var c = document.createElement("canvas"); c.width = W; c.height = 10;
+    d.height = paint(c.getContext("2d"), d, false);
+    c.height = d.height;
+    paint(c.getContext("2d"), d, true);
+    return c;
+  }
+
+  function toBlob(c) {
+    return new Promise(function (res, rej) {
+      if (c.toBlob) c.toBlob(function (bl) { bl ? res(bl) : rej(new Error("PNG failed")); }, "image/png");
+      else rej(new Error("PNG not supported"));
+    });
+  }
+
+  window.shareDayAttendancePNG = async function () {
+    try {
+      var iso = selectedDateStr || getTodayISO();
+      var b = getDayAttendanceBuckets(iso);
+      if (!b.present.length && !b.absent.length) { showToast("Nothing to share for this date", "info"); return; }
+      var blob = await toBlob(buildCanvas(iso, b));
+      var name = "Soboro-attendance-" + iso + ".png";
+      var file = new File([blob], name, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: "Attendance " + formatDisplayDate(iso) }); return; }
+        catch (e) { if (e && e.name === "AbortError") return; }
+      }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a"); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      showToast("PNG saved \u2014 open WhatsApp and attach it", "info");
+    } catch (e) { console.error(e); showToast("Couldn\u2019t create the image", "error"); }
+  };
+
+  function addButton() {
+    var el = document.getElementById("today-att-strip");
+    if (!el) return;
+    var old = document.getElementById("att-share-row"); if (old) old.remove();
+    var iso = selectedDateStr || getTodayISO();
+    if (getHolidayEntry(iso)) return;
+    var b = getDayAttendanceBuckets(iso);
+    if (!b.present.length && !b.absent.length) return;
+    var row = document.createElement("div");
+    row.id = "att-share-row"; row.className = "mt-2.5 flex justify-end";
+    row.innerHTML = '<button type="button" onclick="shareDayAttendancePNG()" class="px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-1.5 btn-tap">' +
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>Share PNG on WhatsApp</button>';
+    el.appendChild(row);
+  }
+
+  var orig = window.renderTodayAttStrip;
+  if (typeof orig === "function") {
+    window.renderTodayAttStrip = function () {
+      var r = orig.apply(this, arguments);
+      try { addButton(); } catch (e) { console.error(e); }
+      return r;
+    };
+    window.renderTodayAttStrip();
+  }
 })();
 </script>
 

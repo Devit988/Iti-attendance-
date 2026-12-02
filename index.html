@@ -33315,8 +33315,8 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   }
 
   function buildCanvas(iso, b) {
-    /* Proxy (P/A) trainees are deliberately left out of the image and of its totals. */
-    var P = sortedByRno(b.present), A = sortedByRno(b.absent);
+    /* Proxy (P/A) trainees appear as plain Present in the image (no P/A label anywhere). */
+    var P = sortedByRno(b.present.concat(b.proxy || [])), A = sortedByRno(b.absent);
     var total = P.length + A.length;
     var d = {
       dateLabel: formatDayAndDate(iso), p: P.length, a: A.length, total: total,
@@ -33340,7 +33340,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     try {
       var iso = selectedDateStr || getTodayISO();
       var b = getDayAttendanceBuckets(iso);
-      if (!b.present.length && !b.absent.length) { showToast("Nothing to share for this date", "info"); return; }
+      if (!b.present.length && !b.absent.length && !(b.proxy && b.proxy.length)) { showToast("Nothing to share for this date", "info"); return; }
       var blob = await toBlob(buildCanvas(iso, b));
       var name = "Soboro-attendance-" + iso + ".png";
       var file = new File([blob], name, { type: "image/png" });
@@ -33363,7 +33363,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var iso = selectedDateStr || getTodayISO();
     if (getHolidayEntry(iso)) return;
     var b = getDayAttendanceBuckets(iso);
-    if (!b.present.length && !b.absent.length) return;
+    if (!b.present.length && !b.absent.length && !(b.proxy && b.proxy.length)) return;
     var row = document.createElement("div");
     row.id = "att-share-row"; row.className = "mt-2.5 flex justify-end";
     row.innerHTML = '<button type="button" onclick="shareDayAttendancePNG()" class="px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-1.5 btn-tap">' +

@@ -11,7 +11,7 @@
   var EXPIRE_MS = C.EXPIRE_MS, INVITE_BASE = C.INVITE_BASE, SHOWCASE_NAMES = C.SHOWCASE_NAMES, TAU = C.TAU;
   var alpha = C.alpha, autoModeNow = C.autoModeNow, autoNext = C.autoNext, autoPillHTML = C.autoPillHTML;
   var autoRotateOn = C.autoRotateOn, avatarLabelOf = C.avatarLabelOf, avatarPickerInnerHTML = C.avatarPickerInnerHTML, bracketHTML = C.bracketHTML;
-  var bracketMatchLabel = C.bracketMatchLabel, bright = C.bright, camModeNow = C.camModeNow, cardCastDomFx = C.cardCastDomFx;
+  var bracketMatchLabel = C.bracketMatchLabel, bright = C.bright, calloutsModeNow = C.calloutsModeNow || function () { return "minimal"; }, camModeNow = C.camModeNow, cardCastDomFx = C.cardCastDomFx;
   var cardGainFx = C.cardGainFx, cinematicFxOn = C.cinematicFxOn, clearOnlineRoom = C.clearOnlineRoom, colorPickerHTML = C.colorPickerHTML;
   var copyText = C.copyText, cycleSpeed = C.cycleSpeed, drawCardCastList = C.drawCardCastList, drawPaintedPowerCard = C.drawPaintedPowerCard;
   var ecoNow = C.ecoNow, esc = C.esc, fbErr = C.fbErr, finMark = C.finMark;
@@ -153,9 +153,28 @@
       ldCam.ty = Math.max(full * (1 - ldCam.k), Math.min(0, full / 2 - (ldCam.y + padY) * ldCam.k));
     }
     function ldPop(txt, x, y, col, dur, opts) {
-      if (!size) return;
+      if (!size || !txt) return;
       opts = opts || {};
-      ldTexts.push({ txt: txt, x: (opts.banner || opts.screen) ? x : Math.max(size * 0.16, Math.min(size * 0.84, x)), y: (opts.banner || opts.screen) ? y : Math.max(size * 0.1, y), col: col || "#fde047", t0: performance.now(), dur: dur || 1080, banner: !!opts.banner, screen: !!opts.screen, fsz: opts.fsz || 0 });
+      var cm = calloutsModeNow();
+      if (cm === "off" && !opts.win) return;
+      if (cm === "minimal" && opts.minor) return;
+      var isCenter = !!(opts.banner || opts.screen);
+      var px = isCenter ? x : Math.max(size * 0.16, Math.min(size * 0.84, x));
+      var py = isCenter ? y : Math.max(size * 0.1, y);
+      if (isCenter && !opts.win) {
+        for (var ci = ldTexts.length - 1; ci >= 0; ci--) {
+          if (ldTexts[ci].banner || ldTexts[ci].screen) ldTexts.splice(ci, 1);
+        }
+      } else if (!isCenter) {
+        var wIdxs = [], wi;
+        for (wi = 0; wi < ldTexts.length; wi++) if (!ldTexts[wi].banner && !ldTexts[wi].screen) wIdxs.push(wi);
+        while (wIdxs.length >= 2) {
+          var dr = wIdxs.shift();
+          ldTexts.splice(dr, 1);
+          for (var u = 0; u < wIdxs.length; u++) wIdxs[u]--;
+        }
+      }
+      ldTexts.push({ txt: txt, x: px, y: py, col: col || "#fde047", t0: performance.now(), dur: Math.min(dur || 1080, opts.win ? 4000 : 1150), banner: !!opts.banner, screen: !!opts.screen, fsz: opts.fsz || 0 });
     }
     function ldFlyCard(x, y, kind, seat) {
       if (!size || REDUCE) return;
@@ -1496,7 +1515,10 @@
     /* ---------------------------------------------------------------
      * FX helpers
      * --------------------------------------------------------------- */
-    function toast(txt, col) {
+    function toast(txt, col, minor) {
+      var cm = calloutsModeNow();
+      if (cm === "off") return;
+      if (cm === "minimal" && minor) return;
       var el = q("#ld-toast", host); if (!el) return;
       el.textContent = txt; el.style.setProperty("--tc", col || "#f59e0b");
       el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
@@ -1889,7 +1911,7 @@
       if (!bonus && ldIsLocal() && prevTurn !== nextTurn && !st.players[nextTurn].bot && !st.players[nextTurn].pilot) {
         showHandoffBanner(q(".lx-bw", host), st.players[nextTurn].name, st.players[nextTurn].color);
       } else if (!bonus && isMyTurn && !ldIsLocal()) {
-        toast("🎲 YOUR TURN", st.players[nextTurn].color);
+        toast("🎲 YOUR TURN", st.players[nextTurn].color, true);
       }
       if (rm && isActor) pushOnlineState(nextTurn, -1, msg);
       ldSaveGame();
@@ -2194,8 +2216,8 @@
       var wSub = (st && st.teams) ? st.players.filter(function (pp) { return pp.team === pl.team; }).map(function (pp) { return pp.name; }).join(" & ") : pl.name;
       flash("#fde047");
       if (size) {
-        ldPop(wHead, size * 0.5, size * 0.41, "#fde047", 3600, { banner: true, fsz: Math.max(18, Math.round(size * 0.072)) });
-        ldPop(wSub, size * 0.5, size * 0.56, "#ffffff", 3600, { banner: true, fsz: Math.max(14, Math.round(size * 0.048)) });
+        ldPop(wHead, size * 0.5, size * 0.41, "#fde047", 3600, { banner: true, win: true, fsz: Math.max(18, Math.round(size * 0.072)) });
+        ldPop(wSub, size * 0.5, size * 0.56, "#ffffff", 3600, { banner: true, win: true, fsz: Math.max(14, Math.round(size * 0.048)) });
         spawnRing(size * 0.5, size * 0.5, "#fde047", size * 0.42);
         spawnSparks(size * 0.5, size * 0.5, "#fde047", 24);
       }
@@ -2941,7 +2963,7 @@ function preview(c, cw, t) {
           return;
         }
         if (st.sixes === 2) playCrowd("cheer");
-        toast(st.sixes === 2 ? "DOUBLE SIX! 🔥🔥" : "SIX! 🔥", pl.color);
+        toast(st.sixes === 2 ? "DOUBLE SIX! 🔥🔥" : "SIX! 🔥", pl.color, st.sixes !== 2);
         feed("🎲 " + pl.name + " rolled a SIX" + (st.sixes === 2 ? " — one more and the turn is lost!" : "!"));
         spawnSparks(size / 2, size / 2, pl.color, 18);
       } else { st.sixes = 0; }
@@ -2967,7 +2989,12 @@ function preview(c, cw, t) {
         later(function () { executeTokenMove(st.turn, pick, val, true); }, api.dur(600));
         return;
       }
-      var uniq = valid.filter(function (v, i) { return valid.findIndex(function (w) { return pl.tokens[w] === pl.tokens[v]; }) === i; });   /* pieces on the same spot (e.g. two in the yard) count as one choice */
+      var prefValid = (st.revenge && val === 6) ? valid.slice().sort(function (a, b) {
+        var ra = (pl.tokens[a] < 0 && pl.revenge && pl.revenge[a]) ? 1 : 0;
+        var rb = (pl.tokens[b] < 0 && pl.revenge && pl.revenge[b]) ? 1 : 0;
+        return ra - rb;
+      }) : valid;
+      var uniq = prefValid.filter(function (v, i) { return prefValid.findIndex(function (w) { return pl.tokens[w] === pl.tokens[v]; }) === i; });   /* pieces on the same spot (e.g. two in the yard) count as one choice; saves Revenge tokens when rolling 6 */
       var mode = autoModeNow(ldIsLocal()), pilot = ldIsPilot();
       if (pilot) {
         var pb = bestMove(pl, valid, val);
@@ -3635,7 +3662,7 @@ function preview(c, cw, t) {
           var nfo = el.querySelector(".lx-nfo");
           if (nfo) {
             var kl = nfo.querySelector(".lx-kill-tag");
-            var needKill = !!(st.capUnlock && !p.unlocked && !p.done && !st.winner);
+            var needKill = !!(st.capUnlock && !st.bounty && !p.unlocked && !p.done && !st.winner);
             if (needKill && !kl) {
               kl = document.createElement("span");
               kl.className = "lx-kill-tag";
@@ -4257,7 +4284,12 @@ function preview(c, cw, t) {
                 if (nxt === "pilot") {
                   ldFlashAndMove(plA, bm.t, st.dice, "🤖 PILOT");
                 } else if (nxt === "smart") {
-                  var uniqA = st.validTokens.filter(function (v, i) { return st.validTokens.findIndex(function (w) { return plA.tokens[w] === plA.tokens[v]; }) === i; });
+                  var prefA = (st.revenge && st.dice === 6) ? st.validTokens.slice().sort(function (a, b) {
+                    var ra = (plA.tokens[a] < 0 && plA.revenge && plA.revenge[a]) ? 1 : 0;
+                    var rb = (plA.tokens[b] < 0 && plA.revenge && plA.revenge[b]) ? 1 : 0;
+                    return ra - rb;
+                  }) : st.validTokens;
+                  var uniqA = prefA.filter(function (v, i) { return prefA.findIndex(function (w) { return plA.tokens[w] === plA.tokens[v]; }) === i; });
                   var finsA = uniqA.filter(function (t) { return plA.tokens[t] >= 0 && ldDestStep(plA, plA.tokens[t], st.dice) === 56; });
                   var hasCapA = uniqA.some(function (t) { return scoreMove(plA, t, st.dice).why === "capture an opponent"; });
                   if (uniqA.length === 1) ldFlashAndMove(plA, uniqA[0], st.dice, "⚡ AUTO");

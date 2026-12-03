@@ -127,7 +127,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
-    diceThrow: "classic", density: "cozy", watermark: "",
+    diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal",
     sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
@@ -252,6 +252,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function cinematicFxOn() { return P.cinematicFx !== false; }
   function audioDynOn() { return P.audioDyn !== false; }
   function autoRotateOn() { return P.autoRotate !== false; }
+  function calloutsModeNow() { return (P.callouts === "full" || P.callouts === "off") ? P.callouts : "minimal"; }
 
   /* ---- 1-Tap Online Room Rejoin (persists active room code for 6 hours) ---- */
   var ROOM_SAVE_KEY = "iti_ag_room_v1";
@@ -672,7 +673,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
   var PC_IMG = {};
   (function preloadCardArt() {
-    [["gold", "pc_gold"], ["shield", "pc_shield"], ["nudge", "pc_nudge"]].forEach(function (pair) {
+    [["gold", "pc_gold"], ["shield", "pc_shield"], ["nudge", "pc_nudge"], ["flute", "pc_flute"], ["trap", "pc_trap"]].forEach(function (pair) {
       try { var im = new Image(); im.src = "assets/" + pair[1] + ".png"; PC_IMG[pair[0]] = im; } catch (e) { }
     });
   })();
@@ -1235,6 +1236,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof s.showFps === "boolean") p.showFps = s.showFps;
       if (["classic", "high", "slam", "flick"].indexOf(s.diceThrow) >= 0) p.diceThrow = s.diceThrow;
       if (s.density === "cozy" || s.density === "compact") p.density = s.density;
+      if (s.callouts === "full" || s.callouts === "minimal" || s.callouts === "off") p.callouts = s.callouts;
       if (typeof s.watermark === "string") p.watermark = normWatermark(s.watermark);
       if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
       if (typeof s.monsterSnakes === "boolean") p.monsterSnakes = s.monsterSnakes;
@@ -2617,6 +2619,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "biteStyle" && ["classic", "dramatic", "cartoon", "horror", "quick", "venom", "inferno", "electric", "frost"].indexOf(val) < 0) return false;
     if (key === "diceThrow" && ["classic", "high", "slam", "flick"].indexOf(val) < 0) return false;
     if (key === "density" && val !== "cozy" && val !== "compact") return false;
+    if (key === "callouts" && val !== "full" && val !== "minimal" && val !== "off") return false;
     if (key === "watermark") val = normWatermark(val);
     if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "crowdAudio" || key === "showFps" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
@@ -3338,6 +3341,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     getAvatarSprite: function () { return null; },
     getPowerCardSprite: function () { return null; },
     getCrateSprite: function () { return null; },
+    getMudTrapSprite: function () { return null; },
     ensureAvatarArt: function () { },
     ensureAllAvatarPacks: function () { },
     paintPiecePickers: paintPiecePickers,
@@ -3359,6 +3363,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     makeMatchRng: makeMatchRng,
     getWatermark: function () { return P.watermark || ""; },
     getDiceThrow: function () { return P.diceThrow || "classic"; },
+    getCallouts: calloutsModeNow,
     vibrate: vibrate,
     toggleStudio: toggleInGameStudio,
     speed: function () { return agShowcaseFast ? 2 : P.speed; },
@@ -3384,21 +3389,19 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       var isLudo = game === "ludo";
       var items = isLudo ? [
         ["🎲", "<b>Roll a 6</b> to bring a piece out of your yard and earn a bonus roll. Rolling <b>three 6s</b> in a row skips your turn."],
-        ["⭐", "<b>Safe Stars</b> protect all pieces sitting on them from being captured."],
-        ["⚔️", "<b>Captures &amp; Home:</b> Landing on a rival sends them back to their yard and awards a bonus roll plus a <b>Power Card</b>."],
+        ["⭐", "<b>Safe Stars &amp; Teleport:</b> Safe Stars protect pieces from capture. Enable <b>✨ Star Teleport</b> to spend a 6 on a Star and warp straight to the next clockwise Safe Star."],
+        ["⚔️", "<b>Captures &amp; Home:</b> Landing on a rival sends them back to their yard and awards a bonus roll plus a <b>Power Card</b>. Multi-captures trigger <b>Double / Triple KO!</b> combos."],
         ["🎴", "<b>Power Cards (Offline):</b> Use <b>✨ 6</b> (guaranteed 6), <b>🛡️ Shield</b> (blocks captures until next turn), or <b>🧲 ±1 Nudge</b> (shift your dice by +1 or -1 after rolling; tapping Keep refunds it)."],
-        ["🤝", "<b>2v2 Team Mode (4P):</b> Opposite corners pair up (Red+Yellow vs Green+Blue). Teammates can't capture each other and win together once all team pieces reach Home."],
-        ["🕹️", "<b>Arcade &amp; House Rules:</b> Toggle <b>⚡ 15T Points Rush</b> (most points in 15 rounds wins), <b>⚔️ Kill to Enter</b> (score 1 capture to unlock Home), <b>🧱 Blockades</b> (2+ allied pieces block rivals), <b>💀 Sudden Death</b> (Safe Stars vanish after Turn 35), or offline <b>🎁 Mystery Crates</b>."],
-        ["🎥", "<b>Controls &amp; Shortcuts:</b> Customize <b>Action Camera Zoom</b> &amp; Studio toggles anytime. Desktop keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge."]
+        ["🤝", "<b>2v2 Teams &amp; Safe Swap:</b> Opposite corners pair up and win once both teammates finish. With <b>🔄 2v2 Safe Swap</b>, a yard-stuck teammate can swap once per match onto their partner's Safe Star."],
+        ["🕹️", "<b>House Rules &amp; Brawl Modes:</b> Mix <b>⚔️ Bounty Hunt</b> (first to 5 KOs wins), <b>⚡ 15T Points Rush</b>, <b>🔓 Kill to Enter</b>, <b>🧱 Blockades</b>, <b>💀 Sudden Death</b> (no Safe Stars after T35), <b>🔥 Revenge Buff</b> &amp; <b>⚡ Last-Stand</b> (exit yard on 5/6), <b>🎯 No-Mercy</b> (snipe at Home gate), <b>🌫️ Fog-of-War</b>, and <b>🎁 Mystery Crates</b>."],
+        ["🎥", "<b>Studio &amp; Shortcuts:</b> Tune <b>Camera Zoom</b>, <b>Board Pop-Up Callouts (Full/Minimal/Off)</b>, <b>Dice Throw Physics</b> &amp; <b>Compact Spacing</b> in Arena Studio. Keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge."]
       ] : [
-        ["🎯", "<b>Classic (100) or Sprint (50):</b> Race from Square 1 to the top tile. Pick <b>Exact</b>, <b>Bounce-Back</b> (rebound on overshoot), or <b>Relaxed</b> (any roll reaching the top wins) finish rules on Setup."],
-        ["🌫️", "<b>Fog of War &amp; Daily Maps:</b> Toggle <b>Fog of War</b> to shroud upper rows in twilight mist until players climb, or play today's fair <b>Daily IST Seeded Board</b> / tap <b>Shuffle</b> for a brand-new random map."],
-        ["🔥", "<b>Bonus Roll:</b> Rolling a <b>6</b> gives you an extra turn."],
-        ["🪜", "<b>Ladders &amp; Power Cards:</b> Climbing a ladder awards an offline <b>Power Card</b>: <b>✨ Lucky 6</b>, <b>🛡️ Snake Shield</b> (blocks a snake bite), or <b>🧲 ±1 Nudge</b> (+1/-1 dice shift; Keep refunds it)."],
-        ["👆", "<b>Tap-to-Inspect:</b> Tap any snake or ladder on the board to highlight its full path and see its exact jump (e.g. <code>28 → 84</code>)."],
-        ["🐍", "<b>Endgame &amp; Shifting Snakes:</b> <b>Endgame Slither</b> (default ON on Easy, optional on Medium/Hard) smoothly glides 1 snake at 75, 2 at 85, and 2–3 at 95 (36/42/46 on Sprint) one-by-one. Medium/Hard also shift periodically."],
-        ["🎁", "<b>Mystery Crates (Offline):</b> Enable on Setup to spawn glowing gift boxes on empty tiles—land on one for a random Power Card, +3 Turbo Hop, Free Shield, Bonus Roll, or an icy -2 Slip!"],
-        ["🎥", "<b>Controls &amp; Shortcuts:</b> Customize <b>Action Camera Zoom</b> &amp; <b>Eco FX</b> in Arena Studio. Desktop keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge."]
+        ["🎯", "<b>Classic (100), Sprint (50) &amp; Twin-Token:</b> Race 1 or <b>2 Twin Tokens</b> to the summit. Pick <b>Exact</b>, <b>Bounce-Back</b>, or <b>Relaxed</b> finish rules on Setup."],
+        ["🗺️", "<b>Maps &amp; Custom Builder:</b> Play <b>Standard</b>, <b>Daily IST</b>, <b>Shuffled</b>, or design your own layout in the <b>✏️ Board Builder</b> (playable offline and in Online Rooms)."],
+        ["🎴", "<b>5 Power Cards (Offline):</b> Earn <b>✨ Lucky 6</b>, <b>🛡️ Snake Shield</b>, <b>🧲 ±1 Nudge</b>, <b>🪈 Charmer Flute</b> (land on a snake tail to ride UP to its head), and <b>🟤 Trap-Setter</b> (drop a 2-turn Mud Trap behind you to halt rivals)."],
+        ["⚡", "<b>Board Twists &amp; Weather:</b> Toggle <b>🌬️ High Wind</b> (+1 odd / -1 even), <b>🌧️ Monsoon</b> (10s slide back 1), <b>✨ Golden Ladder</b> (2× XP + bonus roll), <b>☠️ Venom Poison</b> (-1 next roll on Viper/Mega bites), <b>⇄ Rival Swap Tiles</b>, <b>🪙 Coin Forge</b> (3 coins mint a card), <b>🌋 Escalation</b> (-1 ladder / +1 snake every 10 turns), <b>🔥 Sudden-Death Shrink</b>, <b>🌫️ Fog of War</b>, and <b>🎁 Mystery Crates</b>."],
+        ["🐍", "<b>Shifting &amp; Endgame Snakes:</b> <b>Endgame Slither</b> smoothly glides snakes at 75/85/95 (36/42/46 on Sprint). Medium &amp; Hard also support <b>Frequent / Normal / Rare</b> periodic shifts. Tap any snake or ladder to inspect its exact jump."],
+        ["🎥", "<b>Studio &amp; Shortcuts:</b> Adjust <b>Board Pop-Up Callouts (Full/Minimal/Off)</b>, <b>Camera Zoom</b> &amp; <b>Eco FX</b> in Arena Studio. Keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge, <b>F</b> Flute, <b>T</b> Mud Trap."]
       ];
       var m = document.createElement("div");
       m.id = "ag-rules-modal"; m.className = "ag-rules-bg";
@@ -3538,6 +3541,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     bracketHTML: bracketHTML,
     bracketMatchLabel: bracketMatchLabel,
     bright: bright,
+    calloutsModeNow: calloutsModeNow,
     camModeNow: camModeNow,
     cardCastDomFx: cardCastDomFx,
     cardGainFx: cardGainFx,
@@ -4243,11 +4247,19 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-few .lx-mid-p .lx-pbtn{padding:2.5px 9px;font-size:10px;margin-top:2px}",
         R + ".lx-pfoot{position:relative;z-index:5;background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:1px 0;gap:2px;overflow:visible}",
         R + ".lx-pfoot .lx-pstat{justify-content:center}",
-        R + ".lx-pfoot:has(.lx-pcards) .lx-pstat{position:static;transform:none;flex-wrap:nowrap;white-space:nowrap;gap:3px;margin:0 0 2px;pointer-events:none}",
-        R + ".lx-pfoot:has(.lx-pcards) .lx-lock," + R + ".lx-pfoot:has(.lx-pcards) .lx-need," + R + ".lx-pfoot:has(.lx-pcards) .lx-hot6{font-size:8.5px;padding:1.5px 5px;box-shadow:0 2px 6px rgba(0,0,0,.65)}",
-        R + ".lx-pfoot .lx-pcards{justify-content:center;gap:5px}",
-        R + ".lx-pfoot .lx-pcards .lx-pcd{position:relative;flex:0 0 auto;width:auto;height:clamp(52px,7.8dvh,72px);aspect-ratio:3/4;flex-direction:column;justify-content:center;align-items:center;padding:0;border-radius:9px;border:1.5px solid rgba(255,255,255,.35);background-color:rgba(15,23,42,.82);background-repeat:no-repeat;background-position:center;background-size:100% 100%;overflow:hidden;box-shadow:0 4px 10px -3px rgba(0,0,0,.72);--fy:-74px;transition:transform .22s cubic-bezier(.2,1.4,.4,1),filter .25s,opacity .25s,box-shadow .22s}",
-        R + ".lx-few .lx-pfoot .lx-pcards .lx-pcd{height:clamp(58px,8.8dvh,80px)}",
+        R + ".lx-pfoot:has(.lx-pcards) .lx-pstat{position:static;transform:none;flex-wrap:nowrap;white-space:nowrap;gap:3px;margin:0 0 1.5px;max-width:100%;overflow:hidden;pointer-events:none}",
+        R + ".lx-pfoot:has(.lx-pcards) .lx-pstat .lx-swap-btn{pointer-events:auto}",
+        R + ".lx-pfoot:has(.lx-pcards) .lx-lock," + R + ".lx-pfoot:has(.lx-pcards) .lx-need," + R + ".lx-pfoot:has(.lx-pcards) .lx-hot6," + R + ".lx-pfoot:has(.lx-pcards) .lx-buff{font-size:8.3px;padding:1.5px 5px;box-shadow:0 2px 6px rgba(0,0,0,.65)}",
+        R + ".lx-pfoot .lx-pcards{justify-content:center;gap:4px;width:100%;max-width:100%;min-width:0;overflow:visible}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd{position:relative;flex:0 1 auto;width:auto;max-width:calc((100% - 8px) / 3);height:clamp(48px,7.2dvh,68px);aspect-ratio:3/4;flex-direction:column;justify-content:center;align-items:center;padding:0;border-radius:9px;border:1.5px solid rgba(255,255,255,.35);background-color:rgba(15,23,42,.86);background-repeat:no-repeat;background-position:center;background-size:100% 100%;overflow:hidden;box-shadow:0 4px 10px -3px rgba(0,0,0,.72);--fy:-74px;transition:transform .22s cubic-bezier(.2,1.4,.4,1),filter .25s,opacity .25s,box-shadow .22s}",
+        R + ".lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)){gap:3px}",
+        R + ".lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd{flex:1 1 0;width:0;min-width:0;max-width:44px;height:auto;max-height:clamp(46px,6.8dvh,60px);border-radius:8px}",
+        R + ".lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)){gap:2px}",
+        R + ".lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:1 1 0;width:0;min-width:0;max-width:38px;height:auto;max-height:clamp(44px,6.3dvh,54px);border-radius:7px}",
+        R + ".lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd .lx-pemo{font-size:clamp(13px,2dvh,17px);margin-bottom:6px}",
+        R + ".lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd .lx-pemo{font-size:clamp(11px,1.7dvh,15px);margin-bottom:5px}",
+        R + ".lx-few .lx-pfoot .lx-pcards{gap:5px}",
+        R + ".lx-few .lx-pfoot .lx-pcards .lx-pcd," + R + ".lx-few .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," + R + ".lx-few .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 1 auto;width:auto;max-width:calc((100% - 20px) / 5);height:clamp(54px,8.2dvh,74px);max-height:74px;border-radius:9px}",
         R + ".lx-tcell .lx-pfoot .lx-pcards .lx-pcd{--fy:74px}",
         R + ".lx-pfoot .lx-pcards .lx-pcd .lx-pci{width:56%;height:auto;aspect-ratio:1;margin-bottom:10px}",
         R + ".lx-pfoot .lx-pcards .lx-pcd .lx-pcb{position:absolute;top:2.5px;left:2.5px;min-width:18px;height:14px;padding:0 3.5px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:rgba(10,14,28,.9);border:1px solid rgba(255,255,255,.55);color:#fff;font-size:8.5px;font-weight:900;line-height:1;letter-spacing:-.01em;text-shadow:0 1px 1px #000;box-shadow:0 2px 4px rgba(0,0,0,.55);z-index:2}",
@@ -4267,7 +4279,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-pfoot .lx-pcards .lx-pcd.trap.live{border-color:#fde68a;box-shadow:0 0 14px 2px rgba(217,119,6,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.on{animation:lxCardArm .45s cubic-bezier(.2,1.5,.4,1);border-color:#86efac;box-shadow:0 0 16px 3px rgba(74,222,128,.95),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.on b{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff!important}",
-        R + ".lx-pfoot .lx-pcards .lx-pcd.zero{opacity:.52;filter:grayscale(.68) brightness(.8);border-color:rgba(255,255,255,.18)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.zero{opacity:.64;filter:grayscale(.48) brightness(.86);border-color:rgba(255,255,255,.28)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.zero b{background:rgba(15,20,34,.88);color:#94a3b8!important}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.zero .lx-pcb{background:rgba(15,20,34,.88);color:#94a3b8;border-color:rgba(255,255,255,.22)}",
         R + ".lx-pfoot.lx-idle-tray{opacity:.78;filter:saturate(.88);transition:opacity .22s,filter .22s}",
@@ -4292,12 +4304,17 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
           R + ".lx-few .lx-pfoot .lx-pcards .lx-pcd{height:clamp(46px,7.4dvh,62px)}" +
         "}",
         "@media (max-width:719px),(orientation:portrait){" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 322px),calc(100vw - 2px));width:min(100%,calc(100dvh - 322px),calc(100vw - 2px));min-width:220px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 348px),calc(100vw - 2px));width:min(100%,calc(100dvh - 348px),calc(100vw - 2px));min-width:220px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 302px));width:min(100vw,calc(100dvh - 302px));min-width:220px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 308px),calc(100vw - 2px));width:min(100%,calc(100dvh - 308px),calc(100vw - 2px));min-width:220px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 334px),calc(100vw - 2px));width:min(100%,calc(100dvh - 334px),calc(100vw - 2px));min-width:220px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 288px));width:min(100vw,calc(100dvh - 288px));min-width:220px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 328px),calc(100vw - 2px));width:min(100%,calc(100dvh - 328px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards):has(.lx-pstat) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 358px),calc(100vw - 2px));width:min(100%,calc(100dvh - 358px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 354px),calc(100vw - 2px));width:min(100%,calc(100dvh - 354px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards):has(.lx-pstat) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 382px),calc(100vw - 2px));width:min(100%,calc(100dvh - 382px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 308px));width:min(100vw,calc(100dvh - 308px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards):has(.lx-pstat) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 338px));width:min(100vw,calc(100dvh - 338px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 314px),calc(100vw - 2px));width:min(100%,calc(100dvh - 314px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards):has(.lx-pstat) .lx-bw{width:min(100%,calc(100vh - 344px),calc(100vw - 2px));width:min(100%,calc(100dvh - 344px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 340px),calc(100vw - 2px));width:min(100%,calc(100dvh - 340px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 294px));width:min(100vw,calc(100dvh - 294px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards):has(.lx-pstat) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 324px));width:min(100vw,calc(100dvh - 324px));min-width:210px}" +
         "}",
         "#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd.live,#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd::after{animation:none!important}",
         "@media (prefers-reduced-motion:reduce){" + R + ".lx-pfoot .lx-pcards .lx-pcd," + R + ".lx-pfoot .lx-pcards .lx-pcd::after," + R + ".lx-mshake," + R + ".lx-dw-hit{animation:none!important}}",
@@ -4703,7 +4720,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", perGameMode: false, perGame: null, favPresets: [], boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -4734,6 +4751,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof base.showFps === "boolean") s.showFps = base.showFps;
       if (["classic", "high", "slam", "flick"].indexOf(base.diceThrow) >= 0) s.diceThrow = base.diceThrow;
       if (base.density === "cozy" || base.density === "compact") s.density = base.density;
+      if (base.callouts === "full" || base.callouts === "minimal" || base.callouts === "off") s.callouts = base.callouts;
       if (typeof base.watermark === "string") s.watermark = base.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
       if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
       if (typeof base.monsterSnakes === "boolean") s.monsterSnakes = base.monsterSnakes;
@@ -4793,6 +4811,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof saved.showFps === "boolean") s.showFps = saved.showFps;
       if (["classic", "high", "slam", "flick"].indexOf(saved.diceThrow) >= 0) s.diceThrow = saved.diceThrow;
       if (saved.density === "cozy" || saved.density === "compact") s.density = saved.density;
+      if (saved.callouts === "full" || saved.callouts === "minimal" || saved.callouts === "off") s.callouts = saved.callouts;
       if (typeof saved.watermark === "string") s.watermark = saved.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
       if (typeof saved.perGameMode === "boolean") s.perGameMode = saved.perGameMode;
       if (saved.perGame && typeof saved.perGame === "object") s.perGame = saved.perGame;
@@ -4902,7 +4921,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     scroll: null, palace: null, cyber: null, sakura: null, forge: null, ocean: null,
     pieces: {}, diceCv: {}, diceUrl: {}, centers: {},
     slHeads: null, slBossHead: null, slLadders: null,
-    avatars: {}, avatarUrls: {}, cpRoles: {}, cpRoleUrls: {}, powerCards: {}, powerCardUrls: {}, cratesLudo: [], cratesSnakes: [],
+    avatars: {}, avatarUrls: {}, cpRoles: {}, cpRoleUrls: {}, powerCards: {}, powerCardUrls: {}, cratesLudo: [], cratesSnakes: [], mudTrap: null,
     booted: false
   };
   var TEAM_COLS = [
@@ -5083,7 +5102,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
   function applyPowerCardCss() {
     try {
-      var rules = [], keys = ["gold", "shield", "nudge"], k, u;
+      var rules = [], keys = ["gold", "shield", "nudge", "flute", "trap"], k, u;
       var P = "#quiz-arena-root .lx-pfoot .lx-pcards .lx-pcd";
       var S3 = "#quiz-arena-root .lx-row.sl-three .lx-pfoot .lx-pcards .lx-pcd";
       for (var i = 0; i < keys.length; i++) {
@@ -5091,7 +5110,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         if (!u) continue;
         rules.push(P + "." + k + "{background-image:url(" + u + ")!important;background-color:transparent!important}");
         rules.push(P + "." + k + ":not(.live):not(.on){border-color:transparent}");
-        rules.push(P + "." + k + " .lx-pci{display:none!important}");
+        rules.push(P + "." + k + " .lx-pci," + P + "." + k + " .lx-pemo{display:none!important}");
       }
       if (!rules.length) return;
       /* Full-frame symmetrical card overlay rules (floating glossy corner pill + centered bottom nameplate text) */
@@ -5099,16 +5118,24 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       rules.push(P + ".gold .lx-pcb{background:linear-gradient(180deg,#f59e0b,#b45309)!important;border-color:#fef08a!important}");
       rules.push(P + ".shield .lx-pcb{background:linear-gradient(180deg,#0284c7,#1d4ed8)!important;border-color:#bae6fd!important}");
       rules.push(P + ".nudge .lx-pcb{background:linear-gradient(180deg,#9333ea,#6d28d9)!important;border-color:#e9d5ff!important}");
+      rules.push(P + ".flute .lx-pcb{background:linear-gradient(180deg,#10b981,#047857)!important;border-color:#a7f3d0!important}");
+      rules.push(P + ".trap .lx-pcb{background:linear-gradient(180deg,#d97706,#92400e)!important;border-color:#fde68a!important}");
       rules.push(P + ".zero .lx-pcb{background:rgba(15,23,42,.82)!important;border-color:rgba(255,255,255,.32)!important;color:#e2e8f0!important}");
       rules.push(P + ".on .lx-pcb," + S3 + ".on .lx-pcb{background:linear-gradient(180deg,#22c55e,#15803d)!important;border-color:#dcfce7!important;color:#ffffff!important;box-shadow:0 0 8px rgba(74,222,128,.7)!important}");
       rules.push(P + " b," + S3 + " b{position:absolute;left:11%;right:11%;bottom:9%;height:14.5%;margin:0;width:auto;padding:0!important;display:flex;align-items:center;justify-content:center;background:transparent!important;border-radius:999px;font-size:clamp(6.8px,1.1dvh,8.4px);line-height:1;letter-spacing:.03em;color:#f8fafc!important;text-shadow:0 1px 2px rgba(0,0,0,.95)!important;box-shadow:none!important;z-index:2}");
       rules.push(P + ".gold.has b," + P + ".gold.live b{color:#fef08a!important}");
       rules.push(P + ".shield.has b," + P + ".shield.live b{color:#e0f2fe!important}");
       rules.push(P + ".nudge.has b," + P + ".nudge.live b{color:#f5d0fe!important}");
+      rules.push(P + ".flute.has b," + P + ".flute.live b{color:#a7f3d0!important}");
+      rules.push(P + ".trap.has b," + P + ".trap.live b{color:#fde68a!important}");
       rules.push(P + ".zero b{background:transparent!important;color:#cbd5e1!important}");
       rules.push(P + ".on b," + S3 + ".on b{background:linear-gradient(180deg,#22c55e,#15803d)!important;color:#ffffff!important;box-shadow:0 0 6px rgba(74,222,128,.65)!important}");
       rules.push(S3 + " .lx-pcb{min-width:14px;height:12px;padding:0 3px;font-size:6.8px}");
       rules.push(S3 + " b{font-size:6.2px}");
+      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd .lx-pcb{min-width:14px;height:12px;padding:0 3px;font-size:7px}");
+      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd b{left:6%;right:6%;font-size:6.4px;letter-spacing:0}");
+      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd .lx-pcb{top:3%;left:3%;min-width:12px;height:11px;padding:0 2px;font-size:6.2px}");
+      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd b{left:4%;right:4%;bottom:7%;font-size:5.6px;letter-spacing:-.02em}");
       var txt = rules.join("\n");
       if (txt === artLastPcCss && document.getElementById("as-pc-art-css")) return;
       artLastPcCss = txt;
@@ -5143,6 +5170,40 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         try { ART.powerCardUrls[ids[col]] = cvC.toDataURL("image/png"); } catch (e2) { }
       }
       applyPowerCardCss();
+    } catch (e) { }
+  }
+  function processSinglePowerCard(im, key) {
+    try {
+      var W = 220, H = 294;
+      var cv0 = document.createElement("canvas"); cv0.width = W; cv0.height = H;
+      var c0 = cv0.getContext("2d");
+      c0.imageSmoothingEnabled = true; c0.imageSmoothingQuality = "high";
+      var iw = im.naturalWidth || W, ih = im.naturalHeight || H;
+      var tmp = document.createElement("canvas"); tmp.width = 240; tmp.height = Math.max(120, Math.round(240 * ih / Math.max(1, iw)));
+      var tc = tmp.getContext("2d"); tc.drawImage(im, 0, 0, tmp.width, tmp.height);
+      var td = tc.getImageData(0, 0, tmp.width, tmp.height).data;
+      var c1 = td[0] > 240 && td[1] > 240 && td[2] > 240 && td[3] > 240;
+      var c2 = td[(tmp.width - 1) * 4] > 240 && td[(tmp.width - 1) * 4 + 1] > 240 && td[(tmp.width - 1) * 4 + 2] > 240 && td[(tmp.width - 1) * 4 + 3] > 240;
+      var outCv;
+      if (c1 && c2) {
+        outCv = cutWhiteRect(tmp, 0, 0, tmp.width, tmp.height, W, H);
+      } else {
+        var sc = Math.max(W / iw, H / ih), dw = iw * sc, dh = ih * sc;
+        c0.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        outCv = cv0;
+      }
+      ART.powerCards[key] = outCv;
+      try { ART.powerCardUrls[key] = outCv.toDataURL("image/png"); } catch (e2) { }
+      applyPowerCardCss();
+      queueArtNotify(false);
+    } catch (e) { }
+  }
+  function processMudTrap(im) {
+    try {
+      var sz = 260;
+      var cv0 = prepareCleanSheet(im, sz);
+      ART.mudTrap = cutWhiteCell(cv0, 0, 0, sz, sz, 180);
+      queueArtNotify(false);
     } catch (e) { }
   }
   function processCrateSheet(im, targetKey) {
@@ -5530,6 +5591,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     ensureAvatarArt(S.avatar);
     loadArtOnce("cp_roles", "cp_roles", processCpRoles, ".png");
     loadArtOnce("power_cards", "power_cards", processPowerCards, ".png");
+    loadArtOnce("pc_flute", "pc_flute", function (im) { processSinglePowerCard(im, "flute"); }, ".png");
+    loadArtOnce("pc_trap", "pc_trap", function (im) { processSinglePowerCard(im, "trap"); }, ".png");
+    loadArtOnce("mud_trap", "mud_trap", processMudTrap, ".png");
     loadArtOnce("crates_ludo", "crates_ludo", function (im) { processCrateSheet(im, "cratesLudo"); }, ".png");
     loadArtOnce("crates_snakes", "crates_snakes", function (im) { processCrateSheet(im, "cratesSnakes"); }, ".png");
     ensureBoardArt(S.board);
@@ -7098,6 +7162,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   api.getAvatar = function () { return S.avatar || "prince"; };
   api.getAvatarSprite = function (id) { return (ART.avatars && id) ? ART.avatars[id] : null; };
   api.getPowerCardSprite = function (id) { return (ART.powerCards && id) ? ART.powerCards[id] : null; };
+  api.getMudTrapSprite = function () { return ART.mudTrap || null; };
   api.getCrateSprite = function (game, variant) {
     var arr = game === "ludo" ? ART.cratesLudo : ART.cratesSnakes;
     if (!arr || !arr.length) return null;
@@ -7554,6 +7619,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "showFps" || key === "all") push("showFps", S.showFps);
     if (key === "diceThrow" || key === "all") push("diceThrow", S.diceThrow);
     if (key === "density" || key === "all") push("density", S.density);
+    if (key === "callouts" || key === "all") push("callouts", S.callouts);
     if (key === "watermark" || key === "all") push("watermark", S.watermark);
     if (key === "wildSnakes" || key === "all") push("wildSnakes", S.wildSnakes);
     if (key === "monsterSnakes" || key === "all") push("monsterSnakes", S.monsterSnakes);
@@ -7566,7 +7632,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "hpow" || key === "all") push("hpow", S.hpow);
   }
 
-  var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "watermark"];
+  var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "callouts", "watermark"];
   function snapPerGame(tabId) {
     if (!S.perGameMode || (tabId !== "ludo" && tabId !== "snakes") || savedLook) return;
     if (!S.perGame || typeof S.perGame !== "object") S.perGame = {};
@@ -8086,6 +8152,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       togB("eco", "🔋", "Battery saver", "Lighter effects for a cooler phone") +
       togB("showFps", "📊", "Battery &amp; FPS indicator", "Live corner FPS + Eco badge during matches") +
       togB("powerCards", "🃏", "Power cards", "Lucky 6, Shield and ±1 Nudge") + '</div>' +
+      '<div class="ag-lbl">Board pop-up callouts</div><div class="ag-seg">' + seg("callouts", "full", "💬 Full") + seg("callouts", "minimal", "✨ Minimal") + seg("callouts", "off", "🔇 Off") + '</div>' +
       '<div class="ag-lbl">Card &amp; tray spacing</div><div class="ag-seg">' + seg("density", "cozy", "🛋️ Cozy") + seg("density", "compact", "📱 Compact (More Board)") + '</div>' +
       '<div class="ag-lbl">Action camera zoom</div><div class="ag-seg">' + seg("cam", "off", "Off") + seg("cam", "special", "Special") + seg("cam", "big", "4-6 + ✨") + seg("cam", "all", "All") + '</div><div id="as-cam-note" style="font-size:10.5px;color:var(--ag-t2);font-weight:700;margin-top:4px;text-align:center"></div>' +
       '<div class="ag-lbl">Zoom intensity</div><div class="ag-seg">' + seg("camPow", "subtle", "Subtle") + seg("camPow", "normal", "Normal") + seg("camPow", "cine", "Cinema") + '</div></div>';
@@ -8127,9 +8194,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
 
   var ANIM_MODES = {
-    full:     { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: false, cam: "big" },
-    balanced: { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: true,  cam: "special" },
-    calm:     { uiAnim: false, cinematicFx: false, boardShake: false, eco: true,  cam: "off" }
+    full:     { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: false, cam: "big",     callouts: "full" },
+    balanced: { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: true,  cam: "special", callouts: "minimal" },
+    calm:     { uiAnim: false, cinematicFx: false, boardShake: false, eco: true,  cam: "off",     callouts: "off" }
   };
   function animModeOf() {
     for (var m in ANIM_MODES) { var o = ANIM_MODES[m], ok = true, k; for (k in o) if (S[k] !== o[k]) { ok = false; break; } if (ok) return m; }

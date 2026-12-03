@@ -5,7 +5,7 @@
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, arena_ludo.js, arena_snakes.js, or sw.js. */
-var VERSION = "v259";
+var VERSION = "v252";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v5";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
@@ -14,7 +14,7 @@ var MAX_FILES = 40;
 
 /* Lean core shell: only essential code precached on install. */
 var SHELL = [
-  "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./og-image.png",
+  "./", "./index.html", "./classic.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./og-image.png",
   "./quiz_bank.json", "./quiz_bank_extra.json", "./quiz_arena.js", "./arena_games.js", "./arena_ludo.js", "./arena_snakes.js", "./chor_police.js"
 ];
 
@@ -128,10 +128,14 @@ self.addEventListener("fetch", function (e) {
   }
 
   /* Same-origin app shell & JS: network first, falling back to cache after 4 s on weak connections. */
-  var cacheKey = (req.mode === "navigate" && url.search) ? "./index.html" : req;
+  /* Pages with a query string (?tab=, ?ui=) share one cache entry per page, so the
+     new UI (index.html) and the Classic UI (classic.html) never get mixed up offline. */
+  var isClassic = /\/classic\.html$/.test(url.pathname);
+  var pageKey = isClassic ? "./classic.html" : "./index.html";
+  var cacheKey = (req.mode === "navigate" && (url.search || isClassic)) ? pageKey : req;
   var fromCache = function () {
     return caches.match(cacheKey).then(function (hit) {
-      return hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error());
+      return hit || (req.mode === "navigate" ? caches.match(pageKey) : Response.error());
     });
   };
   var netP = fetch(req).then(function (res) {

@@ -751,6 +751,12 @@
     #search-bar-wrap.search-minimized #btn-clear-trainee-search {
       display: none !important;
     }
+    html.bright-mode .fbk-tag {
+      background-color: #e2e8f0 !important;
+    }
+    html.bright-mode #btn-clear-trainee-search {
+      background-color: #e2e8f0 !important;
+    }
     html.bright-mode #search-bar-wrap:not(.search-minimized) #search-input-box {
       background-color: #ffffff !important;
       border-color: #cbd5e1 !important;
@@ -3361,14 +3367,16 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
       <!-- Row 2: 3-DOT MENU -->
       <div id="header-menu-panel" class="header-menu-panel">
         <div class="mt-2.5 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+          <div class="admin-only hidden">
           <button type="button" id="btn-sync-indicator" onclick="manualCloudSync(); closeHeaderMenu()" class="w-full flex items-center gap-3 px-3 py-2.5 text-left text-slate-200 hover:bg-slate-800 transition btn-tap">
             <span class="relative shrink-0"><i id="icon-sync-cloud" data-lucide="cloud" class="w-5 h-5 text-emerald-400"></i><span id="dot-sync-status" class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span></span>
             <span class="min-w-0"><span class="block text-[13px] font-medium">Cloud Sync</span><span class="block text-[11px] text-slate-500">Sync data to cloud</span></span>
           </button>
           <div class="h-px bg-slate-800 mx-3"></div>
+          </div>
           <button type="button" onclick="shareStudentLink(); closeHeaderMenu()" class="w-full flex items-center gap-3 px-3 py-2.5 text-left text-slate-200 hover:bg-slate-800 transition btn-tap">
             <i data-lucide="share-2" class="w-5 h-5 text-slate-300 shrink-0"></i>
-            <span class="min-w-0"><span class="block text-[13px] font-medium">Share</span><span class="block text-[11px] text-slate-500">Copy read-only student link</span></span>
+            <span class="min-w-0"><span class="block text-[13px] font-medium">Share</span><span class="block text-[11px] text-slate-500">Send the app link to friends</span></span>
           </button>
           <div class="h-px bg-slate-800 mx-3"></div>
           <button type="button" id="btn-admin-key" onclick="openAdminModal(); closeHeaderMenu()" class="w-full flex items-center gap-3 px-3 py-2.5 text-left text-slate-200 hover:bg-slate-800 transition btn-tap">
@@ -3414,7 +3422,7 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
         <div id="global-trainee-search-wrap" class="relative w-full z-20">
           <div id="search-input-box" onclick="expandSearchBar(true)" class="bg-[#0f172a] border border-slate-800/90 rounded-2xl pl-3.5 pr-2.5 py-2.5 flex items-center gap-2 shadow-xl focus-within:border-amber-500/70">
             <i id="search-bar-icon" data-lucide="search" class="w-4 h-4 text-amber-400 shrink-0"></i>
-            <input type="text" id="global-trainee-search-input" oninput="handleTraineeSearch(this.value)" onfocus="expandSearchBar(false); handleTraineeSearch(this.value)" placeholder="Search tools, trainees, PDFs, math..." class="w-full bg-transparent text-[12px] text-white placeholder-slate-400 focus:outline-none" />
+            <input type="text" id="global-trainee-search-input" oninput="handleTraineeSearch(this.value)" onclick="handleTraineeSearch(this.value)" onfocus="expandSearchBar(false); handleTraineeSearch(this.value)" placeholder="Search tools, trainees, PDFs, math..." class="w-full bg-transparent text-[12px] text-white placeholder-slate-400 focus:outline-none" />
             <button aria-label="Clear search" type="button" id="btn-clear-trainee-search" onclick="event.stopPropagation(); clearTraineeSearch()" class="hidden w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-white shrink-0"><i data-lucide="x" class="w-3 h-3"></i></button>
           </div>
           <div id="trainee-search-results" class="hidden absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 w-[calc(100vw-1.5rem)] max-w-[360px] bg-[#0f172a] border border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-80 overflow-y-auto divide-y divide-slate-800 z-50"></div>
@@ -3684,7 +3692,7 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>
-            <div id="ca-modal-cats" class="flex gap-1.5 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-slate-800/50"></div>
+            <div id="ca-modal-cats" class="shrink-0 flex gap-1.5 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-slate-800/50"></div>
             <div id="ca-modal-list" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
           </div>
         </div>
@@ -10108,7 +10116,8 @@ service cloud.firestore {
     document.addEventListener("click", (e) => {
       const wrap = document.getElementById("global-trainee-search-wrap");
       const box = document.getElementById("trainee-search-results");
-      if (wrap && box && !wrap.contains(e.target)) box.classList.add("hidden");
+      /* a button that repainted the dropdown is already detached - that is not an outside tap */
+      if (wrap && box && e.target.isConnected && !wrap.contains(e.target)) box.classList.add("hidden");
     });
 
     // =========================================================================
@@ -12415,9 +12424,7 @@ service cloud.firestore {
       const sdk = window.__FB_SDK__;
       const cfg = getActiveFirebaseConfig();
       if (!sdk || !cfg || !cfg.projectId) {
-        isAdminUnlocked = true;
-        updateAdminUIState();
-        showToast("Admin Unlocked (Local Mode)", "success");
+        showToast("Google sign-in is unavailable. Check your connection, or unlock with the PIN.", "error");
         return;
       }
       try {
@@ -13216,9 +13223,11 @@ service cloud.firestore {
     }
 
     function shareStudentLink() {
-      const url = window.location.href.split("#")[0];
-      copyTextFallback(url);
-      showToast("Student portal link copied", "success");
+      const url = window.location.origin + window.location.pathname.replace(/index\.html$/, "");   /* no ?tab= or #... */
+      const copy = () => { copyTextFallback(url); showToast("App link copied", "success"); };
+      if (!navigator.share) return copy();
+      navigator.share({ title: "Soboro", text: "Soboro \u2013 attendance, results, study notes and videos for ITI trainees.", url: url })
+        .catch((err) => { if (!err || err.name !== "AbortError") copy(); });   /* closing the share menu is not an error */
     }
 
     // =========================================================================
@@ -16879,7 +16888,7 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
       list.innerHTML = comments.slice(0, shown).map((c) => `
         <article class="fbk-item ${seen && !seen.has(c.id) ? "fbk-new" : ""}">
           <div class="flex items-center justify-between gap-2 mb-0.5">
-            <span class="flex items-center gap-1.5 min-w-0"><i data-lucide="user-round" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i><span class="text-xs font-bold text-white truncate">${esc(c.name || "Guest")}</span><span class="px-1.5 py-px rounded-md bg-slate-800/80 text-[9px] font-bold text-slate-300 shrink-0">GUEST</span></span>
+            <span class="flex items-center gap-1.5 min-w-0"><i data-lucide="user-round" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i><span class="text-xs font-bold text-white truncate">${esc(c.name || "Guest")}</span><span class="px-1.5 py-px rounded-md bg-slate-800/80 text-[9px] font-bold text-slate-300 shrink-0 fbk-tag">GUEST</span></span>
             <time class="text-[10px] text-slate-400 shrink-0">${esc(fmt(c.ms))}</time>
           </div>
           <p class="fbk-text text-xs text-slate-300 leading-snug">${esc(c.text)}</p>
@@ -16995,7 +17004,7 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
       const rows = adminRows.filter((r) => adminFilter === "all" || r.status === adminFilter);
       $("fbk-admin-list").innerHTML = rows.length ? rows.map((r) => {
         const em = adminPriv[r.id] ? adminPriv[r.id].email : "";
-        const badge = r.status === "visible" ? "bg-emerald-500/15 text-emerald-300" : r.status === "pending" ? "bg-amber-500/15 text-amber-300" : "bg-slate-700/60 text-slate-300";
+        const badge = r.status === "visible" ? "bg-emerald-500/15 text-emerald-300" : r.status === "pending" ? "bg-amber-500/15 text-amber-300" : "bg-slate-700/60 text-slate-300 fbk-tag";
         return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-white truncate">${esc(r.name)}</span><span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${badge}">${esc(r.status)}</span></div>
           <div class="text-[10px] text-slate-400 break-all">${esc(fmt(r.ms))}${em ? " · " + esc(em) : r.hasEmail ? " · (email private)" : ""}</div>

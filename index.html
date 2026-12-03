@@ -15250,6 +15250,44 @@ service cloud.firestore {
     }
     function shortDate(iso) { return parseISO(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }); }
 
+    var monthlyOpen = {};   // trainee id -> panel left open across re-renders
+    window.toggleFocusMonthly = function (btn, id) {
+      var panel = btn.closest(".focus-monthly-wrap").querySelector(".focus-monthly");
+      var open = panel.hidden;
+      panel.hidden = !open;
+      monthlyOpen[id] = open;
+      btn.setAttribute("aria-expanded", String(open));
+    };
+
+    function monthlySummary(tr, marked) {
+      var map = {}, all = { p: 0, a: 0, x: 0 };
+      marked.forEach(function (iso) {
+        var ym = iso.slice(0, 7), v = appState.attendance[iso][tr.id];
+        var k = v === "P" ? "p" : v === "X" ? "x" : "a";
+        if (!map[ym]) map[ym] = { p: 0, a: 0, x: 0 };
+        map[ym][k]++;
+        all[k]++;
+      });
+      function row(label, m, extra) {
+        var total = m.p + m.a + m.x;
+        var pct = Math.round((m.p + (PROXY_COUNTS_AS_PRESENT ? m.x : 0)) / total * 100);
+        return '<tr class="' + extra + '"><th scope="row" class="text-left font-bold text-slate-300 py-1">' + label + "</th>" +
+          '<td class="font-extrabold text-emerald-400">' + m.p + "</td>" +
+          '<td class="font-extrabold text-rose-400">' + m.a + "</td>" +
+          '<td class="font-extrabold text-violet-400">' + m.x + "</td>" +
+          '<td class="font-bold text-slate-300">' + total + "</td>" +
+          '<td class="text-right font-extrabold ' + (pct >= 80 ? "text-emerald-400" : "text-rose-400") + '">' + pct + "%</td></tr>";
+      }
+      var rows = Object.keys(map).sort().reverse().map(function (ym) {
+        var parts = ym.split("-").map(Number);
+        var label = new Date(parts[0], parts[1] - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+        return row(label, map[ym], "border-t border-slate-800");
+      }).join("");
+      return '<table class="w-full text-center text-[11px]"><thead><tr class="text-[10px] text-slate-400">' +
+        '<th class="text-left py-1">Month</th><th>Present</th><th>Absent</th><th>Proxy</th><th>Days</th><th class="text-right">%</th></tr></thead><tbody>' +
+        rows + row("Total", all, "border-t-2 border-slate-700") + "</tbody></table>";
+    }
+
     function dailyBody(tr) {
       var rec = appState.attendance || {};
       var marked = Object.keys(rec).filter(function (d) {
@@ -15272,7 +15310,10 @@ service cloud.firestore {
         cell(st.presentDays + "/" + st.workingDays, "Present Days", "text-white") +
         cell(st.pct + "%", "Attendance", ok ? "text-emerald-400" : "text-rose-400") +
         cell(ok ? "Eligible" : "Shortage", "NCVT 80%", ok ? "text-emerald-400" : "text-rose-400") + "</div>" +
-        '<div><div class="text-[10px] font-bold text-slate-400 mb-1">Recent attendance</div><div class="flex flex-wrap gap-1">' + recent + "</div></div>";
+        '<div><div class="text-[10px] font-bold text-slate-400 mb-1">Recent attendance</div>' +
+        '<div class="focus-monthly-wrap"><div class="flex flex-wrap items-center gap-1">' + recent +
+        '<button type="button" class="focus-view-btn ml-auto" aria-expanded="' + !!monthlyOpen[tr.id] + '" onclick="toggleFocusMonthly(this, \'' + tr.id + '\')"><i data-lucide="calendar-days" class="w-3.5 h-3.5 shrink-0"></i><span>Monthly</span></button></div>' +
+        '<div class="focus-monthly glass-row border rounded-lg px-2.5 py-1 mt-1.5"' + (monthlyOpen[tr.id] ? "" : " hidden") + ">" + monthlySummary(tr, marked) + "</div></div></div>";
     }
 
     function periodLabel() {

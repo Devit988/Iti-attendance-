@@ -106,7 +106,7 @@
     var RUSH_ROUNDS = 15, SUDDEN_TURN = 35, BOUNTY_GOAL = 5;
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
     var LD_PC_KEY = "iti_ld_pieces_v1", LD_AV_KEY = "iti_ld_avatars_v1", LD_TR_KEY = "iti_ld_trails_v1";
-    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, bounty: initR.bounty, revenge: initR.revenge, lastStand: initR.lastStand, noMercy: initR.noMercy, starWarp: initR.starWarp, shieldSwap: initR.shieldSwap, fogYard: initR.fogYard, showcase: false, advOpen: ls("iti_ld_adv_open") !== "0", count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", matchSeed: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), trails: loadSeatPieces(LD_TR_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
+    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, bounty: initR.bounty, revenge: initR.revenge, lastStand: initR.lastStand, noMercy: initR.noMercy, starWarp: initR.starWarp, shieldSwap: initR.shieldSwap, fogYard: initR.fogYard, showcase: false, advOpen: ls("iti_ld_adv_open") === "1", count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", matchSeed: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), trails: loadSeatPieces(LD_TR_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0; /* adaptive HD: starts sharp, steps down by itself if frames get slow */
@@ -2040,7 +2040,7 @@
           addPts(pl, 12, lp.x, lp.y, "✨"); ldCamFocus(lp.x, lp.y, 1.42, 650);
           spawnRing(lp.x, lp.y, "#c084fc", size * 0.15); spawnSparks(lp.x, lp.y, "#e879f9", 22);
           ldPop("✨ STAR WARP!", lp.x, lp.y - size * 0.06, "#e9d5ff", 1150); toast("✨ SAFE-STAR WARP!", "#a855f7");
-          feed("✨ " + pl.name + " warped straight to the next Safe Star!"); playSfx("nudge_up"); if (!pl.bot) vibrate("card");
+          feed("✨ " + pl.name + " warped straight to the next Safe Star!"); playSfx("warp"); if (!pl.bot) vibrate("card");
         }
         else { addPts(pl, dice); }
         if (wrappedLock) { ldPop("🔒 CAPTURE TO UNLOCK!", lp.x, lp.y - size * 0.06, "#fca5a5", 1150); feed("🔒 " + pl.name + " needs a capture to enter Home!"); }
@@ -3739,6 +3739,8 @@ function preview(c, cw, t) {
         } else if (st.suddenDeath) {
           var leftS = Math.max(0, SUDDEN_TURN - (st.turns || 0));
           mb.style.display = ""; mb.className = "lx-mbadge"; mb.textContent = "💀 -" + leftS + "T";
+        } else if (st.capUnlock || st.blockade || st.revenge || st.lastStand || st.noMercy || st.starWarp || st.shieldSwap || st.fogYard || st.cratesOn) {
+          mb.style.display = ""; mb.className = "lx-mbadge"; mb.textContent = "⚡ TWISTS";
         } else {
           mb.style.display = "none";
         }
@@ -3838,7 +3840,14 @@ function preview(c, cw, t) {
         '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
 
       if (cfg.advOpen) {
-        h += '<div class="arc-acc-body"><div class="lx-rules-row">' +
+        var isLpPure = !cfg.rush && !cfg.bounty && !cfg.capUnlock && !cfg.blockade && !cfg.suddenDeath && !cfg.revenge && !cfg.lastStand && !cfg.noMercy && !cfg.starWarp && !cfg.shieldSwap && !cfg.fogYard && !cfg.crates;
+        var isLpBounty = cfg.bounty && cfg.revenge && cfg.noMercy && !cfg.rush;
+        var isLpChaos = cfg.rush && cfg.blockade && cfg.suddenDeath && cfg.starWarp && !cfg.bounty;
+        h += '<div class="arc-acc-body"><div class="lx-lbl">One-tap rule combos</div><div class="sl-tpresets">' +
+          '<button type="button" class="sl-tpbtn' + (isLpPure ? " on" : "") + '" data-ld="rule_preset" data-k="pure">🏁 Classic Pure</button>' +
+          '<button type="button" class="sl-tpbtn' + (isLpBounty ? " on" : "") + '" data-ld="rule_preset" data-k="bounty">⚔️ Bounty Brawl</button>' +
+          '<button type="button" class="sl-tpbtn' + (isLpChaos ? " on" : "") + '" data-ld="rule_preset" data-k="chaos">🔥 Chaos Arcade</button>' +
+          '</div><div class="lx-rules-row">' +
           '<button type="button" data-ld="rule" data-k="rush" class="lx-rtog arc-sw' + (cfg.rush ? " on" : "") + '" style="--ac:#f59e0b;--ac2:#ea580c"><span class="arc-sw-top"><b>⚡ 15T Points Rush</b><i class="arc-tog"></i></span><small>High score in 15 rounds</small></button>' +
           '<button type="button" data-ld="rule" data-k="capUnlock" class="lx-rtog arc-sw' + (cfg.capUnlock ? " on" : "") + '" style="--ac:#ef4444;--ac2:#dc2626"><span class="arc-sw-top"><b>⚔️ Kill to Enter</b><i class="arc-tog"></i></span><small>1 capture unlocks Home</small></button>' +
           '<button type="button" data-ld="rule" data-k="blockade" class="lx-rtog arc-sw' + (cfg.blockade ? " on" : "") + '" style="--ac:#f97316;--ac2:#d97706"><span class="arc-sw-top"><b>🧱 Blockades</b><i class="arc-tog"></i></span><small>2+ pieces form a wall</small></button>' +
@@ -3972,10 +3981,8 @@ function preview(c, cw, t) {
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-ld="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-ld="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
         '<div id="ld-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
-        (rm ? '<span id="ld-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<span id="ld-mode-badge" class="lx-mbadge" style="display:none"></span>' +
-        '<button type="button" class="lx-ib" data-ld="rules" aria-label="Rules" title="How to Play">' + ico("help-circle") + '</button>' +
+        (rm ? '<span id="ld-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<button type="button" id="ld-mode-badge" class="lx-mbadge" data-ld="active_twists" title="View active match rules" style="display:none"></button>' +
         '<button type="button" class="lx-ib studio" data-ld="studio" aria-label="Arena Studio" title="Live Theme &amp; Piece Studio">' + ico("sparkles") + '</button>' +
-        fsBtnHTML() +
         ((rm && rm.spectator) || st.showcase || (!rm && !st.players.some(function (pp) { return !pp.bot; })) ? "" : autoPillHTML("ld", "ld-auto-btn", ldIsLocal())) + '</div>';
       var rq0 = ldRotQ();
       h += '<div class="lx-row lx-rt lx-enter" style="animation-delay:.04s">' + ldCell((0 - rq0 + 4) % 4, true) + ldCell((1 - rq0 + 4) % 4, true) + '</div>';
@@ -4072,6 +4079,7 @@ function preview(c, cw, t) {
           (can2v2 ? '<button type="button" class="lx-rm-pill' + (rm.rematchTeams ? " on" : "") + '" data-ld="rmteams" data-k="' + (rm.rematchTeams ? "0" : "1") + '">🤝 2v2: ' + (rm.rematchTeams ? "ON" : "OFF") + '</button>' : '') +
           '</div></div>';
       } else if (rm && !rm.isHost) h += '<div style="font-size:11.5px;opacity:.78;margin-top:10px">Waiting if host starts a rematch…</div>';
+      h += '<button type="button" class="arc-res-sec" style="width:100%;margin-top:10px;padding:.65rem .9rem;font-size:13px" data-ld="share_res">📤 Share Match Scorecard</button>';
       h += '<div class="arc-res-acts">' +
         (rm ? (rm.isHost ? '<button type="button" class="lx-cta arc-go" data-ld="onrematch">' + ico("rotate-ccw") + 'Rematch</button><button type="button" class="arc-res-sec" data-ld="leave">' + ico("log-out") + 'Leave</button>'
                          : '<button type="button" class="lx-cta arc-go-net" style="grid-column:span 2" data-ld="leave">' + ico("log-out") + 'Leave Room</button>') :
@@ -4236,6 +4244,46 @@ function preview(c, cw, t) {
           else if (a === "tr_clear") { ldBr = null; saveJsonLS(LD_BR_KEY, null); playSfx("click"); renderSetup(); }
           else if (a === "tr_exit") { showcaseSpeedOff(); st = null; playSfx("click"); view = "setup"; render(); }
           else if (a === "teams") { cfg.teams = k === "1"; playSfx("click"); renderSetup(); }
+          else if (a === "rule_preset") {
+            if (k === "pure") {
+              cfg.rush = false; cfg.bounty = false; cfg.capUnlock = false; cfg.blockade = false; cfg.suddenDeath = false;
+              cfg.revenge = false; cfg.lastStand = false; cfg.noMercy = false; cfg.starWarp = false; cfg.shieldSwap = false; cfg.fogYard = false; cfg.crates = false;
+            } else if (k === "bounty") {
+              cfg.bounty = true; cfg.rush = false; cfg.revenge = true; cfg.noMercy = true; cfg.crates = true;
+              cfg.capUnlock = false; cfg.blockade = false; cfg.suddenDeath = false; cfg.lastStand = false; cfg.starWarp = false; cfg.fogYard = false;
+            } else if (k === "chaos") {
+              cfg.rush = true; cfg.bounty = false; cfg.blockade = true; cfg.suddenDeath = true; cfg.starWarp = true; cfg.crates = true; cfg.revenge = true;
+              cfg.capUnlock = false; cfg.noMercy = false; cfg.fogYard = false;
+            }
+            saveLdRules(); playSfx("preset"); vibrate("tap"); renderSetup();
+          }
+          else if (a === "active_twists" && st) {
+            var twL = [];
+            if (st.teams) twL.push(["🤝", "<b>2v2 Teams:</b> Opposite corners team up and win together."]);
+            if (st.bounty) twL.push(["⚔️", "<b>Bounty Hunt:</b> First to " + BOUNTY_GOAL + " captures wins immediately."]);
+            if (st.rush) twL.push(["⚡", "<b>15T Points Rush:</b> Highest score after " + RUSH_ROUNDS + " rounds wins."]);
+            if (st.capUnlock) twL.push(["🔓", "<b>Kill to Enter:</b> Score 1 capture to unlock your Home Lane."]);
+            if (st.blockade) twL.push(["🧱", "<b>Blockades:</b> 2+ allied pieces on a tile form an impassable wall."]);
+            if (st.suddenDeath) twL.push(["💀", "<b>Sudden Death:</b> Safe Stars deactivate after Turn " + SUDDEN_TURN + "."]);
+            if (st.revenge) twL.push(["🔥", "<b>Revenge Buff:</b> Captured pieces can re-deploy on a 5 or 6."]);
+            if (st.lastStand) twL.push(["⚡", "<b>Last-Stand Boost:</b> Trailing 0 Home vs 3 opens yard exits on 5 or 6."]);
+            if (st.noMercy) twL.push(["🎯", "<b>No-Mercy Rule:</b> Snipe opponents waiting at their Home gate."]);
+            if (st.starWarp) twL.push(["✨", "<b>Safe-Star Teleport:</b> Roll a 6 on a Star to warp to the next Star."]);
+            if (st.shieldSwap) twL.push(["🔄", "<b>2v2 Safe Swap:</b> One-time partner swap onto a Safe Star."]);
+            if (st.fogYard) twL.push(["🌫️", "<b>Fog-of-War Yard:</b> Rival cards &amp; shield timers stay hidden."]);
+            if (st.cratesOn) twL.push(["🎁", "<b>Mystery Crates:</b> Surprise bonus tiles spawn on the track."]);
+            api.showActiveTwists("🎲 Active Ludo Twists", twL);
+          }
+          else if (a === "share_res" && st) {
+            var wPlS = st.winner || st.players[0], secsS = Math.round((Date.now() - (st.t0 || Date.now())) / 1000);
+            var linesS = ["🎲 Soboro Ludo Arena Result", "🏆 Winner: " + (st.teams ? ("Team " + ((st.winTeam != null ? st.winTeam : wPlS.team) === 0 ? "A" : "B")) : wPlS.name)];
+            st.players.forEach(function (pp, pi) {
+              var ss = stat(pi), hm = pp.tokens.filter(function (v) { return v === 56; }).length;
+              linesS.push("• " + pp.name + ": " + (st.bounty ? (ss.cap + " KOs") : (st.rush ? (pp.pts + " pts") : (hm + "/" + pp.tokens.length + " Home"))) + " (⚔️" + ss.cap + " 🎲" + ss.six + ")");
+            });
+            linesS.push("⏱ " + Math.floor(secsS / 60) + ":" + ("0" + (secsS % 60)).slice(-2) + (st.seed ? (" · 🌱 Seed: " + st.seed) : ""));
+            api.shareMatchResult(linesS.join("\n"), b);
+          }
           else if (a === "rule" && (k === "rush" || k === "bounty" || k === "capUnlock" || k === "blockade" || k === "suddenDeath" || k === "revenge" || k === "lastStand" || k === "noMercy" || k === "starWarp" || k === "shieldSwap" || k === "fogYard" || k === "crates")) {
             cfg[k] = !cfg[k];
             if (k === "bounty" && cfg.bounty) cfg.rush = false;

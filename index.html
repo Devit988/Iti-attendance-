@@ -794,7 +794,63 @@
     @media (max-width: 899px) {
       #compare-row { display: none !important; }
     }
-  </style>
+  
+    /* ===== Overflow safety: layout stays inside the screen at any text size ===== */
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    .phone-shell, .app-content, .hero-zone, .top-bar { max-width: 100%; }
+    .bento-grid { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.96fr); }
+    .bento-grid > .card { min-width: 0; overflow: hidden; }
+    .logo-wrap > div { min-width: 0; }
+    .brand-sub { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .att-foot, .notice-foot { min-width: 0; overflow: hidden; }
+    .att-foot > span, .notice-foot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .att-nums { min-width: 0; flex: 1 1 auto; justify-content: space-around; }
+    .status-pill { gap: 6px; padding: 9px 12px; }
+    .status-item { min-width: 0; }
+    .status-item > span:not(.online-dot) { overflow: hidden; text-overflow: ellipsis; }
+
+    /* greeting: soft fade behind the text so it stays readable over the hero art */
+    .greeting-wrap { max-width: 56%; padding-top: 22px; }
+    .greeting-wrap::before {
+      content: ""; position: absolute; z-index: -1; pointer-events: none;
+      inset: 4px -26px 18px -22px; border-radius: 40px;
+      background: radial-gradient(ellipse at 38% 50%, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.45) 55%, rgba(255,255,255,0) 100%);
+    }
+    body.dark-ui .greeting-wrap::before {
+      background: radial-gradient(ellipse at 38% 50%, rgba(11,18,32,0.6) 0%, rgba(11,18,32,0.35) 55%, rgba(11,18,32,0) 100%);
+    }
+    .greeting-title { max-width: 100%; flex-wrap: wrap; }
+
+    /* ===== In-app screen: Classic features shown inside the new UI ===== */
+    .as-wrap {
+      position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 430px; z-index: 110;
+      display: none; flex-direction: column; overflow: hidden;
+      background: linear-gradient(180deg, #FCDDA9 0%, #FFF1D6 28%, #FFF7E6 65%, #FCE8C4 100%);
+    }
+    .as-wrap.open { display: flex; }
+    body[data-theme="mountain"] .as-wrap { background: linear-gradient(180deg, #6EC3FF 0%, #C4E8FF 26%, #EDF7FF 62%, #D4EEFF 100%); }
+    body.dark-ui .as-wrap { background: linear-gradient(180deg, #2B1D12 0%, #191310 34%, #131115 100%); color: #F1F5F9; }
+    body.dark-ui[data-theme="mountain"] .as-wrap { background: linear-gradient(180deg, #0D253F 0%, #0B1B2D 34%, #09131E 100%); }
+    .as-head {
+      display: flex; align-items: center; gap: 10px;
+      padding: calc(var(--safe-top) + 10px) 14px 10px;
+      flex: none;
+    }
+    .as-back {
+      width: 38px; height: 38px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.75);
+      background: rgba(255,255,255,0.62); color: #162032; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px -4px rgba(15,23,42,0.18);
+    }
+    body.dark-ui .as-back { background: rgba(15,23,42,0.7); border-color: rgba(148,163,184,0.3); color: #F8FAFC; }
+    .as-back:active { transform: scale(0.92); }
+    .as-title { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: -0.01em; color: #141B2B; }
+    body.dark-ui .as-title { color: #FFFFFF; }
+    .as-body { position: relative; flex: 1; min-height: 0; }
+    .as-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; opacity: 0.6; }
+    .as-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+</style>
 </head>
 <body data-theme="cozy">
   <div id="studio-root" class="studio-wrap"></div>
@@ -811,11 +867,6 @@
     const STORAGE_THEME = "iti_chhotojagulia_theme_v4";
     const STORAGE_COMPARE = "soboro_compare_v1";
 
-    const TRACKS = [
-      { title: "Kishori | Khadaan | Dev | Idhika", artist: "Surinder Films", cur: 84, dur: 292 },
-      { title: "Bojhena Shey Bojhena", artist: "Arijit Singh • Bengali Hits", cur: 62, dur: 265 },
-      { title: "Tere Naina — Acoustic Lo-Fi", artist: "Study Focus Mix", cur: 45, dur: 238 }
-    ];
     const QUOTES = [
       "“Peace begins where expectations end.”",
       "“Small daily discipline builds unstoppable skill.”",
@@ -835,8 +886,9 @@
     let compareMode = false; /* side-by-side preview hidden from users */
 
     let trackIdx = 0;
-    let isPlaying = true;
-    let trackCur = TRACKS[0].cur;
+    let isPlaying = false;
+    let trackCur = 0;
+    let trackDur = 0;
     let quoteIdx = 0;
 
     /* Real attendance, read from the same saved data the Classic UI uses. */
@@ -862,7 +914,7 @@
         }
         const pct = Math.round(((t.p + t.x) / t.n) * 100);
         const label = iso === today ? "Today" : new Date(iso + "T00:00:00").toLocaleDateString("en-US", { day: "2-digit", month: "short" });
-        return { p: t.p, a: t.a, pct, hasData: true, footer: (iso === today ? "Today" : "Last marked " + label) + " • " + t.n + " trainees" };
+        return { p: t.p, a: t.a, pct, hasData: true, footer: (iso === today ? "Today" : "Marked " + label) + " • " + t.n + " trainees" };
       } catch (e) { return none; }
     }
 
@@ -907,6 +959,177 @@
       </svg>`;
     }
 
+
+    /* ===== Real music player =====
+       Uses the same playlist as Classic (saved on this device).
+       <audio> plays audioUrl files; a hidden YouTube player plays ytId tracks. */
+    const APP_KEY = "iti_chhotojagulia_elec_2025_27_v2";
+    const DEFAULT_PL = [
+      { id: "d1", title: "lofi hip hop radio - beats to relax/study to", artist: "Lofi Girl", ytId: "jfKfPfyJRdk", audioUrl: "" },
+      { id: "d2", title: "lofi hip hop radio - beats to sleep/chill to", artist: "Lofi Girl", ytId: "28KRPhVzCus", audioUrl: "" }
+    ];
+    const PLAY_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    const PAUSE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+    function esc(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function ytIdOf(t) {
+      const m = String(t.ytId || t.url || "").match(/(?:v=|youtu\.be\/|embed\/|^)([A-Za-z0-9_-]{11})(?:[?&#]|$)/);
+      return m ? m[1] : "";
+    }
+    function loadPlaylist() {
+      try {
+        const st = JSON.parse(localStorage.getItem(APP_KEY) || "null");
+        const list = (st && Array.isArray(st.musicTracks) ? st.musicTracks : []).map((t, i) => {
+          if (!t || typeof t !== "object") return null;
+          const au = /^https:\/\/\S+$/i.test(String(t.audioUrl || "")) ? String(t.audioUrl) : "";
+          const yt = ytIdOf(t);
+          if (!au && !yt) return null;
+          return { id: String(t.id || "t" + i), title: String(t.title || "Untitled"), artist: String(t.artist || ""), audioUrl: au, ytId: yt };
+        }).filter(Boolean);
+        return list.length ? list : DEFAULT_PL;
+      } catch (e) { return DEFAULT_PL; }
+    }
+    let PL = loadPlaylist();
+    function curT() { return PL[trackIdx] || PL[0]; }
+
+    const audioEl = new Audio();
+    audioEl.preload = "none"; audioEl.setAttribute("playsinline", "");
+    let mode = "";            /* "audio" | "yt" | "" */
+    let ytPlayer = null, ytReady = false, ytApiP = null, errStreak = 0;
+    const audioFailed = {};
+
+    function durLabel() {
+      if (trackDur > 0 && isFinite(trackDur)) return fmtTime(trackDur);
+      return mode === "yt" && isPlaying ? "LIVE" : "--:--";
+    }
+    function syncMusicUI() {
+      const t = curT() || {};
+      document.querySelectorAll(".js-track-title").forEach((el) => el.textContent = t.title || "");
+      document.querySelectorAll(".js-track-artist").forEach((el) => el.textContent = t.artist || "");
+      document.querySelectorAll(".eq-bars").forEach((el) => el.classList.toggle("paused", !isPlaying));
+      document.querySelectorAll(".m-play").forEach((el) => el.innerHTML = isPlaying ? PAUSE_SVG : PLAY_SVG);
+      document.querySelectorAll(".js-track-dur").forEach((el) => el.textContent = durLabel());
+      updateMusicDOM();
+      try {
+        if ("mediaSession" in navigator && window.MediaMetadata) {
+          navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || "Soboro", artist: t.artist || "Soboro" });
+        }
+      } catch (e) {}
+    }
+    function updateMusicDOM() {
+      const pct = trackDur > 0 ? Math.min(100, (trackCur / trackDur) * 100) : 0;
+      document.querySelectorAll(".js-seek-fill").forEach((el) => el.style.width = pct + "%");
+      document.querySelectorAll(".js-track-cur").forEach((el) => el.textContent = fmtTime(trackCur));
+      document.querySelectorAll(".js-track-dur").forEach((el) => el.textContent = durLabel());
+    }
+
+    function loadYTApi() {
+      if (window.YT && window.YT.Player) return Promise.resolve();
+      if (ytApiP) return ytApiP;
+      ytApiP = new Promise((resolve, reject) => {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { try { if (prev) prev(); } catch (e) {} resolve(); };
+        const sc = document.createElement("script");
+        sc.src = "https://www.youtube.com/iframe_api";
+        sc.onerror = () => { ytApiP = null; reject(new Error("yt")); };
+        document.head.appendChild(sc);
+        setTimeout(() => { if (!(window.YT && window.YT.Player)) { ytApiP = null; reject(new Error("yt timeout")); } }, 12000);
+      });
+      return ytApiP;
+    }
+    function ytEnsure() {
+      return loadYTApi().then(() => new Promise((resolve) => {
+        if (ytPlayer && ytReady) return resolve();
+        if (ytPlayer) { const iv = setInterval(() => { if (ytReady) { clearInterval(iv); resolve(); } }, 100); return; }
+        let host = document.getElementById("yt-host");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "yt-host";
+          host.style.cssText = "position:fixed;left:-9999px;bottom:0;width:200px;height:113px;opacity:0;pointer-events:none";
+          document.body.appendChild(host);
+        }
+        const inner = document.createElement("div");
+        host.appendChild(inner);
+        const vars = { playsinline: 1, controls: 0, disablekb: 1, rel: 0 };
+        if (/^https?:$/.test(location.protocol)) vars.origin = location.origin;
+        ytPlayer = new YT.Player(inner, {
+          width: "200", height: "113", playerVars: vars,
+          events: {
+            onReady: () => { ytReady = true; resolve(); },
+            onStateChange: onYtState,
+            onError: () => trackFailed("This track can't be played — skipping.")
+          }
+        });
+      }));
+    }
+    function onYtState(e) {
+      if (mode !== "yt" || !window.YT) return;
+      const S = YT.PlayerState;
+      if (e.data === S.PLAYING) { isPlaying = true; errStreak = 0; syncMusicUI(); }
+      else if (e.data === S.PAUSED) { isPlaying = false; syncMusicUI(); }
+      else if (e.data === S.ENDED) { stepTrack(1); }
+    }
+    function stopAudio() {
+      try { audioEl.pause(); } catch (e) {}
+      if (audioEl.getAttribute("src")) { audioEl.removeAttribute("src"); try { audioEl.load(); } catch (e) {} }
+    }
+    function stopYT() { try { if (ytPlayer && ytReady && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch (e) {} }
+
+    function trackFailed(msg) {
+      errStreak++;
+      isPlaying = false; syncMusicUI();
+      if (errStreak >= PL.length) { errStreak = 0; showToast("Couldn't play any track. Check your connection."); return; }
+      showToast(msg);
+      stepTrack(1);
+    }
+    function startTrack() {
+      const t = curT(); if (!t) return;
+      trackCur = 0; trackDur = 0;
+      if (t.audioUrl && !audioFailed[t.id]) {
+        mode = "audio"; stopYT();
+        audioEl.src = t.audioUrl;
+        isPlaying = true; syncMusicUI();
+        const pr = audioEl.play();
+        if (pr && pr.catch) pr.catch((err) => { if (err && err.name === "AbortError") return; onAudioError(); });
+      } else if (t.ytId) {
+        mode = "yt"; stopAudio();
+        isPlaying = true; syncMusicUI();
+        ytEnsure().then(() => { ytPlayer.loadVideoById(t.ytId); }).catch(() => {
+          isPlaying = false; syncMusicUI(); showToast("YouTube couldn't load. Check your connection.");
+        });
+      } else { trackFailed("Track unavailable — skipping."); }
+    }
+    function onAudioError() {
+      if (mode !== "audio" || !audioEl.getAttribute("src")) return;
+      const t = curT();
+      audioFailed[t.id] = true;
+      if (t.ytId) { showToast("Audio file unavailable — using YouTube backup."); startTrack(); }
+      else trackFailed("Audio file unavailable — skipping.");
+    }
+    audioEl.addEventListener("playing", () => { errStreak = 0; isPlaying = true; syncMusicUI(); });
+    audioEl.addEventListener("pause", () => { if (mode === "audio" && !audioEl.ended) { isPlaying = false; syncMusicUI(); } });
+    audioEl.addEventListener("ended", () => stepTrack(1));
+    audioEl.addEventListener("error", onAudioError);
+    audioEl.addEventListener("loadedmetadata", () => { if (isFinite(audioEl.duration)) { trackDur = audioEl.duration; updateMusicDOM(); } });
+
+    function pollMusic() {
+      try {
+        if (mode === "audio") { trackCur = audioEl.currentTime || 0; if (isFinite(audioEl.duration)) trackDur = audioEl.duration; }
+        else if (mode === "yt" && ytReady && ytPlayer.getCurrentTime) { trackCur = ytPlayer.getCurrentTime() || 0; trackDur = ytPlayer.getDuration() || 0; }
+        else return;
+        updateMusicDOM();
+      } catch (e) {}
+    }
+    try {
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.setActionHandler("play", () => { if (!isPlaying) togglePlay(); });
+        navigator.mediaSession.setActionHandler("pause", () => { if (isPlaying) togglePlay(); });
+        navigator.mediaSession.setActionHandler("nexttrack", () => stepTrack(1));
+        navigator.mediaSession.setActionHandler("previoustrack", () => stepTrack(-1));
+      }
+    } catch (e) {}
+
     function renderPhone(ui) {
       const isMtn = ui === "mountain";
       const heroSrc = isMtn ? "assets/mountain-hero.png" : "assets/cozy-hero.png";
@@ -917,8 +1140,8 @@
       const ringStart = isMtn ? "#4ADE80" : "#22C55E";
       const ringEnd = isMtn ? "#10B981" : "#15803D";
       const gradId = "ringGrad_" + ui;
-      const t = TRACKS[trackIdx];
-      const pct = Math.min(100, Math.round((trackCur / t.dur) * 100));
+      const t = curT();
+      const pct = trackDur > 0 ? Math.min(100, Math.round((trackCur / trackDur) * 100)) : 0;
       const online = navigator.onLine !== false;
       const att = getAttStats();
 
@@ -1087,8 +1310,8 @@
                 <span class="np-pill">♫ Now Playing</span>
                 <span class="eq-bars ${isPlaying ? "" : "paused"}"><i></i><i></i><i></i><i></i><i></i></span>
               </div>
-              <div class="track-title js-track-title">${t.title}</div>
-              <div class="track-artist js-track-artist">${t.artist}</div>
+              <div class="track-title js-track-title">${esc(t.title)}</div>
+              <div class="track-artist js-track-artist">${esc(t.artist)}</div>
               <div class="music-bottom">
                 <div class="seek-wrap">
                   <div class="seek-bar" onclick="seekTrack(event)">
@@ -1096,7 +1319,7 @@
                   </div>
                   <div class="seek-times">
                     <span class="js-track-cur">${fmtTime(trackCur)}</span>
-                    <span class="js-track-dur">${fmtTime(t.dur)}</span>
+                    <span class="js-track-dur">${durLabel()}</span>
                   </div>
                 </div>
                 <div class="music-ctls">
@@ -1172,7 +1395,20 @@
       root.innerHTML = showBoth
         ? renderPhone("cozy") + renderPhone("mountain")
         : renderPhone(currentUI);
+      fitTaglines();
     }
+
+    /* shrink the header tagline until the whole line fits (same idea as Classic) */
+    function fitTaglines() {
+      document.querySelectorAll(".brand-sub").forEach((el) => {
+        el.style.fontSize = "";
+        if (!el.clientWidth) return;
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        while (el.scrollWidth > el.clientWidth && size > 6.5) el.style.fontSize = (size -= 0.25) + "px";
+      });
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitTaglines());
+    window.addEventListener("load", () => fitTaglines());
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1217,9 +1453,54 @@
       openSettingsModal();
     };
 
+    const SCREEN_TITLES = {
+      daily: "Daily Attendance", monthly: "Monthly Attendance", results: "Results", notes: "Study Notes",
+      docs: "Doc Tools", tools: "Trade Tools", gallery: "Gallery", quiz: "Quiz", calc: "Calculator",
+      videos: "Videos", settings: "Classic Settings", home: "Notice Board"
+    };
+    function ensureScreen() {
+      let w = document.getElementById("app-screen");
+      if (w) return w;
+      w = document.createElement("div");
+      w.id = "app-screen"; w.className = "as-wrap";
+      w.innerHTML = '<div class="as-head">' +
+        '<button class="as-back" type="button" aria-label="Back" onclick="closeScreen()">' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+        '<span class="as-title" id="as-title"></span></div>' +
+        '<div class="as-body"><div class="as-loading" id="as-loading">Opening…</div>' +
+        '<iframe id="as-frame" class="as-frame" title="Soboro" allow="camera; microphone; autoplay; fullscreen; clipboard-write; web-share" allowfullscreen></iframe></div>';
+      document.body.appendChild(w);
+      return w;
+    }
+    function hideScreen() {
+      const w = document.getElementById("app-screen");
+      if (!w || !w.classList.contains("open")) return;
+      w.classList.remove("open");
+      const f = document.getElementById("as-frame");
+      if (f) f.src = "about:blank";   /* stops any video/audio started inside */
+      document.body.style.overflow = "";
+      renderApp();                     /* refresh numbers after changes made inside */
+    }
+    window.closeScreen = function () {
+      if (history.state && history.state.soboroScreen) history.back(); else hideScreen();
+    };
+    window.addEventListener("popstate", hideScreen);
     window.openClassicTab = function (tab) {
-      showToast("Opening…");
-      setTimeout(() => { location.href = "classic.html?tab=" + encodeURIComponent(tab); }, 120);
+      closeModal();
+      if (!/^https?:$/.test(location.protocol)) {
+        showToast("Open Soboro from your website link to use this");
+        return;
+      }
+      const w = ensureScreen();
+      document.getElementById("as-title").textContent = SCREEN_TITLES[tab] || "Soboro";
+      const loading = document.getElementById("as-loading");
+      loading.style.display = "flex";
+      const f = document.getElementById("as-frame");
+      f.onload = () => { if (f.getAttribute("src") !== "about:blank") loading.style.display = "none"; };
+      f.src = "classic.html?tab=" + encodeURIComponent(tab) + "&embed=1&theme=" + currentUI;
+      w.classList.add("open");
+      document.body.style.overflow = "hidden";
+      try { history.pushState({ soboroScreen: 1 }, ""); } catch (e) {}
     };
 
     window.openSettingsModal = function () {
@@ -1381,19 +1662,32 @@
     };
 
     window.togglePlay = function () {
-      isPlaying = !isPlaying;
-      renderApp();
+      if (!mode) { startTrack(); return; }
+      if (isPlaying) {
+        isPlaying = false;
+        try { if (mode === "audio") audioEl.pause(); else if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
+        syncMusicUI();
+      } else {
+        isPlaying = true; syncMusicUI();
+        try {
+          if (mode === "audio") { const pr = audioEl.play(); if (pr && pr.catch) pr.catch(() => { isPlaying = false; syncMusicUI(); }); }
+          else if (ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
+        } catch (e) {}
+      }
     };
     window.stepTrack = function (dir) {
-      trackIdx = (trackIdx + dir + TRACKS.length) % TRACKS.length;
-      trackCur = 0;
-      isPlaying = true;
-      renderApp();
+      trackIdx = (trackIdx + dir + PL.length) % PL.length;
+      startTrack();
     };
     window.seekTrack = function (e) {
+      if (!(trackDur > 0)) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      trackCur = Math.floor(ratio * TRACKS[trackIdx].dur);
+      trackCur = ratio * trackDur;
+      try {
+        if (mode === "audio") audioEl.currentTime = trackCur;
+        else if (mode === "yt" && ytPlayer && ytPlayer.seekTo) ytPlayer.seekTo(trackCur, true);
+      } catch (err) {}
       updateMusicDOM();
     };
     window.nextQuote = function () {
@@ -1401,19 +1695,7 @@
       document.querySelectorAll(".js-quote").forEach(el => el.textContent = QUOTES[quoteIdx]);
     };
 
-    function updateMusicDOM() {
-      const t = TRACKS[trackIdx];
-      const pct = Math.min(100, (trackCur / t.dur) * 100);
-      document.querySelectorAll(".js-seek-fill").forEach(el => el.style.width = pct + "%");
-      document.querySelectorAll(".js-track-cur").forEach(el => el.textContent = fmtTime(trackCur));
-    }
-
-    setInterval(() => {
-      if (isPlaying) {
-        trackCur = (trackCur + 1) % TRACKS[trackIdx].dur;
-        updateMusicDOM();
-      }
-    }, 1000);
+    setInterval(pollMusic, 500);
 
     setInterval(() => {
       document.querySelectorAll(".js-live-date").forEach(el => el.textContent = getDateStr());
@@ -1432,8 +1714,8 @@
       if (e.target && e.target.tagName === "IMG") e.target.style.visibility = "hidden";
     }, true);
     /* refresh numbers when the user comes back from Classic or data changes in another tab */
-    window.addEventListener("storage", renderApp);
-    window.addEventListener("pageshow", (e) => { if (e.persisted) renderApp(); });
+    window.addEventListener("storage", () => { if (!isPlaying) { PL = loadPlaylist(); if (trackIdx >= PL.length) trackIdx = 0; } renderApp(); });
+    window.addEventListener("pageshow", (e) => { if (e.persisted) { if (!isPlaying) { PL = loadPlaylist(); if (trackIdx >= PL.length) trackIdx = 0; } renderApp(); } });
 
     /* offline support + notification taps (same service worker as Classic) */
     if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

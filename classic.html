@@ -7,6 +7,14 @@
   (function () {
     try {
       var p = new URLSearchParams(location.search);
+      if (p.get("embed") === "1") {
+        var de = document.documentElement;
+        de.classList.add("soboro-embed", p.get("theme") === "mountain" ? "embed-mountain" : "embed-cozy");
+        var fl = document.createElement("link");
+        fl.rel = "stylesheet";
+        fl.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap";
+        document.head.appendChild(fl);
+      }
       var forced = p.get("ui") === "classic" || p.has("tab");
       var ui = localStorage.getItem("soboro_ui_v1");
       if (p.get("ui") === "classic") {
@@ -3328,6 +3336,31 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
 #tr-recent-list img{width:100%;height:100%;object-fit:contain}
 </style>
 
+<style id="soboro-embed-style">
+/* Embedded inside the new UI: hide Classic's own header / bottom bar and let the new UI's gradient show through */
+html.soboro-embed #top-sticky, html.soboro-embed #bottom-tab-bar, html.soboro-embed #soboro-back-new-ui,
+html.soboro-embed #site-disclaimer, html.soboro-embed #soboro-ui-switcher-card { display: none !important; }
+html.soboro-embed, html.soboro-embed.bright-mode, html.soboro-embed body, html.soboro-embed.bright-mode body { background: transparent !important; background-color: transparent !important; }
+html.soboro-embed body::before, html.soboro-embed body::after, html.soboro-embed:not(#lk0)::before { display: none !important; }
+html.soboro-embed body { padding-top: 6px !important; padding-bottom: 18px !important; }
+
+/* ---- New-UI look for embedded screens: accent colours, glass cards, rounder corners, same font ---- */
+html.soboro-embed.embed-cozy { --a1:255 237 213 !important; --a2:254 215 170 !important; --a3:253 186 116 !important; --a4:251 146 60 !important; --a5:249 115 22 !important; --a6:234 88 12 !important; --a7:194 65 12 !important; --a8:154 52 18 !important; --a9:124 45 18 !important; }
+html.soboro-embed.embed-mountain { --a1:209 250 229 !important; --a2:167 243 208 !important; --a3:110 231 183 !important; --a4:52 211 153 !important; --a5:16 185 129 !important; --a6:5 150 105 !important; --a7:4 120 87 !important; --a8:6 95 70 !important; --a9:4 78 56 !important; }
+html.soboro-embed body { font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif !important; }
+html.soboro-embed .rounded-2xl { border-radius: 22px !important; }
+html.soboro-embed .rounded-xl { border-radius: 16px !important; }
+html.soboro-embed.bright-mode .bg-slate-900, html.soboro-embed.bright-mode .bg-slate-900\/90, html.soboro-embed.bright-mode .bg-slate-900\/95 {
+  background-color: rgba(255,255,255,0.78) !important; border-color: rgba(255,255,255,0.92) !important;
+  box-shadow: 0 10px 26px -12px rgba(15,23,42,0.18) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+html.soboro-embed.bright-mode .bg-slate-800, html.soboro-embed.bright-mode .bg-slate-800\/70 { background-color: rgba(241,245,249,0.85) !important; border-color: rgba(203,213,225,0.7) !important; }
+html.soboro-embed:not(.bright-mode) .bg-slate-900, html.soboro-embed:not(.bright-mode) .bg-slate-900\/90 {
+  background-color: rgba(15,23,42,0.72) !important; border-color: rgba(148,163,184,0.22) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+</style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
 <a href="#main-content" class="iti-skip">Skip to main content</a>
@@ -33523,7 +33556,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
         }, 120);
       }
       var ui = localStorage.getItem("soboro_ui_v1") || "cozy";
-      if (tab && (ui === "cozy" || ui === "mountain")) {
+      if (tab && p.get("embed") !== "1" && (ui === "cozy" || ui === "mountain")) {
         var btn = document.createElement("button");
         btn.type = "button";
         btn.id = "soboro-back-new-ui";

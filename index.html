@@ -8,6 +8,7 @@
     try {
       var p = new URLSearchParams(location.search);
       var qUi = p.get("ui");
+      if (p.get("home") === "1") document.documentElement.classList.add("sb-home");
       if (qUi === "cozy" || qUi === "mountain") {
         localStorage.setItem("soboro_ui_v1", qUi);
       } else if (qUi === "classic") {
@@ -354,6 +355,11 @@
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
     }
     .card-head-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .card-head-left { flex: 1 1 auto; overflow: hidden; }
+    .card-head .arrow-circle { flex: none; }
+    .card-notice .card-head-left { gap: 5px; }
+    .card-notice .notice-title { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .card-notice .card-head-left svg, .card-notice .card-head-left img { flex: none; }
     .att-title { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
     .notice-title { font-size: 12px; font-weight: 800; color: #EA580C; white-space: nowrap; }
     .phone-shell[data-ui="mountain"] .notice-title { color: #15803D; }
@@ -859,6 +865,14 @@
     .as-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; opacity: 0.6; }
     .as-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
 </style>
+<style id="sb-home-embed">
+html.sb-home, html.sb-home body { background: transparent !important; }
+html.sb-home .studio-wrap { padding: 0 !important; min-height: 0 !important; display: block !important; }
+html.sb-home .phone-shell { max-width: none !important; min-height: 0 !important; border: 0 !important; border-radius: 22px !important; box-shadow: none !important; }
+html.sb-home .top-bar, html.sb-home .bottom-nav { display: none !important; }
+html.sb-home .hero-zone { padding-top: 14px; }
+html.sb-home .app-content { padding-bottom: 8px !important; }
+</style>
 </head>
 <body data-theme="cozy">
   <div id="studio-root" class="studio-wrap"></div>
@@ -871,7 +885,8 @@
 
   <script>
   (function () {
-    const STORAGE_UI = "soboro_ui_v1";
+    const IS_HOME = document.documentElement.classList.contains("sb-home");
+    const STORAGE_UI = IS_HOME ? "soboro_home_ui_v1" : "soboro_ui_v1";
     const STORAGE_THEME = "iti_chhotojagulia_theme_v4";
     const STORAGE_COMPARE = "soboro_compare_v1";
 
@@ -888,7 +903,7 @@
       { title: "Holiday & Workshop Schedule", date: "12 Nov 2026", body: "Classes run Monday to Friday (10:30 AM – 4:30 PM). Saturday and Sunday remain off." }
     ];
 
-    let currentUI = localStorage.getItem(STORAGE_UI) || "cozy";
+    let currentUI = localStorage.getItem(STORAGE_UI) || (IS_HOME ? "mountain" : "cozy");
     if (currentUI !== "cozy" && currentUI !== "mountain") currentUI = "cozy";
     let isDark = (localStorage.getItem(STORAGE_THEME) || "bright") === "dark";
     let compareMode = false; /* side-by-side preview hidden from users */
@@ -1754,5 +1769,31 @@
     renderApp();
   })();
   </script>
+<script id="sb-home-bridge">
+(function(){
+  if(!document.documentElement.classList.contains("sb-home"))return;
+  function post(m){try{parent.postMessage(m,location.origin)}catch(e){}}
+  window.openClassicTab=function(t){closeModal&&closeModal();post({sb:"nav",tab:t})};
+  window.openAttendanceModal=function(){post({sb:"nav",tab:"daily"})};
+  window.openNoticeModal=function(){post({sb:"notice"})};
+  window.openMoreModal=function(){post({sb:"more"})};
+  window.openSettingsModal=function(){post({sb:"nav",tab:"settings"})};
+  window.addEventListener("message",function(e){
+    if(e.origin!==location.origin||e.source!==parent)return;
+    var d=e.data||{};
+    if(d.sb==="style"&&(d.ui==="cozy"||d.ui==="mountain")){currentUI=d.ui;try{renderApp()}catch(x){}}
+  });
+  var last=0;
+  function sendH(){var sh=document.querySelector(".phone-shell");var h=Math.ceil(sh?sh.getBoundingClientRect().height:document.body.scrollHeight);if(h&&h!==last){last=h;post({sb:"h",h:h})}}
+  try{new ResizeObserver(sendH).observe(document.getElementById("studio-root"))}catch(e){setInterval(sendH,500)}
+  window.addEventListener("load",sendH);setTimeout(sendH,400);setTimeout(sendH,1500);
+  var t=null;
+  window.addEventListener("storage",function(){
+    clearTimeout(t);t=setTimeout(function(){
+      try{isDark=(localStorage.getItem(STORAGE_THEME)||"bright")==="dark";renderApp();sendH()}catch(e){}
+    },200);
+  });
+})();
+</script>
 </body>
 </html>

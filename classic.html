@@ -3361,29 +3361,7 @@ html.soboro-embed:not(.bright-mode) .bg-slate-900, html.soboro-embed:not(.bright
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 </style>
-<style id="sb-home-css">
-#sb-home{margin:-4px 0 4px}
-#sb-home .sb-hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 16px 16px;color:#0f2a1a;background:linear-gradient(135deg,#bfe3ff 0%,#d9f2ff 55%,#dff7e6 100%)}
-#sb-home .sb-hero:after{content:"";position:absolute;right:-18px;bottom:-26px;width:150px;height:110px;background:radial-gradient(ellipse at 50% 100%,#2f9e57 0 45%,transparent 46%),radial-gradient(ellipse at 20% 100%,#1f7a43 0 40%,transparent 41%);opacity:.55;pointer-events:none}
-#sb-home .sb-greet{font-size:24px;font-weight:800;letter-spacing:-.02em;font-style:italic}
-#sb-home .sb-sub{font-size:13px;font-style:italic;opacity:.8;margin-top:2px}
-#sb-home .sb-pill{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.75);font-size:12px;font-weight:700;position:relative;z-index:1}
-#sb-home .sb-on{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
-#sb-home .sb-att{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:14px;border-radius:20px;color:#fff;text-align:left;width:100%;background:linear-gradient(135deg,#15803d,#0f5f2e)}
-#sb-home .sb-att b{display:block;font-size:22px;line-height:1.05;font-variant-numeric:tabular-nums}
-#sb-home .sb-att small{font-size:10px;font-weight:700;white-space:nowrap}
-#sb-home .sb-cols{display:flex;gap:16px;flex:1 1 auto;min-width:0}
-#sb-home .sb-t{font-size:12px;font-weight:800;margin-bottom:6px}
-#sb-home .sb-ring{position:relative;width:60px;height:60px;flex:none}
-#sb-home .sb-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-#sb-home .sb-ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
-#sb-home .sb-foot{font-size:10px;font-weight:700;opacity:.9;margin-top:6px}
-#sb-home .sb-quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
-#sb-home .sb-quick button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:8px 2px;border-radius:16px;background:rgba(148,163,184,.14)}
-#sb-home .sb-quick i{font-size:20px;font-style:normal}
-#dv-att-card{display:none!important}
-#dv-glance>.grid{grid-template-columns:1fr!important}
-</style>
+<style id="sb-home-css">#dv-glance{display:none!important}</style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
 <a href="#main-content" class="iti-skip">Skip to main content</a>
@@ -3515,31 +3493,14 @@ html.soboro-embed:not(.bright-mode) .bg-slate-900, html.soboro-embed:not(.bright
       <!-- ================================================================= -->
       <section id="view-home" class="tab-view animate-panel space-y-5">
 
-        <!-- ===== New home header (merged from the new UI) ===== -->
-        <div id="sb-home">
-          <div class="sb-hero">
-            <div class="sb-greet" id="sb-greet">Hello!</div>
-            <div class="sb-sub">Keep going, great things are on the way!</div>
-            <div class="sb-pill"><span id="sb-date"></span><span id="sb-time"></span><span><i class="sb-on"></i><span id="sb-net">Online</span></span></div>
-          </div>
-          <button type="button" class="sb-att btn-tap" onclick="switchTab('daily')" aria-label="Open attendance">
-            <div style="min-width:0;flex:1 1 auto">
-              <div class="sb-t">Attendance</div>
-              <div class="sb-cols">
-                <div><b id="sb-p">–</b><small>🟢 Present</small></div>
-                <div><b id="sb-a">–</b><small>🔴 Absent</small></div>
-              </div>
-              <div class="sb-foot" id="sb-foot">No attendance marked yet</div>
-            </div>
-            <div class="sb-ring"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="29" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="7.5"/><circle id="sb-arc" cx="36" cy="36" r="29" fill="none" stroke="#4ade80" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2"/></svg><span id="sb-pct">–</span></div>
+        <!-- ===== New-style home (hosted page: index.html?home=1) ===== -->
+        <div style="position:relative">
+          <button type="button" id="sb-style-btn" aria-label="Switch home style" onclick="sbToggleHomeStyle()"
+            style="position:absolute;top:10px;right:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:0;background:rgba(255,255,255,.85);color:#162032;font-size:12px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.15)">
+            <span id="sb-style-ic">🌄</span><span id="sb-style-tx">Mountain</span>
           </button>
-          <div class="sb-quick">
-            <button type="button" onclick="switchTab('videos')"><i>▶️</i>Videos</button>
-            <button type="button" onclick="switchTab('calc')"><i>🧮</i>Calculator</button>
-            <button type="button" onclick="switchTab('tools')"><i>🛠️</i>Tools</button>
-            <button type="button" onclick="switchTab('gallery')"><i>🖼️</i>Gallery</button>
-            <button type="button" onclick="switchTab('notes')"><i>📚</i>Notes</button>
-          </div>
+          <iframe id="sb-home-frame" title="Soboro Home" src="index.html?preview=1&home=1" scrolling="no"
+            style="width:100%;height:760px;border:0;display:block;border-radius:22px;background:transparent"></iframe>
         </div>
         <!-- ===== At-a-glance summary + latest video (populated by dvRenderHome) ===== -->
         <div id="dv-glance" class="space-y-3">
@@ -33626,38 +33587,31 @@ html.bright-mode #lk-bar button.pri{color:#fff}
 </script>
 <script id="sb-home-js">
 (function(){
-  function $(i){return document.getElementById(i)}
-  function stats(){
-    var none={p:"–",a:"–",pct:0,has:false,foot:"No attendance marked yet"};
-    try{
-      var st=JSON.parse(localStorage.getItem("iti_chhotojagulia_elec_2025_27_v2")||"null");
-      if(!st||!Array.isArray(st.trainees)||!st.attendance)return none;
-      var ids=new Set(st.trainees.filter(function(t){return t&&t.id!=null}).map(function(t){return t.id}));
-      var d=new Date(),today=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-      function tally(iso){var r=st.attendance[iso]||{},p=0,a=0,x=0;ids.forEach(function(id){var v=r[id];if(v==="P")p++;else if(v==="A")a++;else if(v==="X")x++});return{p:p,a:a,x:x,n:p+a+x}}
-      var iso=today,t=tally(iso);
-      if(!t.n){var prev=Object.keys(st.attendance).filter(function(k){return k<=today}).sort().reverse().find(function(k){return tally(k).n>0});if(!prev)return none;iso=prev;t=tally(iso)}
-      var lab=iso===today?"Today":"Marked "+new Date(iso+"T00:00:00").toLocaleDateString("en-US",{day:"2-digit",month:"short"});
-      return{p:t.p,a:t.a,pct:Math.round(((t.p+t.x)/t.n)*100),has:true,foot:lab+" • "+t.n+" trainees"};
-    }catch(e){return none}
-  }
-  function render(){
-    if(!$("sb-home"))return;
-    var d=new Date(),h=d.getHours();
-    $("sb-greet").textContent=h<12?"Good Morning!":h<17?"Good Afternoon!":"Good Evening!";
-    $("sb-date").textContent=d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"2-digit",year:"numeric"});
-    $("sb-time").textContent=d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
-    $("sb-net").textContent=navigator.onLine?"Online":"Offline";
-    var s=stats();
-    $("sb-p").textContent=s.p;$("sb-a").textContent=s.a;$("sb-foot").textContent=s.foot;
-    $("sb-pct").textContent=s.has?s.pct+"%":"–";
-    $("sb-arc").setAttribute("stroke-dashoffset",(182.2*(1-s.pct/100)).toFixed(1));
-  }
-  render();setInterval(render,30000);
-  window.addEventListener("storage",render);window.addEventListener("online",render);window.addEventListener("offline",render);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden)render()});
-  var _sw=window.switchTab;
-  if(typeof _sw==="function")window.switchTab=function(t){var r=_sw.apply(this,arguments);if(t==="home")render();return r};
+  window.addEventListener("message",function(e){
+    if(e.origin!==location.origin)return;
+    var f=document.getElementById("sb-home-frame");
+    if(!f||e.source!==f.contentWindow)return;
+    var d=e.data||{};
+    if(d.sb==="h"&&d.h>0&&d.h<4000){f.style.height=d.h+"px"}
+    else if(d.sb==="nav"&&typeof d.tab==="string"&&/^[a-z]+$/.test(d.tab)){try{window.switchTab(d.tab)}catch(x){}}
+    else if(d.sb==="notice"){try{(window.dvOpenLatestNotice||function(){window.switchTab("home")})()}catch(x){}}
+    else if(d.sb==="more"){try{window.toggleMoreSheet({stopPropagation:function(){}})}catch(x){}}
+  });
+})();
+</script>
+<script id="sb-home-style-js">
+(function(){
+  var K="soboro_home_ui_v1";
+  function cur(){try{return localStorage.getItem(K)==="cozy"?"cozy":"mountain"}catch(e){return"mountain"}}
+  function paint(){var m=cur()==="mountain",i=document.getElementById("sb-style-ic"),t=document.getElementById("sb-style-tx");if(i)i.textContent=m?"🌄":"🧡";if(t)t.textContent=m?"Mountain":"Cozy"}
+  window.sbToggleHomeStyle=function(){
+    var next=cur()==="mountain"?"cozy":"mountain";
+    try{localStorage.setItem(K,next)}catch(e){}
+    paint();
+    var f=document.getElementById("sb-home-frame");
+    try{f.contentWindow.postMessage({sb:"style",ui:next},location.origin)}catch(e){}
+  };
+  paint();
 })();
 </script>
 </body>

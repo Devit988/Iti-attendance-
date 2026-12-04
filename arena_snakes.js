@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.12)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.13)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -933,8 +933,11 @@
     function shakeBoard() {
       if (REDUCE_SL || !cinematicFxOn() || C.P.boardShake === false) return;
       var w = q(".bg-cv-wrap", host); if (!w) return;
-      w.classList.remove("sl-shake"); void w.offsetWidth; w.classList.add("sl-shake");
-      setTimeout(function () { w.classList.remove("sl-shake"); }, 560);
+      w.classList.remove("lx-enter", "lx-mshake", "sl-shake");
+      if (w.style && w.style.animationDelay) w.style.animationDelay = "";
+      void w.offsetWidth; w.classList.add("sl-shake");
+      clearTimeout(w._slShT);
+      w._slShT = setTimeout(function () { if (w) w.classList.remove("sl-shake"); }, 560);
     }
     function drawStar4(c, x, y, r, rot) {
       c.save(); c.translate(x, y); c.rotate(rot || 0); c.beginPath();
@@ -4594,7 +4597,7 @@
         ((rm && rm.spectator) || st.showcase || (!rm && !st.players.some(function (pp) { return !pp.bot; })) ? "" : autoPillHTML("sl", "sl-auto-btn", slIsLocal())) + '</div>';
       h += '<div class="sl-bar-row lx-enter" style="animation-delay:.03s"><div id="sl-race" class="sl-race" title="Live race to ' + curMax + '"></div></div>';
       h += rowH(topRow, true);
-      h += '<div class="bg-cv-wrap ag-glass lx-enter' + (curRows === 5 ? " sl-sprint" : "") + '" style="animation-delay:.1s"><canvas id="sl-canvas" class="bg-cv"></canvas></div>';
+      h += '<div class="bg-cv-wrap ag-glass' + (curRows === 5 ? " sl-sprint" : "") + '"><canvas id="sl-canvas" class="bg-cv"></canvas></div>';
       h += rowH(botRow, false);
       h += '<div class="lx-util sl-util' + (rm ? '' : ' lx-util-c') + ' lx-enter" style="animation-delay:.18s">' +
         (rm ? onlineReactHTML("sl") : '') +

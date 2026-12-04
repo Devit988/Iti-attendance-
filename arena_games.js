@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.12 (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
+/*! ITI CONNECT — Arena Games v5.11.13 (Board Shake/Animation Fallback Fix + Podium Step Fit + Safe Bottom Scroll · (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -743,7 +743,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     el._msInit = setTimeout(function () {
       if (!el || !el.isConnected) return;
       try {
-        el.classList.remove("lx-mshake"); void el.offsetWidth; el.classList.add("lx-mshake");
+        el.classList.remove("lx-enter", "shake", "sl-shake", "lx-mshake");
+        if (el.style && el.style.animationDelay) el.style.animationDelay = "";
+        void el.offsetWidth; el.classList.add("lx-mshake");
         clearTimeout(el._mst);
         el._mst = setTimeout(function () { if (el) el.classList.remove("lx-mshake"); }, 190);
       } catch (e) { }
@@ -3535,7 +3537,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R + ".lx-few .lx-tbar{right:7px}",
       /* ---- Upgraded 3D Crowned Victory Podium + Spotlight Pillars & Twin Confetti Cannons ---- */
       R + ".lx-pod-wrap{position:relative;overflow:hidden;border-radius:20px;padding:20px 10px 0;margin:10px 0 10px;background:radial-gradient(95% 85% at 50% 0%,rgba(251,191,36,.3),rgba(15,23,42,.52) 68%);border:1.5px solid rgba(253,224,71,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 28px -14px rgba(0,0,0,.7)}",
-      R + ".lx-pod-stage{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;gap:9px;min-height:184px}",
+      R + ".lx-pod-stage{position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:center;gap:9px;min-height:204px}",
       R + ".lx-pod-col{position:relative;flex:1;max-width:126px;display:flex;flex-direction:column;align-items:center;animation:lxPodRise .6s cubic-bezier(.22,1.25,.38,1) both}",
       R + ".lx-pod-col::before{content:'';position:absolute;left:14%;right:14%;top:-14px;bottom:0;pointer-events:none;background:linear-gradient(180deg,transparent,var(--pc) 85%);opacity:.16;filter:blur(6px);z-index:0}",
       R + ".lx-pod-col.p1::before{opacity:.28}",
@@ -3549,14 +3551,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R + ".lx-pod-col.p2 .lx-pod-tok{animation-delay:.25s}",
       R + ".lx-pod-col.p3 .lx-pod-tok{animation-delay:.5s}",
       R + ".lx-pod-nm{position:relative;z-index:2;font-size:11.5px;font-weight:900;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.75)}",
-      R + ".lx-pod-step{position:relative;z-index:2;width:100%;border-radius:15px 15px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:7px 4px 8px;background:linear-gradient(180deg,var(--pc),var(--pcd));border:2px solid rgba(255,255,255,.7);border-bottom:0;color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.52),0 -6px 20px -6px var(--pc)}",
-      R + ".lx-pod-col.p1 .lx-pod-step{height:98px;border-color:#fde047;box-shadow:inset 0 3px 0 rgba(255,255,255,.72),0 0 26px -3px rgba(251,191,36,.9)}",
-      R + ".lx-pod-col.p2 .lx-pod-step{height:76px}",
-      R + ".lx-pod-col.p3 .lx-pod-step{height:60px}",
-      R + ".lx-pod-rk{font-size:8.5px;font-weight:900;letter-spacing:.12em;padding:1.5px 7px;border-radius:999px;background:rgba(15,23,42,.38);border:1px solid rgba(255,255,255,.38);margin-bottom:3px}",
+      R + ".lx-pod-step{position:relative;z-index:2;width:100%;border-radius:15px 15px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 4px 9px;background:linear-gradient(180deg,var(--pc),var(--pcd));border:2px solid rgba(255,255,255,.7);border-bottom:0;color:#fff;box-shadow:inset 0 3px 0 rgba(255,255,255,.52),0 -6px 20px -6px var(--pc)}",
+      R + ".lx-pod-col.p1 .lx-pod-step{min-height:112px;border-color:#fde047;box-shadow:inset 0 3px 0 rgba(255,255,255,.72),0 0 26px -3px rgba(251,191,36,.9)}",
+      R + ".lx-pod-col.p2 .lx-pod-step{min-height:94px}",
+      R + ".lx-pod-col.p3 .lx-pod-step{min-height:78px}",
+      R + ".lx-pod-rk{font-size:8.5px;font-weight:900;letter-spacing:.12em;padding:1.5px 7px;border-radius:999px;background:rgba(15,23,42,.38);border:1px solid rgba(255,255,255,.38);margin-bottom:2px}",
       R + ".lx-pod-col.p1 .lx-pod-rk{background:linear-gradient(180deg,#fef08a,#f59e0b);color:#2b1200;border-color:#fffbeb}",
-      R + ".lx-pod-m{font-size:21px;line-height:1}",
-      R + ".lx-pod-sub{font-size:9.5px;font-weight:800;margin-top:3px;opacity:.96;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.45)}",
+      R + ".lx-pod-m{font-size:19px;line-height:1.05}",
+      R + ".lx-pod-sub{font-size:9.5px;line-height:1.2;font-weight:800;margin-top:2px;opacity:.96;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.45)}",
       R + ".lx-pod-4{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:13px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#f8fafc;font-size:11.5px;font-weight:800;margin-bottom:8px}",
       R + ".lx-pod-4rk{font-size:9px;font-weight:900;letter-spacing:.08em;padding:2px 6px;border-radius:999px;background:rgba(148,163,184,.25);color:#cbd5e1}",
       R + ".lx-pod-4sub{font-size:10.5px;opacity:.88;white-space:nowrap}",
@@ -3638,7 +3640,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R + ".bg-dice:active:not(:disabled){transform:scale(.93)}",
       R + ".bg-dice:not(:disabled){border-color:var(--ag-ac);box-shadow:0 0 0 3px rgba(251,191,36,.28),0 10px 24px -6px rgba(245,158,11,.65)}",
       R + "#ag-pane-snakes .bg-cv-wrap{box-shadow:0 0 0 2px rgba(251,191,36,.38),0 0 26px -4px rgba(251,191,36,.35),0 20px 44px -14px rgba(0,0,0,.7)}",
-      R + ".sl-shake{animation:slShake .52s cubic-bezier(.36,.07,.19,.97) both}",
+      R + ".sl-shake," + R + "#ag-pane-snakes .bg-cv-wrap.sl-shake{animation:slShake .52s cubic-bezier(.36,.07,.19,.97) both}",
       "@keyframes slShake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-7px,3px) rotate(-.5deg)}40%,60%{transform:translate(7px,-3px) rotate(.5deg)}}",
       R + ".bg-dice:disabled{opacity:.55}",
       R + ".sl-sq{font-size:10.5px;font-weight:800;opacity:.92;margin-top:2px}",
@@ -3761,6 +3763,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     window.addEventListener("qa:invite", function () { if (!pendingInvite) setTab("quiz"); });
     root.addEventListener("click", onClick);
     root.addEventListener("pointerdown", unlockAudio, { passive: true });
+    root.addEventListener("animationend", function (ev) {
+      if (ev.animationName === "lxEnter" && ev.target && ev.target.classList) {
+        ev.target.classList.remove("lx-enter");
+        if (ev.target.style && ev.target.style.animationDelay) ev.target.style.animationDelay = "";
+      }
+    });
     window.addEventListener("keydown", keyGuard, true);
     window.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
@@ -4619,7 +4627,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-hint{min-height:26px;font-size:10.5px;line-height:1.25;font-weight:800;text-align:center;color:var(--ag-tx);display:flex;align-items:flex-start;justify-content:center}",
 
         /* Upgraded Arcade Champions Winners Screen (Shared by Ludo & Snakes & Ladders) */
-        R + ".lx-res-wrap{width:100%;max-width:30rem;margin:0 auto;padding-bottom:24px}",
+        R + ".lx-res-wrap{width:100%;max-width:30rem;margin:0 auto;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}",
         R + ".lx-res{position:relative;overflow:hidden;border-radius:24px;padding:22px 14px 18px;text-align:center;color:#fff;border:1.5px solid rgba(253,224,71,.42);background:radial-gradient(110% 65% at 50% -8%,rgba(251,191,36,.44),transparent 58%),radial-gradient(85% 60% at 0% 100%,rgba(168,85,247,.28),transparent 60%),radial-gradient(85% 60% at 100% 100%,rgba(56,189,248,.26),transparent 60%),linear-gradient(170deg,#1e1b4b 0%,#151238 52%,#090e1d 100%);box-shadow:0 24px 50px -16px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.24)}",
         R + ".lx-res.lx-res-sl{background:radial-gradient(110% 65% at 50% -8%,rgba(250,204,21,.44),transparent 58%),radial-gradient(85% 60% at 0% 100%,rgba(34,197,94,.3),transparent 60%),radial-gradient(85% 60% at 100% 100%,rgba(14,165,233,.26),transparent 60%),linear-gradient(170deg,#064e3b 0%,#132a24 52%,#09111c 100%);border-color:rgba(134,239,172,.45)}",
         R + ".lx-res>*{position:relative;z-index:2}",
@@ -4820,7 +4828,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-pfoot .lx-pcards .lx-pcd.lx-ccast{animation:lxCardCast .44s cubic-bezier(.22,1.2,.36,1) both!important}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.on.lx-casted{animation:none!important;transform:translateY(-2px)}",
         "@keyframes lxCardCast{0%{opacity:1;transform:translateY(0) scale(1.06)}24%{opacity:.14;transform:translateY(var(--cy,-20px)) scale(1.16);filter:brightness(1.75)}58%{opacity:.32;transform:translateY(calc(var(--cy,-20px) * .28)) scale(.88)}82%{opacity:1;transform:translateY(-2px) scale(1.07)}100%{opacity:1;transform:translateY(-1.5px) scale(1);filter:brightness(1)}}",
-        R + ".lx-mshake{animation:lxMicroShake .17s cubic-bezier(.36,.07,.19,.97) both}",
+        R + ".lx-mshake," + R + "#ag-pane-snakes .bg-cv-wrap.lx-mshake," + R + "#ag-pane-ludo .lx-bw.lx-mshake{animation:lxMicroShake .17s cubic-bezier(.36,.07,.19,.97) both}",
         "@keyframes lxMicroShake{0%,100%{transform:translate(0,0)}22%{transform:translate(-3px,1.5px)}48%{transform:translate(3px,-1.5px)}74%{transform:translate(-2px,1px)}}",
         R + ".lx-dwrap.lx-dw-hit," + R + ".lx-well.lx-dw-hit{animation:lxDwHit .42s cubic-bezier(.2,1.5,.4,1)!important}",
         "@keyframes lxDwHit{0%{transform:scale(1);filter:brightness(1)}36%{transform:scale(1.18);filter:brightness(1.55) saturate(1.3)}100%{transform:scale(1);filter:brightness(1)}}",

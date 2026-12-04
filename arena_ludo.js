@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.12)
+/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.13)
  *  Ludo Arena (registers itself as the "ludo" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -1555,9 +1555,13 @@
       el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
     }
     function shake() {
-      if (!cinematicFxOn()) return;
+      if (!cinematicFxOn() || C.P.boardShake === false) return;
       var w = q(".lx-bw", host); if (!w) return;
-      w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
+      w.classList.remove("lx-enter", "lx-mshake", "shake");
+      if (w.style && w.style.animationDelay) w.style.animationDelay = "";
+      void w.offsetWidth; w.classList.add("shake");
+      clearTimeout(w._shT);
+      w._shT = setTimeout(function () { if (w) w.classList.remove("shake"); }, 470);
     }
     function turnTxt(n) { return n === "You" ? "Your turn" : n + "'s turn"; }
     function setMsg(txt) {
@@ -4195,7 +4199,7 @@ function preview(c, cw, t) {
         ((rm && rm.spectator) || st.showcase || (!rm && !st.players.some(function (pp) { return !pp.bot; })) ? "" : autoPillHTML("ld", "ld-auto-btn", ldIsLocal())) + '</div>';
       var rq0 = ldRotQ();
       h += '<div class="lx-row lx-rt lx-enter" style="animation-delay:.04s">' + ldCell((0 - rq0 + 4) % 4, true) + ldCell((1 - rq0 + 4) % 4, true) + '</div>';
-      h += '<div class="lx-bw lx-enter" style="animation-delay:.08s"><canvas id="ld-canvas" class="lx-cv"></canvas><div id="ld-toast" class="lx-toast"></div></div>';
+      h += '<div class="lx-bw"><canvas id="ld-canvas" class="lx-cv"></canvas><div id="ld-toast" class="lx-toast"></div></div>';
       h += '<div class="lx-row lx-rb lx-enter" style="animation-delay:.12s">' + ldCell((3 - rq0 + 4) % 4) + ldCell((2 - rq0 + 4) % 4) + '</div>';
       h += raceHTML();
       h += '</div>';

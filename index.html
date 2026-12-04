@@ -33308,7 +33308,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   var W = 1080, PAD = 48;
   /* Optional artwork banner (assets/<style>-hero.png), controlled from Settings */
-  var SB_IMG = null, BH = 260;
+  var SB_IMG = null, BH = 330;
   function sbOn() { try { return localStorage.getItem("soboro_png_bg") !== "0"; } catch (e) { return true; } }
   function sbStyle() { try { return localStorage.getItem("soboro_png_bg_style") === "cozy" ? "cozy" : "mountain"; } catch (e) { return "mountain"; } }
   function sbLoadBanner() {
@@ -33322,19 +33322,20 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var h = String(hex).replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&");
     return "rgba(" + parseInt(h.slice(0, 2), 16) + "," + parseInt(h.slice(2, 4), 16) + "," + parseInt(h.slice(4, 6), 16) + ",0)";
   }
-  /* Artwork sits between the count pills and the name lists; it fades into the card at both edges. */
+  /* Artwork is a backdrop behind the title and count pills: art shows on the right,
+     the left stays clear for text, and the bottom fades into the card. */
   function sbDrawBanner(ctx, d, top) {
     var im = d.banner, sc = Math.max(W / im.naturalWidth, BH / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
     ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, BH); ctx.clip();
     ctx.drawImage(im, (W - iw) * 0.7, top + (BH - ih) * 0.4, iw, ih);
-    ctx.restore();
-    var clear = sbClear(d.pal.bg), fb = 110, ft = 50;
+    var clear = sbClear(d.pal.bg), fb = 100;
+    var gx = ctx.createLinearGradient(0, 0, W, 0);
+    gx.addColorStop(0, d.pal.bg); gx.addColorStop(0.6, d.pal.bg); gx.addColorStop(0.88, clear);
+    ctx.fillStyle = gx; ctx.fillRect(0, top, W, BH);
     var g = ctx.createLinearGradient(0, top + BH - fb, 0, top + BH);
     g.addColorStop(0, clear); g.addColorStop(1, d.pal.bg);
     ctx.fillStyle = g; ctx.fillRect(0, top + BH - fb, W, fb);
-    var g2 = ctx.createLinearGradient(0, top, 0, top + ft);
-    g2.addColorStop(0, d.pal.bg); g2.addColorStop(1, clear);
-    ctx.fillStyle = g2; ctx.fillRect(0, top, W, ft);
+    ctx.restore();
   }
   /* Small "Soboro • by DEVIT" mark, used by every PNG the app creates. */
   window.dvPngWatermark = function (ctx, w, h, dark, baseline) {
@@ -33374,12 +33375,13 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var y = 0;
     if (draw) {
       ctx.fillStyle = d.pal.bg; ctx.fillRect(0, 0, W, d.height);
+      if (d.banner) sbDrawBanner(ctx, d, 10);
       ctx.fillStyle = d.pal.accent; ctx.fillRect(0, 0, W, 10);
     }
     y = PAD + 10;
     ctx.textBaseline = "alphabetic";
     ctx.font = "700 24px " + FONT;
-    if (draw) { ctx.fillStyle = d.pal === LIGHT ? "#d97706" : "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("DAILY ATTENDANCE", PAD, y + 24); }
+    if (draw) { ctx.fillStyle = d.pal === LIGHT ? "#d97706" : "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("ATTENDANCE", PAD, y + 24); }
     y += 24 + 22;
     ctx.font = "800 56px " + FONT;
     if (draw) { ctx.fillStyle = d.pal.title; ctx.fillText(d.dateLabel, PAD, y + 50); }
@@ -33406,11 +33408,8 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     });
     y += ph + 38;
 
-    /* artwork banner between the pills and the name lists */
-    if (d.banner) {
-      if (draw) sbDrawBanner(ctx, d, y);
-      y += BH;
-    }
+    /* room for the artwork's fade below the pills */
+    if (d.banner) y += 30;
 
     /* name sections */
     function section(title, list, tc, bg, bd, fg) {

@@ -3454,8 +3454,6 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           </button>
         </div>
       </div>
-      <!-- Thin full-width divider -->
-      <div id="app-heading-line" class="-mx-4" style="height:1px;margin-top:10px;"></div>
       <!-- Row 3: Date / Time / Notice -->
       <div class="flex items-center gap-1.5 mt-2.5 flex-nowrap min-w-0">
         <span id="header-date-pill" class="hdr-pill hdr-date-pill inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-900 border border-slate-800 shrink-0">
@@ -33812,6 +33810,35 @@ html:not(.bright-mode) #main-header #nt-bell,html:not(.bright-mode) #main-header
 html:not(.bright-mode) #main-header #btn-theme-toggle,html:not(.bright-mode) #main-header #btn-header-menu{color:#f1f5f9!important}
 html #main-header #btn-header-menu.menu-open{background-color:rgba(255,255,255,.7)!important}
 html:not(.bright-mode) #main-header #btn-header-menu.menu-open{background-color:rgba(30,41,59,.7)!important}
+
+/* translucent effects ON: clear glass over the header picture (no blur, light fill) */
+html:not(.no-glass)[data-hdrart="on"] #main-header #nt-bell,
+html:not(.no-glass)[data-hdrart="on"] #main-header #btn-theme-toggle,
+html:not(.no-glass)[data-hdrart="on"] #main-header #btn-header-menu:not(.menu-open),
+html:not(.no-glass)[data-hdrart="on"] #main-header .hdr-pill,
+html:not(.no-glass)[data-hdrart="on"] #main-header #header-holiday-pill{
+  background-color:rgba(15,23,42,.18)!important;background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.bright-mode:not(.no-glass)[data-hdrart="on"] #main-header #nt-bell,
+html.bright-mode:not(.no-glass)[data-hdrart="on"] #main-header #btn-theme-toggle,
+html.bright-mode:not(.no-glass)[data-hdrart="on"] #main-header #btn-header-menu:not(.menu-open),
+html.bright-mode:not(.no-glass)[data-hdrart="on"] #main-header .hdr-pill,
+html.bright-mode:not(.no-glass)[data-hdrart="on"] #main-header #header-holiday-pill{
+  background-color:rgba(255,255,255,.22)!important}
+
+/* translucent effects ON: keep Music Playlist and News popups readable */
+html:not(.no-glass) #modal-manage-music > div,
+html:not(.no-glass) #ca-news-modal .ca-sheet{background-color:rgba(15,23,42,.96)!important}
+html.bright-mode:not(.no-glass) #modal-manage-music > div,
+html.bright-mode:not(.no-glass) #ca-news-modal .ca-sheet{background-color:rgba(255,255,255,.96)!important}
+
+/* student report, light mode with effects off: light surround instead of dark navy */
+html.no-glass.bright-mode #modal-trainee-report{background-color:rgb(241,245,249)!important}
+
+/* translucent effects ON: daily attendance summary uses the same glass as the other cards */
+html:not(.no-glass) #today-att-strip{background-color:rgb(var(--c900b) / .52)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+html.bright-mode:not(.no-glass) #today-att-strip{background-color:rgba(255,255,255,.58)!important}
 </style>
 <script id="sb-hdr-art-js">
 (function(){

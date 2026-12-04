@@ -216,6 +216,28 @@
     var raf = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
     var gen = 0;
     function later(fn, ms) { var g = gen; function run() { if (g !== gen) return; if (st && st.paused) { setTimeout(run, 120); return; } fn(); } return setTimeout(run, ms); }
+    var hiddenAnims = [];
+    function animFrame(fn) {
+      if (rm && document.hidden) return setTimeout(function () { fn(performance.now()); }, 16);
+      var done = false, id = 0;
+      var wrap = function (now) {
+        if (done) return;
+        done = true;
+        if (id) window.cancelAnimationFrame(id);
+        fn(typeof now === "number" ? now : performance.now());
+      };
+      if (rm) hiddenAnims.push(wrap);
+      id = window.requestAnimationFrame(function (now) {
+        if (rm) { var hi = hiddenAnims.indexOf(wrap); if (hi >= 0) hiddenAnims.splice(hi, 1); }
+        wrap(now);
+      });
+      return id;
+    }
+    function flushHiddenAnims() {
+      if (!rm || !document.hidden || !hiddenAnims.length) return;
+      var q0 = hiddenAnims.splice(0);
+      q0.forEach(function (fn) { setTimeout(function () { fn(performance.now()); }, 0); });
+    }
 
     if (C.pendingInvite && C.pendingInvite.game === "snakes") {
       cfg.mode = "online"; cfg.code = C.pendingInvite.code;
@@ -254,9 +276,13 @@
     try { REDUCE_SL = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { }
     var lraf = 0, lastDraw = 0, lastF = 0, dprCap = 2, lowFx = false, slowFrames = 0, pendingLowFx = false, slRo = null;
     var fx = { texts: [], rings: [], flash: null, celebrate: null };
-    var biteFx = null, climbFx = null, swallowFx = null, slitherFx = null, inspectFx = null, slComet = [], slStars = [], slFxCards = [], slCastFxs = [], fogRow = 1;
+    var biteFx = null, climbFx = null, swallowFx = null, fluteFx = null, slitherFx = null, inspectFx = null, slComet = [], slStars = [], slFxCards = [], slCastFxs = [], fogRow = 1;
     var SN_COLS = ["#22c55e", "#ef4444", "#a855f7", "#f97316", "#06b6d4", "#eab308", "#ec4899", "#84cc16"];
-    var snakeKeys = [], snakeMeta = {}, nextSnUid = 1;
+    var snakeKeys = [], snakeMeta = {}, nextSnUid = 1, snAnim = {}, snAnimT = 0;
+    function snAnimOf(meta) {
+      var id = (meta && meta.id != null) ? meta.id : 0;
+      return snAnim[id] || (snAnim[id] = { phase: ((meta && meta.colIdx) || 0) * 1.7, t: 0, flipY: null });
+    }
     function snCol(i, meta) {
       var a = api.getSnakeCols ? api.getSnakeCols() : SN_COLS;
       var idx = meta ? meta.colIdx : i;
@@ -328,15 +354,15 @@
         curMapTag = "";
       }
     }
-    function slOccupiedSet(players, extraArrs, skipSnakes) {
+    function slOccupiedSet(players, extraArrs, skipSnakes, fresh) {
       var used = { 1: 1 }, k, i, a;
       used[curMax] = 1;
       for (k in LADDERS) { used[+k] = 1; used[+LADDERS[k]] = 1; }
       if (!skipSnakes) for (k in SNAKES) { used[+k] = 1; used[+SNAKES[k]] = 1; }
-      if (st && st.crates) for (i = 0; i < st.crates.length; i++) used[st.crates[i]] = 1;
-      if (st && st.coins) for (i = 0; i < st.coins.length; i++) used[st.coins[i]] = 1;
-      if (st && st.swaps) for (i = 0; i < st.swaps.length; i++) used[st.swaps[i]] = 1;
-      if (st && st.traps) for (i = 0; i < st.traps.length; i++) used[st.traps[i].sq] = 1;
+      if (!fresh && st && st.crates) for (i = 0; i < st.crates.length; i++) used[st.crates[i]] = 1;
+      if (!fresh && st && st.coins) for (i = 0; i < st.coins.length; i++) used[st.coins[i]] = 1;
+      if (!fresh && st && st.swaps) for (i = 0; i < st.swaps.length; i++) used[st.swaps[i]] = 1;
+      if (!fresh && st && st.traps) for (i = 0; i < st.traps.length; i++) used[st.traps[i].sq] = 1;
       if (extraArrs) for (a = 0; a < extraArrs.length; a++) if (extraArrs[a]) for (i = 0; i < extraArrs[a].length; i++) used[extraArrs[a][i]] = 1;
       if (players) for (i = 0; i < players.length; i++) {
         used[players[i].pos] = 1;
@@ -344,8 +370,8 @@
       }
       return used;
     }
-    function slSpawnCoins(existing, players, want) {
-      var arr = (existing || []).slice(), used = slOccupiedSet(players, [arr]), pool = [], i;
+    function slSpawnCoins(existing, players, want, extraArrs, fresh) {
+      var arr = (existing || []).slice(), used = slOccupiedSet(players, [arr].concat(extraArrs || []), false, fresh), pool = [], i;
       var lo = curMax === 50 ? 4 : 8, hi = curMax - (curMax === 50 ? 4 : 8);
       for (i = lo; i <= hi; i++) if (!used[i]) pool.push(i);
       var capW = want || (curMax === 50 ? 5 : 6);
@@ -354,8 +380,8 @@
       }
       return arr;
     }
-    function slSpawnSwaps(players, want) {
-      var arr = [], used = slOccupiedSet(players, []), pool = [], i;
+    function slSpawnSwaps(players, want, extraArrs, fresh) {
+      var arr = [], used = slOccupiedSet(players, extraArrs || [], false, fresh), pool = [], i;
       var lo = curMax === 50 ? 12 : 24, hi = curMax - (curMax === 50 ? 6 : 12);
       for (i = lo; i <= hi; i++) if (!used[i]) pool.push(i);
       var capW = want || (curMax === 50 ? 1 : 2);
@@ -414,8 +440,8 @@
       if (pl && pl.poison > 0) eff = Math.max(1, eff - 1);
       return eff;
     }
-    function slSpawnCrates(existing, players, want) {
-      var arr = (existing || []).slice(), used = slOccupiedSet(players, [arr]), i, pool = [];
+    function slSpawnCrates(existing, players, want, extraArrs, fresh) {
+      var arr = (existing || []).slice(), used = slOccupiedSet(players, [arr].concat(extraArrs || []), false, fresh), i, pool = [];
       var lo = curMax === 50 ? 4 : 6, hi = curMax - (curMax === 50 ? 4 : 6);
       for (i = lo; i <= hi; i++) if (!used[i]) pool.push(i);
       var capW = want || (curMax === 50 ? 2 : 3);
@@ -594,8 +620,8 @@
 
     function resetFx() {
       fx = { texts: [], rings: [], flash: null, celebrate: null };
-      biteFx = null; climbFx = null; swallowFx = null; slitherFx = null; inspectFx = null; slComet = []; slStars = []; slFxCards = []; slCastFxs = []; particles = []; geoT = -1; geoV = {}; snKey = ""; snOffT = 0; fogRow = 1; fogTarget = 1;
-      cam.k = 1; cam.x = 0; cam.y = 0; cam.tx = 0; cam.ty = 0; cam.hold = null; cam.until = 0; cam.lastNow = 0; if (cv) cv.style.transform = "";   /* a quit mid-move must not leave the next board zoomed in */
+      biteFx = null; climbFx = null; swallowFx = null; fluteFx = null; slitherFx = null; inspectFx = null; slComet = []; slStars = []; slFxCards = []; slCastFxs = []; particles = []; geoT = -1; geoV = {}; snKey = ""; snOffT = 0; snAnim = {}; snAnimT = 0; fogRow = 1; fogTarget = 1;
+      cam.k = 1; cam.x = 0; cam.y = 0; cam.tx = 0; cam.ty = 0; cam.hold = null; cam.until = 0; cam.lastNow = 0; cam.shUntil = 0; if (cv) cv.style.transform = "";   /* a quit mid-move must not leave the next board zoomed in */
     }
     function rrp(c, x, y, w, h, r) {
       c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
@@ -634,8 +660,7 @@
       var MON = C.P.monsterSnakes !== false;
       var half = MON ? Math.max(3, Math.min(12, Math.round(len / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(len / (cw * 1.5))));
       var amp = (MON ? cw * Math.min(1.45, 0.55 + len / (cw * 5)) : cw * 0.44) * dir, N = (lowFx || ecoNow()) ? 18 : 26, pts = [], i, tt, env, w, cum = [0];
-      var fast = swallowFx && swallowFx.k === k ? 2.6 : (isStirring() ? 2.2 : 1);
-      var ph = REDUCE_SL ? 0 : Math.sin(now * 0.0032 * fast + meta.colIdx * 1.7) * 0.9;
+      var ph = REDUCE_SL ? 0 : Math.sin(snAnimOf(meta).phase) * 0.9;
       for (i = 0; i <= N; i++) {
         tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.55);
         w = Math.sin(tt * Math.PI * half + ph) * amp * env;
@@ -643,6 +668,13 @@
         var px = f.x + dx * tt + nx * w, py = f.y + dy * tt + ny * w;
         if (MON) { px = Math.max(cw * 0.32, Math.min(size - cw * 0.32, px)); py = Math.max(cw * 0.32, Math.min(boardH(size) - cw * 0.32, py)); }
         pts.push([px, py]);
+      }
+      if (!REDUCE_SL && C.P.boardShake !== false && snThreat(k)) {
+        for (i = Math.max(2, N - 4); i <= N; i++) {
+          var rFrac = (i - (N - 5)) / 5;
+          var rOff = Math.sin(now * 0.042 + i * 0.9) * cw * 0.045 * rFrac;
+          pts[i][0] += nx * rOff; pts[i][1] += ny * rOff;
+        }
       }
       var open = 0, bs = biteState(now), spc0 = speciesOf(meta.spcIdx);
       if (!(bs && biteFx && biteFx.k === k)) bs = null;
@@ -1170,7 +1202,7 @@
       if (thr && !REDUCE_SL && !customGeo) c.translate(Math.sin(now * 0.014 + g.si) * cw * 0.035, 0);
       var spcIdx0 = g.meta ? g.meta.spcIdx : g.si;
       var fl0 = REDUCE_SL ? 0 : Math.pow(Math.max(0, Math.sin(now * (thr ? 0.015 : 0.0065) + spcIdx0 * 2.1)), thr ? 3 : 8);
-      if (api.drawSnakeHeadArt && api.drawSnakeHeadArt(c, col, isBoss, hr, hh, open, thr, fl0, ang, now)) {
+      if (api.drawSnakeHeadArt && api.drawSnakeHeadArt(c, col, isBoss, hr, hh, open, thr, fl0, ang, now, snAnimOf(g.meta))) {
         c.restore();
         return;
       }
@@ -1291,13 +1323,11 @@
       c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.06, pts[i][1] + cw * 0.1); c.stroke();
       for (i = N; i >= 1; i--) {
         tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        var rx = (thr && !REDUCE_SL && C.P.boardShake !== false && i > N - 5) ? Math.sin(now * 0.042 + i) * cw * 0.038 : 0;
-        c.strokeStyle = dark; c.lineWidth = wd + cw * 0.055; c.beginPath(); c.moveTo(a[0] + rx, a[1]); c.lineTo(b2[0] + rx, b2[1]); c.stroke();
+        c.strokeStyle = dark; c.lineWidth = wd + cw * 0.055; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
       }
       for (i = N; i >= 1; i--) {
         tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        var rx2 = (thr && !REDUCE_SL && C.P.boardShake !== false && i > N - 5) ? Math.sin(now * 0.042 + i) * cw * 0.038 : 0;
-        c.strokeStyle = (Math.floor(i / 3) % 2) ? mid : col; c.lineWidth = wd; c.beginPath(); c.moveTo(a[0] + rx2, a[1]); c.lineTo(b2[0] + rx2, b2[1]); c.stroke();
+        c.strokeStyle = (Math.floor(i / 3) % 2) ? mid : col; c.lineWidth = wd; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
       }
       for (i = N; i >= 1; i--) {
         tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
@@ -1354,15 +1384,14 @@
       var ampOld = (MON ? cw * Math.min(1.45, 0.55 + oLen / (cw * 5)) : cw * 0.44) * dir;
       var ampNew = (MON ? cw * Math.min(1.45, 0.55 + nLen / (cw * 5)) : cw * 0.44) * dir;
       var amp = ampOld + (ampNew - ampOld) * headE;
-      var N = (lowFx || ecoNow()) ? 18 : 24, pts = [], i, tt, env, w;
-      /* Continuous wave phase: matches snakeGeo at u=0 and u=1 while propagating backward down the body mid-slither */
-      var phBase = REDUCE_SL ? 0 : Math.sin(now * 0.0032 * 2.2 + meta.colIdx * 1.7) * 0.9;
-      var phTravel = REDUCE_SL ? 0 : Math.sin(u * Math.PI) * (moveU * 11.0);
-      var ph = phBase - phTravel;
+      var N = (lowFx || ecoNow()) ? 18 : 26, pts = [], i, tt, env, w;
+      /* Continuous wave phase: exact match with snakeGeo at u=0 and u=1 while waves propagate strictly forward head-to-tail */
+      var phBase = REDUCE_SL ? 0 : Math.sin(snAnimOf(meta).phase) * 0.9;
+      var phTravel = REDUCE_SL ? 0 : TAU * 2 * headE;
       for (i = 0; i <= N; i++) {
         tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.55);
-        w = Math.sin(tt * Math.PI * half + ph) * amp * env;
-        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + ph * 1.4 + meta.colIdx) * amp * 0.16 * env;
+        w = Math.sin(tt * Math.PI * half + phBase - phTravel) * amp * env;
+        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + phBase * 1.4 - phTravel * 1.5 + meta.colIdx) * amp * 0.16 * env;
         var px = fx + dx * tt + nx * w, py = fy + dy * tt + ny * w;
         if (MON) { px = Math.max(cw * 0.32, Math.min(size - cw * 0.32, px)); py = Math.max(cw * 0.32, Math.min(boardH(size) - cw * 0.32, py)); }
         pts.push([px, py]);
@@ -1395,7 +1424,8 @@
         c.moveTo(spx + sux, spy + suy); c.lineTo(spx - snx, spy - sny); c.lineTo(spx - sux, spy - suy); c.lineTo(spx + snx, spy + sny); c.closePath();
       }
       c.fill();
-      var gSl = { pts: pts, cw: cw, open: u < 0.16 ? Math.sin(coilU * Math.PI * 0.85) * 0.85 : Math.sin(moveU * Math.PI) * 0.62, si: pair.si, meta: meta, slithering: true, lookAt: nf0 };
+      var jawOpen = u < 0.16 ? easeIO(coilU) * 0.65 : (0.65 * Math.cos(moveU * Math.PI * 0.5) + Math.sin(moveU * Math.PI) * 0.2);
+      var gSl = { pts: pts, cw: cw, open: jawOpen, si: pair.si, meta: meta, slithering: u > 0.02 && u < 0.96, lookAt: nf0 };
       if (bw > 1) drawMonsterBody(c, gSl, col, now, bw);
       drawSpecies(c, gSl, now, pair.nk);
       c.restore();
@@ -1413,7 +1443,13 @@
       buildCache();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.setTransform(dpr * cam.k, 0, 0, dpr * cam.k, cam.tx * dpr, cam.ty * dpr);
+      var shX = 0, shY = 0;
+      if (cam.shUntil && now < cam.shUntil && !REDUCE_SL && cinematicFxOn() && !ecoNow() && C.P.boardShake !== false) {
+        var shU = (cam.shUntil - now) / 170;
+        shX = Math.sin(now * 0.085) * 3 * shU;
+        shY = Math.cos(now * 0.11) * 1.5 * shU;
+      }
+      ctx.setTransform(dpr * cam.k, 0, 0, dpr * cam.k, (cam.tx + shX) * dpr, (cam.ty + shY) * dpr);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
       var sh0 = sizeH || boardH(size);
       if (off && off.width) ctx.drawImage(off, 0, 0, size, sh0);
@@ -1688,8 +1724,28 @@
           drawCrateIcon(ctx, crPt.x, crPt.y, cw, now, i, st.crates[i]);
         }
       }
-      /* snakes: cached offscreen layer refreshed at ~15 FPS for smooth 60 FPS board compositing; active biting/swallowing/slithering snakes draw live */
-      var sk, biting = biteFx ? biteFx.k : -1, swK = swallowFx ? swallowFx.k : -1;
+      /* advance continuous per-snake wiggle phases (pause-safe, zero snapping across speed/state changes) */
+      var snDt = (snAnimT && !st.paused && !REDUCE_SL) ? Math.min(80, Math.max(0, now - snAnimT)) : 0;
+      snAnimT = now;
+      if (snDt > 0) {
+        var stirR = (isStirring() || slitherFx) ? 2.2 : 1;
+        for (i = 0; i < snakeKeys.length; i++) {
+          var ak = snakeKeys[i], am = snakeMeta[ak], ao = snAnimOf(am);
+          if (ao.t !== now) {
+            ao.t = now;
+            var aRate = (swallowFx && swallowFx.k === ak) ? 2.6 : ((fluteFx && fluteFx.k === ak) ? 1.8 : stirR);
+            ao.phase += snDt * 0.0032 * aRate;
+          }
+        }
+        if (slitherFx && slitherFx.pairs) {
+          for (i = 0; i < slitherFx.pairs.length; i++) {
+            var pm = slitherFx.pairs[i].meta, po = snAnimOf(pm);
+            if (po.t !== now) { po.t = now; po.phase += snDt * 0.0032 * 2.2; }
+          }
+        }
+      }
+      /* snakes: cached offscreen layer aligned to idle cadence (~30 FPS offline / ~15 FPS online); active biting/swallowing/flute/slithering snakes draw live at 60 FPS */
+      var sk, biting = biteFx ? biteFx.k : -1, swK = swallowFx ? swallowFx.k : -1, flK = fluteFx ? fluteFx.k : -1;
       if (slitherFx) {
         var elSl = (now - slitherFx.t0) * sp;
         if (slitherFx.movingKeys) {
@@ -1720,9 +1776,9 @@
         }
       } else {
         if (!snOff) { snOff = document.createElement("canvas"); snCtx = snOff.getContext("2d"); }
-        var curSnKey = size + "x" + sh0 + "|" + dpr + "|" + snakeKeys.join(",") + "|" + biting + "|" + swK + "|" + (C.P.monsterSnakes !== false ? 1 : 0) + "|" + (C.P.wildSnakes !== false ? 1 : 0) + "|" + (api.getSnakeCols ? api.getSnakeCols().join(",") : "") + "|" + ((api.hasSlArt && api.hasSlArt()) || "") + "|" + (st.players[st.turn] ? st.players[st.turn].pos : 0);
-        var snInterval = REDUCE_SL ? 1e9 : ((lowFx || ecoNow()) ? 130 : (rm ? 120 : 66));
-        if (snKey !== curSnKey || (now - snOffT >= snInterval)) {
+        var curSnKey = size + "x" + sh0 + "|" + dpr + "|" + snakeKeys.join(",") + "|" + biting + "|" + swK + "|" + flK + "|" + (C.P.monsterSnakes !== false ? 1 : 0) + "|" + (C.P.wildSnakes !== false ? 1 : 0) + "|" + (api.getSnakeCols ? api.getSnakeCols().join(",") : "") + "|" + ((api.hasSlArt && api.hasSlArt()) || "") + "|" + (st.players[st.turn] ? st.players[st.turn].pos : 0);
+        var snInterval = REDUCE_SL ? 1e9 : ((lowFx || ecoNow() || rm) ? 60 : 28);
+        if (snKey !== curSnKey || (!st.paused && (now - snOffT >= snInterval))) {
           snKey = curSnKey; snOffT = now;
           var snW = Math.round(size * dpr), snH = Math.round(sh0 * dpr);
           if (snOff.width !== snW || snOff.height !== snH) { snOff.width = snW; snOff.height = snH; }
@@ -1730,13 +1786,14 @@
           snCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
           for (i = 0; i < snakeKeys.length; i++) {
             sk = snakeKeys[i];
-            if (sk === biting || sk === swK) continue;
+            if (sk === biting || sk === swK || sk === flK) continue;
             drawSnake(snCtx, sk, now, false);
           }
         }
         ctx.drawImage(snOff, 0, 0, size, sh0);
         if (biting >= 0 && SNAKES[biting]) drawSnake(ctx, biting, now, true);
         if (swK >= 0 && swK !== biting && SNAKES[swK]) drawSnake(ctx, swK, now, false);
+        if (flK >= 0 && flK !== biting && flK !== swK && SNAKES[flK]) drawSnake(ctx, flK, now, false);
       }
 
       /* tokens: resting first, moving on top (supports both Single & Twin-Token Climb) */
@@ -1808,11 +1865,18 @@
       for (i = 0; i < st.players.length; i++) {
         pl = st.players[i]; if (!pl.anim) continue;
         var an = pl.anim, sc2 = an.s || 1;
+        if (an.swK != null && SNAKES[an.swK]) {
+          var spSync = pointAt(geo(an.swK, now), an.swU);
+          an.x = spSync[0]; an.y = spSync[1];
+        } else if (an.flK != null && SNAKES[an.flK]) {
+          var fpSync = pointAt(geo(an.flK, now), an.flU);
+          an.x = fpSync[0]; an.y = fpSync[1]; an.cx = fpSync[0]; an.cy = fpSync[1];
+        }
         var anLift = an.liftPx != null ? an.liftPx : cw * 0.14 * (an.lift == null ? 1 : an.lift);
         putToken(ctx, an.x, an.y, baseR * 1.12 * sc2, pl.color, anLift, an, pl.piece || null);
         if (an.tint) { ctx.save(); var tCol = an.tintCol || "#ef4444"; ctx.strokeStyle = alpha(tCol, 0.55 + 0.38 * Math.sin(now / 55)); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(an.x, an.y, baseR * (1.05 * sc2 + 0.16), 0, TAU); ctx.stroke(); ctx.restore(); }
       }
-      if (biting >= 0) drawHead(ctx, biting, now);
+      if (biting >= 0 && SNAKES[biting]) drawHead(ctx, biting, now);
 
       /* Fog of War: soft twilight mist dims unexplored upper rows & lifts dynamically as players climb */
       if (st.fog && !st.winner) {
@@ -1993,11 +2057,13 @@
       for (i = scrTexts.length - 1; i >= 0; i--) paintSlText(scrTexts[i][0], scrTexts[i][1]);
       /* adaptive quality: step down by itself if frames are slow */
       var dur = performance.now() - tStart;
-      slowFrames = dur > 22 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-      if (!lowFx && slowFrames >= 14) { lowFx = true; dprCap = 1.5; pendingLowFx = true; }
+      if (!slCastFxs.length) {
+        slowFrames = dur > 22 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+        if (!lowFx && slowFrames >= 14) { lowFx = true; dprCap = 1.5; pendingLowFx = true; }
+      }
     }
     /* camera: canvas-space zoom (never overflows scroll frame) supporting Off / Special / 4-6+Special / All */
-    var cam = { k: 1, x: 0, y: 0, tx: 0, ty: 0, hold: null, until: 0, lastNow: 0 };
+    var cam = { k: 1, x: 0, y: 0, tx: 0, ty: 0, hold: null, until: 0, lastNow: 0, shUntil: 0 };
     function slScaleCam(base) {
       var k = scaleCam(base || 1.38);
       return curRows === 5 ? (1 + (k - 1) * 0.65) : k;
@@ -2050,18 +2116,18 @@
     }
     function fxBusy() {
       var fogMoving = !!(st && st.fog && !st.winner && Math.abs(fogTarget - fogRow) > 0.03);
-      return !!(st && (cam.k > 1.003 || st.busy || fogMoving || slitherFx || inspectFx || slComet.length || slStars.length || slFxCards.length || slCastFxs.length || particles.length || fx.victory || fx.texts.length || fx.rings.length || fx.flash || fx.celebrate));
+      return !!(st && (cam.k > 1.003 || (cam.shUntil && cam.shUntil > performance.now()) || st.busy || fogMoving || fluteFx || slitherFx || inspectFx || slComet.length || slStars.length || slFxCards.length || slCastFxs.length || particles.length || fx.victory || fx.texts.length || fx.rings.length || fx.flash || fx.celebrate));
     }
     function loop(now) {
       lraf = 0;
       if (!cv || !st || view !== "game" || document.hidden) return;
       if (pendingLowFx && !st.busy && !slitherFx && cam.k <= 1.003) { pendingLowFx = false; offKey = ""; snKey = ""; geoT = -1; resizeBoard(); }
       camTick(now);
-      if (fxBusy() || now - lastDraw >= (rm ? 85 : (lowFx ? 65 : 42))) { lastDraw = now; drawFrame(now); }
+      if (fxBusy() || now - lastDraw >= ((lowFx || ecoNow() || rm) ? 64 : 30)) { lastDraw = now; drawFrame(now); }
       lraf = window.requestAnimationFrame(loop);
     }
     function kickLoop() { if (!lraf && cv && st && view === "game") lraf = window.requestAnimationFrame(loop); }
-    function sgResume() { if (st && view === "game" && C.P.tab === "snakes") updateHUD(); if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "snakes") return; resizeBoard(); kickLoop(); setTimeout(function () { if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "snakes") return; resizeBoard(); kickLoop(); }, 250); }
+    function sgResume() { if (document.hidden) flushHiddenAnims(); if (st && view === "game" && (rm || C.P.tab === "snakes")) updateHUD(); if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "snakes") return; resizeBoard(); kickLoop(); setTimeout(function () { if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "snakes") return; resizeBoard(); kickLoop(); }, 250); }
     document.addEventListener("visibilitychange", sgResume); window.addEventListener("pageshow", sgResume);
 
     function resizeBoard() {
@@ -2098,9 +2164,44 @@
 
     function animatePath(pl, steps, onDone, isSix, tokIdx) {
       var i = 0, g = gen, pIdxA = st ? st.players.indexOf(pl) : -1, hitTrap = false;
+      function commitStep(sqS, toPt, quiet) {
+        setPlTokPos(pl, tokIdx, sqS);
+        if (st.coins && st.coins.indexOf(sqS) >= 0) {
+          st.coins.splice(st.coins.indexOf(sqS), 1);
+          pl.coins = (pl.coins | 0) + 1;
+          if (!quiet) { playSfx("coin"); spawnBurst(toPt.x, toPt.y, ["#fde047", "#f59e0b", "#ffffff"], 10, { sp: 0.9, spr: 2.0, g: 0.03 }); }
+          if (pl.coins >= 3) {
+            pl.coins = 0;
+            if (!rm || pl.uid === rm.uid) slGiveCard(pl, sqS, "⚒️ ", quiet);
+          } else if (!quiet) {
+            popText("🪙 " + pl.coins + "/3", toPt.x, toPt.y - toPt.cw * 0.55, "#fde047", toPt.cw * 0.38, 720, false, false, "minor");
+          }
+        }
+        if (st.traps && st.traps.length) {
+          for (var trI = 0; trI < st.traps.length; trI++) {
+            if (st.traps[trI].sq === sqS && st.traps[trI].owner !== pIdxA) {
+              st.traps.splice(trI, 1);
+              hitTrap = true;
+              if (!quiet) {
+                playSfx("mud"); vibrate("miss");
+                spawnBurst(toPt.x, toPt.y, ["#92400e", "#d97706", "#fde68a"], 18, { sp: 1.2, spr: 2.4, g: 0.05 });
+                popText("🟤 MUD TRAP HALT!", toPt.x, toPt.y - toPt.cw * 0.68, "#fde68a", toPt.cw * 0.48, 1200);
+              }
+              setMsg("🟤 " + pl.name + " stepped in a Mud Trap and stopped!");
+              break;
+            }
+          }
+        }
+      }
+      function finishHiddenPath() {
+        while (st && i < steps.length && !hitTrap) { commitStep(steps[i], cellCenter(steps[i], size), true); i++; }
+        pl.anim = null;
+        if (onDone) onDone(hitTrap);
+      }
       function stepNext() {
         if (g !== gen) return;
         if (!st || i >= steps.length || hitTrap) { pl.anim = null; if (onDone) onDone(hitTrap); return; }
+        if (rm && document.hidden) { finishHiddenPath(); return; }
         var curSqP = plTokPos(pl, tokIdx);
         var from = cellCenter(curSqP, size), to = cellCenter(steps[i], size);
         var start = performance.now(), ms = api.dur(i === steps.length - 1 ? 300 : 250), pLast = 0;
@@ -2108,7 +2209,8 @@
         var dxM = to.x - from.x, dirM = Math.abs(dxM) > 1 ? (dxM > 0 ? 1 : -1) : (to.y <= from.y ? 1 : -1), lastStep = i === steps.length - 1;
         function tick(now) {
           if (!st || g !== gen) return;
-          if (st.paused) { if (pLast) start += now - pLast; pLast = now; window.requestAnimationFrame(tick); return; }
+          if (rm && document.hidden) { finishHiddenPath(); return; }
+          if (st.paused) { if (pLast) start += now - pLast; pLast = now; animFrame(tick); return; }
           if (pLast) { start += now - pLast; pLast = 0; }
           var effPc = pl.piece || (api.getPiece ? api.getPiece() : C.P.piece);
           var t = Math.max(0, Math.min(1, (now - start) / ms));
@@ -2129,41 +2231,16 @@
           if (!REDUCE_SL && !ecoNow() && cinematicFxOn() && pm.fx && (pm.fx.on === "mid" || pm.fx.on === "both") && Math.random() < 0.26) {
             spawnBurst(gx, ayAir, pm.fx.cols, 1, { sp: 0.25, spr: 0.7, g: 0.015, sz: 1.5, szr: 1.2, d: 0.065 });
           }
-          if (t < 1) window.requestAnimationFrame(tick);
+          if (t < 1) animFrame(tick);
           else {
             var landCols = (!REDUCE_SL && !ecoNow() && cinematicFxOn() && pm.fx && (pm.fx.on === "land" || pm.fx.on === "both")) ? pm.fx.cols : [(isSix || (st && st._sixRoll)) && cinematicFxOn() ? "#fde047" : pl.color, "#ffffff"];
             spawnBurst(to.x, to.y + size * 0.02, landCols, lastStep && pm.fx && pm.fx.stomp ? 8 : 5, { sp: 0.5, spr: 1.2, g: 0.03, sz: 1.5, szr: 1.2, d: 0.06 });
             if (lastStep && !REDUCE_SL && !ecoNow() && cinematicFxOn() && pm.fx && pm.fx.stomp) microShakeEl(q(".bg-cv-wrap", host));
-            setPlTokPos(pl, tokIdx, steps[i]);
-            if (st.coins && st.coins.indexOf(steps[i]) >= 0) {
-              st.coins.splice(st.coins.indexOf(steps[i]), 1);
-              pl.coins = (pl.coins | 0) + 1;
-              playSfx("coin");
-              spawnBurst(to.x, to.y, ["#fde047", "#f59e0b", "#ffffff"], 10, { sp: 0.9, spr: 2.0, g: 0.03 });
-              if (pl.coins >= 3) {
-                pl.coins = 0;
-                if (!rm || pl.uid === rm.uid) slGiveCard(pl, steps[i], "⚒️ ");
-              } else {
-                popText("🪙 " + pl.coins + "/3", to.x, to.y - to.cw * 0.55, "#fde047", to.cw * 0.38, 720, false, false, "minor");
-              }
-            }
-            if (st.traps && st.traps.length) {
-              for (var trI = 0; trI < st.traps.length; trI++) {
-                if (st.traps[trI].sq === steps[i] && st.traps[trI].owner !== pIdxA) {
-                  st.traps.splice(trI, 1);
-                  hitTrap = true;
-                  playSfx("mud"); vibrate("miss");
-                  spawnBurst(to.x, to.y, ["#92400e", "#d97706", "#fde68a"], 18, { sp: 1.2, spr: 2.4, g: 0.05 });
-                  popText("🟤 MUD TRAP HALT!", to.x, to.y - to.cw * 0.68, "#fde68a", to.cw * 0.48, 1200);
-                  setMsg("🟤 " + pl.name + " stepped in a Mud Trap and stopped!");
-                  break;
-                }
-              }
-            }
+            commitStep(steps[i], to, false);
             i++; stepNext();
           }
         }
-        window.requestAnimationFrame(tick);
+        animFrame(tick);
       }
       stepNext();
     }
@@ -2176,10 +2253,12 @@
       playSfx("climb"); vibrate([20, 25, 30]);
       addRing(from.x, from.y, "#4ade80", cw * 1.4, 520);
       spawnBurst(from.x, from.y, ["#34d399", "#bbf7d0"], 14, {});
+      if (rm && document.hidden) { climbFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
       climbFx = { from: from, to: to, u: 0 };
       function tick(now) {
         if (!st || g0 !== gen) { climbFx = null; return; }
-        if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; window.requestAnimationFrame(tick); return; }
+        if (rm && document.hidden) { climbFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
+        if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; animFrame(tick); return; }
         if (pLast) { t0 += now - pLast; pLast = 0; }
         var e = (now - t0) * api.speed(), u = Math.max(0, Math.min(1, e / MS)), ue = easeIO(u);
         var sway = Math.sin(ue * rungs * Math.PI * 2) * (1 - ue * 0.5);
@@ -2189,7 +2268,7 @@
         pl.anim = { x: x, y: y, cx: from.x + dx * ue, cy: from.y + dy * ue, s: ue > 0.84 ? 1.2 : 1.1, lift: 0.8 + (launch > 0 ? 1.1 : 0), sq: ue > 0.95 ? 0.16 : 0, tokIdx: tokIdx };
         climbFx.u = ue; climbFx.sway = sway;
         if (now - lastSp > 45) { lastSp = now; spawnBurst(x, y, ["#fde047", "#ffffff"], 2, { sp: 0.3, spr: 0.8, g: 0.04, sz: 1.6, szr: 1.6, d: 0.05 }); }
-        if (u < 1) { window.requestAnimationFrame(tick); return; }
+        if (u < 1) { animFrame(tick); return; }
         climbFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null;
         flashBoard("250,204,21", 0.38, 560);
         addRing(to.x, to.y, "#fde047", cw * 1.8, 640);
@@ -2201,20 +2280,22 @@
         vibrate([30, 40, 80, 40, 40]);
         if (onDone) onDone();
       }
-      window.requestAnimationFrame(tick);
+      animFrame(tick);
     }
 
     /* snake: head rears back, STRIKES, bites, then rides visibly down the snake with smooth tumble & style-matched FX */
     function animateSnake(pl, dest, onDone, tokIdx, isVenom) {
       var g0 = gen, k = plTokPos(pl, tokIdx), c0 = cellCenter(k, size), cw = c0.cw, tLast = performance.now(), el = 0;
       var BS = biteStyleNow(), STRIKE = 380 * BS.ts, trailT = 0, BITE_END = 760 * BS.ts, SLIDE = BS.slide, POP = BS.pop, struck = false, slid = false, popped = false, tailPos = cellCenter(dest, size);
+      if (rm && document.hidden) { biteFx = null; swallowFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
       biteFx = { k: k, t0: tLast, el: 0, pos: { x: c0.x, y: c0.y }, bs: BS };
       playSfx("bite"); vibrate([45, 30, 70]);
       if (BS.pre) popText(BS.pre, c0.x, c0.y - cw * 0.95, BS === BITE_STYLES.horror ? "#fca5a5" : "#bbf7d0", cw * 0.38, 700 * BS.ts, false, false, "minor");
       function tick(now) {
         if (!st || g0 !== gen) { biteFx = null; swallowFx = null; return; }
+        if (rm && document.hidden) { biteFx = null; swallowFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
         var dt = Math.min(80, Math.max(0, now - tLast)); tLast = now;
-        if (st.paused) { window.requestAnimationFrame(tick); return; }
+        if (st.paused) { animFrame(tick); return; }
         el += dt * api.speed();
         if (biteFx) biteFx.el = el;
         var e = el, u, p;
@@ -2239,7 +2320,7 @@
           }
           var shv = e < STRIKE ? Math.sin(e * 0.11 / BS.ts) * cw * 0.05 * (e / STRIKE) : Math.sin(e * 0.2 / BS.ts) * cw * 0.03 * BS.shake * Math.max(0, 1 - (e - STRIKE) / (380 * BS.ts));
           pl.anim = { x: c0.x + shv, y: c0.y, cx: c0.x, cy: c0.y, s: e < 260 * BS.ts ? 1 + 0.06 * (e / (260 * BS.ts)) : 1, lift: 0.4 + (e < STRIKE ? 0.25 * (e / STRIKE) : 0), sq: e >= STRIKE ? 0.3 * BS.sq * Math.sin((e - STRIKE) * 0.07 / BS.ts) : 0, tint: e >= STRIKE ? 1 : 0, tintCol: BS.cols[0], tokIdx: tokIdx };
-          window.requestAnimationFrame(tick);
+          animFrame(tick);
         } else if (e < BITE_END + SLIDE) {
           if (!slid) { slid = true; playSfx("swallow"); flashBoard(BS.flash, Math.min(0.24, BS.fa * 0.45), 520); vibrate([20, 30, 20]); }
           var su0 = (e - BITE_END) / SLIDE;
@@ -2247,9 +2328,9 @@
           swallowFx = { k: k, u: u };
           var easeIn = Math.min(1, su0 / 0.18), rideScale = (1 - 0.34 * easeIn) - 0.045 * Math.sin(e * 0.032);
           var rideRot = Math.sin(su0 * Math.PI * 5) * 0.36 * (1 - su0 * 0.25);
-          pl.anim = { x: p[0], y: p[1], s: rideScale, lift: 0.22 * (1 - easeIn), sq: 0.12 * Math.sin(e * 0.042), rot: rideRot, tint: 1, tintCol: BS.cols[0], tokIdx: tokIdx };
+          pl.anim = { x: p[0], y: p[1], swK: k, swU: u, s: rideScale, lift: 0.22 * (1 - easeIn), sq: 0.12 * Math.sin(e * 0.042), rot: rideRot, tint: 1, tintCol: BS.cols[0], tokIdx: tokIdx };
           if (now - (trailT || 0) > 55) { trailT = now; spawnBurst(p[0], p[1], BS.cols, 3, { sp: 0.85, spr: 2.1, g: 0.02 }); }
-          window.requestAnimationFrame(tick);
+          animFrame(tick);
         } else if (e < BITE_END + SLIDE + POP) {
           if (!popped) {
             popped = true; swallowFx = null; biteFx = null; setPlTokPos(pl, tokIdx, dest);
@@ -2260,13 +2341,13 @@
           }
           u = (e - BITE_END - SLIDE) / POP;
           pl.anim = { x: tailPos.x, y: tailPos.y, s: 0.66 + 0.34 * u + 0.28 * Math.sin(u * Math.PI), lift: 1.8 * Math.sin(u * Math.PI), rot: (1 - u) * 0.25 * Math.sin(u * Math.PI * 2), tokIdx: tokIdx };
-          window.requestAnimationFrame(tick);
+          animFrame(tick);
         } else {
           biteFx = null; swallowFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null;
           if (onDone) onDone();
         }
       }
-      window.requestAnimationFrame(tick);
+      animFrame(tick);
     }
 
     function animateJump(pl, dest, isLadder, onDone, tokIdx, extraFlag) {
@@ -2275,24 +2356,28 @@
     function animateFluteRide(pl, headSq, onDone, tokIdx) {
       var g0 = gen, tailSq = plTokPos(pl, tokIdx), from = cellCenter(tailSq, size), to = cellCenter(headSq, size), cw = from.cw;
       var t0 = performance.now(), MS = 1250, pLast = 0, lastSp = 0;
+      if (rm && document.hidden) { fluteFx = null; setPlTokPos(pl, tokIdx, headSq); pl.anim = null; if (onDone) onDone(); return; }
+      fluteFx = { k: headSq, u: 1 };
       playSfx("flute"); playCrowd("cheer"); vibrate([24, 30, 48]);
       popText("🪈 CHARMED UP! " + tailSq + " → " + headSq, from.x, from.y - cw * 0.6, "#6ee7b7", cw * 0.48, 1250);
       addRing(from.x, from.y, "#10b981", cw * 1.5, 560);
       function tick(now) {
-        if (!st || g0 !== gen) return;
-        if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; window.requestAnimationFrame(tick); return; }
+        if (!st || g0 !== gen) { fluteFx = null; return; }
+        if (rm && document.hidden) { fluteFx = null; setPlTokPos(pl, tokIdx, headSq); pl.anim = null; if (onDone) onDone(); return; }
+        if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; animFrame(tick); return; }
         if (pLast) { t0 += now - pLast; pLast = 0; }
-        var u = Math.max(0, Math.min(1, (now - t0) * api.speed() / MS)), ue = easeIO(u);
-        var pt = SNAKES[headSq] ? pointAt(geo(headSq, now), 1 - ue) : [from.x + (to.x - from.x) * ue, from.y + (to.y - from.y) * ue];
-        pl.anim = { x: pt[0], y: pt[1], cx: pt[0], cy: pt[1], s: 1.14, lift: 0.75 + Math.sin(ue * Math.PI) * 0.6, tokIdx: tokIdx };
+        var u = Math.max(0, Math.min(1, (now - t0) * api.speed() / MS)), ue = easeIO(u), fu = 1 - ue;
+        if (fluteFx) fluteFx.u = fu;
+        var pt = SNAKES[headSq] ? pointAt(geo(headSq, now), fu) : [from.x + (to.x - from.x) * ue, from.y + (to.y - from.y) * ue];
+        pl.anim = { x: pt[0], y: pt[1], cx: pt[0], cy: pt[1], flK: SNAKES[headSq] ? headSq : null, flU: fu, s: 1.14, lift: 0.75 + Math.sin(ue * Math.PI) * 0.6, tokIdx: tokIdx };
         if (now - lastSp > 55) { lastSp = now; spawnBurst(pt[0], pt[1], ["#34d399", "#a7f3d0", "#fde047"], 2, { sp: 0.4, spr: 1.1, g: -0.02, sz: 1.8, szr: 1.2, d: 0.05 }); }
-        if (u < 1) { window.requestAnimationFrame(tick); return; }
-        setPlTokPos(pl, tokIdx, headSq); pl.anim = null;
+        if (u < 1) { animFrame(tick); return; }
+        fluteFx = null; setPlTokPos(pl, tokIdx, headSq); pl.anim = null;
         addRing(to.x, to.y, "#34d399", cw * 1.8, 620);
         spawnBurst(to.x, to.y, ["#10b981", "#fde047", "#ffffff"], 24, { sp: 1.5, spr: 3.2, g: 0.04 });
         if (onDone) onDone();
       }
-      window.requestAnimationFrame(tick);
+      animFrame(tick);
     }
     function animateSwapPlayers(plA, plB, onDone, tokA) {
       var g0 = gen, tokB = (st.twin && plB.tokens) ? (plB.tokens[0] >= plB.tokens[1] && plB.tokens[0] < curMax ? 0 : (plB.tokens[1] < curMax ? 1 : 0)) : null;
@@ -2300,21 +2385,23 @@
       var pA = cellCenter(sqA, size), pB = cellCenter(sqB, size), cw = pA.cw, t0 = performance.now(), MS = 860, pLast = 0;
       playSfx("warp"); vibrate([28, 30, 42]);
       popText("⇄ RIVAL SWAP! (" + sqA + " ⇄ " + sqB + ")", size / 2, (sizeH || boardH(size)) * 0.36, "#7dd3fc", cw * 0.5, 1300, true, true);
+      if (rm && document.hidden) { plA.anim = null; plB.anim = null; setPlTokPos(plA, tokA, sqB); setPlTokPos(plB, tokB, sqA); if (onDone) onDone(); return; }
       addRing(pA.x, pA.y, "#38bdf8", cw * 1.6, 540); addRing(pB.x, pB.y, "#a855f7", cw * 1.6, 540);
       function tick(now) {
         if (!st || g0 !== gen) return;
-        if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; window.requestAnimationFrame(tick); return; }
+        if (rm && document.hidden) { plA.anim = null; plB.anim = null; setPlTokPos(plA, tokA, sqB); setPlTokPos(plB, tokB, sqA); if (onDone) onDone(); return; }
+        if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; animFrame(tick); return; }
         if (pLast) { t0 += now - pLast; pLast = 0; }
         var u = Math.max(0, Math.min(1, (now - t0) * api.speed() / MS)), ue = easeIO(u), arc = Math.sin(ue * Math.PI) * cw * 1.1;
         plA.anim = { x: pA.x + (pB.x - pA.x) * ue, y: pA.y + (pB.y - pA.y) * ue - arc, s: 1.12, lift: 0.7, tokIdx: tokA };
         plB.anim = { x: pB.x + (pA.x - pB.x) * ue, y: pB.y + (pA.y - pB.y) * ue + arc * 0.65, s: 1.12, lift: 0.7, tokIdx: tokB };
-        if (u < 1) { window.requestAnimationFrame(tick); return; }
+        if (u < 1) { animFrame(tick); return; }
         plA.anim = null; plB.anim = null;
         setPlTokPos(plA, tokA, sqB); setPlTokPos(plB, tokB, sqA);
         spawnBurst(pB.x, pB.y, [plA.color, "#38bdf8", "#fff"], 16, {}); spawnBurst(pA.x, pA.y, [plB.color, "#c084fc", "#fff"], 16, {});
         if (onDone) onDone();
       }
-      window.requestAnimationFrame(tick);
+      animFrame(tick);
     }
 
     function animateSlitherShift(newSnakes, onDone) {
@@ -2322,6 +2409,7 @@
       var stg = REDUCE_SL ? 20 : 85, gDur = REDUCE_SL ? 220 : 1080;
       var totalDur = Math.max(gDur, (pairs.length - 1) * stg + gDur);
       var nextMeta = buildNextMeta(pairs);
+      if (rm && document.hidden) { slitherFx = null; setSnakeMap(newSnakes, nextMeta); if (onDone) onDone(); return; }
       slitherFx = { t0: performance.now(), dur: totalDur, stagger: stg, glideDur: gDur, pairs: pairs, next: newSnakes };
       playSfx("snake"); vibrate([24, 30, 38, 26, 22]);
       flashBoard("245,158,11", 0.34, 780);
@@ -2334,7 +2422,8 @@
       var pLast = 0;
       function tick(now) {
         if (!st || g0 !== gen || !slitherFx) { slitherFx = null; return; }
-        if (st.paused) { if (pLast) slitherFx.t0 += now - pLast; pLast = now; window.requestAnimationFrame(tick); return; }
+        if (rm && document.hidden) { slitherFx = null; setSnakeMap(newSnakes, nextMeta); if (onDone) onDone(); return; }
+        if (st.paused) { if (pLast) slitherFx.t0 += now - pLast; pLast = now; animFrame(tick); return; }
         if (pLast) { slitherFx.t0 += now - pLast; pLast = 0; }
         var el = (now - slitherFx.t0) * api.speed();
         if (!REDUCE_SL && !lowFx && now - lastDust > 90) {
@@ -2345,7 +2434,7 @@
             spawnBurst(of0.x + (nf0.x - of0.x) * eu, of0.y + (nf0.y - of0.y) * eu, [snCol(pairs[j].si, pairs[j].meta), "#fde047"], 2, { sp: 0.3, spr: 1.0, g: 0.02, sz: 1.6, szr: 1.4, d: 0.05 });
           }
         }
-        if (el < totalDur) { window.requestAnimationFrame(tick); return; }
+        if (el < totalDur) { animFrame(tick); return; }
         slitherFx = null;
         setSnakeMap(newSnakes, nextMeta);
         for (var k = 0; k < snakeKeys.length; k++) {
@@ -2355,7 +2444,7 @@
         drawFrame();
         if (onDone) onDone();
       }
-      window.requestAnimationFrame(tick);
+      animFrame(tick);
     }
 
     function animateStaggeredSlither(newSnakes, movedPairs, label, onDone) {
@@ -2364,6 +2453,7 @@
       var stg = REDUCE_SL ? 40 : 300, gDur = REDUCE_SL ? 180 : 940;
       var totalDur = (movedPairs.length - 1) * stg + gDur;
       var nextMeta = buildNextMeta(movedPairs);
+      if (rm && document.hidden) { slitherFx = null; setSnakeMap(newSnakes, nextMeta); if (onDone) onDone(); return; }
       var mKeys = {}, started = [], landed = [], lastDust = 0, i;
       for (i = 0; i < movedPairs.length; i++) {
         mKeys[movedPairs[i].ok] = 1;
@@ -2376,7 +2466,8 @@
       var pLast = 0;
       function tick(now) {
         if (!st || g0 !== gen || !slitherFx) { slitherFx = null; return; }
-        if (st.paused) { if (pLast) slitherFx.t0 += now - pLast; pLast = now; window.requestAnimationFrame(tick); return; }
+        if (rm && document.hidden) { slitherFx = null; setSnakeMap(newSnakes, nextMeta); if (onDone) onDone(); return; }
+        if (st.paused) { if (pLast) slitherFx.t0 += now - pLast; pLast = now; animFrame(tick); return; }
         if (pLast) { slitherFx.t0 += now - pLast; pLast = 0; }
         var el = (now - slitherFx.t0) * api.speed();
         for (i = 0; i < movedPairs.length; i++) {
@@ -2399,13 +2490,13 @@
           }
         }
         if (now - lastDust > 75) lastDust = now;
-        if (el < totalDur) { window.requestAnimationFrame(tick); return; }
+        if (el < totalDur) { animFrame(tick); return; }
         slitherFx = null;
         setSnakeMap(newSnakes, nextMeta);
         drawFrame();
         if (onDone) onDone();
       }
-      window.requestAnimationFrame(tick);
+      animFrame(tick);
     }
 
     function pushOnlineState(nextTurn, winnerIdx, msg, shiftedSnakes, egMeta) {
@@ -2448,8 +2539,8 @@
       st.turn = a; st.busy = true; st.dice = mv.val; pl.lastDice = mv.val;
       st.waitSyncId = mv.id || 0;
       clearTimeout(rm.syncT);
-      rm.syncT = setTimeout(function () { if (st && st.waitSyncId === (mv.id || 0)) { st.waitSyncId = 0; updateHUD(); } }, 3800);
-      var rms = Math.round(api.dur(620));
+      rm.syncT = setTimeout(function () { if (st && st.waitSyncId === (mv.id || 0)) { st.waitSyncId = 0; reconcileOnlineSl(); updateHUD(); } }, 6500);
+      var rms = document.hidden ? 50 : Math.round(api.dur(620));
       dieVisual(a, mv.val, rms); updateHUD(); playSfx("dice");
       later(function () { executeMove(a, mv.val, false); }, rms + 40);
     }
@@ -2575,7 +2666,7 @@
       var sv = loadJsonLS(SL_SAVE_KEY);
       if (!sv || !sv.players || !sv.players.length) return;
       gen++; clearTimeout(diceT); clearTimeout(botT); slTimer.stop(); clearTimeout(slPilotT); rm = null; lookEnd();
-      cfg.mode = sv.mode || "ai"; cfg.diff = DIFFS[sv.diff] ? sv.diff : "easy"; cfg.sprint = !!sv.sprint; cfg.fog = !!sv.fog; cfg.finishRule = sv.finishRule || "exact"; cfg.crates = !!sv.cratesOn; if (sv.egSlither != null && cfg.egSlither) cfg.egSlither[cfg.diff] = !!sv.egSlither; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
+      cfg.mode = sv.mode || "ai"; cfg.diff = DIFFS[sv.diff] ? sv.diff : "easy"; cfg.sprint = !!sv.sprint; cfg.fog = !!sv.fog; cfg.finishRule = sv.finishRule || "exact"; cfg.crates = !!sv.cratesOn; cfg.weather = sv.weather || "clear"; cfg.twin = !!sv.twin; cfg.coins = !!sv.coinsOn; cfg.swaps = !!sv.swapsOn; cfg.goldLadder = !!sv.goldLadder; cfg.venom = !!sv.venom; cfg.escalation = !!sv.escalation; cfg.shrink = !!sv.shrink; cfg.shiftFreq = sv.shiftFreq || "normal"; if (sv.egSlither != null && cfg.egSlither) cfg.egSlither[cfg.diff] = !!sv.egSlither; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
       applyLayout(cfg.diff, { sprint: !!sv.sprint, ladders: sv.ladders, snakes: sv.snakes, snakeMeta: sv.snakeMeta, mapTag: sv.mapTag || "" });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
@@ -2643,19 +2734,23 @@
         return;
       }
       slSaveGame();
-      updateHUD();
-      if (!rm) maybeBot();
-      else if (rm.pendingShifts && rm.pendingShifts.length) {
+      if (rm && rm.pendingShifts && rm.pendingShifts.length) {
         var ps0 = rm.pendingShifts.shift();
         if (ps0.msg) setMsg(ps0.msg);
         st.busy = true; updateHUD();
         if (ps0.moved && ps0.moved.length) animateStaggeredSlither(ps0.snakes, ps0.moved, ps0.label, function () { continueAfterTurn(false); });
         else animateSlitherShift(ps0.snakes || ps0, function () { continueAfterTurn(false); });
-      } else if (rm.pending && rm.pending.length) {
+        return;
+      }
+      if (rm && rm.pending && rm.pending.length) {
         var nmv = rm.pending.shift(); playRemoteMove(nmv);
-      } else if (!isActor) {
+        return;
+      }
+      if (rm && !isActor) {
         reconcileOnlineSl();
       }
+      updateHUD();
+      if (!rm) maybeBot();
     }
 
     function finishTurn(rolledSix, isActor, bonusSrc) {
@@ -2974,8 +3069,10 @@
         onImpact: function () {
           if (!isBot) {
             flashBoard(rgb, 0.36, 500);
-            microShakeEl(q(".bg-cv-wrap", host));
-            if (!ecoNow()) slCamFocus(size * 0.5, sh0 * 0.5, 1.07, 260);
+            if (!ecoNow()) {
+              cam.shUntil = performance.now() + 170;
+              slCamFocus(size * 0.5, sh0 * 0.5, 1.07, 260);
+            }
             vibrate(12);
           }
           spawnBurst(cx0, sh0 / 2, [col, hi, "#ffffff"], isBot ? 14 : 28, { sp: 1.8, spr: 3.8, g: 0.035 });
@@ -3066,7 +3163,7 @@
       return true;
     }
     function slBotCards(pl) {
-      if (!powerCardsOn()) return false;
+      if (!slCardsOn()) return false;
       var c = pl.cards, used = false; if (!c) return false;
       var ps = activeTokPositions(pl), leadSq = primaryActivePos(pl), snakeAhead = false, pi, d;
       for (pi = 0; pi < ps.length; pi++) {
@@ -3342,9 +3439,11 @@
       if (rawTarget > curMax && fRule === "exact") {
         var need = curMax - curPos, g0 = gen, p0 = cellCenter(curPos, size), p100 = cellCenter(curMax, size), cw0 = p100.cw, t0 = performance.now(), hit = false, pLast = 0;
         setMsg("Need exact " + need + " to finish!");
+        if (rm && document.hidden) { pl.anim = null; finishTurn(rolledSix, isActor); return; }
         function bTick(now) {
           if (!st || g0 !== gen) return;
-          if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; window.requestAnimationFrame(bTick); return; }
+          if (rm && document.hidden) { pl.anim = null; finishTurn(rolledSix, isActor); return; }
+          if (st.paused) { if (pLast) t0 += now - pLast; pLast = now; animFrame(bTick); return; }
           if (pLast) { t0 += now - pLast; pLast = 0; }
           var u = Math.max(0, Math.min(1, (now - t0) * api.speed() / 780));
           var f = u < 0.45 ? easeIO(u / 0.45) : 1 - easeIO((u - 0.45) / 0.55);
@@ -3356,10 +3455,10 @@
             popText("NEED " + need + "!", p100.x, p100.y - cw0 * 0.58, "#fde047", cw0 * 0.48, 820, false, false, "minor");
           }
           pl.anim = { x: p0.x + (p100.x - p0.x) * f, y: p0.y + (p100.y - p0.y) * f, liftPx: Math.sin(u * Math.PI) * cw0 * 0.42, s: 1 + 0.08 * Math.sin(u * Math.PI), sq: (hit && u < 0.62) ? 0.22 * Math.sin(((u - 0.45) / 0.17) * Math.PI) : 0, tokIdx: tokIdx };
-          if (u < 1) window.requestAnimationFrame(bTick);
+          if (u < 1) animFrame(bTick);
           else { pl.anim = null; finishTurn(rolledSix, isActor); }
         }
-        window.requestAnimationFrame(bTick);
+        animFrame(bTick);
         return;
       }
       var path = [], s;
@@ -3587,7 +3686,7 @@
               if (size) popText("✋ MANUAL", size / 2, (sizeH || boardH(size)) * 0.46, "#fde047", size * 0.052, 850, false, true);
             }
           }
-        } else if (!afterCard && !rm && (byBot === "pilot" || st.afkPilot || (slIsLocal() && curPl && curPl.pilot))) {
+        } else if (!afterCard && slCardsOn() && (byBot === "pilot" || st.afkPilot || (slIsLocal() && curPl && curPl.pilot))) {
           playedCard = slBotCards(curPl);
         }
       }
@@ -3731,7 +3830,7 @@
     function leaveOnline() {
       if (!rm) return;
       clearOnlineRoom("snakes");
-      var r = rm, prevSt = st; rm = null; lookEnd(); st = null; gen++; slTimer.stop(); clearTimeout(slPilotT); slPilotKey = "";
+      var r = rm, prevSt = st; rm = null; lookEnd(); st = null; gen++; hiddenAnims = []; slTimer.stop(); clearTimeout(slPilotT); slPilotKey = "";
       clearTimeout(r.wd); clearTimeout(r.syncT);
       if (r.unsub) r.unsub();
       if (r.spectator && r.F && r.F.deleteField) {
@@ -3837,11 +3936,11 @@
       var seedVal = mMode === "random" ? Math.floor(10000 + Math.random() * 90000) : cfg.randSeed;
       applyLayout(df, { sprint: useSp, mapMode: mMode, randSeed: seedVal });
       if (d.goldLadder && !useGL) useGL = pickGoldLadder();
-      var useSwaps = d.swaps ? slSpawnSwaps(null, useSp ? 1 : 2) : [];
+      var useSwaps = d.swaps ? slSpawnSwaps(null, useSp ? 1 : 2, [], true) : [];
       var useCards = !!d.powerCards, useCrates = !!d.crates, useCoins = !!d.coins;
       var initCards = uids.map(function () { return { gold: 0, shield: df === "hard" ? 1 : 0, nudge: 0, flute: 0, trap: 0 }; });
-      var initCrates = useCrates ? slSpawnCrates([], null, useSp ? 2 : 3) : [];
-      var initCoins = useCoins ? slSpawnCoins([], null, useSp ? 5 : 6) : [];
+      var initCrates = useCrates ? slSpawnCrates([], null, useSp ? 2 : 3, [useSwaps], true) : [];
+      var initCoins = useCoins ? slSpawnCoins([], null, useSp ? 5 : 6, [useSwaps, initCrates], true) : [];
       var nextRound = isRematch ? (((d.sl && d.sl.round) || 1) + 1) : 1;
       var rmRef = rm;
       var upStartS = {
@@ -3926,8 +4025,8 @@
             var sFrq = sl.shiftFreq || d.shiftFreq || "normal";
             var mSh = diffMaxShifts(curDiff, !!sl.sprint, sFrq);
             st = { round: slRound, onlineCards: !!sl.powerCards, cratesOn: !!sl.cratesOn, crates: Array.isArray(sl.crates) ? sl.crates.slice() : [], coinsOn: !!sl.coinsOn, coins: Array.isArray(sl.coins) ? sl.coins.slice() : [], traps: Array.isArray(sl.traps) ? sl.traps.slice() : [], fog: !!sl.fog, finishRule: sl.finishRule || "exact", weather: sl.weather || "clear", goldLadder: sl.goldLadder || 0, venom: !!sl.venom, escalation: !!sl.escalation, shrink: !!sl.shrink, shrunk: !!sl.shrunk, swaps: Array.isArray(sl.swaps) ? sl.swaps.slice() : [], swapsOn: !!(sl.swaps && sl.swaps.length), egSlither: !!sl.egSlither, egStage: sl.egStage || 0, players: pls, stats: [], t0: Date.now(), turn: sl.turn || 0, dice: sl.dice || 6, rollId: Math.max(sl.rollId || 0, (sl.lastMove && sl.lastMove.id) || 0), turnCount: sl.turnCount || 0, shiftsDone: sl.shiftsDone || 0, maxShifts: mSh, shiftFreq: sFrq, shiftEvery: calcShiftEvery(curDiff, pls.length, sFrq), shiftId: sl.shiftId || 0, busy: false, winner: null, msg: sl.msg || "" };
-            gen++; rm.lastRollId = (sl.lastMove && sl.lastMove.id) || 0; rm.seenRolls = {}; if (rm.lastRollId) rm.seenRolls[rm.lastRollId] = 1; rm.lastCardId = (sl.lastCard && sl.lastCard.id) || 0; rm.toCounts = {}; rm.lastShiftId = sl.shiftId || 0; rm.lastBoardRev = sl.boardRev || 0; rm.pending = []; rm.pendingShifts = []; rm.pendingFinish = null;
-            if (C.P.autoMode === "pilot") setPref("autoMode", "smart");
+            gen++; hiddenAnims = []; clearTimeout(rm.syncT); rm.lastRollId = (sl.lastMove && sl.lastMove.id) || 0; rm.seenRolls = {}; if (rm.lastRollId) rm.seenRolls[rm.lastRollId] = 1; rm.lastCardId = (sl.lastCard && sl.lastCard.id) || 0; rm.toCounts = {}; rm.lastShiftId = sl.shiftId || 0; rm.lastBoardRev = sl.boardRev || 0; rm.pending = []; rm.pendingShifts = []; rm.pendingFinish = null;
+            if (slRound === 1 && C.P.autoMode === "pilot") setPref("autoMode", "smart");
             particles = []; view = "game"; render();
           }
           armWatch(sl.turn || 0, JSON.stringify([sl.turn, sl.positions, sl.lastMove && sl.lastMove.id]));
@@ -4071,7 +4170,10 @@
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       var bSF = o.shiftFreq || cfg.shiftFreq || "normal";
       var mSh0 = diffMaxShifts(curDiff, bSprint, bSF);
-      st = { players: pls, tournKey: mk, fog: bFog, finishRule: bFin, weather: bWea, twin: bTwin, coinsOn: bCoins, coins: bCoins ? slSpawnCoins([], pls, curMax === 50 ? 5 : 6) : [], swapsOn: bSwaps, swaps: bSwaps ? slSpawnSwaps(pls, curMax === 50 ? 1 : 2) : [], goldLadder: bGL ? pickGoldLadder() : 0, venom: bVnm, escalation: bEsc, shrink: bShr, shrunk: false, traps: [], egSlither: bEg, egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: bSF, shiftEvery: calcShiftEvery(curDiff, 2, bSF), shiftId: 0, cratesOn: bCrates, crates: bCrates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3) : [], busy: false, winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
+      var brSwaps = bSwaps ? slSpawnSwaps(pls, curMax === 50 ? 1 : 2, [], true) : [];
+      var brCrates = bCrates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3, [brSwaps], true) : [];
+      var brCoins = bCoins ? slSpawnCoins([], pls, curMax === 50 ? 5 : 6, [brSwaps, brCrates], true) : [];
+      st = { players: pls, tournKey: mk, fog: bFog, finishRule: bFin, weather: bWea, twin: bTwin, coinsOn: bCoins, coins: brCoins, swapsOn: bSwaps, swaps: brSwaps, goldLadder: bGL ? pickGoldLadder() : 0, venom: bVnm, escalation: bEsc, shrink: bShr, shrunk: false, traps: [], egSlither: bEg, egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: bSF, shiftEvery: calcShiftEvery(curDiff, 2, bSF), shiftId: 0, cratesOn: bCrates, crates: brCrates, busy: false, winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
     }
     function startOfflineMatch() {
@@ -4108,7 +4210,10 @@
       }
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       var mSh0 = diffMaxShifts(curDiff, !!cfg.sprint, cfg.shiftFreq || "normal");
-      st = { players: pls, seed: mSeedS, rng: makeMatchRng(mSeedS), showcase: isShow, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", weather: cfg.weather || "clear", twin: !!cfg.twin && !isShow, coinsOn: !!cfg.coins, coins: cfg.coins ? slSpawnCoins([], pls, curMax === 50 ? 5 : 6) : [], swapsOn: !!cfg.swaps, swaps: cfg.swaps ? slSpawnSwaps(pls, curMax === 50 ? 1 : 2) : [], goldLadder: cfg.goldLadder ? pickGoldLadder() : 0, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, shrunk: false, traps: [], egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: cfg.shiftFreq || "normal", shiftEvery: calcShiftEvery(curDiff, pls.length, cfg.shiftFreq || "normal"), shiftId: 0, cratesOn: !!cfg.crates, crates: cfg.crates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3) : [], busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
+      var offSwaps = cfg.swaps ? slSpawnSwaps(pls, curMax === 50 ? 1 : 2, [], true) : [];
+      var offCrates = cfg.crates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3, [offSwaps], true) : [];
+      var offCoins = cfg.coins ? slSpawnCoins([], pls, curMax === 50 ? 5 : 6, [offSwaps, offCrates], true) : [];
+      st = { players: pls, seed: mSeedS, rng: makeMatchRng(mSeedS), showcase: isShow, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", weather: cfg.weather || "clear", twin: !!cfg.twin && !isShow, coinsOn: !!cfg.coins, coins: offCoins, swapsOn: !!cfg.swaps, swaps: offSwaps, goldLadder: cfg.goldLadder ? pickGoldLadder() : 0, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, shrunk: false, traps: [], egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: cfg.shiftFreq || "normal", shiftEvery: calcShiftEvery(curDiff, pls.length, cfg.shiftFreq || "normal"), shiftId: 0, cratesOn: !!cfg.crates, crates: offCrates, busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
     }
 
@@ -4487,9 +4592,9 @@
         (rm ? '<span id="sl-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<button type="button" id="sl-dbadge" class="sl-dbadge sl-d-' + curDiff + '" data-sl="active_twists" title="Tap to view active match twists">' + DIFFS[curDiff].name.toUpperCase() + (st.maxShifts > 0 ? ' · 🐍' + Math.max(0, st.maxShifts - (st.shiftsDone || 0)) : '') + '</button>' +
         '<button type="button" class="lx-ib studio" data-sl="studio" aria-label="Arena Studio" title="Arena Studio">' + ico("sparkles") + '</button>' +
         ((rm && rm.spectator) || st.showcase || (!rm && !st.players.some(function (pp) { return !pp.bot; })) ? "" : autoPillHTML("sl", "sl-auto-btn", slIsLocal())) + '</div>';
+      h += '<div class="sl-bar-row lx-enter" style="animation-delay:.03s"><div id="sl-race" class="sl-race" title="Live race to ' + curMax + '"></div></div>';
       h += rowH(topRow, true);
       h += '<div class="bg-cv-wrap ag-glass lx-enter' + (curRows === 5 ? " sl-sprint" : "") + '" style="animation-delay:.1s"><canvas id="sl-canvas" class="bg-cv"></canvas></div>';
-      h += '<div class="sl-bar-row lx-enter" style="animation-delay:.12s"><div id="sl-race" class="sl-race" title="Live race to ' + curMax + '"></div></div>';
       h += rowH(botRow, false);
       h += '<div class="lx-util sl-util' + (rm ? '' : ' lx-util-c') + ' lx-enter" style="animation-delay:.18s">' +
         (rm ? onlineReactHTML("sl") : '') +
@@ -4816,9 +4921,11 @@
         R + ".lx-dwrap:not(.lx-well).lx-nudge{animation:lxNudge .8s ease-in-out 3}",
         "@keyframes lxNudge{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-9deg) scale(1.12);box-shadow:0 0 18px 4px #fde047}40%{transform:rotate(8deg) scale(1.12)}60%{transform:rotate(-5deg) scale(1.06)}80%{transform:rotate(3deg)}}",
         /* ---- layout fixes: board stays inside the screen, turn-timer bar stays inside its card, race bar always readable ---- */
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 4px);overflow:visible}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 232px),calc(100vw - 2px));width:min(100%,calc(100dvh - 232px),calc(100vw - 2px));min-width:260px;max-width:610px;margin:0 auto;flex:none;position:relative;z-index:1;contain:layout paint}",
-        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100vw,calc(100vh - 212px));width:min(100vw,calc(100dvh - 212px));max-width:630px}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx{padding-bottom:2px;overflow:hidden}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{width:min(100%,calc(100vh - 248px),calc(100vw - 2px));width:min(100%,calc(100dvh - 248px),calc(100vw - 2px));min-width:220px;max-width:610px;margin:0 auto;flex:none;position:relative;z-index:1}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few .bg-cv-wrap{width:min(100%,calc(100vh - 314px),calc(100vw - 2px));width:min(100%,calc(100dvh - 314px),calc(100vw - 2px));min-width:220px;max-width:610px}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{width:min(100vw,calc(100vh - 230px));width:min(100vw,calc(100dvh - 230px));max-width:630px}",
+        "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few .bg-cv-wrap.has-scroll{width:min(100vw,calc(100vh - 296px));width:min(100vw,calc(100dvh - 296px));max-width:630px}",
         R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{aspect-ratio:10/5.8!important;max-width:620px}",
         R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint .lx-paused{padding:8px 10px}",
         R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint .lx-ps-ic{font-size:20px;margin-bottom:2px}",
@@ -4835,8 +4942,10 @@
           "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap.sl-sprint{width:min(100vw,calc((100dvh - 344px) / 0.58),620px)!important}" +
         "}",
         R + "#ag-pane-snakes .bg-cv-wrap.has-scroll{box-shadow:none!important;border-radius:0!important;overflow:visible!important;background:transparent!important;border:0!important}",
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 224px),calc(100vw - 2px));width:min(100%,calc(100dvh - 224px),calc(100vw - 2px));max-width:610px}",
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 204px));width:min(100vw,calc(100dvh - 204px));max-width:630px}",
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 248px),calc(100vw - 2px));width:min(100%,calc(100dvh - 248px),calc(100vw - 2px));max-width:610px}",
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 314px),calc(100vw - 2px));width:min(100%,calc(100dvh - 314px),calc(100vw - 2px));max-width:610px}",
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 230px));width:min(100vw,calc(100dvh - 230px));max-width:630px}",
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 296px));width:min(100vw,calc(100dvh - 296px));max-width:630px}",
         R + "#ag-pane-snakes .lx-pc.lx-emb{margin-right:0;padding-right:16px;min-width:0}",
         R + "#ag-pane-snakes .lx-pc.lx-emb.lx-has-tbar{padding-right:16px}",
         R + "#ag-pane-snakes .lx-pc.lx-emb .lx-tbar{right:4px;width:6px;top:6px;bottom:6px}",
@@ -4851,7 +4960,7 @@
         R + "#ag-pane-snakes .sl-bar-row{position:relative;z-index:5;flex:none;box-sizing:border-box;max-width:min(100%,calc(100vw - 8px))}",
         R + "#ag-pane-snakes .sl-race{height:18px;min-width:96px}",
         R + "#ag-pane-snakes .sl-race>div{min-width:22px;overflow:hidden;font-size:9.5px;white-space:nowrap}",
-        R + "#ag-pane-snakes .sl-util{width:100%;max-width:520px;margin:0 auto}"
+        R + "#ag-pane-snakes .sl-util{width:calc(100% - 12px);max-width:520px;min-width:0;margin:0 auto;box-sizing:border-box;flex:none}"
       ].join("");
       document.head.appendChild(t);
     }
@@ -5105,7 +5214,7 @@
           else if (a === "finend") { playSfx("click"); slFinEnd(); }
           else if (a === "roll") { rollDice(); }
           else if (a === "automode") {
-            var loc = slIsLocal(), nxt = autoNext(autoModeNow(loc), loc);
+            var loc = slIsLocal(), curM = (!loc && st && st.afkPilot) ? "pilot" : autoModeNow(loc), nxt = autoNext(curM, loc);
             if (st) { st.afkPilot = false; st.afkCount = 0; }
             setPref("autoMode", nxt); playSfx("click");
             if (st && size) popText(nxt === "pilot" ? "🤖 PILOT ON" : (nxt === "smart" ? "⚡ SMART AUTO" : "✋ AUTO OFF"), size / 2, (sizeH || boardH(size)) * 0.45, nxt === "pilot" ? "#34d399" : "#fde047", size * 0.056, 950);
@@ -5194,7 +5303,7 @@
       },
       onResize: function () { if (view === "game" && st) { resizeBoard(); kickLoop(); } else if (view === "editor") { paintEditorCanvas(); } },
       onShow: function () { setPlaying(view === "game" && !!st, slExitToSetup); if (view === "game" && st) { if (st.showcase && !st.winner) showcaseSpeedOn(); if (st.paused) setAgPaused(true); else { updateHUD(); maybeBot(); } } resizeBoard(); kickLoop(); },
-      onHide: function () { slNudge(-1); slTimer.stop(); clearTimeout(slPilotT); clearTimeout(botT); if (st && st.showcase) showcaseSpeedOff(); if (lraf) { window.cancelAnimationFrame(lraf); lraf = 0; } }
+      onHide: function () { slNudge(-1); if (!rm) { slTimer.stop(); clearTimeout(slPilotT); slPilotT = 0; slPilotKey = ""; } clearTimeout(botT); if (st && st.showcase) showcaseSpeedOff(); if (lraf) { window.cancelAnimationFrame(lraf); lraf = 0; } }
     });
   })();
 })();

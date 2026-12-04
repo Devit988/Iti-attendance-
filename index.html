@@ -3438,10 +3438,6 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           <span class="hdr-ico"><svg id="header-clock-icon" class="w-3.5 h-3.5 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line id="clock-hand-min" class="clock-hand" x1="12" y1="12" x2="12" y2="6"></line><line id="clock-hand-hr" class="clock-hand" x1="12" y1="12" x2="12" y2="8.2"></line></svg></span>
           <span id="header-live-clock" class="tabular-nums text-white text-[10px] font-medium whitespace-nowrap">05:34 PM</span>
         </span>
-        <button type="button" id="header-weather-pill" class="hdr-pill hidden inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-900 border border-slate-800 min-w-0 overflow-hidden btn-tap" aria-label="Weather" title="Weather">
-          <span id="header-weather-ico" class="text-[12px] leading-none">⛅</span>
-          <span id="header-weather-txt" class="tabular-nums text-white text-[10px] font-medium whitespace-nowrap"></span>
-        </button>
         <span id="header-holiday-pill" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-900 border border-slate-800 min-w-0">
           <i data-lucide="megaphone" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i>
           <span data-hol-label class="text-white text-[10px] font-medium truncate">Sunday Weekly Off</span>
@@ -19638,6 +19634,12 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     }
     #dv-sotd .sd-cov { box-shadow: 0 4px 12px -5px rgba(0, 0, 0, 0.5); border: 1px solid rgba(148, 163, 184, 0.28); }
     #dv-sotd .sd-go:active { transform: scale(.92); }
+    #dv-sotd .sd-ctl { flex:none; display:flex; align-items:center; gap:.3rem; }
+    #dv-sotd .sd-sk { flex:none; width:2.1rem; height:2.1rem; border-radius:9999px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+      background:rgba(148,163,184,.14); border:1px solid rgba(148,163,184,.35); color:inherit; padding:0; }
+    html:not(.bright-mode) #dv-sotd .sd-sk { color:#e2e8f0; }
+    html.bright-mode #dv-sotd .sd-sk { color:rgb(var(--a8)); background:rgba(255,255,255,.55); border-color:rgb(var(--a6) / .35); }
+    #dv-sotd .sd-sk:active { transform: scale(.9); }
     #modal-song-request > div > div:first-child { background-color: rgba(255, 255, 255, 0.04) !important; border-color: rgba(148, 163, 184, 0.22) !important; }
     #modal-song-request input { background-color: rgba(255, 255, 255, 0.06) !important; border-color: rgba(148, 163, 184, 0.28) !important;
       backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -22066,7 +22068,7 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     var box = $("dv-sotd"); if (!box) return;
     var pk = sotdPick();
     if (!pk) { box.classList.add("hidden"); box.innerHTML = ""; return; }
-    var tr = pk.tr, cv = coverFor(tr), now = tr.id === curId && playing, cur = tr.id === curId && !!mode;
+    var tr = pk.tr, cv = coverFor(tr), now = tr.id === curId && playing, cur = tr.id === curId && !!mode, many = tracks().length > 1;
     box.innerHTML = '<div class="sd-card' + (cur ? ' sd-cur' : '') + (now ? ' sd-play' : '') + '">' +
       (cv ? '<img class="sd-cov" src="' + escapeHTML(cv) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'" />'
           : '<div class="sd-cov ph"><i data-lucide="music" class="w-5 h-5"></i></div>') +
@@ -22074,8 +22076,10 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
       '<div class="sd-t">' + escapeHTML(tr.title) + '</div>' +
       '<div class="sd-a">' + escapeHTML(tr.artist || "Music") + '</div>' +
       (pk.note ? '<div class="sd-n">' + escapeHTML(pk.note) + '</div>' : '') + '</div>' +
+      '<div class="sd-ctl">' + (many ? '<button type="button" class="sd-sk btn-tap" onclick="itiSotdStep(-1)" aria-label="Previous song"><i data-lucide="skip-back" class="w-4 h-4"></i></button>' : '') +
       '<button type="button" class="sd-go btn-tap" onclick="itiSotdPlay()" aria-label="' + (now ? "Pause" : "Play") + ' ">' +
-      '<i data-lucide="' + (now ? "pause" : "play") + '" class="w-5 h-5"></i></button></div>';
+      '<i data-lucide="' + (now ? "pause" : "play") + '" class="w-5 h-5"></i></button>' +
+      (many ? '<button type="button" class="sd-sk btn-tap" onclick="itiSotdStep(1)" aria-label="Next song"><i data-lucide="skip-forward" class="w-4 h-4"></i></button>' : '') + '</div></div>';
     box.classList.remove("hidden");
     icons(box);
   }
@@ -22083,6 +22087,13 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     var pk = sotdPick(); if (!pk) return;
     if (pk.tr.id === curId && mode) { toggle(); return; }
     window.itiMusicPlayId(pk.tr.id);
+  };
+  /* Previous / next on the Home card: follows the live player when this song is loaded, otherwise plays the neighbouring song in the list */
+  window.itiSotdStep = function (dir) {
+    var pk = sotdPick(); if (!pk) return;
+    if (pk.tr.id === curId && mode) { if (dir < 0) window.itiMusicPrev(); else window.itiMusicNext(); return; }
+    var t = tracks(), i = idxOf(pk.tr.id); if (i < 0 || !t.length) return;
+    window.itiMusicPlayId(t[(i + (dir < 0 ? -1 : 1) + t.length) % t.length].id);
   };
   window.itiSotdPin = function (id) {
     if (!isAdminUnlocked) return;
@@ -33619,84 +33630,6 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   on.addEventListener("click",function(){set("soboro_png_bg",on.getAttribute("aria-checked")==="true"?"0":"1");paint()});
   box.addEventListener("click",function(e){var b=e.target.closest("button[data-s]");if(!b)return;set("soboro_png_bg_style",b.getAttribute("data-s"));paint()});
   paint();
-})();
-</script>
-<script id="sb-weather-js">
-(function () {
-  /* Weather chip in the header (Open-Meteo: free, no API key).
-     Set WEATHER_PLACE to a town name (e.g. "Kolkata") for a fixed location;
-     leave it empty to use the phone's location (asks permission once). */
-  var WEATHER_PLACE = "";
-  var KEY = "soboro_wx", POS = "soboro_wx_pos", MAXAGE = 30 * 60 * 1000;
-  var pill = document.getElementById("header-weather-pill");
-  if (!pill) return;
-  var ico = document.getElementById("header-weather-ico"), txt = document.getElementById("header-weather-txt");
-  function get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
-  function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function info(c, day) {
-    if (c === 0) return day ? ["\u2600\uFE0F", "Clear"] : ["\uD83C\uDF19", "Clear"];
-    if (c === 1 || c === 2) return day ? ["\uD83C\uDF24\uFE0F", "Partly cloudy"] : ["\u2601\uFE0F", "Partly cloudy"];
-    if (c === 3) return ["\u2601\uFE0F", "Cloudy"];
-    if (c === 45 || c === 48) return ["\uD83C\uDF2B\uFE0F", "Fog"];
-    if (c >= 51 && c <= 57) return ["\uD83C\uDF26\uFE0F", "Drizzle"];
-    if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return ["\uD83C\uDF27\uFE0F", "Rain"];
-    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ["\u2744\uFE0F", "Snow"];
-    if (c >= 95) return ["\u26C8\uFE0F", "Thunderstorm"];
-    return ["\u26C5", "Weather"];
-  }
-  function show(w) {
-    if (!w || typeof w.temp !== "number") return;
-    var i = info(w.code, w.day), rain = w.rain >= 30 ? " \u00B7 \uD83D\uDCA7" + w.rain + "%" : "";
-    ico.textContent = i[0];
-    txt.textContent = Math.round(w.temp) + "\u00B0C" + rain;
-    pill.title = i[1] + ", " + Math.round(w.temp) + "\u00B0C" + (w.rain != null ? " \u00B7 Rain chance " + w.rain + "%" : "") + (w.place ? " \u00B7 " + w.place : "");
-    pill.setAttribute("aria-label", pill.title);
-    pill.classList.remove("hidden");
-  }
-  function locate() {
-    return new Promise(function (res, rej) {
-      if (WEATHER_PLACE) {
-        var cp = get(POS);
-        if (cp && cp.q === WEATHER_PLACE) return res(cp);
-        return fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(WEATHER_PLACE))
-          .then(function (r) { return r.json(); })
-          .then(function (j) {
-            var g = j && j.results && j.results[0]; if (!g) return rej(new Error("place"));
-            var p = { lat: g.latitude, lon: g.longitude, q: WEATHER_PLACE, place: g.name }; set(POS, p); res(p);
-          }).catch(rej);
-      }
-      var c = get(POS);
-      if (c && !c.q && Date.now() - c.t < 6 * 3600 * 1000) return res(c);
-      if (!navigator.geolocation) return c ? res(c) : rej(new Error("nogeo"));
-      navigator.geolocation.getCurrentPosition(function (pos) {
-        var p = { lat: +pos.coords.latitude.toFixed(2), lon: +pos.coords.longitude.toFixed(2), t: Date.now() }; set(POS, p); res(p);
-      }, function (e) { c ? res(c) : rej(e); }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 3600000 });
-    });
-  }
-  var busy = false;
-  function refresh(force) {
-    var cached = get(KEY);
-    if (cached) show(cached);
-    if (busy || (!force && cached && Date.now() - cached.t < MAXAGE)) return;
-    if (navigator.onLine === false) return;
-    busy = true;
-    locate().then(function (p) {
-      return fetch("https://api.open-meteo.com/v1/forecast?latitude=" + p.lat + "&longitude=" + p.lon +
-        "&current=temperature_2m,weather_code,is_day&daily=precipitation_probability_max&forecast_days=1&timezone=auto")
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          if (!j || !j.current) return;
-          var w = { t: Date.now(), temp: j.current.temperature_2m, code: j.current.weather_code, day: j.current.is_day === 1,
-            rain: j.daily && j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[0] : null, place: p.place || "" };
-          set(KEY, w); show(w);
-        });
-    }).catch(function () {}).then(function () { busy = false; });
-  }
-  pill.addEventListener("click", function () { refresh(true); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(false); });
-  window.addEventListener("online", function () { refresh(false); });
-  setInterval(function () { refresh(false); }, MAXAGE);
-  setTimeout(function () { refresh(false); }, 1200);
 })();
 </script>
 </body>

@@ -33642,15 +33642,17 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var t=null,label="",d=new Date();
     try{
       t=tally(iso(d));label="Today";
-      for(var k=1;k<=90&&!t.n;k++){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-k);t=tally(iso(x));label="Marked "+x.toLocaleDateString("en-US",{day:"2-digit",month:"short"})}
+      for(var k=1;k<=90&&!t.n;k++){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-k);t=tally(iso(x));label="Last marked "+x.toLocaleDateString("en-US",{day:"2-digit",month:"short"})}
     }catch(e){t=null}
     var dl=Math.round((new Date(d.getFullYear(),11,31)-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
     var yTot=Math.round((new Date(d.getFullYear()+1,0,1)-new Date(d.getFullYear(),0,1))/864e5),
         yPct=Math.max(0,Math.min(100,((yTot-dl)/yTot)*100));
+    var hol=null;try{hol=getHolidayEntry(iso(d))}catch(e){}
     var has=t&&t.n>0,pct=has?Math.round(((t.p+t.x)/t.n)*100):0;
     var h='<div class="sb-h"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M7.5 16l2.5-2.5 2 2 4.5-4.5"/></svg><span>Attendance</span></div>'
      +'<div class="sb-b"><div class="sb-n"><div><b>'+(has?t.p:"–")+'</b><small><i class="sb-d" style="background:#34d399"></i>Present</small></div><div><b>'+(has?t.a:"–")+'</b><small><i class="sb-d" style="background:#fb7185"></i>Absent</small></div></div>'
      +'<div class="sb-r"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6.5"/><circle class="sb-arc" cx="36" cy="36" r="30" fill="none" stroke="'+(pct>=80?"#34d399":"#fb7185")+'" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="'+(188.5*(1-pct/100)).toFixed(1)+'"/></svg><span class="sb-pct '+(pct>=100?"sb-100":"")+'" data-to="'+(has?pct:"")+'">'+(has?pct+"%":"–")+'</span></div></div>'
+     +(has&&label!=="Today"?(hol?'<div class="sb-f" style="color:#0284c7;font-weight:700">Today: '+hol.title.replace(/[&<>"]/g,"")+'</div>':'<div class="sb-f" style="color:#d97706;font-weight:700">Today not marked yet</div>'):'')
      +'<div class="sb-f">'+(has?label+" • "+t.n+" trainees":"No attendance marked yet")+'</div>'
      +'<div class="sb-f sb-dl"><b>'+dl+'</b> day'+(dl===1?"":"s")+' left in '+d.getFullYear()+'</div>'
      +'<div class="sb-yb" role="progressbar" aria-label="Year progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(yPct)+'"><i style="width:'+yPct.toFixed(1)+'%"></i></div>';

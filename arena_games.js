@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.13 (Board Shake/Animation Fallback Fix + Podium Step Fit + Safe Bottom Scroll · (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
+/*! ITI CONNECT — Arena Games v5.11.16 (A-to-Z Audit: Camera Zoom Stability + Board Shake/Fade Fix + Pause FX Freeze + Podium Fit + Full Studio Sync · (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -3813,7 +3813,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
 
   var api = window.ArenaGames = {
-    version: "3.0.0-studio",
+    version: "5.11.16",
     getPrefs: copyPrefs,
     setPref: setPref,
     setVolume: setVolume,
@@ -4170,6 +4170,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx button:disabled{cursor:default}",
         R + ".lx-gap{display:flex;flex-direction:column;gap:10px}",
         R + ".lx-enter{animation:lxEnter .55s cubic-bezier(.2,.9,.3,1.1) both}",
+        R + ".lx-bw.lx-enter," + R + ".bg-cv-wrap.lx-enter{animation:none}",
       R + ".ag-no-enter .lx-enter," + R + ".ag-no-enter .sl-hero," + R + ".ag-no-enter .lx-hero{animation:none!important}",
       R + ".ag-tab-swap .ag-pane:not(.ag-off) .lx-enter," + R + ".ag-tab-swap .ag-pane:not(.ag-off) .sl-hero," + R + ".ag-tab-swap .ag-pane:not(.ag-off) .lx-hero{animation:none!important}",
       R + "button{-webkit-tap-highlight-color:transparent}",
@@ -5408,7 +5409,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "dpos", "hints", "sfx", "track", "trackL", "trackS", "sfxL", "sfxS", "ladderSfx", "snakeSfx", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "callouts", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -8737,7 +8738,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       '<div><div class="ag-lbl">Back-Swipe Guard</div><div class="ag-seg">' + seg("backGuard", "true", "On") + seg("backGuard", "false", "Off") + '</div></div></div>' +
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:.8rem"><button type="button" class="ag-reset" style="margin:0" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="history">' + ico("history") + 'History</button>' +
-      '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + 'Reset Studio</button></div></div>';
+      '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + 'Reset Studio</button></div>' +
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.16 · SW v310</div></div>';
 
     h += '</div></div></div>';
     return h;
@@ -9393,7 +9395,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.11.7", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.11.16", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();
 

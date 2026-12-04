@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.13)
+/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.16)
  *  Ludo Arena (registers itself as the "ludo" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -111,7 +111,30 @@
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0, pendingDprDrop = false, lastPartT = 0, ldRo = null; /* adaptive HD: steps down cleanly when idle */
     var raf = 0, lastT = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
-    var ldCam = { k: 1, x: 0, y: 0, tx: 0, ty: 0, hold: null, until: 0, lastNow: 0 }, ldTexts = [], stepGlows = [], fxCards = [], ldCastFxs = [], ldSlashes = [], ldComet = [], ldHitstopUntil = 0;
+    var ldCam = { k: 1, x: 0, y: 0, tx: 0, ty: 0, hold: null, until: 0, lastNow: 0 }, ldTexts = [], stepGlows = [], fxCards = [], ldCastFxs = [], ldSlashes = [], ldComet = [], ldHitstopUntil = 0, ldPauseLast = 0;
+    function ldPauseTick(now) {
+      if (st && st.paused) {
+        if (ldPauseLast) {
+          var pd = now - ldPauseLast, pi;
+          for (pi = 0; pi < ldTexts.length; pi++) ldTexts[pi].t0 += pd;
+          for (pi = 0; pi < stepGlows.length; pi++) stepGlows[pi].t0 += pd;
+          for (pi = 0; pi < fxCards.length; pi++) fxCards[pi].t0 += pd;
+          for (pi = 0; pi < ldSlashes.length; pi++) ldSlashes[pi].t0 += pd;
+          for (pi = 0; pi < ldComet.length; pi++) ldComet[pi].t0 += pd;
+          if (ldHitstopUntil > ldPauseLast) ldHitstopUntil += pd;
+        }
+        ldPauseLast = now;
+      } else if (ldPauseLast) {
+        var pd2 = now - ldPauseLast, pi2;
+        for (pi2 = 0; pi2 < ldTexts.length; pi2++) ldTexts[pi2].t0 += pd2;
+        for (pi2 = 0; pi2 < stepGlows.length; pi2++) stepGlows[pi2].t0 += pd2;
+        for (pi2 = 0; pi2 < fxCards.length; pi2++) fxCards[pi2].t0 += pd2;
+        for (pi2 = 0; pi2 < ldSlashes.length; pi2++) ldSlashes[pi2].t0 += pd2;
+        for (pi2 = 0; pi2 < ldComet.length; pi2++) ldComet[pi2].t0 += pd2;
+        if (ldHitstopUntil > ldPauseLast) ldHitstopUntil += pd2;
+        ldPauseLast = 0;
+      }
+    }
     function ldCamReset() { ldCam.k = 1; ldCam.x = 0; ldCam.y = 0; ldCam.tx = 0; ldCam.ty = 0; ldCam.hold = null; ldCam.until = 0; ldCam.lastNow = 0; }
     function ldCamFocus(x, y, scale, holdMs) {
       if (REDUCE || camModeNow() === "off") return;
@@ -1016,6 +1039,7 @@
       if (!ctx || !size) return;
       buildCache();
       var c = ctx, cw = size / 15, t = performance.now(), i, j, camA = null;
+      ldPauseTick(t);
       if (st && st.players) {
         for (i = 0; i < st.players.length && !camA; i++) {
           var pan = st.players[i].anims;
@@ -1147,20 +1171,6 @@
         rr(c, sg.x - cw * 0.44, sg.y - cw * 0.44, cw * 0.88, cw * 0.88, cw * 0.18); c.fill(); c.restore();
       }
 
-      /* Sudden Death active board callout pill */
-      if (suddenOn && !st.winner) {
-        c.save();
-        var sdTxt = "💀 SUDDEN DEATH · NO SAFE STARS";
-        var sdFs = Math.max(8.5, Math.round(cw * 0.28));
-        c.font = "900 " + sdFs + "px sans-serif";
-        var sdW = Math.min(size * 0.72, c.measureText(sdTxt).width + cw * 0.55), sdH = cw * 0.54;
-        var sdX = (size - sdW) / 2, sdY = cw * 0.12;
-        c.fillStyle = "rgba(127,29,29,.88)"; c.strokeStyle = "rgba(252,165,165,.9)"; c.lineWidth = 1.4;
-        rr(c, sdX, sdY, sdW, sdH, sdH / 2); c.fill(); c.stroke();
-        c.fillStyle = "#fef2f2"; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillText(sdTxt, size / 2, sdY + sdH / 2 + 0.5, sdW - cw * 0.2);
-        c.restore();
-      }
 
       /* Home-Stretch Tension & Ring (1-6 steps from finishing) */
       if (!st.winner && st.players[st.turn]) {
@@ -1489,7 +1499,15 @@
         inner = Math.max(40, full - npx * 2);
       }
       if (inner !== size || full !== fullSz || npx !== padX || npy !== padY || cv.width !== Math.round(full * dpr)) {
+        var prevSz = size;
         size = inner; fullSz = full; padX = npx; padY = npy;
+        if (prevSz > 0 && inner !== prevSz && ldCam.k > 1.001) {
+          var rs = inner / prevSz;
+          ldCam.x *= rs; ldCam.y *= rs;
+          if (ldCam.hold) { ldCam.hold.x *= rs; ldCam.hold.y *= rs; }
+          ldCam.tx = Math.max(full * (1 - ldCam.k), Math.min(0, full / 2 - (ldCam.x + padX) * ldCam.k));
+          ldCam.ty = Math.max(full * (1 - ldCam.k), Math.min(0, full / 2 - (ldCam.y + padY) * ldCam.k));
+        }
         wrap.style.marginTop = wrap.style.marginBottom = "0px";
         cv.style.left = cv.style.top = "0px"; cv.style.width = cv.style.height = "100%";
         cv.width = Math.round(full * dpr); cv.height = Math.round(full * dpr); offKey = "";
@@ -1908,7 +1926,7 @@
 
     function endTurn(bonus, isActor) {
       if (!st || st.winner) return;
-      st.busy = false; st.awaitMove = false; st.validTokens = [];
+      st.busy = false; st.awaitMove = false; st.validTokens = []; st._camZoom = false;
       var prevTurn = st.turn;
       var nextTurn = (bonus && !st.players[st.turn].done) ? st.turn : finNext(st, st.turn);
       if (!bonus) {
@@ -2072,12 +2090,16 @@
             var cop = st.players[co];
             if (st.teams && cop.team === pl.team) continue;
             for (var cot = 0; cot < cop.tokens.length; cot++) {
-              if (isTrackStep(cop.tokens[cot]) && trackIdx(cop.seat, cop.tokens[cot]) === sqPlan) { willCap = true; break; }
+              var oStP = cop.tokens[cot];
+              var sameTr = isTrackStep(oStP) && trackIdx(cop.seat, oStP) === sqPlan;
+              var snipeP = !!(st.noMercy && !st.bounty && trackIdx(cop.seat, 50) === sqPlan && oStP === 51);
+              if (sameTr || snipeP) { willCap = true; break; }
             }
           }
         }
       }
-      var isSpecialMove = entering || destPlan === 56 || willCap, isBigRoll = dice >= 4;
+      var isSpecialMove = entering || isStarWarp || destPlan === 56 || willCap, isBigRoll = dice >= 4;
+      ldCam.hold = null;
       st._camZoom = cm0 === "all" || (cm0 === "big" && (isBigRoll || isSpecialMove)) || (cm0 === "special" && isSpecialMove);
       st._camScale = isSpecialMove ? 1.42 : (dice === 6 ? 1.38 : 1.32);
       animateHop(pl, tIdx, path, function () {
@@ -2197,7 +2219,8 @@
           /* brief capture hitstop, then captured pieces spin & retrace home */
           var left = caps.length;
           later(function () {
-            st._camZoom = camModeNow() !== "off"; st._camScale = 1.38;
+            if (caps.length === 1) { st._camZoom = camModeNow() !== "off"; st._camScale = 1.38; }
+            else { st._camZoom = false; ldCam.hold = null; }
             caps.forEach(function (c) {
               playSfx("move");
               animateReturn(c.op, c.ot, c.from, function () {
@@ -2452,7 +2475,7 @@ function doUndo() {
   if (!st.snap) { toast("Nothing to rewind yet", "#64748b"); return; }
   if (left < 1) { toast("No rewinds left", "#64748b"); return; }
   if (st.busy || st.awaitMove || st.turn !== st.snap.pi) { toast("Wait for your turn ⏳", "#64748b"); return; }
-  gen++; ldCastFxs = []; ldTimer.stop(); clearTimeout(ldPilotT); clearTimeout(diceT); clearTimeout(botT);
+  gen++; ldCastFxs = []; ldCam.hold = null; st._camZoom = false; ldTimer.stop(); clearTimeout(ldPilotT); clearTimeout(diceT); clearTimeout(botT);
   var glides = [];
   st.players.forEach(function (p, i) {
     var target = st.snap.tk[i];
@@ -3940,9 +3963,10 @@ function preview(c, cw, t) {
       }
       var mb = q("#ld-mode-badge", host);
       if (mb) {
+        var sdLive = !!(st.suddenDeath && st.suddenActive);
         if (st.bounty) {
-          mb.style.display = ""; mb.className = "lx-mbadge sudden"; mb.textContent = "⚔️ " + BOUNTY_GOAL + " KO";
-        } else if (st.suddenDeath && st.suddenActive) {
+          mb.style.display = ""; mb.className = "lx-mbadge sudden"; mb.textContent = "⚔️ " + BOUNTY_GOAL + " KO" + (sdLive ? " · 💀" : "");
+        } else if (sdLive) {
           mb.style.display = ""; mb.className = "lx-mbadge sudden"; mb.textContent = "💀 SUDDEN";
         } else if (st.rush) {
           var curR = Math.min(RUSH_ROUNDS, Math.floor((st.turns || 0) / st.players.length) + 1);
@@ -4219,6 +4243,7 @@ function preview(c, cw, t) {
       st.players.forEach(function (p, i) { setCube(p.lastDice || 1, false, 0, i); });
       if (st.paused) { var pw0 = q(".lx-bw", host); if (pw0 && !pw0.querySelector(".lx-paused")) pw0.insertAdjacentHTML("beforeend", pauseOverlayHTML("ld")); var pb0 = q("[data-ld='pause']", host); if (pb0) { pb0.classList.add("on"); pb0.innerHTML = ico("play"); icons(); } }
       window.requestAnimationFrame(function () { resizeBoard(); updateHUD(); maybeBot(); kickLoop(); });
+      later(function () { if (host) qa(".lx-enter", host).forEach(function (el) { el.classList.remove("lx-enter"); if (el.style && el.style.animationDelay) el.style.animationDelay = ""; }); }, 800);
     }
 
     function confettiHTML(n) {

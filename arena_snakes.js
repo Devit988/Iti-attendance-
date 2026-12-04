@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.13)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.16)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -276,7 +276,38 @@
     try { REDUCE_SL = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { }
     var lraf = 0, lastDraw = 0, lastF = 0, dprCap = 2, lowFx = false, slowFrames = 0, pendingLowFx = false, slRo = null;
     var fx = { texts: [], rings: [], flash: null, celebrate: null };
-    var biteFx = null, climbFx = null, swallowFx = null, fluteFx = null, slitherFx = null, inspectFx = null, slComet = [], slStars = [], slFxCards = [], slCastFxs = [], fogRow = 1;
+    var biteFx = null, climbFx = null, swallowFx = null, fluteFx = null, slitherFx = null, inspectFx = null, slComet = [], slStars = [], slFxCards = [], slCastFxs = [], fogRow = 1, slPauseLast = 0;
+    function slPauseTick(now) {
+      if (st && st.paused) {
+        if (slPauseLast) {
+          var pd = now - slPauseLast, pi;
+          for (pi = 0; pi < fx.texts.length; pi++) fx.texts[pi].t0 += pd;
+          for (pi = 0; pi < fx.rings.length; pi++) fx.rings[pi].t0 += pd;
+          if (fx.flash) fx.flash.t0 += pd;
+          if (fx.celebrate) fx.celebrate.until += pd;
+          if (fx.victory) fx.victory.t0 += pd;
+          for (pi = 0; pi < slStars.length; pi++) slStars[pi].t0 += pd;
+          for (pi = 0; pi < slFxCards.length; pi++) slFxCards[pi].t0 += pd;
+          for (pi = 0; pi < slComet.length; pi++) slComet[pi].t0 += pd;
+          if (inspectFx) inspectFx.t0 += pd;
+          if (cam.shUntil > slPauseLast) cam.shUntil += pd;
+        }
+        slPauseLast = now;
+      } else if (slPauseLast) {
+        var pd2 = now - slPauseLast, pi2;
+        for (pi2 = 0; pi2 < fx.texts.length; pi2++) fx.texts[pi2].t0 += pd2;
+        for (pi2 = 0; pi2 < fx.rings.length; pi2++) fx.rings[pi2].t0 += pd2;
+        if (fx.flash) fx.flash.t0 += pd2;
+        if (fx.celebrate) fx.celebrate.until += pd2;
+        if (fx.victory) fx.victory.t0 += pd2;
+        for (pi2 = 0; pi2 < slStars.length; pi2++) slStars[pi2].t0 += pd2;
+        for (pi2 = 0; pi2 < slFxCards.length; pi2++) slFxCards[pi2].t0 += pd2;
+        for (pi2 = 0; pi2 < slComet.length; pi2++) slComet[pi2].t0 += pd2;
+        if (inspectFx) inspectFx.t0 += pd2;
+        if (cam.shUntil > slPauseLast) cam.shUntil += pd2;
+        slPauseLast = 0;
+      }
+    }
     var SN_COLS = ["#22c55e", "#ef4444", "#a855f7", "#f97316", "#06b6d4", "#eab308", "#ec4899", "#84cc16"];
     var snakeKeys = [], snakeMeta = {}, nextSnUid = 1, snAnim = {}, snAnimT = 0;
     function snAnimOf(meta) {
@@ -1442,6 +1473,7 @@
     function drawFrame(now) {
       if (!ctx || !size) return;
       now = (typeof now === "number") ? now : performance.now();
+      slPauseTick(now);
       var tStart = performance.now();
       buildCache();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1656,14 +1688,6 @@
         ctx.setLineDash([cw * 0.24, cw * 0.14]); ctx.lineDashOffset = -now / 48;
         rrp(ctx, zLeft, zTop, zW, zH, cw * 0.18); ctx.stroke();
         ctx.setLineDash([]);
-        var fzTxt = "🔥 FINAL ZONE", fzFs = Math.max(7.5, Math.round(cw * 0.22));
-        ctx.font = "900 " + fzFs + "px sans-serif";
-        var fzW = ctx.measureText(fzTxt).width + cw * 0.34, fzH = cw * 0.34;
-        var fzX = zLeft + (zW - fzW) / 2, fzY = zBot - fzH * 0.5;
-        ctx.fillStyle = "rgba(127,29,29,.92)"; ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.2;
-        rrp(ctx, fzX, fzY, fzW, fzH, fzH / 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fef08a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(fzTxt, zLeft + zW / 2, fzY + fzH / 2 + 0.5);
         ctx.restore();
       }
       /* Coin Trail (🪙 glowing spinning coins) */
@@ -1974,15 +1998,17 @@
         ctx.beginPath(); ctx.arc(rg2.x, rg2.y, rg2.max * easeIO(rp2 * 0.9 + 0.1) * rp2 + 2, 0, TAU); ctx.stroke(); ctx.restore();
       }
       /* celebration confetti */
-      if (fx.celebrate) {
+      if (fx.celebrate && !st.paused) {
         if (now > fx.celebrate.until) fx.celebrate = null;
         else for (i = 0; i < 3; i++) spawnBurst(Math.random() * size, -4, ["#ef4444", "#22c55e", "#38bdf8", "#fbbf24", "#ec4899", "#fff"], 1, { sp: 0.2, spr: 1.2, g: 0.035, d: 0.007, rect: 1, sz: 3, szr: 3 });
       }
       /* particles */
       for (i = particles.length - 1; i >= 0; i--) {
         pt = particles[i];
-        pt.vy += (pt.g || 0) * fdt; pt.x += pt.vx * fdt; pt.y += pt.vy * fdt; pt.life -= (pt.d || 0.035) * sp * fdt; pt.rot += (pt.vr || 0) * fdt;
-        if (pt.life <= 0 || pt.y > sh0 + 20) { particles.splice(i, 1); continue; }
+        if (!st.paused) {
+          pt.vy += (pt.g || 0) * fdt; pt.x += pt.vx * fdt; pt.y += pt.vy * fdt; pt.life -= (pt.d || 0.035) * sp * fdt; pt.rot += (pt.vr || 0) * fdt;
+          if (pt.life <= 0 || pt.y > sh0 + 20) { particles.splice(i, 1); continue; }
+        }
         ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 1.4)); ctx.fillStyle = pt.col;
         if (pt.rect) { ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot); ctx.fillRect(-pt.sz, -pt.sz * 0.5, pt.sz * 2, pt.sz); }
         else { ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.sz || 3, 0, TAU); ctx.fill(); }
@@ -2117,16 +2143,17 @@
       cam.tx = Math.max(size * (1 - cam.k), Math.min(0, size / 2 - cam.x * cam.k));
       cam.ty = Math.max(shCam * (1 - cam.k), Math.min(0, shCam / 2 - cam.y * cam.k));
     }
-    function fxBusy() {
+    function fxBusy(now) {
+      var tN = now || performance.now();
       var fogMoving = !!(st && st.fog && !st.winner && Math.abs(fogTarget - fogRow) > 0.03);
-      return !!(st && (cam.k > 1.003 || (cam.shUntil && cam.shUntil > performance.now()) || st.busy || fogMoving || fluteFx || slitherFx || inspectFx || slComet.length || slStars.length || slFxCards.length || slCastFxs.length || particles.length || fx.victory || fx.texts.length || fx.rings.length || fx.flash || fx.celebrate));
+      return !!(st && (cam.k > 1.003 || !!(cam.hold && tN < cam.until) || (cam.shUntil && cam.shUntil > tN) || st.busy || fogMoving || fluteFx || slitherFx || inspectFx || slComet.length || slStars.length || slFxCards.length || slCastFxs.length || particles.length || fx.victory || fx.texts.length || fx.rings.length || fx.flash || fx.celebrate));
     }
     function loop(now) {
       lraf = 0;
       if (!cv || !st || view !== "game" || document.hidden) return;
       if (pendingLowFx && !st.busy && !slitherFx && cam.k <= 1.003) { pendingLowFx = false; offKey = ""; snKey = ""; geoT = -1; resizeBoard(); }
       camTick(now);
-      if (fxBusy() || now - lastDraw >= ((lowFx || ecoNow() || rm) ? 64 : 30)) { lastDraw = now; drawFrame(now); }
+      if (fxBusy(now) || now - lastDraw >= ((lowFx || ecoNow() || rm) ? 64 : 30)) { lastDraw = now; drawFrame(now); }
       lraf = window.requestAnimationFrame(loop);
     }
     function kickLoop() { if (!lraf && cv && st && view === "game") lraf = window.requestAnimationFrame(loop); }
@@ -2144,7 +2171,18 @@
       var effCap = ecoNow() ? 1.5 : dprCap;
       dpr = Math.min(Math.max(window.devicePixelRatio || 1, ecoNow() ? 1.25 : 2), effCap);
       var h = boardH(w);
-      if (w !== size || h !== sizeH || cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { size = w; sizeH = h; cv.width = Math.round(size * dpr); cv.height = Math.round(sizeH * dpr); offKey = ""; snKey = ""; snOffT = 0; geoT = -1; }
+      if (w !== size || h !== sizeH || cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        var prevW = size, prevH = sizeH || boardH(prevW);
+        size = w; sizeH = h;
+        if (prevW > 0 && prevH > 0 && (w !== prevW || h !== prevH) && cam.k > 1.001) {
+          var rx = w / prevW, ry = h / prevH;
+          cam.x *= rx; cam.y *= ry;
+          if (cam.hold) { cam.hold.x *= rx; cam.hold.y *= ry; }
+          cam.tx = Math.max(size * (1 - cam.k), Math.min(0, size / 2 - cam.x * cam.k));
+          cam.ty = Math.max(sizeH * (1 - cam.k), Math.min(0, sizeH / 2 - cam.y * cam.k));
+        }
+        cv.width = Math.round(size * dpr); cv.height = Math.round(sizeH * dpr); offKey = ""; snKey = ""; snOffT = 0; geoT = -1;
+      }
       drawFrame();
     }
 
@@ -2273,6 +2311,7 @@
         if (now - lastSp > 45) { lastSp = now; spawnBurst(x, y, ["#fde047", "#ffffff"], 2, { sp: 0.3, spr: 0.8, g: 0.04, sz: 1.6, szr: 1.6, d: 0.05 }); }
         if (u < 1) { animFrame(tick); return; }
         climbFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null;
+        slCamFocus(to.x, to.y, 1.38, 460);
         flashBoard("250,204,21", 0.38, 560);
         addRing(to.x, to.y, "#fde047", cw * 1.8, 640);
         if (cinematicFxOn() && !REDUCE_SL) {
@@ -2347,6 +2386,7 @@
           animFrame(tick);
         } else {
           biteFx = null; swallowFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null;
+          slCamFocus(tailPos.x, tailPos.y, 1.36, 440);
           if (onDone) onDone();
         }
       }
@@ -2376,6 +2416,7 @@
         if (now - lastSp > 55) { lastSp = now; spawnBurst(pt[0], pt[1], ["#34d399", "#a7f3d0", "#fde047"], 2, { sp: 0.4, spr: 1.1, g: -0.02, sz: 1.8, szr: 1.2, d: 0.05 }); }
         if (u < 1) { animFrame(tick); return; }
         fluteFx = null; setPlTokPos(pl, tokIdx, headSq); pl.anim = null;
+        slCamFocus(to.x, to.y, 1.38, 460);
         addRing(to.x, to.y, "#34d399", cw * 1.8, 620);
         spawnBurst(to.x, to.y, ["#10b981", "#fde047", "#ffffff"], 24, { sp: 1.5, spr: 3.2, g: 0.04 });
         if (onDone) onDone();
@@ -2383,6 +2424,7 @@
       animFrame(tick);
     }
     function animateSwapPlayers(plA, plB, onDone, tokA) {
+      if (st) st._camZoom = false; cam.hold = null;
       var g0 = gen, tokB = (st.twin && plB.tokens) ? (plB.tokens[0] >= plB.tokens[1] && plB.tokens[0] < curMax ? 0 : (plB.tokens[1] < curMax ? 1 : 0)) : null;
       var sqA = plTokPos(plA, tokA), sqB = plTokPos(plB, tokB);
       var pA = cellCenter(sqA, size), pB = cellCenter(sqB, size), cw = pA.cw, t0 = performance.now(), MS = 860, pLast = 0;
@@ -2408,6 +2450,7 @@
     }
 
     function animateSlitherShift(newSnakes, onDone) {
+      if (st) st._camZoom = false; cam.hold = null;
       var g0 = gen, cw = cellCenter(1, size).cw, pairs = pairShiftSnakes(SNAKES, newSnakes), lastDust = 0;
       var stg = REDUCE_SL ? 20 : 85, gDur = REDUCE_SL ? 220 : 1080;
       var totalDur = Math.max(gDur, (pairs.length - 1) * stg + gDur);
@@ -2451,6 +2494,7 @@
     }
 
     function animateStaggeredSlither(newSnakes, movedPairs, label, onDone) {
+      if (st) st._camZoom = false; cam.hold = null;
       if (!movedPairs || !movedPairs.length) { animateSlitherShift(newSnakes, onDone); return; }
       var g0 = gen, cw = cellCenter(1, size).cw, sh0 = sizeH || boardH(size);
       var stg = REDUCE_SL ? 40 : 300, gDur = REDUCE_SL ? 180 : 940;
@@ -2758,7 +2802,7 @@
 
     function finishTurn(rolledSix, isActor, bonusSrc) {
       if (!st || st.winner) return;
-      st._shWarned = false;
+      st._shWarned = false; st._camZoom = false;
       st.bonusAuto = !!(rolledSix && (!rm || isActor));
       var nextTurn = rolledSix ? st.turn : finNext(st, st.turn);
       if (!rolledSix) {
@@ -3435,6 +3479,7 @@
       var pl = st.players[pIdx], curPos = plTokPos(pl, tokIdx), fRule = st.finishRule || "exact", rawTarget = curPos + effVal, cm = camModeNow(); st._sixRoll = rolledSix;
       var target = (rawTarget > curMax && fRule === "relaxed") ? curMax : rawTarget;
       var isBig = effVal >= 4, isBounce = rawTarget > curMax && fRule !== "relaxed", isWin = target === curMax;
+      cam.hold = null;
       st._camZoom = cm === "all" || (cm === "big" && (isBig || isBounce || isWin)) || (cm === "special" && (isBounce || isWin));
       st._camScale = (isBounce || isWin) ? 1.42 : (val === 6 ? 1.38 : 1.32);
       slStat(pIdx).moves++; if (rolledSix) slStat(pIdx).six++;
@@ -3613,7 +3658,9 @@
                 later(function () { view = "result"; render(); }, Math.round(api.dur(4100)));
                 return;
               }
-              if (LADDERS[bPos]) { var bUp = LADDERS[bPos], bGold = !!(st.goldLadder && st.goldLadder === bPos); st._camZoom = camModeNow() !== "off"; st._camScale = 1.44; slStat(pIdx).ladders++; if (bGold) pl.goldClimb = (pl.goldClimb || 0) + 1; setMsg(pl.name + " climbed ladder to " + bUp + "!"); animateJump(pl, bUp, true, function () { if (!rm || isActor) slGiveCard(pl, bUp, null, true); updateHUD(); finishTurn(rolledSix || bGold, isActor, bGold ? "crate" : ""); }, tokIdx, bGold); }
+              var bFlHead = pl.flute > 0 ? snakeHeadForTail(bPos) : 0;
+              if (bFlHead > 0) { pl.flute = 0; st._camZoom = camModeNow() !== "off"; st._camScale = 1.42; setMsg("🪈 " + pl.name + " charmed a snake UP to Sq " + bFlHead + "!"); animateFluteRide(pl, bFlHead, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx); }
+              else if (LADDERS[bPos]) { var bUp = LADDERS[bPos], bGold = !!(st.goldLadder && st.goldLadder === bPos); st._camZoom = camModeNow() !== "off"; st._camScale = 1.44; slStat(pIdx).ladders++; if (bGold) pl.goldClimb = (pl.goldClimb || 0) + 1; setMsg(pl.name + " climbed ladder to " + bUp + "!"); animateJump(pl, bUp, true, function () { if (!rm || isActor) slGiveCard(pl, bUp, null, true); updateHUD(); finishTurn(rolledSix || bGold, isActor, bGold ? "crate" : ""); }, tokIdx, bGold); }
               else if (SNAKES[bPos]) {
                 if (pl.shield > 0) {
                   pl.shield = 0; slStat(pIdx).blocked++;
@@ -3646,7 +3693,9 @@
                 updateHUD();
                 if (hitTrapS) { finishTurn(false, isActor); return; }
                 var sPos = plTokPos(pl, tokIdx);
-                if (LADDERS[sPos]) { var sUp = LADDERS[sPos], sGold = !!(st.goldLadder && st.goldLadder === sPos); st._camZoom = camModeNow() !== "off"; st._camScale = 1.44; slStat(pIdx).ladders++; if (sGold) pl.goldClimb = (pl.goldClimb || 0) + 1; setMsg(pl.name + " climbed ladder to " + sUp + "!"); animateJump(pl, sUp, true, function () { if (!rm || isActor) slGiveCard(pl, sUp, null, true); updateHUD(); finishTurn(rolledSix || sGold, isActor, sGold ? "crate" : ""); }, tokIdx, sGold); }
+                var sFlHead = pl.flute > 0 ? snakeHeadForTail(sPos) : 0;
+                if (sFlHead > 0) { pl.flute = 0; st._camZoom = camModeNow() !== "off"; st._camScale = 1.42; setMsg("🪈 " + pl.name + " charmed a snake UP to Sq " + sFlHead + "!"); animateFluteRide(pl, sFlHead, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx); }
+                else if (LADDERS[sPos]) { var sUp = LADDERS[sPos], sGold = !!(st.goldLadder && st.goldLadder === sPos); st._camZoom = camModeNow() !== "off"; st._camScale = 1.44; slStat(pIdx).ladders++; if (sGold) pl.goldClimb = (pl.goldClimb || 0) + 1; setMsg(pl.name + " climbed ladder to " + sUp + "!"); animateJump(pl, sUp, true, function () { if (!rm || isActor) slGiveCard(pl, sUp, null, true); updateHUD(); finishTurn(rolledSix || sGold, isActor, sGold ? "crate" : ""); }, tokIdx, sGold); }
                 else if (SNAKES[sPos]) { var sDn = SNAKES[sPos], sMeta = snakeMeta[sPos], sVenom = !!(st.venom && ((sPos - sDn >= bossDropMin()) || (sMeta && speciesOf(sMeta.spcIdx) === "viper"))); st._camZoom = camModeNow() !== "off"; st._camScale = 1.46; slStat(pIdx).snakes++; if (sVenom) { pl.poison = 1; playSfx("venom"); } setMsg("Snake slid " + pl.name + " to " + sDn + (sVenom ? " · ☠️ Poisoned!" : "!")); animateJump(pl, sDn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, sVenom); }
                 else finishTurn(rolledSix, isActor);
               }, false, tokIdx);
@@ -4272,7 +4321,7 @@
         var rem = Math.max(0, (st.maxShifts || 0) - (st.shiftsDone || 0));
         var egRem = st.egSlither ? Math.max(0, 3 - (st.egStage || 0)) : 0;
         var shiftCnt = rem > 0 ? rem : egRem;
-        var wTag = st.weather === "wind" ? " 🌬️" : (st.weather === "monsoon" ? " 🌧️" : "");
+        var wTag = (st.weather === "wind" ? " 🌬️" : (st.weather === "monsoon" ? " 🌧️" : "")) + (st.shrunk ? " 🔥" : "");
         dbEl.textContent = (curMax === 50 ? "⚡50 · " : "") + DIFFS[curDiff].name.toUpperCase() + (shiftCnt > 0 ? " · 🐍" + shiftCnt : "") + wTag;
         var sAlert = isShiftAlert();
         dbEl.classList.toggle("sl-stir", sAlert);
@@ -4668,6 +4717,7 @@
           if (curDiff !== "easy") flashBoard(curDiff === "hard" ? "239,68,68" : "251,191,36", 0.35, 700);
         }
       });
+      later(function () { if (host) Array.prototype.forEach.call(host.querySelectorAll(".lx-enter"), function (el) { el.classList.remove("lx-enter"); if (el.style && el.style.animationDelay) el.style.animationDelay = ""; }); }, 800);
     }
 
     function renderResult() {

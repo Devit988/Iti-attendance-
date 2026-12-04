@@ -5,7 +5,7 @@
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, arena_ludo.js, arena_snakes.js, or sw.js. */
-var VERSION = "v307";
+var VERSION = "v310";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v5";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
@@ -46,7 +46,7 @@ var CDN_HOSTS = ["cdn.tailwindcss.com", "unpkg.com", "www.gstatic.com", "fonts.g
 self.addEventListener("install", function (e) {
   /* No skipWaiting here: the page shows a "Refresh" banner and sends SKIP_WAITING. */
   e.waitUntil(Promise.all([
-    caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return c.add(u).catch(function () {}); })); }).catch(function () {}),
+    caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (r && r.ok) return c.put(u, r); }).catch(function () {}); })); }).catch(function () {}),
     caches.open(ASSETS_CACHE).then(function (c) {
       return Promise.all(CORE_ART.map(function (u) {
         return c.match(u).then(function (hit) { return hit || c.add(u).catch(function () {}); });
@@ -148,7 +148,8 @@ self.addEventListener("fetch", function (e) {
     });
   };
   var timer;
-  var netP = fetch(req).then(function (res) {
+  var netReq = req.mode === "navigate" ? req : new Request(req.url, { cache: "no-cache", credentials: "same-origin" });
+  var netP = fetch(netReq).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
       return caches.open(CACHE).then(function (c) { return c.put(cacheKey, copy); }).catch(function () {}).then(function () { return res; });

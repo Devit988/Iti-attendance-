@@ -22,7 +22,7 @@
       if ((localStorage.getItem("iti_chhotojagulia_theme_v4") || "bright") === "dark") {
         document.documentElement.style.background = "#0B1220";
       }
-      var ui = localStorage.getItem("soboro_ui_v1") || "cozy";
+      var ui = localStorage.getItem("soboro_ui_v1") || "classic";
       if (ui === "classic" && !p.has("preview")) {
         location.replace("classic.html" + location.search + location.hash);
       }
@@ -805,6 +805,14 @@
     .att-foot, .notice-foot { min-width: 0; overflow: hidden; }
     .att-foot > span, .notice-foot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .att-nums { min-width: 0; flex: 1 1 auto; justify-content: space-around; }
+    /* Attendance card: keep ring from overlapping the Present/Absent labels */
+    .att-body { gap: 8px; }
+    .att-nums { gap: 6px; justify-content: flex-start; }
+    .att-stat { flex: 0 0 auto; }
+    .att-lbl { white-space: nowrap; font-size: 9px; }
+    .att-big { font-size: 22px; }
+    .ring-wrap { width: 54px; height: 54px; }
+    .ring-pct { font-size: 13px; }
     .status-pill { gap: 6px; padding: 9px 12px; }
     .status-item { min-width: 0; }
     .status-item > span:not(.online-dot) { overflow: hidden; text-overflow: ellipsis; }

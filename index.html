@@ -4678,6 +4678,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
         <div id="sb-png-card" class="vl-card bg-[#0f172a] border border-slate-800/90 rounded-2xl p-3.5 shadow-xl">
           <h3>Shared Image Background</h3>
           <div class="vl-sr"><div><b>Show artwork</b><small>Add the Soboro artwork banner to attendance images you share as PNG.</small></div><button type="button" class="vl-sw" id="sb-png-on" role="switch" aria-checked="true" aria-label="Show artwork"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in app header</b><small>Also show the artwork softly behind the top bar of the app (uses the style picked below; a daily one if on shuffle).</small></div><button type="button" class="vl-sw" id="sb-hdr-on" role="switch" aria-checked="true" aria-label="Show artwork in app header"><i></i></button></div>
           <div class="vl-sr" style="flex-wrap:wrap"><div><b>Artwork style</b><small>Pick one picture, or let it change every share or every day. <span id="sb-png-now"></span></small></div><button type="button" class="vl-b" id="sb-png-tgl" aria-expanded="false" aria-controls="sb-png-style">Show</button><div class="vl-seg" id="sb-png-style" style="display:flex;flex-wrap:wrap;width:100%;margin:8px 0 0"><button type="button" data-s="auto" aria-pressed="true">Auto (daily)</button><button type="button" data-s="mountain" aria-pressed="false">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button><button type="button" data-s="sunset" aria-pressed="false">Sunset</button><button type="button" data-s="night" aria-pressed="false">Night</button><button type="button" data-s="desert" aria-pressed="false">Desert</button><button type="button" data-s="garden" aria-pressed="false">Garden</button></div></div>
         </div>
       </section>
@@ -33429,7 +33430,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   var SB_IMG = null, BH = 330;
   function sbOn() { try { return localStorage.getItem("soboro_png_bg") !== "0"; } catch (e) { return true; } }
   /* ADD NEW ARTWORK HERE ONLY: [file name without "-hero.png", label shown in Settings] */
-  var SB_ART = [["mountain", "Mountain"], ["cozy", "Cozy"], ["sunset", "Sunset"], ["night", "Night"], ["desert", "Desert"], ["garden", "Garden"], ["station", "Station"], ["iti", "ITI Lab"], ["meadow", "Meadow"], ["forest", "Forest"], ["beach", "Beach"], ["winter", "Winter"], ["panda", "Panda"], ["railway", "Railway"], ["lofi", "Lo-fi"], ["waterfall", "Waterfall"], ["sakura", "Sakura"], ["nightlake", "Night Lake"], ["chill", "Chill"], ["studio", "Studio"], ["lanterns", "Lanterns"], ["valley", "Valley"], ["fantasy", "Fantasy"], ["viaduct", "Viaduct"], ["campus", "Campus"], ["village", "Village"]];
+  var SB_ART = [["mountain", "Mountain"], ["cozy", "Cozy"], ["sunset", "Sunset"], ["night", "Night"], ["desert", "Desert"], ["garden", "Garden"], ["station", "Station"], ["iti", "ITI Lab"], ["meadow", "Meadow"], ["forest", "Forest"], ["beach", "Beach"], ["winter", "Winter"], ["panda", "Panda"], ["railway", "Railway"], ["lofi", "Lo-fi"], ["waterfall", "Waterfall"], ["sakura", "Sakura"], ["nightlake", "Night Lake"], ["chill", "Chill"], ["studio", "Studio"], ["lanterns", "Lanterns"], ["valley", "Valley"], ["fantasy", "Fantasy"], ["viaduct", "Viaduct"], ["campus", "Campus"], ["village", "Village"], ["starrynight", "Starry Night"], ["autumnglow", "Autumn Glow"], ["rainyroom", "Rainy Room"], ["fairylights", "Fairy Lights"], ["sakurarail", "Sakura Rail"], ["stormrail", "Storm Rail"], ["thar", "Thar Desert"], ["kerala", "Kerala"], ["darjeeling", "Darjeeling"], ["vande", "Vande Bharat"], ["mumbai", "Mumbai Local"], ["victoria", "Victoria"], ["howrah", "Howrah Night"], ["kolkatarain", "Kolkata Rain"], ["pujo", "Durga Puja"], ["tram", "Tram Park"], ["collegest", "College Street"], ["prinsep", "Prinsep Ghat"]];
   window.SB_ART = SB_ART;
   var SB_STYLES = SB_ART.map(function (a) { return a[0]; });
   /* "auto" (default) picks a different artwork each day, in rotation */
@@ -33790,6 +33791,39 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   if(tgl)tgl.addEventListener("click",function(){set("soboro_png_list",get("soboro_png_list","0")==="1"?"0":"1");paint()});
   box.addEventListener("click",function(e){var b=e.target.closest("button[data-s]");if(!b)return;set("soboro_png_bg_style",b.getAttribute("data-s"));paint()});
   paint();
+})();
+</script>
+<style id="sb-hdr-art-css">
+html[data-hdrart="on"] #main-header{isolation:isolate}
+html[data-hdrart="on"] #main-header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,34,.88) 0%,rgba(12,19,34,.58) 50%,rgba(12,19,34,.22) 100%),var(--hdr-art) center 35%/cover no-repeat}
+html.bright-mode[data-hdrart="on"] #main-header::before{background:linear-gradient(90deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.58) 50%,rgba(255,255,255,.2) 100%),var(--hdr-art) center 35%/cover no-repeat}
+</style>
+<script id="sb-hdr-art-js">
+(function(){
+  var root=document.documentElement;
+  function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function names(){return (window.SB_ART||[]).map(function(a){return a[0]})}
+  /* same artwork as the share image when one is picked; otherwise one per day (not random on every open) */
+  function pick(){
+    var n=names(),st=get("soboro_png_bg_style","shuffle");
+    if(n.indexOf(st)>=0)return st;
+    var d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+    return n[day%n.length];
+  }
+  function apply(){
+    if(get("soboro_hdr_art","1")==="0"||!names().length){root.removeAttribute("data-hdrart");return}
+    var url="assets/"+pick()+"-hero.png",im=new Image();
+    im.onload=function(){root.style.setProperty("--hdr-art",'url("'+url+'")');root.setAttribute("data-hdrart","on")};
+    im.onerror=function(){root.removeAttribute("data-hdrart")};
+    im.src=url;
+  }
+  apply();
+  var sw=document.getElementById("sb-hdr-on"),box=document.getElementById("sb-png-style");
+  function paint(){if(sw)sw.setAttribute("aria-checked",get("soboro_hdr_art","1")==="0"?"false":"true")}
+  paint();
+  if(sw)sw.addEventListener("click",function(){set("soboro_hdr_art",get("soboro_hdr_art","1")==="0"?"1":"0");paint();apply()});
+  if(box)box.addEventListener("click",function(){setTimeout(apply,0)});
 })();
 </script>
 </body>

@@ -3368,6 +3368,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
 #sb-png-card .vl-sr{flex-wrap:wrap;row-gap:.45rem}
 #sb-png-card .vl-sr>div:first-child{flex:1 1 9.5rem;min-width:0;overflow-wrap:anywhere}
 #sb-png-card .vl-sr>.vl-seg,#sb-png-card .vl-sr>.vl-sw{flex:none;max-width:100%;margin-left:auto}
+#sb-png-card .vl-sr>.vl-b{flex:none;margin-left:auto}
 </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
@@ -4672,7 +4673,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
         <div id="sb-png-card" class="vl-card bg-[#0f172a] border border-slate-800/90 rounded-2xl p-3.5 shadow-xl">
           <h3>Shared Image Background</h3>
           <div class="vl-sr"><div><b>Show artwork</b><small>Add the Soboro artwork banner to attendance images you share as PNG.</small></div><button type="button" class="vl-sw" id="sb-png-on" role="switch" aria-checked="true" aria-label="Show artwork"><i></i></button></div>
-          <div class="vl-sr" style="flex-wrap:wrap"><div style="flex:1 1 100%"><b>Artwork style</b><small>Pick one picture, or Auto to change it every day.</small></div><div class="vl-seg" id="sb-png-style" style="display:flex;flex-wrap:wrap;width:100%;margin:8px 0 0"><button type="button" data-s="auto" aria-pressed="true">Auto (daily)</button><button type="button" data-s="mountain" aria-pressed="false">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button><button type="button" data-s="sunset" aria-pressed="false">Sunset</button><button type="button" data-s="night" aria-pressed="false">Night</button><button type="button" data-s="desert" aria-pressed="false">Desert</button><button type="button" data-s="garden" aria-pressed="false">Garden</button></div></div>
+          <div class="vl-sr" style="flex-wrap:wrap"><div><b>Artwork style</b><small>Pick one picture, or let it change every share or every day. <span id="sb-png-now"></span></small></div><button type="button" class="vl-b" id="sb-png-tgl" aria-expanded="false" aria-controls="sb-png-style">Show</button><div class="vl-seg" id="sb-png-style" style="display:flex;flex-wrap:wrap;width:100%;margin:8px 0 0"><button type="button" data-s="auto" aria-pressed="true">Auto (daily)</button><button type="button" data-s="mountain" aria-pressed="false">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button><button type="button" data-s="sunset" aria-pressed="false">Sunset</button><button type="button" data-s="night" aria-pressed="false">Night</button><button type="button" data-s="desert" aria-pressed="false">Desert</button><button type="button" data-s="garden" aria-pressed="false">Garden</button></div></div>
         </div>
       </section>
 
@@ -33398,13 +33399,21 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   var SB_IMG = null, BH = 330;
   function sbOn() { try { return localStorage.getItem("soboro_png_bg") !== "0"; } catch (e) { return true; } }
   /* ADD NEW ARTWORK HERE ONLY: [file name without "-hero.png", label shown in Settings] */
-  var SB_ART = [["mountain", "Mountain"], ["cozy", "Cozy"], ["sunset", "Sunset"], ["night", "Night"], ["desert", "Desert"], ["garden", "Garden"]];
+  var SB_ART = [["mountain", "Mountain"], ["cozy", "Cozy"], ["sunset", "Sunset"], ["night", "Night"], ["desert", "Desert"], ["garden", "Garden"], ["station", "Station"], ["iti", "ITI Lab"], ["meadow", "Meadow"], ["forest", "Forest"], ["beach", "Beach"], ["winter", "Winter"], ["panda", "Panda"], ["railway", "Railway"], ["lofi", "Lo-fi"], ["waterfall", "Waterfall"], ["sakura", "Sakura"], ["nightlake", "Night Lake"], ["chill", "Chill"], ["studio", "Studio"], ["lanterns", "Lanterns"], ["valley", "Valley"], ["fantasy", "Fantasy"], ["viaduct", "Viaduct"], ["campus", "Campus"], ["village", "Village"]];
   window.SB_ART = SB_ART;
   var SB_STYLES = SB_ART.map(function (a) { return a[0]; });
   /* "auto" (default) picks a different artwork each day, in rotation */
   function sbStyle() {
-    var v = "auto"; try { v = localStorage.getItem("soboro_png_bg_style") || "auto"; } catch (e) {}
+    var v = "shuffle"; try { v = localStorage.getItem("soboro_png_bg_style") || "shuffle"; } catch (e) {}
     if (SB_STYLES.indexOf(v) >= 0) return v;
+    /* "shuffle" (default): a different random artwork on every share, never the same one twice in a row */
+    if (v === "shuffle") {
+      var last = ""; try { last = localStorage.getItem("soboro_png_last") || ""; } catch (e) {}
+      var pool = SB_STYLES.filter(function (x) { return x !== last; });
+      var pick = pool[Math.floor(Math.random() * pool.length)] || SB_STYLES[0];
+      try { localStorage.setItem("soboro_png_last", pick); } catch (e) {}
+      return pick;
+    }
     var n = new Date(), day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5);
     return SB_STYLES[day % SB_STYLES.length];
   }
@@ -33421,6 +33430,15 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       im.src = "assets/" + st + "-hero.png";
     });
   }
+  /* Strength of the overlay behind the title/pills (0 = art fully visible, 1 = solid). Tune here. */
+  var SB_VEIL = 0.5, SB_PILL = 0.6;
+  function sbRgba(c, a) {
+    c = String(c);
+    var m = c.match(/^rgba?\(([^)]+)\)/);
+    if (m) { var q = m[1].split(","); return "rgba(" + q[0].trim() + "," + q[1].trim() + "," + q[2].trim() + "," + (q[3] != null ? (parseFloat(q[3]) * a).toFixed(3) : a) + ")"; }
+    var h = c.replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&");
+    return "rgba(" + parseInt(h.slice(0, 2), 16) + "," + parseInt(h.slice(2, 4), 16) + "," + parseInt(h.slice(4, 6), 16) + "," + a + ")";
+  }
   function sbClear(hex) {
     var h = String(hex).replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&");
     return "rgba(" + parseInt(h.slice(0, 2), 16) + "," + parseInt(h.slice(2, 4), 16) + "," + parseInt(h.slice(4, 6), 16) + ",0)";
@@ -33433,7 +33451,8 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     ctx.drawImage(im, (W - iw) * 0.7, top + (BH - ih) * 0.4, iw, ih);
     var clear = sbClear(d.pal.bg), fb = 100;
     var gx = ctx.createLinearGradient(0, 0, W, 0);
-    gx.addColorStop(0, d.pal.bg); gx.addColorStop(0.6, d.pal.bg); gx.addColorStop(0.88, clear);
+    var veil = sbRgba(d.pal.bg, SB_VEIL);
+    gx.addColorStop(0, veil); gx.addColorStop(0.55, veil); gx.addColorStop(0.9, clear);
     ctx.fillStyle = gx; ctx.fillRect(0, top, W, BH);
     var g = ctx.createLinearGradient(0, top + BH - fb, 0, top + BH);
     g.addColorStop(0, clear); g.addColorStop(1, d.pal.bg);
@@ -33502,7 +33521,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       ctx.font = "700 26px " + FONT; var lw = ctx.measureText(p[1]).width;
       var w = 26 + nw + 12 + lw + 26;
       if (draw) {
-        rr(ctx, x, y, w, ph, 26); ctx.fillStyle = p[2]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = p[3]; ctx.stroke();
+        rr(ctx, x, y, w, ph, 26); ctx.fillStyle = d.banner ? sbRgba(p[2], SB_PILL) : p[2]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = p[3]; ctx.stroke();
         ctx.fillStyle = p[4]; ctx.textAlign = "left";
         ctx.font = "800 46px " + FONT; ctx.fillText(String(p[0]), x + 26, y + 58);
         ctx.font = "700 26px " + FONT; ctx.fillText(p[1], x + 26 + nw + 12, y + 57);
@@ -33708,18 +33727,23 @@ html.bright-mode #lk-bar button.pri{color:#fff}
 (function(){
   function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
   function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-  var on=document.getElementById("sb-png-on"),box=document.getElementById("sb-png-style");
+  var on=document.getElementById("sb-png-on"),box=document.getElementById("sb-png-style"),tgl=document.getElementById("sb-png-tgl"),now=document.getElementById("sb-png-now");
   if(!on||!box)return;
   var ART=window.SB_ART||[["mountain","Mountain"],["cozy","Cozy"]],NAMES=ART.map(function(a){return a[0]});
-  box.innerHTML=[["auto","Auto (daily)"]].concat(ART).map(function(a){var b=document.createElement("button");b.type="button";b.setAttribute("data-s",a[0]);b.textContent=a[1];return b.outerHTML}).join("");
+  box.innerHTML=[["shuffle","Every share"],["auto","Auto (daily)"]].concat(ART).map(function(a){var b=document.createElement("button");b.type="button";b.setAttribute("data-s",a[0]);b.textContent=a[1];return b.outerHTML}).join("");
   function paint(){
     var isOn=get("soboro_png_bg","1")!=="0";
     on.setAttribute("aria-checked",isOn?"true":"false");
-    var st=get("soboro_png_bg_style","auto");if(NAMES.indexOf(st)<0)st="auto";
+    var st=get("soboro_png_bg_style","shuffle");if(NAMES.indexOf(st)<0&&st!=="auto"&&st!=="shuffle")st="shuffle";
     box.style.opacity=isOn?"1":".45";
+    var open=get("soboro_png_list","0")==="1";
+    box.style.display=open?"flex":"none";
+    if(tgl){tgl.textContent=open?"Hide":"Show";tgl.setAttribute("aria-expanded",open?"true":"false")}
+    if(now){var lb=st==="auto"?"Auto (daily)":"Every share";ART.forEach(function(a){if(a[0]===st)lb=a[1]});now.textContent="Now: "+lb}
     box.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-s")===st?"true":"false")});
   }
   on.addEventListener("click",function(){set("soboro_png_bg",on.getAttribute("aria-checked")==="true"?"0":"1");paint()});
+  if(tgl)tgl.addEventListener("click",function(){set("soboro_png_list",get("soboro_png_list","0")==="1"?"0":"1");paint()});
   box.addEventListener("click",function(e){var b=e.target.closest("button[data-s]");if(!b)return;set("soboro_png_bg_style",b.getAttribute("data-s"));paint()});
   paint();
 })();

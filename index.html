@@ -3328,6 +3328,14 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
 .sb-att .sb-r span.sb-100{font-size:10px}
 .sb-att .sb-f.sb-dl{margin-top:4px;color:#fbbf24}
 html.bright-mode .sb-att .sb-f.sb-dl{color:#b45309}
+.sb-att .sb-yb{margin-top:6px;width:100%;height:6px;border-radius:9999px;background:rgba(148,163,184,.25);overflow:hidden}
+.sb-att .sb-yb i{display:block;height:100%;border-radius:9999px;background:linear-gradient(90deg,#f59e0b,#fbbf24);animation:sbYearBar .9s cubic-bezier(.22,1,.36,1) both}
+html.bright-mode .sb-att .sb-yb{background:rgba(100,116,139,.22)}
+html.bright-mode .sb-att .sb-yb i{background:linear-gradient(90deg,#d97706,#f59e0b)}
+@keyframes sbYearBar{from{width:0}}
+.sb-att .sb-r circle.sb-arc{animation:sbRing 1.1s cubic-bezier(.22,1,.36,1) both}
+@keyframes sbRing{from{stroke-dashoffset:188.5}}
+@media (prefers-reduced-motion:reduce){.sb-att .sb-yb i,.sb-att .sb-r circle.sb-arc{animation:none}}
 html.bright-mode .sb-att .sb-f{color:#475569}
 .sb-att .sb-f{margin-top:8px;font-size:10.5px;font-weight:600;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.bright-mode .sb-att .sb-n b,html.bright-mode .sb-att .sb-r span{color:#0f172a}
@@ -33300,7 +33308,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   var W = 1080, PAD = 48;
   /* Optional artwork banner (assets/<style>-hero.png), controlled from Settings */
-  var SB_IMG = null, BH = 300;
+  var SB_IMG = null, BH = 260;
   function sbOn() { try { return localStorage.getItem("soboro_png_bg") !== "0"; } catch (e) { return true; } }
   function sbStyle() { try { return localStorage.getItem("soboro_png_bg_style") === "cozy" ? "cozy" : "mountain"; } catch (e) { return "mountain"; } }
   function sbLoadBanner() {
@@ -33310,14 +33318,23 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       im.src = "assets/" + sbStyle() + "-hero.png";
     });
   }
-  function sbDrawBanner(ctx, d) {
+  function sbClear(hex) {
+    var h = String(hex).replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&");
+    return "rgba(" + parseInt(h.slice(0, 2), 16) + "," + parseInt(h.slice(2, 4), 16) + "," + parseInt(h.slice(4, 6), 16) + ",0)";
+  }
+  /* Artwork sits between the count pills and the name lists; it fades into the card at both edges. */
+  function sbDrawBanner(ctx, d, top) {
     var im = d.banner, sc = Math.max(W / im.naturalWidth, BH / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, BH); ctx.clip();
-    ctx.drawImage(im, (W - iw) * 0.7, (BH - ih) * 0.4, iw, ih);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, BH); ctx.clip();
+    ctx.drawImage(im, (W - iw) * 0.7, top + (BH - ih) * 0.4, iw, ih);
     ctx.restore();
-    var g = ctx.createLinearGradient(0, BH - 120, 0, BH);
-    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, d.pal.bg);
-    ctx.fillStyle = g; ctx.fillRect(0, BH - 120, W, 120);
+    var clear = sbClear(d.pal.bg), fb = 110, ft = 50;
+    var g = ctx.createLinearGradient(0, top + BH - fb, 0, top + BH);
+    g.addColorStop(0, clear); g.addColorStop(1, d.pal.bg);
+    ctx.fillStyle = g; ctx.fillRect(0, top + BH - fb, W, fb);
+    var g2 = ctx.createLinearGradient(0, top, 0, top + ft);
+    g2.addColorStop(0, d.pal.bg); g2.addColorStop(1, clear);
+    ctx.fillStyle = g2; ctx.fillRect(0, top, W, ft);
   }
   /* Small "Soboro • by DEVIT" mark, used by every PNG the app creates. */
   window.dvPngWatermark = function (ctx, w, h, dark, baseline) {
@@ -33357,10 +33374,9 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var y = 0;
     if (draw) {
       ctx.fillStyle = d.pal.bg; ctx.fillRect(0, 0, W, d.height);
-      if (d.banner) sbDrawBanner(ctx, d);
       ctx.fillStyle = d.pal.accent; ctx.fillRect(0, 0, W, 10);
     }
-    y = PAD + 10 + (d.banner ? BH - 40 : 0);
+    y = PAD + 10;
     ctx.textBaseline = "alphabetic";
     ctx.font = "700 24px " + FONT;
     if (draw) { ctx.fillStyle = d.pal === LIGHT ? "#d97706" : "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("DAILY ATTENDANCE", PAD, y + 24); }
@@ -33389,6 +33405,12 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       x += w + 16;
     });
     y += ph + 38;
+
+    /* artwork banner between the pills and the name lists */
+    if (d.banner) {
+      if (draw) sbDrawBanner(ctx, d, y);
+      y += BH;
+    }
 
     /* name sections */
     function section(title, list, tc, bg, bd, fg) {
@@ -33420,6 +33442,8 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     if (draw) {
       ctx.font = "600 22px " + FONT; ctx.fillStyle = d.pal.wm; ctx.textAlign = "right";
       ctx.fillText("Soboro \u2022 by DEVIT", W - PAD, y + 22);
+      ctx.textAlign = "left";
+      ctx.fillText("Generated " + d.stamp, PAD, y + 22);
     }
     y += 22 + PAD * 0.7;
     return Math.ceil(y);
@@ -33430,7 +33454,9 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var P = sortedByRno(b.present.concat(b.proxy || [])), A = sortedByRno(b.absent);
     var total = P.length + A.length;
     var d = {
-      dateLabel: formatDayAndDate(iso), p: P.length, a: A.length, total: total,
+      dateLabel: formatDayAndDate(iso),
+      stamp: (function () { var n = new Date(); return n.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" }) + " \u2022 " + n.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }); })(),
+      p: P.length, a: A.length, total: total,
       pal: document.documentElement.classList.contains("bright-mode") ? LIGHT : DARK, present: P, absent: A, height: 0, banner: SB_IMG
     };
     var c = document.createElement("canvas"); c.width = W; c.height = 10;
@@ -33534,6 +33560,19 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   function $(i){return document.getElementById(i)}
   function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
   function tally(i){var b=getDayAttendanceBuckets(i);return{p:b.present.length,a:b.absent.length,x:b.proxy.length,n:b.present.length+b.absent.length+b.proxy.length}}
+  function countPct(box){
+    var el=box.querySelector(".sb-pct"),to=el?parseInt(el.getAttribute("data-to"),10):NaN;
+    if(box._raf)cancelAnimationFrame(box._raf);
+    if(!el||isNaN(to)||(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches))return;
+    var t0=null,dur=1100;el.textContent="0%";
+    function step(ts){
+      if(t0===null)t0=ts;
+      var k=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-k,3);
+      el.textContent=Math.round(to*e)+"%";
+      if(k<1)box._raf=requestAnimationFrame(step);
+    }
+    box._raf=requestAnimationFrame(step);
+  }
   function renderTile(){
     var card=$("dv-att-card");if(!card)return;
     var t=null,label="",d=new Date();
@@ -33542,15 +33581,18 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       for(var k=1;k<=90&&!t.n;k++){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-k);t=tally(iso(x));label="Marked "+x.toLocaleDateString("en-US",{day:"2-digit",month:"short"})}
     }catch(e){t=null}
     var dl=Math.round((new Date(d.getFullYear(),11,31)-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+    var yTot=Math.round((new Date(d.getFullYear()+1,0,1)-new Date(d.getFullYear(),0,1))/864e5),
+        yPct=Math.max(0,Math.min(100,((yTot-dl)/yTot)*100));
     var has=t&&t.n>0,pct=has?Math.round(((t.p+t.x)/t.n)*100):0;
     var h='<div class="sb-h"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M7.5 16l2.5-2.5 2 2 4.5-4.5"/></svg><span>Attendance</span></div>'
      +'<div class="sb-b"><div class="sb-n"><div><b>'+(has?t.p:"–")+'</b><small><i class="sb-d" style="background:#34d399"></i>Present</small></div><div><b>'+(has?t.a:"–")+'</b><small><i class="sb-d" style="background:#fb7185"></i>Absent</small></div></div>'
-     +'<div class="sb-r"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6.5"/><circle cx="36" cy="36" r="30" fill="none" stroke="'+(pct>=80?"#34d399":"#fb7185")+'" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="'+(188.5*(1-pct/100)).toFixed(1)+'"/></svg><span class="'+(pct>=100?"sb-100":"")+'">'+(has?pct+"%":"–")+'</span></div></div>'
+     +'<div class="sb-r"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6.5"/><circle class="sb-arc" cx="36" cy="36" r="30" fill="none" stroke="'+(pct>=80?"#34d399":"#fb7185")+'" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="'+(188.5*(1-pct/100)).toFixed(1)+'"/></svg><span class="sb-pct '+(pct>=100?"sb-100":"")+'" data-to="'+(has?pct:"")+'">'+(has?pct+"%":"–")+'</span></div></div>'
      +'<div class="sb-f">'+(has?label+" • "+t.n+" trainees":"No attendance marked yet")+'</div>'
-     +'<div class="sb-f sb-dl"><b>'+dl+'</b> day'+(dl===1?"":"s")+' left in '+d.getFullYear()+'</div>';
+     +'<div class="sb-f sb-dl"><b>'+dl+'</b> day'+(dl===1?"":"s")+' left in '+d.getFullYear()+'</div>'
+     +'<div class="sb-yb" role="progressbar" aria-label="Year progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(yPct)+'"><i style="width:'+yPct.toFixed(1)+'%"></i></div>';
     var box=card.querySelector(".sb-att");
     if(!box){box=document.createElement("div");box.className="sb-att";card.insertBefore(box,card.firstChild)}
-    if(box._h!==h){box.innerHTML=h;box._h=h}
+    if(box._h!==h){box.innerHTML=h;box._h=h;countPct(box)}
   }
   var _r=window.dvRenderHome;
   if(typeof _r==="function")window.dvRenderHome=function(){var r=_r.apply(this,arguments);renderTile();return r};

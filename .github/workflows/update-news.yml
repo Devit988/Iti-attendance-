@@ -2,16 +2,21 @@ name: Update Daily News
 
 on:
   schedule:
-    # Runs every 3 hours (at :00 UTC, so 5:30, 8:30, 11:30 ... IST)
-    - cron: "0 */3 * * *"
+    # Every 2 hours at :10 UTC (off-peak minute; GitHub delays :00 runs)
+    - cron: "10 */2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: update-news
+  cancel-in-progress: false
+
 jobs:
   fetch-news:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4

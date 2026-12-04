@@ -3312,6 +3312,23 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
 #tr-recent-list img{width:100%;height:100%;object-fit:contain}
 </style>
 
+<style id="sb-att-css">
+/* Attendance tile: inherits the site's own card background/border (dv-glance-card) */
+#dv-att-card>:not(.sb-att){display:none!important}
+#dv-att-card .sb-att{display:block!important;width:100%}
+.sb-att .sb-h{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#94a3b8}
+.sb-att .sb-b{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 6px;margin-top:8px}
+.sb-att .sb-n{display:flex;gap:10px;flex:0 0 auto}
+.sb-att .sb-n b{display:block;font-size:22px;line-height:1.05;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.sb-att .sb-n small{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:9.5px;font-weight:700;color:#94a3b8;white-space:nowrap}
+.sb-att .sb-d{width:7px;height:7px;border-radius:50%;display:inline-block}
+.sb-att .sb-r{position:relative;width:46px;height:46px;flex:none;margin-left:auto}
+.sb-att .sb-r svg{width:100%;height:100%;transform:rotate(-90deg)}
+.sb-att .sb-r span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#fff}
+.sb-att .sb-f{margin-top:8px;font-size:10.5px;font-weight:600;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.bright-mode .sb-att .sb-n b,html.bright-mode .sb-att .sb-r span{color:#0f172a}
+html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small,html.bright-mode .sb-att .sb-f{color:#64748b}
+</style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
 <a href="#main-content" class="iti-skip">Skip to main content</a>
@@ -33472,6 +33489,35 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   }
   window.addEventListener("resize", fitTagline, { passive: true });
   if (document.readyState === "complete") init(); else window.addEventListener("load", init);
+})();
+</script>
+<script id="sb-att-js">
+(function(){
+  function $(i){return document.getElementById(i)}
+  function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function tally(i){var b=getDayAttendanceBuckets(i);return{p:b.present.length,a:b.absent.length,x:b.proxy.length,n:b.present.length+b.absent.length+b.proxy.length}}
+  function renderTile(){
+    var card=$("dv-att-card");if(!card)return;
+    var t=null,label="",d=new Date();
+    try{
+      t=tally(iso(d));label="Today";
+      for(var k=1;k<=90&&!t.n;k++){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-k);t=tally(iso(x));label="Marked "+x.toLocaleDateString("en-US",{day:"2-digit",month:"short"})}
+    }catch(e){t=null}
+    var dl=Math.round((new Date(d.getFullYear(),11,31)-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+    var has=t&&t.n>0,pct=has?Math.round(((t.p+t.x)/t.n)*100):0;
+    var h='<div class="sb-h"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M7.5 16l2.5-2.5 2 2 4.5-4.5"/></svg><span>Attendance</span></div>'
+     +'<div class="sb-b"><div class="sb-n"><div><b>'+(has?t.p:"–")+'</b><small><i class="sb-d" style="background:#34d399"></i>Present</small></div><div><b>'+(has?t.a:"–")+'</b><small><i class="sb-d" style="background:#fb7185"></i>Absent</small></div></div>'
+     +'<div class="sb-r"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="29" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="8"/><circle cx="36" cy="36" r="29" fill="none" stroke="'+(pct>=80?"#34d399":"#fb7185")+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="'+(182.2*(1-pct/100)).toFixed(1)+'"/></svg><span>'+(has?pct+"%":"–")+'</span></div></div>'
+     +'<div class="sb-f">'+(has?label+" • "+t.n+" trainees":"No attendance marked yet")+'</div>'
+     +'<div class="sb-f" style="color:#fbbf24;margin-top:4px"><b>'+dl+'</b> day'+(dl===1?"":"s")+' left in '+d.getFullYear()+'</div>';
+    var box=card.querySelector(".sb-att");
+    if(!box){box=document.createElement("div");box.className="sb-att";card.insertBefore(box,card.firstChild)}
+    if(box._h!==h){box.innerHTML=h;box._h=h}
+  }
+  var _r=window.dvRenderHome;
+  if(typeof _r==="function")window.dvRenderHome=function(){var r=_r.apply(this,arguments);renderTile();return r};
+  renderTile();setTimeout(renderTile,800);setTimeout(renderTile,2500);setInterval(renderTile,15000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)renderTile()});
 })();
 </script>
 </body>

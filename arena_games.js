@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.8 (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
+/*! ITI CONNECT — Arena Games v5.11.12 (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -660,9 +660,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var ttl = on ? "Exit full screen" : "Full screen";
     return '<button type="button" class="lx-ib as-fsbtn' + (on ? " on" : "") + '" data-as="fs" aria-label="' + ttl + '" title="' + ttl + '">' + ico(on ? "minimize" : "maximize") + '</button>';
   }
-  function syncAutoBtn(el, localOnly) {
+  function syncAutoBtn(el, localOnly, forcePilot) {
     if (!el) return;
-    var m = autoModeNow(localOnly), o = autoPillMeta(m, localOnly);
+    var m = (!localOnly && forcePilot) ? "pilot" : autoModeNow(localOnly), o = autoPillMeta(m, localOnly);
     el.classList.remove("mode-off", "mode-smart", "mode-pilot", "on");
     el.classList.add(o.cls);
     el.innerHTML = o.html;
@@ -3106,7 +3106,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R + ".lx-few .lx-row.sl-one .lx-cell > .lx-pc{width:100%;flex:none}",
       R + ".lx-few .lx-pc.lx-emb{padding:8px 12px;gap:10px;margin-right:0;border-radius:20px;min-height:78px}",
       R + ".lx-few .lx-pc.lx-emb.turn{cursor:pointer}",
-      R + ".lx-few .lx-avw{width:54px}",
+      R + ".lx-few .lx-avw{width:auto;min-width:54px;max-width:112px}",
       R + ".lx-few .lx-emb .lx-av{width:44px;height:44px;font-size:18px}",
       R + ".lx-few .lx-emb .lx-nm{font-size:11px}",
       R + ".lx-few .lx-mid{align-items:flex-start;padding-left:6px}",
@@ -3485,7 +3485,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         ["🎯", "<b>Classic (100), Sprint (50) &amp; Twin-Token:</b> Race 1 or <b>2 Twin Tokens</b> to the summit. Pick <b>Exact</b>, <b>Bounce-Back</b>, or <b>Relaxed</b> finish rules on Setup."],
         ["🗺️", "<b>Maps &amp; Custom Builder:</b> Play <b>Standard</b>, <b>Daily IST</b>, <b>Shuffled</b>, or design your own layout in the <b>✏️ Board Builder</b> (playable offline and in Online Rooms)."],
         ["🎴", "<b>5 Power Cards (Offline):</b> Earn <b>✨ Lucky 6</b>, <b>🛡️ Snake Shield</b>, <b>🧲 ±1 Nudge</b>, <b>🪈 Charmer Flute</b> (land on a snake tail to ride UP to its head), and <b>🟤 Trap-Setter</b> (drop a 2-turn Mud Trap behind you to halt rivals)."],
-        ["⚡", "<b>Board Twists &amp; Weather:</b> Toggle <b>🌬️ High Wind</b> (+1 odd / -1 even), <b>🌧️ Monsoon</b> (10s slide back 1), <b>✨ Golden Ladder</b> (2× XP + bonus roll), <b>☠️ Venom Poison</b> (-1 next roll on Viper/Mega bites), <b>⇄ Rival Swap Tiles</b>, <b>🪙 Coin Forge</b> (3 coins mint a card), <b>🌋 Escalation</b> (-1 ladder / +1 snake every 10 turns), <b>🔥 Sudden-Death Shrink</b>, <b>🌫️ Fog of War</b>, and <b>🎁 Mystery Crates</b>."],
+        ["⚡", "<b>Board Twists &amp; Weather:</b> Toggle <b>🌬️ High Wind</b> (+1 odd / -1 even rounds), <b>🌧️ Monsoon</b> (10s slide back 1), <b>✨ Golden Ladder</b> (2× XP + bonus roll), <b>☠️ Venom Poison</b> (-1 next roll on Viper/Mega bites), <b>⇄ Rival Swap Tiles</b>, <b>🪙 Coin Forge</b> (3 coins mint a card), <b>🌋 Escalation</b> (-1 ladder / +1 snake every 10 turns), <b>🔥 Sudden-Death Shrink</b>, <b>🌫️ Fog of War</b>, and <b>🎁 Mystery Crates</b>."],
         ["🐍", "<b>Shifting &amp; Endgame Snakes:</b> <b>Endgame Slither</b> smoothly glides snakes at 75/85/95 (36/42/46 on Sprint). Medium &amp; Hard also support <b>Frequent / Normal / Rare</b> periodic shifts. Tap any snake or ladder to inspect its exact jump."],
         ["🎥", "<b>Studio &amp; Shortcuts:</b> Adjust <b>Board Pop-Up Callouts (Full/Minimal/Off)</b>, <b>Camera Zoom</b> &amp; <b>Eco FX</b> in Arena Studio. Keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge, <b>F</b> Flute, <b>T</b> Mud Trap."]
       ];
@@ -3952,6 +3952,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-buff.gd{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde047}",
         R + ".lx-buff.bnt{background:linear-gradient(135deg,#ef4444,#b91c1c);border-color:#fca5a5}",
         R + ".lx-buff.fog{background:rgba(30,41,59,.92);border-color:rgba(148,163,184,.55);color:#cbd5e1!important}",
+        R + ".lx-buff.left{background:rgba(71,85,105,.92);border-color:rgba(203,213,225,.55);color:#f1f5f9!important}",
         R + ".lx-swap-btn{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:3px 9px;border-radius:999px;border:1.5px solid #a7f3d0;background:linear-gradient(135deg,#06b6d4,#10b981);color:#fff!important;font-size:9.8px;line-height:1.15;font-weight:900;white-space:nowrap;box-shadow:0 0 12px -2px rgba(16,185,129,.9);animation:lxPcd 1.5s ease-in-out infinite}",
         R + ".lx-swap-btn:active{transform:scale(.92)}",
         R + ".lx-buff .lx-pci{width:11px;height:11px}",
@@ -4040,12 +4041,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         /* ---- Ludo board maximized cleanly inside viewport ---- */
         "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw{width:min(100%,calc(100vh - 216px),calc(100vw - 2px));width:min(100%,calc(100dvh - 216px),calc(100vw - 2px));min-width:260px;max-width:640px}",
         "html.ag-game-on " + R + "#ag-pane-ludo .lx-bw.has-scroll{width:min(100vw,calc(100vh - 196px));width:min(100vw,calc(100dvh - 196px));min-width:260px;max-width:660px}",
-        R + "#ag-pane-ludo .lx-pc.lx-emb{margin-right:0;padding-right:7px;min-width:0;transition:padding-right .2s ease}",
-        R + "#ag-pane-ludo .lx-pc.lx-emb.lx-has-tbar{padding-right:18px}",
-        R + "#ag-pane-ludo .lx-pc.lx-emb .lx-tbar{right:5px;width:7px;top:6px;bottom:6px}",
-        R + "#ag-pane-ludo .lx-few .lx-pc.lx-emb{margin-right:0;padding-right:12px}",
-        R + "#ag-pane-ludo .lx-few .lx-pc.lx-emb.lx-has-tbar{padding-right:22px}",
-        R + "#ag-pane-ludo .lx-few .lx-tbar{right:7px}",
+        R + "#ag-pane-ludo .lx-pc.lx-emb{margin-right:0;padding-right:16px;min-width:0}",
+        R + "#ag-pane-ludo .lx-pc.lx-emb.lx-has-tbar{padding-right:16px}",
+        R + "#ag-pane-ludo .lx-pc.lx-emb .lx-tbar{right:4px;width:6px;top:6px;bottom:6px}",
+        R + "#ag-pane-ludo .lx-few .lx-pc.lx-emb{margin-right:0;padding-right:20px}",
+        R + "#ag-pane-ludo .lx-few .lx-pc.lx-emb.lx-has-tbar{padding-right:20px}",
+        R + "#ag-pane-ludo .lx-few .lx-tbar{right:6px;width:7px}",
         R + "#ag-pane-ludo .lx-top," + R + "#ag-pane-ludo .lx-row{padding:0 4px;max-width:100%;box-sizing:border-box}",
         R + "#ag-pane-ludo .lx-pdl{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 4px)}",
         /* Screenshot-accurate glossy pill cards with embedded 3D dice well & vertical green turn-timer bar */
@@ -4396,22 +4397,18 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
           R + ".lx-few .lx-pfoot .lx-pcards .lx-pcd{height:clamp(46px,7.4dvh,62px)}" +
         "}",
         "@media (max-width:719px),(orientation:portrait){" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 328px),calc(100vw - 2px));width:min(100%,calc(100dvh - 328px),calc(100vw - 2px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards):has(.lx-pstat) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 358px),calc(100vw - 2px));width:min(100%,calc(100dvh - 358px),calc(100vw - 2px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 354px),calc(100vw - 2px));width:min(100%,calc(100dvh - 354px),calc(100vw - 2px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards):has(.lx-pstat) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 382px),calc(100vw - 2px));width:min(100%,calc(100dvh - 382px),calc(100vw - 2px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 308px));width:min(100vw,calc(100dvh - 308px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards):has(.lx-pstat) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 338px));width:min(100vw,calc(100dvh - 338px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 314px),calc(100vw - 2px));width:min(100%,calc(100dvh - 314px),calc(100vw - 2px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards):has(.lx-pstat) .lx-bw{width:min(100%,calc(100vh - 344px),calc(100vw - 2px));width:min(100%,calc(100dvh - 344px),calc(100vw - 2px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 340px),calc(100vw - 2px));width:min(100%,calc(100dvh - 340px),calc(100vw - 2px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 294px));width:min(100vw,calc(100dvh - 294px));min-width:210px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards):has(.lx-pstat) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 324px));width:min(100vw,calc(100dvh - 324px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 342px),calc(100vw - 2px));width:min(100%,calc(100dvh - 342px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 368px),calc(100vw - 2px));width:min(100%,calc(100dvh - 368px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 322px));width:min(100vw,calc(100dvh - 322px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 328px),calc(100vw - 2px));width:min(100%,calc(100dvh - 328px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 354px),calc(100vw - 2px));width:min(100%,calc(100dvh - 354px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 308px));width:min(100vw,calc(100dvh - 308px));min-width:210px}" +
         "}",
         "#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd.live,#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd::after{animation:none!important}",
         "@media (prefers-reduced-motion:reduce){" + R + ".lx-pfoot .lx-pcards .lx-pcd," + R + ".lx-pfoot .lx-pcards .lx-pcd::after," + R + ".lx-mshake," + R + ".lx-dw-hit{animation:none!important}}",
         "@keyframes lxPcd{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}",
         R + ".lx-util{flex-wrap:nowrap;padding:4px 8px;gap:6px}",
+        "@media(max-width:430px){" + R + ".lx-util{padding:3px 5px;gap:4px}" + R + ".lx-uemos{gap:2.5px}" + R + ".lx-uemo{width:24px;height:24px;font-size:13px;border-radius:7px}" + R + ".lx-qchat{height:24px;padding:0 5px;font-size:9.5px;border-radius:7px}" + R + ".lx-qtools{gap:2.5px}" + R + ".lx-qbtn{height:24px;min-width:24px;padding:0 4px;font-size:10px;border-radius:7px}}",
         R + ".lx-util-c{justify-content:center;width:fit-content!important;margin:0 auto!important;padding:3px 10px!important;border-radius:999px!important}",
         R + ".lx-utools{display:flex;align-items:center;gap:5px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none}",
         R + ".lx-util-c .lx-utools{flex:0 1 auto;justify-content:center}",
@@ -7999,12 +7996,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       "#quiz-arena-root.as-fs #ag-pane-ludo .lx-bw.has-scroll{width:min(100vw,calc(100vh - 190px));width:min(100vw,calc(100dvh - 190px));min-width:260px;max-width:660px}",
       R + ".lx-ib.as-fsbtn.on{border-color:var(--ag-onb);color:var(--ag-ac)}",
       "@media (max-width:719px),(orientation:portrait){" +
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 318px),calc(100vw - 2px));width:min(100%,calc(100dvh - 318px),calc(100vw - 2px));min-width:220px}" +
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 344px),calc(100vw - 2px));width:min(100%,calc(100dvh - 344px),calc(100vw - 2px));min-width:220px}" +
-        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 298px));width:min(100vw,calc(100dvh - 298px));min-width:220px}" +
-        "#quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 304px),calc(100vw - 2px));width:min(100%,calc(100dvh - 304px),calc(100vw - 2px));min-width:220px}" +
-        "#quiz-arena-root.as-fs #ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 330px),calc(100vw - 2px));width:min(100%,calc(100dvh - 330px),calc(100vw - 2px));min-width:220px}" +
-        "#quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 284px));width:min(100vw,calc(100dvh - 284px));min-width:220px}" +
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 332px),calc(100vw - 2px));width:min(100%,calc(100dvh - 332px),calc(100vw - 2px));min-width:220px}" +
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 358px),calc(100vw - 2px));width:min(100%,calc(100dvh - 358px),calc(100vw - 2px));min-width:220px}" +
+        "#quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 312px));width:min(100vw,calc(100dvh - 312px));min-width:220px}" +
+        "#quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 318px),calc(100vw - 2px));width:min(100%,calc(100dvh - 318px),calc(100vw - 2px));min-width:220px}" +
+        "#quiz-arena-root.as-fs #ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 344px),calc(100vw - 2px));width:min(100%,calc(100dvh - 344px),calc(100vw - 2px));min-width:220px}" +
+        "#quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 298px));width:min(100vw,calc(100dvh - 298px));min-width:220px}" +
       "}",
 
       "#quiz-arena-root[data-as-dice='jade'] .lx-f{background:linear-gradient(145deg,#d1fae5,#34d399 55%,#047857);border-color:#a7f3d0;box-shadow:inset 0 0 calc(var(--s)*.2) rgba(255,255,255,.55),inset 0 0 0 calc(var(--s)*.035) #065f46}",
@@ -8636,8 +8633,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (ldTop && !ldTop.querySelector("[data-as='fs']")) {
       var ldNative = ldTop.querySelector("[data-ld='studio']");
       if (ldNative) {
-        ldTop.insertBefore(mkFsBtn(), ldNative.nextSibling);
-        icons();
+        /* Fullscreen button already lives in the bottom .lx-util quick-tools bar */
       } else if (!ldTop.querySelector("[data-as='mid']")) {
         var b1 = document.createElement("button");
         b1.type = "button"; b1.className = "as-midbtn"; b1.setAttribute("data-as", "mid"); b1.title = "Arena Studio";
@@ -8651,8 +8647,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (slTop && slTop.querySelector("#sl-msg") && !slTop.querySelector("[data-as='fs']")) {
       var slNative = slTop.querySelector("[data-sl='studio']");
       if (slNative) {
-        slTop.insertBefore(mkFsBtn(), slNative.nextSibling);
-        icons();
+        /* Fullscreen button already lives in the bottom .lx-util quick-tools bar */
       } else if (!slTop.querySelector("[data-as='mid']")) {
         var b2 = document.createElement("button");
         b2.type = "button"; b2.className = "as-midbtn"; b2.setAttribute("data-as", "mid"); b2.title = "Arena Studio";

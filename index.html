@@ -33431,7 +33431,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     });
   }
   /* Strength of the overlay behind the title/pills (0 = art fully visible, 1 = solid). Tune here. */
-  var SB_VEIL = 0.5, SB_PILL = 0.6, SB_PANEL = 0.72; /* SB_PANEL = backing behind ATTENDANCE + date */
+  var SB_VEIL = 0.5, SB_PILL = 0.6, SB_PANEL = 0.72, SB_VEIL_D = 0.14, SB_PANEL_D = 0.4; /* _D = dark mode: lighter so the artwork stays clear */ /* SB_PANEL = backing behind ATTENDANCE + date */
   function sbRgba(c, a) {
     c = String(c);
     var m = c.match(/^rgba?\(([^)]+)\)/);
@@ -33451,7 +33451,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     ctx.drawImage(im, (W - iw) * 0.7, top + (BH - ih) * 0.4, iw, ih);
     var clear = sbClear(d.pal.bg), fb = 100;
     var gx = ctx.createLinearGradient(0, 0, W, 0);
-    var veil = sbRgba(d.pal.bg, SB_VEIL);
+    var veil = sbRgba(d.pal.bg, d.pal === DARK ? SB_VEIL_D : SB_VEIL);
     gx.addColorStop(0, veil); gx.addColorStop(0.55, veil); gx.addColorStop(0.9, clear);
     ctx.fillStyle = gx; ctx.fillRect(0, top, W, BH);
     var g = ctx.createLinearGradient(0, top + BH - fb, 0, top + BH);
@@ -33507,14 +33507,16 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       ctx.font = "800 56px " + FONT;
       var pw = Math.max(ctx.measureText(d.dateLabel).width, 190) + 44;
       rr(ctx, PAD - 22, y - 16, pw, 24 + 22 + 50 + 34, 28);
-      ctx.fillStyle = sbRgba(d.pal.bg, SB_PANEL); ctx.fill();
+      ctx.fillStyle = sbRgba(d.pal.bg, d.pal === DARK ? SB_PANEL_D : SB_PANEL); ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = d.pal.line; ctx.stroke();
+      /* dark mode: soft shadow keeps white text readable on the clearer artwork */
+      if (d.pal === DARK) { ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; }
     }
     ctx.font = "700 24px " + FONT;
     if (draw) { ctx.fillStyle = d.pal === LIGHT ? "#d97706" : "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("ATTENDANCE", PAD, y + 24); }
     y += 24 + 22;
     ctx.font = "800 56px " + FONT;
-    if (draw) { ctx.fillStyle = d.pal.title; ctx.fillText(d.dateLabel, PAD, y + 50); }
+    if (draw) { ctx.fillStyle = d.pal.title; ctx.fillText(d.dateLabel, PAD, y + 50); ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; }
     y += 50 + 34;
 
     /* count pills */
@@ -33529,10 +33531,14 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       ctx.font = "700 26px " + FONT; var lw = ctx.measureText(p[1]).width;
       var w = 26 + nw + 12 + lw + 26;
       if (draw) {
-        rr(ctx, x, y, w, ph, 26); ctx.fillStyle = d.banner ? sbRgba(p[2], SB_PILL) : p[2]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = p[3]; ctx.stroke();
+        rr(ctx, x, y, w, ph, 26);
+        if (d.banner) { ctx.fillStyle = sbRgba(d.pal.bg, d.pal === DARK ? SB_PANEL_D : SB_PANEL); ctx.fill(); }
+        ctx.fillStyle = d.banner ? sbRgba(p[2], d.pal === LIGHT ? SB_PILL : 1) : p[2]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = p[3]; ctx.stroke();
         ctx.fillStyle = p[4]; ctx.textAlign = "left";
+        if (d.banner && d.pal === DARK) { ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 8; }
         ctx.font = "800 46px " + FONT; ctx.fillText(String(p[0]), x + 26, y + 58);
         ctx.font = "700 26px " + FONT; ctx.fillText(p[1], x + 26 + nw + 12, y + 57);
+        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
       }
       x += w + 16;
     });

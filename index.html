@@ -4672,7 +4672,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
         <div id="sb-png-card" class="vl-card bg-[#0f172a] border border-slate-800/90 rounded-2xl p-3.5 shadow-xl">
           <h3>Shared Image Background</h3>
           <div class="vl-sr"><div><b>Show artwork</b><small>Add the Soboro artwork banner to attendance images you share as PNG.</small></div><button type="button" class="vl-sw" id="sb-png-on" role="switch" aria-checked="true" aria-label="Show artwork"><i></i></button></div>
-          <div class="vl-sr"><div><b>Artwork style</b><small>Choose which picture is used in the banner.</small></div><div class="vl-seg" id="sb-png-style"><button type="button" data-s="mountain" aria-pressed="true">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button></div></div>
+          <div class="vl-sr" style="flex-wrap:wrap"><div style="flex:1 1 100%"><b>Artwork style</b><small>Pick one picture, or Auto to change it every day.</small></div><div class="vl-seg" id="sb-png-style" style="display:flex;flex-wrap:wrap;width:100%;margin:8px 0 0"><button type="button" data-s="auto" aria-pressed="true">Auto (daily)</button><button type="button" data-s="mountain" aria-pressed="false">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button><button type="button" data-s="sunset" aria-pressed="false">Sunset</button><button type="button" data-s="night" aria-pressed="false">Night</button><button type="button" data-s="desert" aria-pressed="false">Desert</button><button type="button" data-s="garden" aria-pressed="false">Garden</button></div></div>
         </div>
       </section>
 
@@ -33397,12 +33397,28 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   /* Optional artwork banner (assets/<style>-hero.png), controlled from Settings */
   var SB_IMG = null, BH = 330;
   function sbOn() { try { return localStorage.getItem("soboro_png_bg") !== "0"; } catch (e) { return true; } }
-  function sbStyle() { try { return localStorage.getItem("soboro_png_bg_style") === "cozy" ? "cozy" : "mountain"; } catch (e) { return "mountain"; } }
+  /* ADD NEW ARTWORK HERE ONLY: [file name without "-hero.png", label shown in Settings] */
+  var SB_ART = [["mountain", "Mountain"], ["cozy", "Cozy"], ["sunset", "Sunset"], ["night", "Night"], ["desert", "Desert"], ["garden", "Garden"]];
+  window.SB_ART = SB_ART;
+  var SB_STYLES = SB_ART.map(function (a) { return a[0]; });
+  /* "auto" (default) picks a different artwork each day, in rotation */
+  function sbStyle() {
+    var v = "auto"; try { v = localStorage.getItem("soboro_png_bg_style") || "auto"; } catch (e) {}
+    if (SB_STYLES.indexOf(v) >= 0) return v;
+    var n = new Date(), day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5);
+    return SB_STYLES[day % SB_STYLES.length];
+  }
   function sbLoadBanner() {
     return new Promise(function (res) {
       SB_IMG = null; if (!sbOn()) return res();
-      var im = new Image(); im.onload = function () { SB_IMG = im; res(); }; im.onerror = function () { res(); };
-      im.src = "assets/" + sbStyle() + "-hero.png";
+      var st = sbStyle(), im = new Image();
+      im.onload = function () { SB_IMG = im; res(); };
+      /* missing file: fall back to the original mountain artwork */
+      im.onerror = function () {
+        if (st === "mountain") return res();
+        var f = new Image(); f.onload = function () { SB_IMG = f; res(); }; f.onerror = function () { res(); }; f.src = "assets/mountain-hero.png";
+      };
+      im.src = "assets/" + st + "-hero.png";
     });
   }
   function sbClear(hex) {
@@ -33694,10 +33710,12 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   var on=document.getElementById("sb-png-on"),box=document.getElementById("sb-png-style");
   if(!on||!box)return;
+  var ART=window.SB_ART||[["mountain","Mountain"],["cozy","Cozy"]],NAMES=ART.map(function(a){return a[0]});
+  box.innerHTML=[["auto","Auto (daily)"]].concat(ART).map(function(a){var b=document.createElement("button");b.type="button";b.setAttribute("data-s",a[0]);b.textContent=a[1];return b.outerHTML}).join("");
   function paint(){
     var isOn=get("soboro_png_bg","1")!=="0";
     on.setAttribute("aria-checked",isOn?"true":"false");
-    var st=get("soboro_png_bg_style","mountain")==="cozy"?"cozy":"mountain";
+    var st=get("soboro_png_bg_style","auto");if(NAMES.indexOf(st)<0)st="auto";
     box.style.opacity=isOn?"1":".45";
     box.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-s")===st?"true":"false")});
   }

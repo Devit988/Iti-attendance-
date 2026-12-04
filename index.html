@@ -1303,6 +1303,11 @@
       background-color: rgba(255, 255, 255, 0.85) !important;
     }
 
+    /* View Transitions path: no per-element transitions while the browser cross-fades the snapshots */
+    html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: none !important; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.32s; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+    @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
     html.theme-transition,
     html.theme-transition *,
     html.theme-transition *::before,
@@ -7865,6 +7870,17 @@ service cloud.firestore {
       const root = document.documentElement;
       const isBright = root.classList.contains("bright-mode");
       const reduceMotion = root.classList.contains("vl-reduce") || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      /* Smooth path: View Transitions API. The browser snapshots the old look, switches the theme
+         once, then cross-fades on the GPU, so there is no per-element animation to stutter. */
+      if (!reduceMotion && typeof document.startViewTransition === "function") {
+        root.classList.add("theme-vt");
+        try {
+          const vt = document.startViewTransition(() => { applyThemeMode(isBright ? "dark" : "bright"); });
+          const done = () => root.classList.remove("theme-vt");
+          vt.finished.then(done, done);
+          return;
+        } catch (e) { root.classList.remove("theme-vt"); }
+      }
       if (!reduceMotion) {
         root.classList.add("theme-transition");
         void root.offsetWidth;
@@ -19761,6 +19777,7 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     .mh.mh-show .mh-back { opacity: 1; }
     .mh.mh-show .mh-sheet { transform: none; transition: transform .52s var(--mh-ios); }
     /* off-screen rows are not laid out or painted, so opening a long library stays cheap */
+    .mh-item { content-visibility: auto; contain-intrinsic-size: auto 3.9rem; }
 
     .mh-head { flex: none; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
     .mh-grab { width: 2.4rem; height: .26rem; border-radius: 9999px; margin: .55rem auto 0; background: var(--mh-sub); opacity: .45; }
@@ -20235,6 +20252,10 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
   .mu-sub { max-height: 1.1rem; transition: max-height var(--mu-dur) var(--mu-ease), opacity 0.2s ease; }
   #iti-music-bar.mu-mini .mu-sub { max-height: 0; opacity: 0; }
   .mu-title { transition: font-size var(--mu-dur) var(--mu-ease); }
+  /* polish: stagger. Minimizing fades content out at once; expanding lets the pill open first, then fades content in */
+  #iti-music-bar:not(.mu-mini) .mu-fold { transition: grid-template-rows var(--mu-dur) var(--mu-ease), opacity 0.26s ease 0.07s; }
+  #iti-music-bar:not(.mu-mini):not(.mu-collapsed):not(.mu-audio) #music-yt-host { transition: opacity 0.26s ease 0.12s, transform var(--mu-dur) var(--mu-ease) 0.05s; }
+  #iti-music-bar.mu-mini #music-mini-play, #iti-music-bar.mu-mini .mu-mini-only { transition-delay: 0.05s; }
 
   /* micro-interactions */
   #music-play-btn svg, #music-mini-play svg { animation: mu-pop 0.28s var(--mu-ease); }
@@ -20268,7 +20289,7 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
   .mu-time { font-size: 0.7rem; }
 
   @media (prefers-reduced-motion: reduce) {
-    #iti-music-bar, #iti-music-bar *, #music-yt-host, #music-video-wrap, .mu-fold, .mu-lp { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    #iti-music-bar, #iti-music-bar *, #music-yt-host, #music-video-wrap, .mu-fold, .mu-lp { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
   }
 </style>
 <style>
@@ -21006,12 +21027,19 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     setCollapsed(!collapsed);
   }
 
+  var metaT = null;
   function minimize() {
     if (playing && mode === "yt" && !MINIMIZE_KEEPS_PLAYING) { wantPlay = false; try { player.pauseVideo(); } catch (e) {} }
-    bar.classList.add("mu-mini"); bar.style.setProperty("--mu-pct", barPct); setCollapsed(true); meta(); syncHeight();
+    /* Hold the page-level height sync until the animation ends: syncHeight() changes body padding
+       (a whole-page reflow) and used to fire mid-animation, which made the pill stutter and lag. */
+    holdLayout(480);
+    bar.classList.add("mu-mini"); bar.style.setProperty("--mu-pct", barPct); setCollapsed(true);
+    clearTimeout(metaT); metaT = setTimeout(meta, 420);   /* title text + marquee re-measure after the animation, not during it */
   }
   function expand() {
-    bar.classList.remove("mu-mini"); setCollapsed(false); meta(); syncHeight();
+    holdLayout(480);
+    bar.classList.remove("mu-mini"); setCollapsed(false);
+    clearTimeout(metaT); metaT = setTimeout(meta, 420);
   }
   var closeTimer = null;
   function open(keepMini) {
@@ -21884,7 +21912,6 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     qShow = 40; qLoading = false;
     holdLayout(640);
     clearTimeout(veilT); bar.classList.add("mu-veil");      /* keep the small player hidden behind the library */
-    open(true);                                             /* a minimized pill stays minimized: no layout work during the slide */
     clearTimeout(hideT);
     hubIsOpen = true; hv.menu = "";
     hub.classList.remove("hidden"); document.body.classList.add("mh-lock");
@@ -21895,7 +21922,10 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     requestAnimationFrame(function () {
       if (!hubIsOpen) return;
       hub.classList.add("mh-show");
-      requestAnimationFrame(function () { setTimeout(function () { if (hubIsOpen) hubRefresh(false); }, 0); });
+      requestAnimationFrame(function () { setTimeout(function () {
+        open(true);                                         /* player setup runs after the slide has begun, so the first frame is never blocked */
+        if (hubIsOpen) hubRefresh(false);
+      }, 0); });
     });
   }
   /* minimize = slide the sheet down and leave the compact player playing; stop = also close the player */

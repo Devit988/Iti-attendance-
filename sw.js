@@ -54,7 +54,13 @@ self.addEventListener("install", function (e) {
     }).catch(function () {}),
     caches.open(CDN_CACHE).then(function (c) {
       return Promise.all(CDN_PRECACHE.map(function (u) {
-        return fetch(u, { mode: "cors" }).then(function (r) { if (r && r.ok) return c.put(u, r); }).catch(function () {});
+        return fetch(u, { mode: "cors" }).then(function (r) {
+          if (!r || !r.ok) throw new Error("bad response");
+          return c.put(u, r);
+        }).catch(function () {
+          /* CORS blocked: store an opaque copy so <script>/<link> loads still work offline. */
+          return fetch(u, { mode: "no-cors" }).then(function (r) { return c.put(u, r); }).catch(function () {});
+        });
       }));
     })
   ]));
@@ -127,33 +133,39 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  /* Same-origin app shell & JS: network first, falling back to cache after 4 s on weak connections. */
-  /* Pages with a query string (?tab=, ?ui=) share one cache entry per page, so the
-     new UI (index.html) and the Classic UI (classic.html) never get mixed up offline. */
-  var isClassic = false;
-  var pageKey = isClassic ? "./classic.html" : "./index.html";
-  var cacheKey = (req.mode === "navigate" && (url.search || isClassic)) ? pageKey : req;
-  var fromCache = function () {
-    return caches.match(cacheKey).then(function (hit) {
-      return hit || (req.mode === "navigate" ? caches.match(pageKey) : Response.error());
+  /* Same-origin app shell & JS: network first, falling back to cache after 4 s on weak connections.
+     Navigations with a query string (?tab=, ?ui=) share one cache entry (index.html). */
+  var pageKey = "./index.html";
+  var cacheKey = (req.mode === "navigate" && url.search) ? pageKey : req;
+  /* Look only in the current shell cache so entries from other caches are never returned. */
+  var fromCache = function (key) {
+    return caches.open(CACHE).then(function (c) { return c.match(key); });
+  };
+  var fallback = function () {
+    return fromCache(cacheKey).then(function (hit) {
+      if (hit) return hit;
+      return req.mode === "navigate" ? fromCache(pageKey).then(function (p) { return p || Response.error(); }) : Response.error();
     });
   };
+  var timer;
   var netP = fetch(req).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
-      return caches.open(CACHE).then(function (c) { return c.put(cacheKey, copy); }).then(function () { return res; });
+      return caches.open(CACHE).then(function (c) { return c.put(cacheKey, copy); }).catch(function () {}).then(function () { return res; });
     }
     return res;
   });
+  var netSafe = netP.catch(function () { return null; });
   var timeoutP = new Promise(function (resolve) {
-    setTimeout(function () { caches.match(cacheKey).then(function (hit) { resolve(hit || null); }); }, 4000);
+    timer = setTimeout(function () { fromCache(cacheKey).then(function (hit) { resolve(hit || null); }); }, 4000);
   });
   e.respondWith(
-    Promise.race([netP.catch(function () { return null; }), timeoutP]).then(function (r) {
-      return r || netP.catch(function () { return fromCache(); });
+    Promise.race([netSafe, timeoutP]).then(function (r) {
+      clearTimeout(timer);
+      return r || netSafe.then(function (n) { return n || fallback(); });
     })
   );
-  e.waitUntil(netP.catch(function () {}));
+  e.waitUntil(netSafe);
 });
 
 /* Messages from the page:

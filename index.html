@@ -3626,6 +3626,16 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           #ca-news-prefs .ca-in { width: 100%; margin-top: 3px; padding: 0.4rem 0.55rem; border-radius: 0.6rem; font-size: 12px; color: #f1f5f9; background: rgba(15,23,42,.7); border: 1px solid rgba(148,163,184,.3); }
           html.bright-mode #ca-news-prefs label { color: rgb(var(--c700)); }
           html.bright-mode #ca-news-prefs .ca-in { color: rgb(var(--c900)); background: rgba(255,255,255,.85); }
+          .ca-bn .ca-title { line-height: 1.55; }
+          .ca-img { flex: 0 0 auto; width: 4.1rem; height: 4.1rem; border-radius: .7rem; object-fit: cover; background: rgba(148,163,184,.18); }
+          #ca-news-card.ca-compact .ca-img { display: none; }
+          #ca-news-card.ca-ticker .ca-item { flex-direction: column; }
+          #ca-news-card.ca-ticker .ca-img { width: 100%; height: 7rem; }
+          #ca-modal-list .ca-title { -webkit-line-clamp: 3; }
+          .ca-new { padding: 1px 5px; border-radius: 9999px; font-size: 9px; font-weight: 800; letter-spacing: .04em; color: #fff; background: #ef4444; }
+          #ca-q { width: 100%; padding: .5rem .75rem; border-radius: .75rem; font-size: 12.5px; color: #f1f5f9; background: rgba(15,23,42,.6); border: 1px solid rgba(148,163,184,.3); outline: none; }
+          #ca-q:focus { border-color: rgb(var(--a5) / .7); }
+          html.bright-mode #ca-q { color: rgb(var(--c900)); background: rgba(255,255,255,.85); }
           #ca-news-modal {
             position: fixed; inset: 0; z-index: 65; display: none; align-items: center; justify-content: center;
             padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
@@ -3733,6 +3743,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
             </div>
+            <div class="shrink-0 px-4 pt-2.5"><input id="ca-q" type="search" placeholder="Search headlines or sources" aria-label="Search news" autocomplete="off"></div>
             <div id="ca-modal-cats" class="shrink-0 flex gap-1.5 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-slate-800/50"></div>
             <div id="ca-modal-list" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
           </div>
@@ -3748,7 +3759,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           try { var sp = JSON.parse(localStorage.getItem(PREF_KEY) || "null"); if (sp) { for (var k in DEF) if (sp[k] != null) prefs[k] = sp[k]; if (!sp.bnAdded) { if (prefs.cats.indexOf("bn") < 0) prefs.cats.push("bn"); prefs.bnAdded = true; } } } catch (_) {}
           function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} }
           function words(s) { return String(s || "").split(",").map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean); }
-          var state = { cat: "all", items: [], updatedAt: null };
+          var state = { cat: "all", items: [], updatedAt: null, q: "", fetched: 0 };
 
           function esc(s) {
             return String(s || "").replace(/[&<>"']/g, function (c) {
@@ -3766,9 +3777,32 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
             return Math.floor(h / 24) + "d ago";
           }
 
-          function filtered() {
-            var kw = words(prefs.kw), mute = words(prefs.mute);
-            return state.items.filter(function (x) {
+          /* newest first, drop duplicate headlines */
+          function norm(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, " ").trim().slice(0, 60); }
+          function prep(arr) {
+            var seen = {}, out = [];
+            arr.slice().sort(function (a, b) { return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0); }).forEach(function (x) {
+              var k = norm(x.title);
+              if (!k || seen[k]) return;
+              seen[k] = 1; out.push(x);
+            });
+            return out;
+          }
+          /* Home list: at most 2 stories per source so one outlet can't fill the card */
+          function diversify(items, limit) {
+            var cnt = {}, pick = [], rest = [];
+            items.forEach(function (x) {
+              var k = String(x.source || "");
+              cnt[k] = (cnt[k] || 0) + 1;
+              (cnt[k] <= 2 ? pick : rest).push(x);
+            });
+            return pick.concat(rest).slice(0, limit);
+          }
+
+          function filtered(useQ) {
+            var kw = words(prefs.kw), mute = words(prefs.mute), q = useQ ? String(state.q || "").trim().toLowerCase() : "";
+            return prep(state.items).filter(function (x) {
+              if (q && (String(x.title || "") + " " + String(x.source || "")).toLowerCase().indexOf(q) < 0) return false;
               if (prefs.cats.indexOf(x.cat) < 0 && LABELS[x.cat]) return false;
               if (state.cat !== "all" && x.cat !== state.cat) return false;
               var src = String(x.source || "").toLowerCase();
@@ -3783,7 +3817,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
 
           function renderItems(listEl, items, limit) {
             if (!listEl) return;
-            var slice = limit ? items.slice(0, limit) : items;
+            var slice = limit ? diversify(items, limit) : items;
             if (!slice.length) {
               listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">No headlines in this category right now.</div>';
               return;
@@ -3792,17 +3826,22 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
               var safeUrl = /^https?:\/\//i.test(item.link) ? item.link : "#";
               var tag = LABELS[item.cat] || "News";
               var t = ago(item.date);
+              var age = Date.now() - Date.parse(item.date);
+              var img = /^https:\/\//i.test(item.img || "") ? item.img : "";
+              var isNew = Number.isFinite(age) && age >= 0 && age < 3 * 3600000;
+              var bn = /[\u0980-\u09FF]/.test(item.title || "") ? " ca-bn" : "";
               return (
-                '<a class="ca-item" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                '<a class="ca-item' + bn + '" href="' + esc(safeUrl) + '" target="_blank" rel="noopener noreferrer">' +
                   '<div class="min-w-0 flex-1">' +
                     '<div class="ca-title">' + esc(item.title) + '</div>' +
                     '<div class="ca-meta">' +
                       '<span class="ca-tag">' + esc(tag) + '</span>' +
+                      (isNew ? '<span class="ca-new">NEW</span>' : '') +
                       '<span class="truncate">' + esc(item.source) + '</span>' +
                       (t ? '<span>&bull; ' + esc(t) + '</span>' : '') +
                     '</div>' +
                   '</div>' +
-                  '<span class="text-amber-400 text-xs font-bold shrink-0 mt-0.5" aria-hidden="true">&#8599;</span>' +
+                  (img ? '<img class="ca-img" src="' + esc(img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : '<span class="text-amber-400 text-xs font-bold shrink-0 mt-0.5" aria-hidden="true">&#8599;</span>') +
                 '</a>'
               );
             }).join("");
@@ -3817,15 +3856,16 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           }
 
           function render() {
-            var items = filtered();
+            var items = filtered(false), mItems = filtered(true);
             renderItems(document.getElementById("ca-news-list"), items, prefs.count);
-            renderItems(document.getElementById("ca-modal-list"), items, 0);
+            renderItems(document.getElementById("ca-modal-list"), mItems, 0);
             syncPills();
             var stamp = state.updatedAt ? ("Updated " + ago(state.updatedAt)) : "Daily India, PIB & Exam updates";
             var u1 = document.getElementById("ca-news-updated");
             var u2 = document.getElementById("ca-modal-sub");
-            if (u1) u1.textContent = stamp;
-            if (u2) u2.textContent = stamp + " • " + state.items.length + " stories";
+            var stale = state.updatedAt && (Date.now() - Date.parse(state.updatedAt)) > 12 * 3600000;
+            if (u1) { u1.textContent = stale ? stamp + " • tap refresh" : stamp; u1.style.color = stale ? "#f59e0b" : ""; }
+            if (u2) u2.textContent = stamp + " • " + mItems.length + " stories";
           }
 
           function applyPrefs() {
@@ -3870,6 +3910,8 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
 
           async function loadNews(force) {
             var listEl = document.getElementById("ca-news-list");
+            var spin = document.querySelector("#ca-news-refresh svg") || document.querySelector("#ca-news-refresh");
+            if (spin && force) spin.classList.add("animate-spin");
             try {
               var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
               if (cached && Array.isArray(cached.items) && cached.items.length) {
@@ -3887,15 +3929,17 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
               if (data && Array.isArray(data.items) && data.items.length) {
                 state.items = data.items;
                 state.updatedAt = data.updatedAt || new Date().toISOString();
+                state.fetched = Date.now();
                 try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
                 render();
               }
             } catch (err) {
               if (!state.items.length && listEl) {
-                listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">News will appear once <b>Update Daily News</b> runs in GitHub Actions.</div>';
+                listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">Couldn\'t load news. Check your connection and tap refresh.</div>';
               }
               if (window.itiLog) window.itiLog("ca-news", err);
             }
+            if (spin) spin.classList.remove("animate-spin");
           }
 
           window.caRefreshNews = function () { loadNews(true); };
@@ -3940,6 +3984,12 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
               pp.addEventListener("change", readPrefs);
               pp.addEventListener("input", function (e) { if (e.target && e.target.type === "text") readPrefs(); });
             }
+            var qi = document.getElementById("ca-q");
+            if (qi) qi.addEventListener("input", function () { state.q = qi.value; render(); });
+            /* keep the feed fresh: re-check when the app returns to view and every 10 min */
+            var stillFresh = function () { return Date.now() - state.fetched < 600000; };
+            document.addEventListener("visibilitychange", function () { if (!document.hidden && !stillFresh()) loadNews(false); });
+            setInterval(function () { if (!document.hidden && !stillFresh()) loadNews(false); }, 600000);
             applyPrefs();
             if (window.lucide && lucide.createIcons) lucide.createIcons();
             loadNews(false);

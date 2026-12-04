@@ -3318,16 +3318,26 @@ html.bright-mode #tr-guide{color:rgb(var(--c700))}
 #dv-att-card .sb-att{display:block!important;width:100%}
 .sb-att .sb-h{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#94a3b8}
 .sb-att .sb-b{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 6px;margin-top:8px}
-.sb-att .sb-n{display:flex;gap:10px;flex:0 0 auto}
+.sb-att .sb-n{display:flex;gap:8px;flex:0 0 auto}
 .sb-att .sb-n b{display:block;font-size:22px;line-height:1.05;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
-.sb-att .sb-n small{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:9.5px;font-weight:700;color:#94a3b8;white-space:nowrap}
+.sb-att .sb-n small{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:9px;font-weight:700;color:#94a3b8;white-space:nowrap}
 .sb-att .sb-d{width:7px;height:7px;border-radius:50%;display:inline-block}
-.sb-att .sb-r{position:relative;width:46px;height:46px;flex:none;margin-left:auto}
+.sb-att .sb-r{position:relative;width:44px;height:44px;flex:none;margin-left:auto}
 .sb-att .sb-r svg{width:100%;height:100%;transform:rotate(-90deg)}
-.sb-att .sb-r span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#fff}
+.sb-att .sb-r span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.sb-att .sb-r span.sb-100{font-size:10px}
+.sb-att .sb-f.sb-dl{margin-top:4px;color:#fbbf24}
+html.bright-mode .sb-att .sb-f.sb-dl{color:#b45309}
+html.bright-mode .sb-att .sb-f{color:#475569}
 .sb-att .sb-f{margin-top:8px;font-size:10.5px;font-weight:600;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.bright-mode .sb-att .sb-n b,html.bright-mode .sb-att .sb-r span{color:#0f172a}
-html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small,html.bright-mode .sb-att .sb-f{color:#64748b}
+html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#475569}
+</style>
+<style id="sb-png-css">
+#sb-png-card{overflow:hidden}
+#sb-png-card .vl-sr{flex-wrap:wrap;row-gap:.45rem}
+#sb-png-card .vl-sr>div:first-child{flex:1 1 9.5rem;min-width:0;overflow-wrap:anywhere}
+#sb-png-card .vl-sr>.vl-seg,#sb-png-card .vl-sr>.vl-sw{flex:none;max-width:100%;margin-left:auto}
 </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
@@ -4578,7 +4588,13 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small,html.bright-
       <!-- ================================================================= -->
       <!-- TAB 6: GALLERY                                                    -->
       <!-- ================================================================= -->
-      <section id="view-settings" class="tab-view hidden animate-panel space-y-4"><div id="vl-settings-root"></div></section>
+      <section id="view-settings" class="tab-view hidden animate-panel space-y-4"><div id="vl-settings-root"></div>
+        <div id="sb-png-card" class="vl-card bg-[#0f172a] border border-slate-800/90 rounded-2xl p-3.5 shadow-xl">
+          <h3>Shared Image Background</h3>
+          <div class="vl-sr"><div><b>Show artwork</b><small>Add the Soboro artwork banner to attendance images you share as PNG.</small></div><button type="button" class="vl-sw" id="sb-png-on" role="switch" aria-checked="true" aria-label="Show artwork"><i></i></button></div>
+          <div class="vl-sr"><div><b>Artwork style</b><small>Choose which picture is used in the banner.</small></div><div class="vl-seg" id="sb-png-style"><button type="button" data-s="mountain" aria-pressed="true">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button></div></div>
+        </div>
+      </section>
 
       <!-- ===== TRADE TOOLS TAB (insert before <section id="view-gallery"> ) ===== -->
       <section id="view-tools" class="tab-view hidden animate-panel space-y-4">
@@ -33283,6 +33299,26 @@ html.bright-mode #lk-bar button.pri{color:#fff}
 (function () {
   var FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   var W = 1080, PAD = 48;
+  /* Optional artwork banner (assets/<style>-hero.png), controlled from Settings */
+  var SB_IMG = null, BH = 300;
+  function sbOn() { try { return localStorage.getItem("soboro_png_bg") !== "0"; } catch (e) { return true; } }
+  function sbStyle() { try { return localStorage.getItem("soboro_png_bg_style") === "cozy" ? "cozy" : "mountain"; } catch (e) { return "mountain"; } }
+  function sbLoadBanner() {
+    return new Promise(function (res) {
+      SB_IMG = null; if (!sbOn()) return res();
+      var im = new Image(); im.onload = function () { SB_IMG = im; res(); }; im.onerror = function () { res(); };
+      im.src = "assets/" + sbStyle() + "-hero.png";
+    });
+  }
+  function sbDrawBanner(ctx, d) {
+    var im = d.banner, sc = Math.max(W / im.naturalWidth, BH / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, BH); ctx.clip();
+    ctx.drawImage(im, (W - iw) * 0.7, (BH - ih) * 0.4, iw, ih);
+    ctx.restore();
+    var g = ctx.createLinearGradient(0, BH - 120, 0, BH);
+    g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, d.pal.bg);
+    ctx.fillStyle = g; ctx.fillRect(0, BH - 120, W, 120);
+  }
   /* Small "Soboro • by DEVIT" mark, used by every PNG the app creates. */
   window.dvPngWatermark = function (ctx, w, h, dark, baseline) {
     try {
@@ -33321,9 +33357,10 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var y = 0;
     if (draw) {
       ctx.fillStyle = d.pal.bg; ctx.fillRect(0, 0, W, d.height);
+      if (d.banner) sbDrawBanner(ctx, d);
       ctx.fillStyle = d.pal.accent; ctx.fillRect(0, 0, W, 10);
     }
-    y = PAD + 10;
+    y = PAD + 10 + (d.banner ? BH - 40 : 0);
     ctx.textBaseline = "alphabetic";
     ctx.font = "700 24px " + FONT;
     if (draw) { ctx.fillStyle = d.pal === LIGHT ? "#d97706" : "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("DAILY ATTENDANCE", PAD, y + 24); }
@@ -33394,7 +33431,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var total = P.length + A.length;
     var d = {
       dateLabel: formatDayAndDate(iso), p: P.length, a: A.length, total: total,
-      pal: document.documentElement.classList.contains("bright-mode") ? LIGHT : DARK, present: P, absent: A, height: 0
+      pal: document.documentElement.classList.contains("bright-mode") ? LIGHT : DARK, present: P, absent: A, height: 0, banner: SB_IMG
     };
     var c = document.createElement("canvas"); c.width = W; c.height = 10;
     d.height = paint(c.getContext("2d"), d, false);
@@ -33415,6 +33452,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
       var iso = selectedDateStr || getTodayISO();
       var b = getDayAttendanceBuckets(iso);
       if (!b.present.length && !b.absent.length && !(b.proxy && b.proxy.length)) { showToast("Nothing to share for this date", "info"); return; }
+      await sbLoadBanner();
       var blob = await toBlob(buildCanvas(iso, b));
       var name = "Soboro-attendance-" + iso + ".png";
       var file = new File([blob], name, { type: "image/png" });
@@ -33505,11 +33543,11 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     }catch(e){t=null}
     var dl=Math.round((new Date(d.getFullYear(),11,31)-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
     var has=t&&t.n>0,pct=has?Math.round(((t.p+t.x)/t.n)*100):0;
-    var h='<div class="sb-h"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M7.5 16l2.5-2.5 2 2 4.5-4.5"/></svg><span>Attendance</span></div>'
+    var h='<div class="sb-h"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M7.5 16l2.5-2.5 2 2 4.5-4.5"/></svg><span>Attendance</span></div>'
      +'<div class="sb-b"><div class="sb-n"><div><b>'+(has?t.p:"–")+'</b><small><i class="sb-d" style="background:#34d399"></i>Present</small></div><div><b>'+(has?t.a:"–")+'</b><small><i class="sb-d" style="background:#fb7185"></i>Absent</small></div></div>'
-     +'<div class="sb-r"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="29" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="8"/><circle cx="36" cy="36" r="29" fill="none" stroke="'+(pct>=80?"#34d399":"#fb7185")+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="'+(182.2*(1-pct/100)).toFixed(1)+'"/></svg><span>'+(has?pct+"%":"–")+'</span></div></div>'
+     +'<div class="sb-r"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6.5"/><circle cx="36" cy="36" r="30" fill="none" stroke="'+(pct>=80?"#34d399":"#fb7185")+'" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="'+(188.5*(1-pct/100)).toFixed(1)+'"/></svg><span class="'+(pct>=100?"sb-100":"")+'">'+(has?pct+"%":"–")+'</span></div></div>'
      +'<div class="sb-f">'+(has?label+" • "+t.n+" trainees":"No attendance marked yet")+'</div>'
-     +'<div class="sb-f" style="color:#fbbf24;margin-top:4px"><b>'+dl+'</b> day'+(dl===1?"":"s")+' left in '+d.getFullYear()+'</div>';
+     +'<div class="sb-f sb-dl"><b>'+dl+'</b> day'+(dl===1?"":"s")+' left in '+d.getFullYear()+'</div>';
     var box=card.querySelector(".sb-att");
     if(!box){box=document.createElement("div");box.className="sb-att";card.insertBefore(box,card.firstChild)}
     if(box._h!==h){box.innerHTML=h;box._h=h}
@@ -33518,6 +33556,24 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   if(typeof _r==="function")window.dvRenderHome=function(){var r=_r.apply(this,arguments);renderTile();return r};
   renderTile();setTimeout(renderTile,800);setTimeout(renderTile,2500);setInterval(renderTile,15000);
   document.addEventListener("visibilitychange",function(){if(!document.hidden)renderTile()});
+})();
+</script>
+<script id="sb-png-settings-js">
+(function(){
+  function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  var on=document.getElementById("sb-png-on"),box=document.getElementById("sb-png-style");
+  if(!on||!box)return;
+  function paint(){
+    var isOn=get("soboro_png_bg","1")!=="0";
+    on.setAttribute("aria-checked",isOn?"true":"false");
+    var st=get("soboro_png_bg_style","mountain")==="cozy"?"cozy":"mountain";
+    box.style.opacity=isOn?"1":".45";
+    box.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-s")===st?"true":"false")});
+  }
+  on.addEventListener("click",function(){set("soboro_png_bg",on.getAttribute("aria-checked")==="true"?"0":"1");paint()});
+  box.addEventListener("click",function(e){var b=e.target.closest("button[data-s]");if(!b)return;set("soboro_png_bg_style",b.getAttribute("data-s"));paint()});
+  paint();
 })();
 </script>
 </body>

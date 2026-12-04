@@ -33431,7 +33431,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     });
   }
   /* Strength of the overlay behind the title/pills (0 = art fully visible, 1 = solid). Tune here. */
-  var SB_VEIL = 0.5, SB_PILL = 0.6;
+  var SB_VEIL = 0.5, SB_PILL = 0.6, SB_PANEL = 0.72; /* SB_PANEL = backing behind ATTENDANCE + date */
   function sbRgba(c, a) {
     c = String(c);
     var m = c.match(/^rgba?\(([^)]+)\)/);
@@ -33502,6 +33502,14 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     }
     y = PAD + 10;
     ctx.textBaseline = "alphabetic";
+    /* Soft backing panel so the title and date stay readable over busy artwork */
+    if (draw && d.banner) {
+      ctx.font = "800 56px " + FONT;
+      var pw = Math.max(ctx.measureText(d.dateLabel).width, 190) + 44;
+      rr(ctx, PAD - 22, y - 16, pw, 24 + 22 + 50 + 34, 28);
+      ctx.fillStyle = sbRgba(d.pal.bg, SB_PANEL); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = d.pal.line; ctx.stroke();
+    }
     ctx.font = "700 24px " + FONT;
     if (draw) { ctx.fillStyle = d.pal === LIGHT ? "#d97706" : "#f59e0b"; ctx.textAlign = "left"; ctx.fillText("ATTENDANCE", PAD, y + 24); }
     y += 24 + 22;

@@ -24,7 +24,7 @@
   var nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML, paintAvatarPickers = C.paintAvatarPickers, paintPiecePickers = C.paintPiecePickers;
   var paintPodiumTokens = C.paintPodiumTokens, pauseOverlayHTML = C.pauseOverlayHTML, pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML;
   var panFromX = C.panFromX || function () { return 0; };
-  var playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng, podiumHTML = C.podiumHTML, powerCardsOn = C.powerCardsOn;
+  var playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, playVoice = C.playVoice || function () { return false; }, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng, podiumHTML = C.podiumHTML, powerCardsOn = C.powerCardsOn;
   var preloadPlayerAvatars = C.preloadPlayerAvatars, preloadPlayerPieces = C.preloadPlayerPieces, pulseDiceWellEl = C.pulseDiceWellEl, q = C.q;
   var quickToolsHTML = C.quickToolsHTML, recordHistory = C.recordHistory, recordWeeklyLb = C.recordWeeklyLb, registerGame = C.registerGame;
   var rejoinBannerHTML = C.rejoinBannerHTML, resChampAvatarHTML = C.resChampAvatarHTML, resConfettiHTML = C.resConfettiHTML, saveJsonLS = C.saveJsonLS;
@@ -2304,7 +2304,7 @@
       var g0 = gen, pos0 = plTokPos(pl, tokIdx), from = cellCenter(pos0, size), to = cellCenter(dest, size), cw = from.cw;
       var dx = to.x - from.x, dy = to.y - from.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
       var rungs = Math.max(3, Math.round(len / (cw * 0.42))), t0 = performance.now(), MS = 1300, lastSp = 0, pLast = 0;
-      playSfx("climb", [slPan(from.x), slPan(to.x)]); vibrate([20, 25, 30]);
+      playSfx("climb", [slPan(from.x), slPan(to.x)]); playVoice("ladder", slPan(to.x)); vibrate([20, 25, 30]);
       addRing(from.x, from.y, "#4ade80", cw * 1.4, 520);
       spawnBurst(from.x, from.y, ["#34d399", "#bbf7d0"], 14, {});
       if (rm && document.hidden) { climbFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
@@ -2344,7 +2344,7 @@
       var BS = biteStyleNow(), STRIKE = 380 * BS.ts, trailT = 0, BITE_END = 760 * BS.ts, SLIDE = BS.slide, POP = BS.pop, struck = false, slid = false, popped = false, tailPos = cellCenter(dest, size);
       if (rm && document.hidden) { biteFx = null; swallowFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
       biteFx = { k: k, t0: tLast, el: 0, pos: { x: c0.x, y: c0.y }, bs: BS };
-      playSfx("bite", slPan(c0.x)); vibrate([45, 30, 70]);
+      playSfx("bite", slPan(c0.x)); playVoice("snake", slPan(c0.x)); vibrate([45, 30, 70]);
       if (BS.pre) popText(BS.pre, c0.x, c0.y - cw * 0.95, BS === BITE_STYLES.horror ? "#fca5a5" : "#bbf7d0", cw * 0.38, 700 * BS.ts, false, false, "minor");
       function tick(now) {
         if (!st || g0 !== gen) { biteFx = null; swallowFx = null; return; }
@@ -2414,7 +2414,7 @@
       var t0 = performance.now(), MS = 1250, pLast = 0, lastSp = 0;
       if (rm && document.hidden) { fluteFx = null; setPlTokPos(pl, tokIdx, headSq); pl.anim = null; if (onDone) onDone(); return; }
       fluteFx = { k: headSq, u: 1 };
-      playSfx("flute", slPan(from.x)); playCrowd("cheer", slPan(to.x)); vibrate([24, 30, 48]);
+      playSfx("flute", slPan(from.x)); playCrowd("cheer", slPan(to.x)); playVoice("flute", slPan(to.x), { priority: true }); vibrate([24, 30, 48]);
       popText("🪈 CHARMED UP! " + tailSq + " → " + headSq, from.x, from.y - cw * 0.6, "#6ee7b7", cw * 0.48, 1250);
       addRing(from.x, from.y, "#10b981", cw * 1.5, 560);
       function tick(now) {
@@ -3496,7 +3496,7 @@
       st._camZoom = cm === "all" || (cm === "big" && (isBig || isBounce || isWin)) || (cm === "special" && (isBounce || isWin));
       st._camScale = (isBounce || isWin) ? 1.42 : (val === 6 ? 1.38 : 1.32);
       slStat(pIdx).moves++; if (rolledSix) slStat(pIdx).six++;
-      if (rolledSix) { var sc6 = cellCenter(curPos, size); playSfx("six", slPan(sc6.x)); popText("SIX! 🔥", sc6.x, sc6.y - sc6.cw * 0.7, "#fde047", sc6.cw * 0.46, 760, false, false, "minor"); addRing(sc6.x, sc6.y, "#fde047", sc6.cw * 1.5, 520); }
+      if (rolledSix) { var sc6 = cellCenter(curPos, size); playSfx("six", slPan(sc6.x)); playVoice("six", slPan(sc6.x)); popText("SIX! 🔥", sc6.x, sc6.y - sc6.cw * 0.7, "#fde047", sc6.cw * 0.46, 760, false, false, "minor"); addRing(sc6.x, sc6.y, "#fde047", sc6.cw * 1.5, 520); }
       if (rawTarget > curMax && fRule === "exact") {
         var need = curMax - curPos, g0 = gen, p0 = cellCenter(curPos, size), p100 = cellCenter(curMax, size), cw0 = p100.cw, t0 = performance.now(), hit = false, pLast = 0;
         setMsg("Need exact " + need + " to finish!");
@@ -3567,7 +3567,7 @@
           slCamFocus(p100c.x, p100c.y, 1.34, 1450);
           st.winner = pl; st.busy = false; if (!rm) slClearSave();
           setMsg(placeNum === 1 ? ("🏆 " + pl.name + " wins!") : ((placeNum === 2 ? "🥈 " : "🥉 ") + pl.name + " finished " + (placeNum === 2 ? "2nd!" : "3rd!")));
-          playSfx("win"); playCrowd("cheer");
+          playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true });
           celebrate(pl, placeNum);
           vibrate([40, 40, 80]);
           if (rm && isActor) pushOnlineState(st.turn, pIdx, pl.name + " wins!");
@@ -3597,7 +3597,7 @@
             pl.shield = 0; slStat(pIdx).blocked++;
             var sc = cellCenter(landSq, size);
             slCamFocus(sc.x, sc.y, 1.46, 950);
-            playSfx("block", slPan(sc.x)); vibrate("block");
+            playSfx("block", slPan(sc.x)); playVoice("shield_block", slPan(sc.x), { priority: true }); vibrate("block");
             flashBoard("56,189,248", 0.36, 560);
             addRing(sc.x, sc.y, "#38bdf8", sc.cw * 1.9, 600);
             addRing(sc.x, sc.y, "#ffffff", sc.cw * 1.2, 420);
@@ -3665,7 +3665,7 @@
                 slCamFocus(bp100.x, bp100.y, 1.34, 1450);
                 st.winner = pl; st.busy = false; if (!rm) slClearSave();
                 setMsg(bPlaceNum === 1 ? ("🏆 " + pl.name + " wins!") : ((bPlaceNum === 2 ? "🥈 " : "🥉 ") + pl.name + " finished " + (bPlaceNum === 2 ? "2nd!" : "3rd!")));
-                playSfx("win"); playCrowd("cheer"); celebrate(pl, bPlaceNum); vibrate([40, 40, 80]);
+                playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true }); celebrate(pl, bPlaceNum); vibrate([40, 40, 80]);
                 if (rm && isActor) pushOnlineState(st.turn, pIdx, pl.name + " wins!");
                 if (!rm && !st.showcase && st.players.length >= 3 && finRecord(st, pl)) { updateHUD(); later(slFinShow, Math.round(api.dur(3950))); return; }
                 later(function () { view = "result"; render(); }, Math.round(api.dur(4100)));
@@ -3679,7 +3679,7 @@
                   pl.shield = 0; slStat(pIdx).blocked++;
                   var bsc = cellCenter(bPos, size);
                   slCamFocus(bsc.x, bsc.y, 1.46, 950);
-                  playSfx("block", slPan(bsc.x)); vibrate("block");
+                  playSfx("block", slPan(bsc.x)); playVoice("shield_block", slPan(bsc.x), { priority: true }); vibrate("block");
                   addRing(bsc.x, bsc.y, "#38bdf8", bsc.cw * 1.9, 600);
                   spawnBurst(bsc.x, bsc.y, ["#38bdf8", "#7dd3fc", "#ffffff"], 22, { sp: 1.5, spr: 3.2, g: 0.04 });
                   popText("🛡️ SNAKE BLOCKED!", bsc.x, bsc.y - bsc.cw * 0.65, "#7dd3fc", bsc.cw * 0.56, 1200);
@@ -4383,9 +4383,21 @@
       var brBan = (slBr && nextBracketMatch(slBr)) ? '<div class="lx-resume ag-glass lx-enter"><div class="lx-res-info"><div class="lx-res-t">🏆 Active 4P Cup Bracket</div><div class="lx-res-s">Next: ' + esc(bracketMatchLabel(nextBracketMatch(slBr))) + '</div></div><button type="button" class="lx-res-go" data-sl="tr_open">Open</button><button type="button" class="lx-res-x" data-sl="tr_clear" aria-label="Clear bracket">✕</button></div>' : '';
       var h = '<div class="bg-box lx arc-lobby">' + rejoinBannerHTML("sl", "snakes") + brBan + slResumeHTML() + slProfileHTML();
 
+      /* QUICK START: 1-Tap Friendly Setup Presets */
+      var isSlSprint = m === "ai" && cfg.count === 2 && cfg.sprint && !cfg.showcase;
+      var isSlClass = m === "ai" && cfg.count === 4 && !cfg.sprint && !cfg.showcase;
+      var isSlParty = m === "local" && cfg.count === 4 && !cfg.showcase;
+      var isSlNet = m === "online";
+      h += '<div class="arc-qs lx-enter" style="animation-delay:.03s"><div class="arc-qs-hd"><span>⚡ Quick Start</span><small>1-tap setup</small></div><div class="arc-qs-grid">' +
+        '<button type="button" class="arc-qs-btn' + (isSlSprint ? " on" : "") + '" data-sl="qpreset" data-k="sprint2" style="--qc:#f59e0b;--qc2:#ea580c;--qsh:#b45309"><i>⚡</i><b>2-Min Sprint</b><span>50-Sq · 2P</span></button>' +
+        '<button type="button" class="arc-qs-btn' + (isSlClass ? " on" : "") + '" data-sl="qpreset" data-k="classic4" style="--qc:#0ea5e9;--qc2:#2563eb;--qsh:#1d4ed8"><i>🎲</i><b>Classic 100</b><span>vs Bots · 4P</span></button>' +
+        '<button type="button" class="arc-qs-btn' + (isSlParty ? " on" : "") + '" data-sl="qpreset" data-k="party4" style="--qc:#10b981;--qc2:#059669;--qsh:#047857"><i>🎉</i><b>4P Party</b><span>Same phone</span></button>' +
+        '<button type="button" class="arc-qs-btn' + (isSlNet ? " on" : "") + '" data-sl="qpreset" data-k="online" style="--qc:#ec4899;--qc2:#8b5cf6;--qsh:#9d174d"><i>🌐</i><b>Online</b><span>Friends</span></button>' +
+        '</div></div>';
+
       /* DECK 1: Core Match Setup (Mode, Format, Difficulty, Players) */
       h += '<div class="arc-deck arc-core lx-enter" style="animation-delay:.06s">';
-      h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Game Mode</span></div>';
+      h += '<div class="arc-sec-hd"><span class="arc-step">1</span><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Mode &amp; Format</span></div>';
       h += '<div class="lx-g2 arc-mgrid">' + [
         ["ai", "bot", "vs Bots", "Solo arcade", "#3b82f6", "#4f46e5", "#1d4ed8"],
         ["local", "users", "Pass & Play", "Same phone", "#10b981", "#059669", "#047857"],
@@ -4455,8 +4467,8 @@
 
       h += '<div class="arc-deck arc-twists' + (cfg.advOpen ? " open" : "") + ' lx-enter" style="animation-delay:.1s">';
       h += '<button type="button" class="arc-acc-hd" data-sl="tog_adv" aria-expanded="' + (cfg.advOpen ? "true" : "false") + '">' +
-        '<span class="arc-sec-ic" style="--c1:#a855f7;--c2:#ec4899">⚡</span>' +
-        '<span class="arc-acc-t"><b>Map, Rules &amp; Twists</b><span class="arc-chips">' + slChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
+        '<span class="arc-step">2</span><span class="arc-sec-ic" style="--c1:#a855f7;--c2:#ec4899">⚡</span>' +
+        '<span class="arc-acc-t"><b>Map &amp; Twists · Optional</b><span class="arc-chips">' + slChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
         '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
 
       if (cfg.advOpen) {
@@ -4517,7 +4529,7 @@
       /* DECK 3: Seats / Online Room + Giant 3D Arcade Play Button */
       h += '<div class="arc-deck arc-seats lx-enter" style="animation-delay:.14s">';
       if (m === "online") {
-        h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
+        h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
         h += '<input class="lx-in arc-in" type="text" maxlength="14" data-sl-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
         h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-sl="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
         h += '<div class="arc-join-row"><input id="sl-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
@@ -4529,7 +4541,7 @@
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta arc-go arc-go-show" data-sl="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCnt = m === "tourn" ? 4 : cfg.count, canMix = m === "tourn" || m === "local";
-        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Pieces') + '</span></span>' +
+        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Ready') + '</span></span>' +
           '<span class="cp-mix-row"><button type="button" class="cp-mix arc-mix" data-sl="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix arc-mix" data-sl="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div>';
         h += '<div class="arc-seat-tip">Tap a piece to customize colour, shape &amp; avatar</div><div class="lx-g2">';
         for (i = 0; i < nCnt; i++) {
@@ -4553,7 +4565,16 @@
         }
         h += '<div style="margin-top:14px"><button type="button" class="lx-cta arc-go' + (m === "tourn" ? " arc-go-cup" : "") + '" data-sl="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'PLAY NOW') + '</button></div>';
       }
-      h += '</div></div>';
+      h += '</div>';
+      if (m !== "online") {
+        var slModeNm = cfg.showcase && m !== "tourn" ? "📺 4-Bot 2×" : (m === "tourn" ? "🏆 4P Cup" : (m === "local" ? "👥 Pass & Play" : "🤖 vs Bots"));
+        var slSubD = (m === "tourn" ? "4P Knockout" : (cfg.count + "P")) + " · " + (cfg.sprint ? "⚡ 50-Sq Sprint" : "🏁 100-Sq") + " · " + DIFFS[cfg.diff].name;
+        var slBtnCls = cfg.showcase && m !== "tourn" ? " show" : (m === "tourn" ? " cup" : "");
+        var slBtnTxt = cfg.showcase && m !== "tourn" ? "WATCH 2×" : (m === "tourn" ? "BUILD CUP" : "PLAY NOW");
+        h += '<div class="arc-dock"><div class="arc-dock-info"><div class="arc-dock-t">' + slModeNm + '</div><div class="arc-dock-s">' + slSubD + '</div></div>' +
+          '<button type="button" class="arc-dock-go' + slBtnCls + '" data-sl="start">' + ico(m === "tourn" ? "trophy" : (cfg.showcase ? "tv" : "play")) + slBtnTxt + '</button></div>';
+      }
+      h += '</div>';
       var hero = '<div class="sl-hero">' +
         '<i class="sl-orb" style="color:' + cols[0] + ';width:14px;height:14px;left:54%;top:16%"></i>' +
         '<i class="sl-orb" style="color:' + cols[1] + ';width:10px;height:10px;right:8%;top:10%;animation-delay:-2s"></i>' +
@@ -5176,6 +5197,24 @@
           else if (a === "shuffle") { cfg.mapMode = "random"; cfg.randSeed = Math.floor(10000 + Math.random() * 90000); try { localStorage.setItem("iti_sl_map", "random"); } catch (e) { } playSfx("preset"); vibrate("tap"); renderSetup(); }
           else if (a === "count") { cfg.count = +k; playSfx("click"); renderSetup(); }
           else if (a === "pick") { cfg.pick = cfg.pick === +k ? null : +k; playSfx("click"); renderSetup(); }
+          else if (a === "cpclose") { cfg.pick = null; playSfx("click"); renderSetup(); }
+          else if (a === "qpreset") {
+            cfg.showcase = false; cfg.pick = null;
+            if (k === "sprint2") {
+              cfg.mode = "ai"; cfg.count = 2; cfg.sprint = true; cfg.diff = "easy"; cfg.names = ["You", "Bot 1", "Bot 2", "Bot 3"];
+              try { localStorage.setItem("iti_sl_sprint", "1"); localStorage.setItem("iti_sl_diff", "easy"); } catch (e) { }
+            } else if (k === "classic4") {
+              cfg.mode = "ai"; cfg.count = 4; cfg.sprint = false; cfg.diff = "medium"; cfg.names = ["You", "Bot 1", "Bot 2", "Bot 3"];
+              try { localStorage.setItem("iti_sl_sprint", "0"); localStorage.setItem("iti_sl_diff", "medium"); } catch (e) { }
+            } else if (k === "party4") {
+              cfg.mode = "local"; cfg.count = 4; cfg.sprint = false; cfg.localBots = [false, false, false, false]; cfg.names = ["Player 1", "Player 2", "Player 3", "Player 4"];
+              try { localStorage.setItem("iti_sl_sprint", "0"); } catch (e) { }
+            } else if (k === "online") {
+              cfg.mode = "online";
+            }
+            playSfx("home"); renderSetup();
+            if (k === "online") { var sEl = host.querySelector(".arc-seats"); if (sEl && sEl.scrollIntoView) sEl.scrollIntoView({ behavior: "smooth", block: "center" }); }
+          }
           else if ((a === "color" || a === "qcolor") && cfg.pick != null) {
             var slCl = slColors(), oldC = hex6(slCl[cfg.pick]), newC = hex6(k), effN = cfg.mode === "tourn" ? 4 : cfg.count, j2;
             for (j2 = 0; j2 < effN; j2++) {

@@ -23,7 +23,7 @@
   var mixUniqueAvatars = C.mixUniqueAvatars, mixUniquePieces = C.mixUniquePieces, nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML;
   var paintAvatarPickers = C.paintAvatarPickers, paintPiecePickers = C.paintPiecePickers, paintPodiumTokens = C.paintPodiumTokens, pauseOverlayHTML = C.pauseOverlayHTML;
   var panFromX = C.panFromX || function () { return 0; };
-  var pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML, playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng;
+  var pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML, playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, playVoice = C.playVoice || function () { return false; }, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng;
   var podiumHTML = C.podiumHTML, powerCardsOn = C.powerCardsOn, preloadPlayerAvatars = C.preloadPlayerAvatars, preloadPlayerPieces = C.preloadPlayerPieces;
   var pulseDiceWellEl = C.pulseDiceWellEl, q = C.q, qa = C.qa, quickToolsHTML = C.quickToolsHTML;
   var recordHistory = C.recordHistory, recordWeeklyLb = C.recordWeeklyLb, registerGame = C.registerGame, rejoinBannerHTML = C.rejoinBannerHTML;
@@ -1853,6 +1853,41 @@
       next();
     }
 
+    var ldBusyWatchT = 0, ldNudgeT = 0;
+    function rmUpdate(up, tries) {
+      if (!rm || !rm.F || !rm.ref) return;
+      var ref0 = rm.ref, code0 = rm.code, left = tries == null ? 2 : tries;
+      rm.F.updateDoc(ref0, up).catch(function () {
+        if (left > 0 && rm && rm.code === code0) {
+          setTimeout(function () { if (rm && rm.code === code0) rmUpdate(up, left - 1); }, left === 2 ? 650 : 1400);
+        }
+      });
+    }
+    function armBusyWatch() {
+      clearTimeout(ldBusyWatchT); ldBusyWatchT = 0;
+      if (!st || !st.busy || st.winner || st.paused) return;
+      st._busyAt = Date.now();
+      var g0 = gen, waitMs = rm ? 6500 : 9000;
+      ldBusyWatchT = setTimeout(function () {
+        ldBusyWatchT = 0;
+        if (!st || g0 !== gen || st.winner || st.paused || !st.busy || st.pendingNudge) return;
+        var hasAnim = st.players && st.players.some(function (p) { return p && p.anims && p.anims.some(Boolean); });
+        if (hasAnim) { armBusyWatch(); return; }
+        st.busy = false; st.waitSyncId = 0; st._busyAt = 0;
+        if (rm) { clearTimeout(rm.syncT); reconcileOnlineLd(true); }
+        updateHUD(); drawFrame(); kickLoop();
+      }, waitMs);
+    }
+    function checkBusyRecovery() {
+      if (!st || st.winner || st.paused) return;
+      if (st.busy && !st.pendingNudge && st._busyAt && (Date.now() - st._busyAt) > (rm ? 5500 : 8500)) {
+        var hasAnim = st.players && st.players.some(function (p) { return p && p.anims && p.anims.some(Boolean); });
+        if (!hasAnim) {
+          st.busy = false; st.waitSyncId = 0; st._busyAt = 0;
+          if (rm) { clearTimeout(rm.syncT); reconcileOnlineLd(true); }
+        }
+      }
+    }
     function pushOnlineState(nextTurn, winnerIdx, msg) {
       if (!rm || !st) return;
       var allTokens = st.players.map(function (p) { return { t: p.tokens.slice() }; });
@@ -1877,7 +1912,7 @@
       }
       if (st.cratesOn) up["ld.crates"] = (st.crates || []).slice();
       if (winnerIdx >= 0) { up.status = "finished"; up["ld.winner"] = winnerIdx; }
-      rm.F.updateDoc(rm.ref, up).catch(function () { });
+      rmUpdate(up, 2);
     }
 
     var LD_SAVE_KEY = "iti_ld_save_v1";
@@ -1932,7 +1967,8 @@
 
     function endTurn(bonus, isActor) {
       if (!st || st.winner) return;
-      st.busy = false; st.awaitMove = false; st.validTokens = []; st._camZoom = false;
+      clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearPilot();
+      st.busy = false; st._busyAt = 0; st.awaitMove = false; st.validTokens = []; st._camZoom = false;
       var prevTurn = st.turn;
       var nextTurn = (bonus && !st.players[st.turn].done) ? st.turn : finNext(st, st.turn);
       if (!bonus) {
@@ -1959,7 +1995,7 @@
           var wIdxR = st.players.indexOf(bestP);
           if (st.teams) st.winTeam = bestP.team;
           st.winner = bestP; st.busy = false; if (!rm) ldClearSave();
-          playSfx("win");
+          playSfx("win"); playVoice("win", 0, { priority: true });
           spawnConfetti(size / 2, size * 0.6, 26);
           later(function () { celebrateWin(bestP, 1, st.teams ? ("⚡ TEAM " + (bestP.team === 0 ? "A" : "B") + " WINS!") : "⚡ TIME UP · WINNER!"); }, 180);
           vibrate([40, 40, 80, 40, 160]);
@@ -1995,10 +2031,11 @@
         return;
       }
       if (rm && !isActor) {
-        if (st.waitSyncId && rm.data && rm.data.ld && ((rm.data.ld.moveId || 0) >= st.waitSyncId || (rm.data.ld.turns || 0) > (st.turns || 0))) {
+        var rld0 = rm.data && rm.data.ld;
+        if (st.waitSyncId && rld0 && ((rld0.moveId || 0) >= st.waitSyncId || (rld0.turns || 0) > (st.turns || 0) || (rld0.turn === st.turn && st.players[st.turn] && st.players[st.turn].uid === rm.uid))) {
           st.waitSyncId = 0; clearTimeout(rm.syncT);
         }
-        reconcileOnlineLd();
+        reconcileOnlineLd(false);
       }
       updateHUD(); drawFrame(); kickLoop();
       if (!rm) maybeBot();
@@ -2080,7 +2117,7 @@
       }
       st._turnSpentCard = null;
       stat(pIdx).moves++; if (dice === 6) stat(pIdx).six++;
-      st.awaitMove = false; st.validTokens = []; st.busy = true; updateHUD();
+      st.awaitMove = false; st.validTokens = []; st.busy = true; armBusyWatch(); updateHUD();
 
       var path = ldMovePath(pl, cur, dice, tIdx) || [cur < 0 ? 0 : Math.min(56, cur + dice)];
       var entering = cur < 0, isStarWarp = !entering && dice === 6 && path.length === 1 && nextSafeStarStep(pl, cur) === path[0];
@@ -2130,7 +2167,7 @@
         if (dest === 56) {
           addPts(pl, 50, lp.x, lp.y, "🏠");
           ldCamFocus(lp.x, lp.y, 1.46, 950);
-          bonus = true; stat(pIdx).home++; if (!rm || isActor) giveCard(pl, 0, lp); playSfx("home", ldPan(lp.x)); playCrowd("cheer", ldPan(lp.x)); feed("🏠 " + pl.name + " gets a piece home (" + pl.tokens.filter(function (v) { return v === 56; }).length + "/" + pl.tokens.length + ")");
+          bonus = true; stat(pIdx).home++; if (!rm || isActor) giveCard(pl, 0, lp); playSfx("home", ldPan(lp.x)); playCrowd("cheer", ldPan(lp.x)); playVoice("home", ldPan(lp.x)); feed("🏠 " + pl.name + " gets a piece home (" + pl.tokens.filter(function (v) { return v === 56; }).length + "/" + pl.tokens.length + ")");
           spawnSparks(lp.x, lp.y, pl.color, 24); spawnRing(lp.x, lp.y, "#fde047", size * 0.16); spawnConfetti(lp.x, lp.y, 28);
           ldPop("🏠 HOME!", lp.x, lp.y - size * 0.05, "#fde047", 1200);
           vibrate([40, 40, 70, 40, 120]);
@@ -2173,7 +2210,7 @@
                       spawnRing(hitPos.x, hitPos.y, "#38bdf8", size * 0.16); spawnRing(hitPos.x, hitPos.y, "#ffffff", size * 0.1);
                       spawnSparks(hitPos.x, hitPos.y, "#7dd3fc", 22);
                       ldPop("🛡️ BLOCKED!", hitPos.x, hitPos.y - size * 0.05, "#7dd3fc", 1150);
-                      toast("🛡️ SHIELD BLOCKED!", "#38bdf8"); playSfx("block", ldPan(hitPos.x)); vibrate("block");
+                      toast("🛡️ SHIELD BLOCKED!", "#38bdf8"); playSfx("block", ldPan(hitPos.x)); playVoice("shield_block", ldPan(hitPos.x), { priority: true }); vibrate("block");
                       feed("🛡️ " + op.name + "'s Shield deflected " + pl.name + "!");
                     }
                   } else {
@@ -2213,7 +2250,7 @@
         if (caps.length) {
           if (caps.some(function (cc) { return cc.from >= 38; })) playCrowd("gasp");
           if (caps.length >= 2) {
-            playCrowd("cheer");
+            playCrowd("cheer"); playVoice("double_ko", ldPan(lp.x), { priority: true });
             var streakTxt = caps.length === 2 ? "🔥 DOUBLE KO!" : (caps.length === 3 ? "⚡ TRIPLE KO!" : "💥 MEGA KO ×" + caps.length + "!");
             ldPop(streakTxt, size / 2, size * 0.34, "#fde047", 1550, { banner: true, fsz: Math.max(16, Math.round(size * 0.062)) });
             toast(streakTxt, "#f97316");
@@ -2222,6 +2259,7 @@
             spawnRing(lp.x, lp.y, "#fde047", size * 0.22);
             playSfx("home");
           }
+          else { playVoice("capture", ldPan(lp.x)); }
           /* brief capture hitstop, then captured pieces spin & retrace home */
           var left = caps.length;
           later(function () {
@@ -2237,7 +2275,7 @@
                   if (st.bounty && bountyKOsOf(pIdx) >= BOUNTY_GOAL) {
                     if (st.teams) st.winTeam = pl.team;
                     st.winner = pl; st.busy = false; if (!rm) ldClearSave();
-                    playSfx("win"); playCrowd("cheer");
+                    playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true });
                     spawnConfetti(size / 2, size * 0.6, 32);
                     later(function () { celebrateWin(pl, 1, st.teams ? ("⚔️ TEAM " + (pl.team === 0 ? "A" : "B") + " BOUNTY WIN!") : "⚔️ BOUNTY CHAMPION!"); }, 180);
                     later(function () { fireworks(pl); }, 420);
@@ -2268,7 +2306,7 @@
             st.winTeam = pl.team;
           }
           ldCamFocus(size / 2, size / 2, 1.26, 1500);
-          st.winner = pl; st.busy = false; if (!rm) ldClearSave(); playSfx("win");
+          st.winner = pl; st.busy = false; if (!rm) ldClearSave(); playSfx("win"); playVoice("win", 0, { priority: true });
           spawnConfetti(size / 2, size * 0.6, 24); spawnConfetti(size * 0.2, size * 0.7, 6); spawnConfetti(size * 0.8, size * 0.7, 6);
           var placeNum = (st.order ? st.order.length : 0) + 1;
           later(function () { celebrateWin(pl, placeNum); }, 180); later(function () { fireworks(pl); }, 420);
@@ -2624,7 +2662,7 @@ function ldTriggerCardCast(k, pl) {
     }
   });
 }
-function useCard(k, pl) {
+function useCard(k, pl, deferHud) {
   if (!st || !ldCardsOn() || st.paused || st.winner || st.busy || st.awaitMove) return false;
   if (rm && !canActNow()) return false;
   pl = pl || st.players[st.turn]; var c = pl.cards; if (!c || !(c[k] > 0)) return false;
@@ -2635,7 +2673,7 @@ function useCard(k, pl) {
     if ((st.sixes || 0) >= 2) { if (!pl.bot) { toast("⚠️ Double Six — 3rd 6 burns turn!", "#f59e0b"); playSfx("error"); } return false; }
     st.force = 6; ldPop("✨ LUCKY 6 ARMED!", size * 0.5, popY, "#fde047", 1320, { fsz: popFsz, screen: true }); feed("✨ " + pl.name + " plays Golden Dice — next roll is a 6!");
   }
-  else if (k === "nudge") { if (st.nudgeArmed) return false; st.nudgeArmed = true; if (st.afkPilot) st.afkPilot = false; if (!ldIsLocal() && autoModeNow() === "pilot") setPref("autoMode", "smart"); ldPop("🧲 ±1 NUDGE ARMED!", size * 0.5, popY, "#d8b4fe", 1320, { fsz: popFsz, screen: true }); feed("🧲 " + pl.name + " armed ±1 Nudge — roll now!"); }
+  else if (k === "nudge") { if (st.nudgeArmed) return false; st.nudgeArmed = true; if (st.afkPilot) st.afkPilot = false; ldPop("🧲 ±1 NUDGE ARMED!", size * 0.5, popY, "#d8b4fe", 1320, { fsz: popFsz, screen: true }); feed("🧲 " + pl.name + " armed ±1 Nudge — roll now!"); }
   else { if (pl.shield > 0) return false; pl.shield = 1; ldPop("🛡️ SHIELD UP!", size * 0.5, popY, "#7dd3fc", 1320, { fsz: popFsz, screen: true }); feed("🛡️ " + pl.name + " is shielded until their next turn!"); }
   c[k]--; ldTriggerCardCast(k, pl);
   if (!pl.bot && k !== "nudge") { var dr = dailyAdd({ card: 1 }); if (dr.bonus) { addXp(dr.bonus); feed("✅ Mission complete: " + dr.names[0] + " +" + dr.bonus + " XP"); } }
@@ -2644,22 +2682,23 @@ function useCard(k, pl) {
     var lcId = Math.max((st.moveId || 0) + 1, Date.now());
     st.moveId = lcId;
     rm.lastCardId = lcId;
-    rm.F.updateDoc(rm.ref, {
+    rmUpdate({
       "ld.cards": st.players.map(function (p0) { var c0 = p0.cards || {}; return { gold: c0.gold | 0, shield: c0.shield | 0, nudge: c0.nudge | 0 }; }),
       "ld.shields": st.players.map(function (p0) { return p0.shield | 0; }),
       "ld.lastCard": { by: pIdx, kind: k, id: lcId },
       "ld.moveId": lcId
-    }).catch(function () { });
+    }, 2);
   }
-  ldSaveGame(); updateHUD();
+  ldSaveGame();
+  if (!deferHud) updateHUD();
   if (!pl.bot && pIdx >= 0) cardCastDomFx(host, "ld-pfoot-" + pIdx, k);
   kickLoop(); return true;
 }
 function botCards(pl) {
   if (!ldCardsOn()) return false;
   var c = pl.cards, used = false; if (!c) return false;
-  if (c.gold > 0 && (st.sixes || 0) < 2 && pl.tokens.some(function (v) { return v < 0; }) && pl.tokens.every(function (v) { return v < 0 || v === 56; })) used = useCard("gold", pl) || used;
-  if (c.shield > 0 && !(pl.shield > 0) && pl.tokens.some(function (v) { return isTrackStep(v) && !isSafeSq(trackIdx(pl.seat, v)) && threat(pl, trackIdx(pl.seat, v)) > 0; })) used = useCard("shield", pl) || used;
+  if (c.gold > 0 && (st.sixes || 0) < 2 && pl.tokens.some(function (v) { return v < 0; }) && pl.tokens.every(function (v) { return v < 0 || v === 56; })) used = useCard("gold", pl, true) || used;
+  if (c.shield > 0 && !(pl.shield > 0) && pl.tokens.some(function (v) { return isTrackStep(v) && !isSafeSq(trackIdx(pl.seat, v)) && threat(pl, trackIdx(pl.seat, v)) > 0; })) used = useCard("shield", pl, true) || used;
   return used;
 }
 function ldShowNudge(turn, rawVal) {
@@ -2687,10 +2726,23 @@ function ldShowNudge(turn, rawVal) {
     '</div>';
   wrap.appendChild(el);
   setMsg("🧲 Choose -1, Keep, or +1!");
+  clearTimeout(ldNudgeT); ldNudgeT = 0;
+  if (rm) {
+    var nGen = gen, nTurn = turn;
+    ldNudgeT = setTimeout(function () {
+      ldNudgeT = 0;
+      if (st && gGenOk(nGen) && st.pendingNudge && st.pendingNudge.turn === nTurn) {
+        toast("⏱ Kept " + rawVal, "#94a3b8");
+        ldResolveNudge("keep");
+      }
+    }, 8500);
+  }
   updateHUD();
 }
+function gGenOk(g0) { return g0 === gen; }
 function ldResolveNudge(choice) {
   if (!st || st.paused || !st.pendingNudge) return;
+  clearTimeout(ldNudgeT); ldNudgeT = 0;
   var pn = st.pendingNudge; st.pendingNudge = null;
   var old = host && q(".lx-nudge-bar", host); if (old) old.remove();
   var pl = st.players[pn.turn], val = pn.val;
@@ -2760,7 +2812,7 @@ function ldPlayerFootHTML(idx) {
   var cardsH = "";
   if (ldCardsOn() && !p.bot && !p.done && !p.left && !fogHid && (!rm || idx === meIdx)) {
     var c = p.cards || { gold: 0, shield: 0, nudge: 0 };
-    var live = idx === st.turn && !st.busy && !st.awaitMove && !st.winner;
+    var live = idx === st.turn && !st.busy && !st.awaitMove && !st.winner && (!rm || canActNow());
     var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed;
     var chip = function (k, ic, tag, n, on, tip, rawN) {
       var act = n > 0 && live && !on, dispN = rawN != null ? rawN : n;
@@ -3049,20 +3101,23 @@ function preview(c, cw, t) {
     }
 
     function afterDice(val) { try { spawnRing(size / 2, size / 2, st.players[st.turn].color, size * 0.28); } catch (e) { }
-      var pl = st.players[st.turn];
+      var turn = st.turn, pl = st.players[turn];
+      if (!pl) return;
       if (val === 6) {
         st.sixes = (st.sixes || 0) + 1; playSfx("six"); vibrate([30, 30, 60]);
         if (st.sixes >= 3) {
-          playCrowd("gasp");
+          playCrowd("gasp"); playVoice("burn", ldSeatPan(pl.seat), { priority: true });
           setMsg(pl.name + " rolled three 6s! Turn skipped");
           toast("3 SIXES 💨", "#64748b");
           spawnSparks(size / 2, size / 2, "#94a3b8", 22);
-          var dwb = dwEl(st.turn); if (dwb) { dwb.classList.add("dice-burn"); later(function () { dwb.classList.remove("dice-burn"); }, api.dur(850)); }
-          if (rm) { st.moveId = Math.max((st.moveId || 0) + 1, Date.now()); rm.lastSkipId = st.moveId; rm.F.updateDoc(rm.ref, { "ld.lastSkip": { by: st.turn, dice: val, reason: "burn", id: st.moveId, rollId: st._curRollId || 0 }, "ld.dice": val }).catch(function () { }); }
-          later(function () { endTurn(false, true); }, api.dur(900));
+          var dwb = dwEl(turn); if (dwb) { dwb.classList.add("dice-burn"); later(function () { dwb.classList.remove("dice-burn"); }, api.dur(850)); }
+          if (rm) { st.moveId = Math.max((st.moveId || 0) + 1, Date.now()); rm.lastSkipId = st.moveId; rmUpdate({ "ld.lastSkip": { by: turn, dice: val, reason: "burn", id: st.moveId, rollId: st._curRollId || 0 }, "ld.dice": val }, 2); }
+          armBusyWatch();
+          later(function () { if (st && !st.winner && st.turn === turn) endTurn(false, true); }, api.dur(900));
           return;
         }
         if (st.sixes === 2) playCrowd("cheer");
+        playVoice(st.sixes === 2 ? "double_six" : "six", ldSeatPan(pl.seat));
         toast(st.sixes === 2 ? "DOUBLE SIX! 🔥🔥" : "SIX! 🔥", pl.color, st.sixes !== 2);
         feed("🎲 " + pl.name + " rolled a SIX" + (st.sixes === 2 ? " — one more and the turn is lost!" : "!"));
         spawnSparks(size / 2, size / 2, pl.color, 18);
@@ -3079,14 +3134,16 @@ function preview(c, cw, t) {
         }
         setMsg(hitWall ? ("🧱 Blocked by a 2-piece wall! No moves for " + pl.name) : ("No valid moves for " + pl.name));
         if (hitWall) { toast("🧱 BLOCKED BY WALL!", "#f97316"); playSfx("error"); }
-        if (rm) { st.moveId = Math.max((st.moveId || 0) + 1, Date.now()); rm.lastSkipId = st.moveId; rm.F.updateDoc(rm.ref, { "ld.lastSkip": { by: st.turn, dice: val, reason: "nomove", id: st.moveId, rollId: st._curRollId || 0 }, "ld.dice": val }).catch(function () { }); }
+        if (rm) { st.moveId = Math.max((st.moveId || 0) + 1, Date.now()); rm.lastSkipId = st.moveId; rmUpdate({ "ld.lastSkip": { by: turn, dice: val, reason: "nomove", id: st.moveId, rollId: st._curRollId || 0 }, "ld.dice": val }, 2); }
+        armBusyWatch();
         /* clean no-move transition */
-        later(function () { endTurn(val === 6, true); }, api.dur(800));
+        later(function () { if (st && !st.winner && st.turn === turn) endTurn(val === 6, true); }, api.dur(800));
         return;
       }
       if (pl.bot) {
         var pick = pickBestBotToken(pl, valid, val);
-        later(function () { executeTokenMove(st.turn, pick, val, true); }, api.dur(600));
+        armBusyWatch();
+        later(function () { if (st && !st.winner && st.turn === turn) executeTokenMove(turn, pick, val, true); }, api.dur(600));
         return;
       }
       var prefValid = (st.revenge && val === 6) ? valid.slice().sort(function (a, b) {
@@ -3114,13 +3171,15 @@ function preview(c, cw, t) {
           return;
         }
       }
+      clearTimeout(ldBusyWatchT); ldBusyWatchT = 0;
       ldCam.hold = null; st._camZoom = false;
-      st.busy = false; st.awaitMove = true; st.validTokens = valid;
+      st.busy = false; st._busyAt = 0; st.awaitMove = true; st.validTokens = valid;
       var hb = bestMove(pl, valid, val); setMsg("Tap a glowing piece" + (hb && hb.why ? " · 💡 You can " + hb.why : ""));
       updateHUD(); kickLoop();
     }
 
     var ldPilotT = 0, ldPilotKey = "";
+    function clearPilot() { clearTimeout(ldPilotT); ldPilotT = 0; ldPilotKey = ""; }
     function ldIsLocal() {
       if (rm || (st && st.showcase)) return false;
       if (st) return st.players.filter(function (p) { return !p.bot; }).length >= 2;
@@ -3132,8 +3191,10 @@ function preview(c, cw, t) {
       return !!(autoModeNow() === "pilot" || st.afkPilot);
     }
     function ldFlashAndMove(pl, tIdx, val, label) {
+      clearPilot(); ldTimer.stop();
+      var actTurn = st.turn, actMoveId = st.moveId || 0;
       st.busy = true; st.awaitMove = false; st.validTokens = [];
-      ldTimer.stop();
+      armBusyWatch();
       if (size) {
         var fp = tokenCoords(pl.seat, tIdx, pl.tokens[tIdx], size);
         spawnRing(fp.x, fp.y, "#fde047", size * 0.12);
@@ -3141,7 +3202,9 @@ function preview(c, cw, t) {
         ldPop(label || "⚡ AUTO", fp.x, fp.y - size * 0.055, "#fde047", 680);
       }
       updateHUD(); kickLoop();
-      later(function () { if (st && !st.winner) sendAndMove(tIdx, val); }, api.dur(260));
+      later(function () {
+        if (st && !st.winner && st.turn === actTurn && (st.moveId || 0) === actMoveId) sendAndMove(tIdx, val);
+      }, api.dur(240));
     }
     var ldTimer = makeTurnTimer({
       getCard: function (i) { return host ? q("#ld-chip-" + i, host) : null; },
@@ -3168,34 +3231,34 @@ function preview(c, cw, t) {
       }
     });
     function ldSchedulePilot() {
-      if (!st || st.paused || st.busy || st.winner || st.finPanel || !canActNow() || !ldIsPilot()) {
-        clearTimeout(ldPilotT); ldPilotT = 0; ldPilotKey = "";
+      if (!st || st.paused || st.busy || st.winner || st.finPanel || st.pendingNudge || !canActNow() || !ldIsPilot()) {
+        clearPilot();
         return;
       }
       var pk = st.turn + "|" + (st.awaitMove ? "m" : "r") + "|" + (st.moveId || 0) + "|" + (st.turns || 0) + "|" + (st.sixes || 0) + "|" + (st.dice || 0);
       if (ldPilotT && ldPilotKey === pk) return;
-      clearTimeout(ldPilotT); ldPilotKey = pk;
+      clearPilot(); ldPilotKey = pk;
       ldPilotT = later(function () {
         ldPilotT = 0; ldPilotKey = "";
-        if (!st || st.paused || st.busy || st.winner || !canActNow() || !ldIsPilot()) return;
+        if (!st || st.paused || st.busy || st.winner || st.pendingNudge || !canActNow() || !ldIsPilot()) return;
         if (st.awaitMove && st.validTokens && st.validTokens.length) {
           var plP = st.players[st.turn], bmP = bestMove(plP, st.validTokens, st.dice);
           ldFlashAndMove(plP, bmP.t, st.dice, st.afkPilot ? "🤖 AFK" : "🤖 PILOT");
         } else if (!st.awaitMove) {
           rollDice("pilot");
         }
-      }, api.dur(st.awaitMove ? 420 : 620));
+      }, api.dur(st.awaitMove ? 320 : 480));
     }
 
     function sendAndMove(tIdx, val) {
-      ldTimer.stop(); clearTimeout(ldPilotT); ldPilotT = 0;
+      ldTimer.stop(); clearPilot();
       st.moveId = Math.max((st.moveId || 0) + 1, Date.now());
       if (rm) {
         rm.lastMoveId = st.moveId;
-        rm.F.updateDoc(rm.ref, {
+        rmUpdate({
           "ld.lastMove": { by: st.turn, tIdx: tIdx, dice: val, id: st.moveId, rollId: st._curRollId || 0 },
           "ld.dice": val
-        }).catch(function () { });
+        }, 2);
       }
       executeTokenMove(st.turn, tIdx, val, true);
     }
@@ -3216,10 +3279,9 @@ function preview(c, cw, t) {
             }
           } else {
             st.afkCount = 0;
-            if (st.afkPilot || autoModeNow() === "pilot") {
+            if (st.afkPilot) {
               st.afkPilot = false;
-              if (autoModeNow() === "pilot") setPref("autoMode", "smart");
-              toast("✋ Manual control", "#f59e0b");
+              toast("✋ Back in control", "#f59e0b");
             }
           }
         } else if (!afterCard && ldCardsOn() && (byBot === "pilot" || st.afkPilot || (ldIsLocal() && curPl && curPl.pilot))) {
@@ -3227,13 +3289,19 @@ function preview(c, cw, t) {
         }
       }
       if (playedCard) {
-        clearTimeout(ldPilotT); ldPilotT = 0; ldTimer.stop();
-        st.busy = true; updateHUD();
-        later(function () { if (st && !st.winner) { st.busy = false; rollDice(byBot, true); } }, Math.round(api.dur(640)));
+        clearPilot(); ldTimer.stop();
+        var cardTurn = st.turn;
+        st.busy = true; armBusyWatch(); updateHUD();
+        later(function () {
+          if (st && !st.winner && st.turn === cardTurn) {
+            st.busy = false; st._busyAt = 0; clearTimeout(ldBusyWatchT); ldBusyWatchT = 0;
+            rollDice(byBot, true);
+          }
+        }, Math.round(api.dur(640)));
         return;
       }
       ldCam.hold = null;
-      clearTimeout(ldPilotT); ldPilotT = 0; ldTimer.stop();
+      clearPilot(); ldTimer.stop();
       var turn = st.turn, usedGold = !!st.force; st._turnSpentCard = usedGold ? { gold: 1 } : null;
       var rngFnL = (!rm && st.rng) ? st.rng : Math.random;
       var finalVal = st.force ? (function () { var f = st.force; st.force = 0; return f; })() : (1 + Math.floor(rngFnL() * 6)), ms = diceThrowDur(rm ? 820 : 1150);
@@ -3241,18 +3309,19 @@ function preview(c, cw, t) {
       if (rm && !st.nudgeArmed) {
         var rEv = Math.max((st.moveId || 0) + 1, Date.now());
         st._curRollId = rEv; rm.lastRollEvId = rEv;
-        rm.F.updateDoc(rm.ref, { "ld.lastRoll": { by: turn, dice: finalVal, id: rEv }, "ld.dice": finalVal }).catch(function () { });
+        rmUpdate({ "ld.lastRoll": { by: turn, dice: finalVal, id: rEv }, "ld.dice": finalVal }, 1);
       }
-      st.busy = true; updateHUD(); playSfx("dice", ldSeatPan(st.players[turn].seat)); vibrate("roll"); kickLoop();
+      st.busy = true; armBusyWatch(); updateHUD(); playSfx("dice", ldSeatPan(st.players[turn].seat)); vibrate("roll"); kickLoop();
       dieVisual(turn, finalVal, ms);
       clearTimeout(diceT);
       diceT = later(function () {
-        if (!st || !st.players[turn]) return;
+        if (!st || !st.players[turn] || st.turn !== turn) return;
         st.dice = finalVal; st.players[turn].lastDice = finalVal; refreshLast(turn);
         var d = dieEl(turn); if (d) { d.classList.remove("land"); void d.offsetWidth; d.classList.add("land"); }
         if (api.getDiceThrow && api.getDiceThrow() === "slam" && size) { spawnRing(size / 2, size / 2, st.players[turn].color, size * 0.24); microShakeEl(q(".lx-bw", host)); vibrate(14); }
         if (ldCardsOn() && st.nudgeArmed && !st.players[turn].bot && !ldIsPilot()) {
           st.nudgeArmed = false;
+          clearTimeout(ldBusyWatchT); ldBusyWatchT = 0;
           ldShowNudge(turn, finalVal);
           return;
         }
@@ -3299,7 +3368,7 @@ function preview(c, cw, t) {
           if (tapPl && tapPl.pilot) { tapPl.pilot = false; toast("✋ " + tapPl.name + " manual", tapPl.color); }
         } else {
           st.afkCount = 0;
-          if (st.afkPilot || autoModeNow() === "pilot") { st.afkPilot = false; if (autoModeNow() === "pilot") setPref("autoMode", "smart"); toast("✋ Manual control", "#f59e0b"); }
+          if (st.afkPilot) { st.afkPilot = false; toast("✋ Back in control", "#f59e0b"); }
         }
         vibrate("select"); sendAndMove(best, st.dice);
       } else vibrate("miss");
@@ -3394,7 +3463,7 @@ function preview(c, cw, t) {
       if (!rm) return;
       clearOnlineRoom("ludo");
       var r = rm, prevSt = st; rm = null; lookEnd(); st = null; gen++; hiddenAnims = []; ldTimer.stop(); clearTimeout(ldPilotT); ldPilotKey = "";
-      clearTimeout(r.wd); clearTimeout(r.syncT);
+      clearTimeout(r.wd); clearTimeout(r.syncT); clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearTimeout(ldNudgeT); ldNudgeT = 0;
       if (r.unsub) r.unsub();
       if (r.spectator && r.F && r.F.deleteField) {
         var du = {}; du["spectators." + r.uid] = r.F.deleteField();
@@ -3550,13 +3619,20 @@ function preview(c, cw, t) {
         if (gs !== rm.lookSig) { rm.lookSig = gs; a.applyLook(g.theme); }
       }
     }
-    function reconcileOnlineLd() {
-      if (!rm || !st || st.winner || st.busy || (rm.pending && rm.pending.length)) return;
+    function reconcileOnlineLd(force) {
+      if (!rm || !st || st.winner) return;
+      if (!force && (st.busy || (rm.pending && rm.pending.length))) return;
       var d = rm.data, ld = d && d.ld;
       if (!d || d.status !== "playing" || !ld) return;
       var latestId = Math.max(rm.lastMoveId || 0, rm.lastSkipId || 0);
-      if ((ld.moveId || 0) < latestId && (ld.turns || 0) <= (st.turns || 0)) return;
-      if (st.waitSyncId && ((ld.moveId || 0) >= st.waitSyncId || (ld.turns || 0) > (st.turns || 0))) { st.waitSyncId = 0; clearTimeout(rm.syncT); }
+      var myTurnInDoc = st.players[ld.turn] && st.players[ld.turn].uid === rm.uid;
+      if (!force && (ld.moveId || 0) < latestId && (ld.turns || 0) <= (st.turns || 0) && !(ld.turn !== st.turn && myTurnInDoc)) return;
+      if (force) {
+        st.busy = false; st._busyAt = 0; st.awaitMove = false; st.validTokens = []; st.pendingNudge = null;
+        clearTimeout(ldNudgeT); ldNudgeT = 0; clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearPilot();
+        var oldNb = host && q(".lx-nudge-bar", host); if (oldNb) oldNb.remove();
+      }
+      if (st.waitSyncId && (force || (ld.moveId || 0) >= st.waitSyncId || (ld.turns || 0) > (st.turns || 0) || myTurnInDoc)) { st.waitSyncId = 0; clearTimeout(rm.syncT); }
       st.turn = ld.turn; st.sixes = ld.sixes || 0;
       if (ld.turns != null) st.turns = ld.turns;
       if (ld.suddenActive != null) {
@@ -3589,15 +3665,23 @@ function preview(c, cw, t) {
       st.dice = skL.dice; st.players[skL.by].lastDice = skL.dice;
       st.waitSyncId = skL.id || 0;
       clearTimeout(rm.syncT);
-      rm.syncT = setTimeout(function () { if (st && st.waitSyncId === (skL.id || 0)) { st.waitSyncId = 0; reconcileOnlineLd(); updateHUD(); } }, 6500);
+      rm.syncT = setTimeout(function () {
+        if (st && st.waitSyncId === (skL.id || 0)) {
+          st.waitSyncId = 0;
+          if (st.turn === skL.by && (skL.reason === "burn" || skL.dice !== 6)) {
+            st.turn = finNext(st, skL.by); st.sixes = 0;
+          }
+          reconcileOnlineLd(true); updateHUD();
+        }
+      }, 4000);
       var alreadySpunS = !!(skL.rollId && rm.rolledId === skL.rollId);
       var rms = (document.hidden || alreadySpunS) ? 60 : api.dur(480);
-      st.busy = true; updateHUD();
+      st.busy = true; armBusyWatch(); updateHUD();
       if (!alreadySpunS) { dieVisual(skL.by, skL.dice, rms); playSfx("dice", ldSeatPan(st.players[skL.by].seat)); }
-      if (skL.reason === "burn") { toast("3 SIXES 💨", "#64748b"); }
+      if (skL.reason === "burn") { toast("3 SIXES 💨", "#64748b"); playVoice("burn", ldSeatPan(st.players[skL.by].seat), { priority: true }); }
       later(function () {
         if (!st || !rm) return;
-        st.busy = false;
+        st.busy = false; st._busyAt = 0; clearTimeout(ldBusyWatchT); ldBusyWatchT = 0;
         if (rm.pendingFinish) {
           var pfS = rm.pendingFinish; rm.pendingFinish = null;
           applyOnlineLdFinish(pfS);
@@ -3608,7 +3692,13 @@ function preview(c, cw, t) {
           if (nxt._skip) playRemoteLdSkip(nxt);
           else playRemoteLdMove(nxt);
         } else {
-          reconcileOnlineLd();
+          if (st.turn === skL.by && (skL.reason === "burn" || skL.dice !== 6)) {
+            var docLd = rm.data && rm.data.ld;
+            if (!docLd || (docLd.moveId || 0) < (skL.id || 0)) {
+              st.turn = finNext(st, skL.by); st.sixes = 0;
+            }
+          }
+          reconcileOnlineLd(false);
           updateHUD();
         }
       }, rms + 60);
@@ -3621,8 +3711,8 @@ function preview(c, cw, t) {
       st.sixes = mvD === 6 ? ((st.sixes || 0) + 1) : 0;
       st.waitSyncId = mv.id || 0;
       clearTimeout(rm.syncT);
-      rm.syncT = setTimeout(function () { if (st && st.waitSyncId === (mv.id || 0)) { st.waitSyncId = 0; reconcileOnlineLd(); updateHUD(); } }, 6500);
-      st.busy = true; updateHUD();
+      rm.syncT = setTimeout(function () { if (st && st.waitSyncId === (mv.id || 0)) { st.waitSyncId = 0; reconcileOnlineLd(true); updateHUD(); } }, 4000);
+      st.busy = true; armBusyWatch(); updateHUD();
       var alreadySpun = !!(mv.rollId && rm.rolledId === mv.rollId);
       var rms = (document.hidden || alreadySpun) ? 60 : api.dur(520);
       if (!alreadySpun) { playSfx("dice", ldSeatPan(st.players[actorIdx].seat)); dieVisual(actorIdx, mvD, rms); }
@@ -3683,7 +3773,6 @@ function preview(c, cw, t) {
             var initStats = Array.isArray(ld.caps) ? pls.map(function (_, si0) { return { cap: ld.caps[si0] | 0, lost: 0, six: 0, home: 0, moves: 0 }; }) : [];
             st = { round: ldRound, onlineCards: !!ld.powerCards, cratesOn: !!ld.cratesOn, crates: Array.isArray(ld.crates) ? ld.crates.slice() : [], teams: useTeams, rush: !!ld.rush, bounty: !!ld.bounty, capUnlock: !!ld.capUnlock, blockade: !!ld.blockade, suddenDeath: !!ld.suddenDeath, suddenActive: !!ld.suddenActive, revenge: !!(ld.revengeOn != null ? ld.revengeOn : d.revenge), lastStand: !!ld.lastStand, noMercy: !!ld.noMercy, starWarp: !!ld.starWarp, shieldSwap: !!ld.shieldSwap, fogYard: !!ld.fogYard, teamSwaps: Array.isArray(ld.teamSwaps) ? ld.teamSwaps.slice() : [1, 1], turns: ld.turns || 0, players: pls, stats: initStats, t0: Date.now(), turn: ld.turn || 0, dice: ld.dice || 6, sixes: ld.sixes || 0, moveId: Math.max(ld.moveId || 0, (ld.lastMove && ld.lastMove.id) || 0, (ld.lastSkip && ld.lastSkip.id) || 0), busy: false, awaitMove: false, validTokens: [], winner: null, msg: ld.msg || "" };
             gen++; hiddenAnims = []; clearTimeout(rm.syncT); rm.lastMoveId = (ld.lastMove && ld.lastMove.id) || 0; rm.lastSkipId = (ld.lastSkip && ld.lastSkip.id) || 0; rm.lastRollEvId = (ld.lastRoll && ld.lastRoll.id) || 0; rm.lastCardId = (ld.lastCard && ld.lastCard.id) || 0; rm.rolledId = 0; rm.toCounts = {}; rm.pending = []; rm.pendingFinish = null;
-            if (ldRound === 1 && C.P.autoMode === "pilot") setPref("autoMode", "smart");
             particles = []; view = "game"; render();
           }
           armWatch(ld.turn || 0, JSON.stringify([ld.turn, ld.tokens, ld.lastMove && ld.lastMove.id]));
@@ -3752,15 +3841,22 @@ function preview(c, cw, t) {
             var rev = remoteEvs[revI];
             if (st.busy) {
               rm.pending = rm.pending || [];
-              rm.pending.push(rev);
+              if (!rm.pending.some(function (x) { return x && x.id === rev.id; })) rm.pending.push(rev);
             } else if (rev._skip) {
               playRemoteLdSkip(rev);
             } else {
               playRemoteLdMove(rev);
             }
           }
-          if (!hadNewEv && !st.busy && (!st.awaitMove || ld.turn !== st.turn) && ((ld.moveId || 0) >= Math.max(rm.lastMoveId || 0, rm.lastSkipId || 0) || (ld.turns || 0) > (st.turns || 0))) {
-            if (st.waitSyncId && ((ld.moveId || 0) >= st.waitSyncId || (ld.turns || 0) > (st.turns || 0))) { st.waitSyncId = 0; clearTimeout(rm.syncT); }
+          var turnAdvancedDoc = (ld.turn !== st.turn) && ((ld.turns || 0) > (st.turns || 0) || (ld.moveId || 0) >= Math.max(rm.lastMoveId || 0, rm.lastSkipId || 0));
+          if (!hadNewEv && turnAdvancedDoc && (st.pendingNudge || (st.busy && st._busyAt && (Date.now() - st._busyAt) > 4200))) {
+            clearTimeout(ldNudgeT); ldNudgeT = 0; clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearPilot();
+            st.busy = false; st._busyAt = 0; st.awaitMove = false; st.validTokens = []; st.pendingNudge = null;
+            var oldNb2 = host && q(".lx-nudge-bar", host); if (oldNb2) oldNb2.remove();
+          }
+          var isMyActiveRoll = st.players[st.turn] && st.players[st.turn].uid === rm.uid && st._curRollId && (ld.moveId || 0) < st._curRollId && ld.turn === st.turn;
+          if (!hadNewEv && !st.busy && !st.pendingNudge && !isMyActiveRoll && (!st.awaitMove || ld.turn !== st.turn) && ((ld.moveId || 0) >= Math.max(rm.lastMoveId || 0, rm.lastSkipId || 0) || (ld.turns || 0) > (st.turns || 0) || (ld.turn !== st.turn && st.players[ld.turn] && st.players[ld.turn].uid === rm.uid))) {
+            if (st.waitSyncId && ((ld.moveId || 0) >= st.waitSyncId || (ld.turns || 0) > (st.turns || 0) || (st.players[ld.turn] && st.players[ld.turn].uid === rm.uid))) { st.waitSyncId = 0; clearTimeout(rm.syncT); }
             var prevT = st.turn;
             st.awaitMove = false; st.validTokens = [];
             st.turn = ld.turn; st.sixes = ld.sixes || 0;
@@ -4024,9 +4120,21 @@ function preview(c, cw, t) {
       h += '<div class="arc-lobby">' + rejoinBannerHTML("ld", "ludo") + brBan + ldResumeHTML();
       h += profileHTML();
 
+      /* QUICK START: 1-Tap Friendly Setup Presets */
+      var isQs1v1 = m === "ai" && cfg.count === 2 && cfg.turbo && !cfg.showcase;
+      var isQs4p = m === "local" && cfg.count === 4 && !cfg.teams && !cfg.showcase;
+      var isQs2v2 = m !== "online" && m !== "tourn" && cfg.count === 4 && cfg.teams && !cfg.showcase;
+      var isQsNet = m === "online";
+      h += '<div class="arc-qs lx-enter" style="animation-delay:.03s"><div class="arc-qs-hd"><span>⚡ Quick Start</span><small>1-tap setup</small></div><div class="arc-qs-grid">' +
+        '<button type="button" class="arc-qs-btn' + (isQs1v1 ? " on" : "") + '" data-ld="qpreset" data-k="1v1" style="--qc:#f59e0b;--qc2:#ea580c;--qsh:#b45309"><i>⚡</i><b>1v1 Turbo</b><span>vs Bot · 2P</span></button>' +
+        '<button type="button" class="arc-qs-btn' + (isQs4p ? " on" : "") + '" data-ld="qpreset" data-k="party4" style="--qc:#10b981;--qc2:#059669;--qsh:#047857"><i>🎉</i><b>4P Party</b><span>Same phone</span></button>' +
+        '<button type="button" class="arc-qs-btn' + (isQs2v2 ? " on" : "") + '" data-ld="qpreset" data-k="teams2v2" style="--qc:#3b82f6;--qc2:#4f46e5;--qsh:#1d4ed8"><i>🤝</i><b>2v2 Teams</b><span>Co-op 4P</span></button>' +
+        '<button type="button" class="arc-qs-btn' + (isQsNet ? " on" : "") + '" data-ld="qpreset" data-k="online" style="--qc:#ec4899;--qc2:#8b5cf6;--qsh:#9d174d"><i>🌐</i><b>Online</b><span>Friends</span></button>' +
+        '</div></div>';
+
       /* DECK 1: Core Match Setup (Mode, Tokens, Bot Level, Players, Match Style) */
       h += '<div class="arc-deck arc-core lx-enter" style="animation-delay:.06s">';
-      h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Game Mode</span></div>';
+      h += '<div class="arc-sec-hd"><span class="arc-step">1</span><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Mode &amp; Players</span></div>';
       h += '<div class="lx-g2 arc-mgrid">' + [
         ["ai", "bot", "vs Bots", "Solo arcade", "#3b82f6", "#4f46e5", "#1d4ed8"],
         ["local", "users", "Pass & Play", "Same phone", "#10b981", "#059669", "#047857"],
@@ -4077,8 +4185,8 @@ function preview(c, cw, t) {
 
       h += '<div class="arc-deck arc-twists' + (cfg.advOpen ? " open" : "") + ' lx-enter" style="animation-delay:.1s">';
       h += '<button type="button" class="arc-acc-hd" data-ld="tog_adv" aria-expanded="' + (cfg.advOpen ? "true" : "false") + '">' +
-        '<span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ec4899">🔥</span>' +
-        '<span class="arc-acc-t"><b>Arcade &amp; House Rules' + (m === "online" ? ' · Host' : '') + '</b><span class="arc-chips">' + ldChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
+        '<span class="arc-step">2</span><span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ec4899">🔥</span>' +
+        '<span class="arc-acc-t"><b>Rules &amp; Twists' + (m === "online" ? ' · Host' : ' · Optional') + '</b><span class="arc-chips">' + ldChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
         '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
 
       if (cfg.advOpen) {
@@ -4113,7 +4221,7 @@ function preview(c, cw, t) {
       /* DECK 3: Seats / Online Room + Giant 3D Arcade Play Button */
       h += '<div class="arc-deck arc-seats lx-enter" style="animation-delay:.14s">';
       if (m === "online") {
-        h += '<div class="arc-sec-hd"><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
+        h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
         h += '<input class="lx-in arc-in" type="text" maxlength="14" data-ld-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
         h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-ld="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
         h += '<div class="arc-join-row"><input id="ld-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
@@ -4125,7 +4233,7 @@ function preview(c, cw, t) {
         h += '<div style="margin-top:12px"><button type="button" class="lx-cta arc-go arc-go-show" data-ld="start">' + ico("tv") + 'WATCH 4-BOT SHOWCASE (2×)</button></div>';
       } else {
         var nCntL = m === "tourn" ? 4 : cfg.count, seatsL = m === "tourn" ? [0, 1, 2, 3] : seats, canMixL = m === "tourn" || m === "local";
-        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Pieces') + '</span></span>' +
+        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Ready') + '</span></span>' +
           '<span class="cp-mix-row"><button type="button" class="cp-mix arc-mix" data-ld="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix arc-mix" data-ld="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div>';
         h += '<div class="arc-seat-tip">Tap a piece to customize colour, shape &amp; avatar</div><div class="lx-g2">';
         for (i = 0; i < nCntL; i++) {
@@ -4149,7 +4257,16 @@ function preview(c, cw, t) {
         }
         h += '<div style="margin-top:14px"><button type="button" class="lx-cta arc-go' + (m === "tourn" ? " arc-go-cup" : "") + '" data-ld="start">' + ico(m === "tourn" ? "trophy" : "play") + (m === "tourn" ? 'BUILD 4P BRACKET' : 'PLAY NOW') + '</button></div>';
       }
-      h += '</div></div></div>';
+      h += '</div>';
+      if (m !== "online") {
+        var ldModeNm = cfg.showcase && m !== "tourn" ? "📺 4-Bot 2×" : (m === "tourn" ? "🏆 4P Cup" : (m === "local" ? "👥 Pass & Play" : "🤖 vs Bots"));
+        var ldSubD = (m === "tourn" ? "4P Knockout" : (cfg.count + "P" + (cfg.count === 4 && cfg.teams ? " · 2v2 Teams" : ""))) + " · " + (cfg.turbo ? "⚡ Turbo" : "🏁 Classic") + (ldChips.length && ldChips[0][0] !== "Classic Rules" ? (" · " + ldChips.length + " twist" + (ldChips.length > 1 ? "s" : "")) : "");
+        var ldBtnCls = cfg.showcase && m !== "tourn" ? " show" : (m === "tourn" ? " cup" : "");
+        var ldBtnTxt = cfg.showcase && m !== "tourn" ? "WATCH 2×" : (m === "tourn" ? "BUILD CUP" : "PLAY NOW");
+        h += '<div class="arc-dock"><div class="arc-dock-info"><div class="arc-dock-t">' + ldModeNm + '</div><div class="arc-dock-s">' + ldSubD + '</div></div>' +
+          '<button type="button" class="arc-dock-go' + ldBtnCls + '" data-ld="start">' + ico(m === "tourn" ? "trophy" : (cfg.showcase ? "tv" : "play")) + ldBtnTxt + '</button></div>';
+      }
+      h += '</div></div>';
       host.innerHTML = h; icons(); paintPiecePickers(host); paintAvatarPickers(host);
     }
 
@@ -4392,6 +4509,16 @@ function preview(c, cw, t) {
           else if (a === "diff") { cfg.diff = k; try { localStorage.setItem("iti_ld_diff", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "count") { cfg.count = +k; playSfx("click"); renderSetup(); }
           else if (a === "pick") { cfg.pick = cfg.pick === +k ? null : +k; playSfx("click"); renderSetup(); }
+          else if (a === "cpclose") { cfg.pick = null; playSfx("click"); renderSetup(); }
+          else if (a === "qpreset") {
+            cfg.showcase = false; cfg.pick = null;
+            if (k === "1v1") { cfg.mode = "ai"; cfg.count = 2; cfg.turbo = true; cfg.teams = false; cfg.names = ["You", "Bot 1", "Bot 2", "Bot 3"]; }
+            else if (k === "party4") { cfg.mode = "local"; cfg.count = 4; cfg.turbo = false; cfg.teams = false; cfg.localBots = [false, false, false, false]; cfg.names = [0, 1, 2, 3].map(seatName); }
+            else if (k === "teams2v2") { cfg.mode = "ai"; cfg.count = 4; cfg.turbo = true; cfg.teams = true; cfg.names = ["You", "Bot 1", "Bot 2", "Bot 3"]; }
+            else if (k === "online") { cfg.mode = "online"; }
+            playSfx("home"); renderSetup();
+            if (k === "online") { var sEl = host.querySelector(".arc-seats"); if (sEl && sEl.scrollIntoView) sEl.scrollIntoView({ behavior: "smooth", block: "center" }); }
+          }
           else if (a === "qcolor" && cfg.pick != null) {
             var qi = +b.getAttribute("data-qi"), effC0 = cfg.mode === "tourn" ? 4 : cfg.count, sm0 = cfg.mode === "tourn" ? [0, 1, 2, 3] : seatMap(cfg.count);
             if (cfg.mode !== "tourn" && cfg.pick === 0 && qi >= 0 && qi < 4) {
@@ -4701,7 +4828,7 @@ function preview(c, cw, t) {
           resizeBound = true;
           var rt = 0;
           window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (view === "game" && C.P.tab === "ludo") resizeBoard(); }, 120); });
-          function onResume() { if (document.hidden) flushHiddenAnims(); if (st && view === "game" && (rm || C.P.tab === "ludo")) updateHUD(); if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "ludo") return; resizeBoard(); kickLoop(); setTimeout(function () { if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "ludo") return; resizeBoard(); kickLoop(); }, 250); }
+          function onResume() { if (document.hidden) flushHiddenAnims(); else checkBusyRecovery(); if (st && view === "game" && (rm || C.P.tab === "ludo")) updateHUD(); if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "ludo") return; resizeBoard(); kickLoop(); setTimeout(function () { if (document.hidden || !cv || !st || view !== "game" || C.P.tab !== "ludo") return; resizeBoard(); kickLoop(); }, 250); }
           document.addEventListener("visibilitychange", onResume);
           window.addEventListener("pageshow", onResume);
           window.addEventListener("focus", onResume);

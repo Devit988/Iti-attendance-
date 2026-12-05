@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.16 (A-to-Z Audit: Camera Zoom Stability + Board Shake/Fade Fix + Pause FX Freeze + Podium Fit + Full Studio Sync · (Grand Victory Scene + Royal Goal Tile + Podium Cluster · Ludo Card-Cast Callout Above Flying Card — Zero Toast Overlap + Dedicated Multi-Sprite Mystery Box PNGs for Ludo & Snakes & Ladders + Full-Frame Power Cards)
+/*! ITI CONNECT — Arena Games v5.11.18 (True Stereo Spatial Audio Engine + 6 New Stereo Music Tracks, 6 Stereo Sound Packs, 3 Stereo Ladder & 3 Stereo Snake SFX + Spatial Panning for Ludo & Snakes & Ladders)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -64,28 +64,30 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   ];
 
   var SFX_PACKS = [
-    ["arcade", "Arcade"], ["soft", "Soft Zen"], ["retro", "8-Bit"], ["crystal", "Crystal"], ["wood", "Wood Tap"], ["scifi", "Sci-Fi"],
+    ["arcade", "Arcade"], ["velvet", "✨ Velvet"], ["glass", "🥂 Glass"], ["cyber", "⚡ Cyber Stereo"], ["zenbell", "🔔 Singing Bowl"],
+    ["soft", "Soft Zen"], ["retro", "8-Bit"], ["crystal", "Crystal"], ["wood", "Wood Tap"], ["scifi", "Sci-Fi"],
     ["harp", "Harp"], ["toy", "Toy Piano"],
-    ["royal", "Royal Bell"], ["marimba", "Marimba"], ["tabla", "Tabla"],
-    ["jungle", "Bamboo"], ["bubble", "Bubble"], ["cartoon", "Boing"], ["spooky", "Spooky"]
+    ["sitar", "🪕 Sitar Pluck"], ["royal", "Royal Bell"], ["marimba", "Marimba"], ["tabla", "Tabla"],
+    ["raindrop", "💧 Raindrop"], ["jungle", "Bamboo"], ["bubble", "Bubble"], ["cartoon", "Boing"], ["spooky", "Spooky"]
   ];
-  /* which packs each game offers (the first 8 are shared, the rest are exclusive to one game) */
-  var SFX_LUDO_IDS = ["arcade", "soft", "retro", "crystal", "wood", "scifi", "harp", "toy", "royal", "marimba", "tabla"];
-  var SFX_SNAKE_IDS = ["arcade", "soft", "retro", "crystal", "wood", "scifi", "harp", "toy", "jungle", "bubble", "cartoon", "spooky"];
-  var LADDER_SFX = [["classic", "🎵 Classic"], ["harp", "🪕 Harp Run"], ["xylo", "🎹 Xylophone"], ["bamboo", "🎋 Bamboo"], ["magic", "✨ Magic"], ["boing", "🌀 Spring"], ["whoosh", "💨 Whoosh"], ["fanfare", "🎺 Fanfare"]];
-  var SNAKE_SFX = [["classic", "🐍 Classic"], ["hiss", "💨 Hiss"], ["cartoon", "🤪 Cartoon"], ["horror", "👻 Horror"], ["growl", "🐯 Growl"], ["gulp", "🫧 Gulp"], ["sting", "🎻 Sting"], ["zap", "⚡ Zap"]];
+  /* which packs each game offers (shared stereo packs first, followed by game-exclusive packs) */
+  var SFX_LUDO_IDS = ["velvet", "glass", "cyber", "zenbell", "sitar", "arcade", "soft", "retro", "crystal", "wood", "scifi", "harp", "toy", "royal", "marimba", "tabla"];
+  var SFX_SNAKE_IDS = ["velvet", "glass", "cyber", "zenbell", "raindrop", "arcade", "soft", "retro", "crystal", "wood", "scifi", "harp", "toy", "jungle", "bubble", "cartoon", "spooky"];
+  var LADDER_SFX = [["classic", "🎵 Classic"], ["crystal", "💎 Crystal Run"], ["flute", "🪈 Flute Ascent"], ["cyber", "🚀 Warp Boost"], ["harp", "🪕 Harp Run"], ["xylo", "🎹 Xylophone"], ["bamboo", "🎋 Bamboo"], ["magic", "✨ Magic"], ["boing", "🌀 Spring"], ["whoosh", "💨 Whoosh"], ["fanfare", "🎺 Fanfare"]];
+  var SNAKE_SFX = [["classic", "🐍 Classic"], ["thunder", "⛈️ Thunder"], ["venom", "☣️ Acid Venom"], ["shadow", "🌑 Phantom"], ["hiss", "💨 Hiss"], ["cartoon", "🤪 Cartoon"], ["horror", "👻 Horror"], ["growl", "🐯 Growl"], ["gulp", "🫧 Gulp"], ["sting", "🎻 Sting"], ["zap", "⚡ Zap"]];
 
   var MUS_TRACKS = [
     ["auto", "Auto ★"],
+    ["oceanwaves", "🌊 Ocean Breeze"], ["bansuri", "🪈 Bamboo Flute"], ["neonpulse", "🌃 Neon Pulse"], ["campfire", "🔥 Campfire"], ["stargaze", "🌠 Stargaze 8D"], ["bhangra", "🥁 Royal Dhol"],
     ["velvet", "✨ Velvet Keys"], ["kalimba", "🪵 Kalimba"], ["sakura", "🌸 Sakura Harp"], ["sunset", "🌅 Sunset"], ["aurora", "🌌 Aurora"], ["rainy", "🌧️ Rainy Café"], ["sitarglow", "🪕 Sitar Glow"], ["marimba", "🌴 Coral Marimba"],
     ["palace", "🏰 Palace"], ["festival", "🎉 Festival"], ["mehfil", "🪘 Mehfil"], ["carnival", "🎪 Carnival"], ["baroque", "🎼 Baroque"], ["bazaar", "🛍️ Bazaar"], ["holi", "🎨 Holi"],
     ["jungle", "🌴 Jungle"], ["serpent", "🐍 Serpent"], ["cobra", "🪈 Charmer"], ["swamp", "🐸 Swamp"], ["temple", "🛕 Temple"], ["stealth", "🌙 Night Hunt"], ["monsoon", "🌧️ Monsoon"],
     ["chill", "☕ Lofi"], ["epic", "⚔️ Epic"], ["arcade", "🕹️ Arcade"], ["zen", "🧘 Zen"], ["space", "🚀 Space"], ["synthwave", "🌆 Synthwave"], ["jazz", "🎷 Jazz"], ["musicbox", "🎁 Music Box"], ["tropical", "🥥 Tropical"], ["folk", "🎸 Folk"]
   ];
-  var MUS_NEW_IDS = ["velvet", "kalimba", "sakura", "sunset", "aurora", "rainy", "sitarglow", "marimba"];
+  var MUS_NEW_IDS = ["oceanwaves", "bansuri", "neonpulse", "campfire", "stargaze", "bhangra", "velvet", "kalimba", "sakura", "sunset", "aurora", "rainy", "sitarglow", "marimba"];
   var MUS_SHARED_IDS = ["chill", "epic", "arcade", "zen", "space", "synthwave", "jazz", "musicbox", "tropical", "folk"];
-  var MUS_LUDO_IDS = ["velvet", "kalimba", "sitarglow", "sakura", "sunset", "rainy", "aurora", "marimba", "palace", "festival", "mehfil", "carnival", "baroque", "bazaar", "holi"].concat(MUS_SHARED_IDS);
-  var MUS_SNAKE_IDS = ["kalimba", "marimba", "sakura", "aurora", "rainy", "velvet", "sunset", "sitarglow", "jungle", "serpent", "cobra", "swamp", "temple", "stealth", "monsoon"].concat(MUS_SHARED_IDS);
+  var MUS_LUDO_IDS = ["oceanwaves", "bansuri", "bhangra", "neonpulse", "campfire", "stargaze", "velvet", "kalimba", "sitarglow", "sakura", "sunset", "rainy", "aurora", "marimba", "palace", "festival", "mehfil", "carnival", "baroque", "bazaar", "holi"].concat(MUS_SHARED_IDS);
+  var MUS_SNAKE_IDS = ["oceanwaves", "bansuri", "stargaze", "neonpulse", "campfire", "bhangra", "kalimba", "marimba", "sakura", "aurora", "rainy", "velvet", "sunset", "sitarglow", "jungle", "serpent", "cobra", "swamp", "temple", "stealth", "monsoon"].concat(MUS_SHARED_IDS);
   function pairsOf(list, ids, withAuto) { var o = withAuto ? [list[0]] : []; ids.forEach(function (id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) o.push(list[i]); }); return o; }
   var SND = {
     tracks: MUS_TRACKS, tracksLudo: pairsOf(MUS_TRACKS, MUS_LUDO_IDS, true), tracksSnakes: pairsOf(MUS_TRACKS, MUS_SNAKE_IDS, true),
@@ -128,7 +130,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 80, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true,
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true,
     diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal",
     sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
@@ -1293,6 +1295,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
       if (typeof s.monsterSnakes === "boolean") p.monsterSnakes = s.monsterSnakes;
       if (typeof s.audioDyn === "boolean") p.audioDyn = s.audioDyn;
+      if (s.stereo === "mono" || s.stereo === "normal" || s.stereo === "wide") p.stereo = s.stereo;
       if (typeof s.autoRotate === "boolean") p.autoRotate = s.autoRotate;
       if (typeof s.wakeLock === "boolean") p.wakeLock = s.wakeLock;
       if (typeof s.backGuard === "boolean") p.backGuard = s.backGuard;
@@ -1985,21 +1988,106 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       "</svg>";
   }
 
-  /* ---------- sound (AudioContext synth with 3 sound packs) ---------- */
-  var AC = null, MASTER = null, MUSIC = null;
-  function volGain() { var v = +P.volume; if (!(v >= 0)) v = 80; return 2 * Math.min(100, v) / 100; }
+  /* ---------- stereo studio sound & music engine (v5.11.18) ---------- */
+  var AC = null, MASTER = null, MUSIC = null, SFX_REV = null, SFX_REV_GAIN = null, SFX_IR = null;
+  function stereoWidth() { return P.stereo === "mono" ? 0 : (P.stereo === "normal" ? 0.68 : 1); }
+  function clampPan(p) {
+    var v = (+p || 0) * stereoWidth();
+    return v > 0.92 ? 0.92 : (v < -0.92 ? -0.92 : v);
+  }
+  function panFromX(x, w) {
+    if (!(w > 0)) return 0;
+    var u = ((+x || 0) / w) * 2 - 1;
+    if (u > 1) u = 1; else if (u < -1) u = -1;
+    return u * 0.82;
+  }
+  function createPannerNode(a, pan) {
+    var ep = clampPan(pan);
+    if (Math.abs(ep) < 0.015) return null;
+    try {
+      if (a.createStereoPanner) {
+        var sp = a.createStereoPanner();
+        sp.pan.value = ep;
+        return sp;
+      }
+      if (a.createPanner) {
+        var pn = a.createPanner();
+        pn.panningModel = "equalpower";
+        pn.setPosition(ep, 0, Math.sqrt(Math.max(0.01, 1 - ep * ep)));
+        return pn;
+      }
+    } catch (e) { }
+    return null;
+  }
+  function getSfxIR(a) {
+    if (SFX_IR && SFX_IR.sampleRate === a.sampleRate) return SFX_IR;
+    var sr = a.sampleRate, len = Math.floor(sr * 0.48), buf = a.createBuffer(2, len, sr);
+    var erL = Math.floor(sr * 0.011), erR = Math.floor(sr * 0.017);
+    for (var ch0 = 0; ch0 < 2; ch0++) {
+      var dat = buf.getChannelData(ch0), lp = 0, er = ch0 ? erR : erL;
+      for (var i = 0; i < len; i++) {
+        var u = i / len, env = Math.pow(1 - u, 3.4) * (i < 64 ? i / 64 : 1);
+        var w = Math.random() * 2 - 1;
+        lp = lp * 0.48 + w * 0.52;
+        var val = lp * env * 0.42;
+        if (i === er) val += 0.32;
+        else if (i === er + Math.floor(sr * 0.019)) val -= 0.18;
+        dat[i] = val;
+      }
+    }
+    return (SFX_IR = buf);
+  }
+  function volGain() { var v = +P.volume; if (!(v >= 0)) v = 80; return 1.95 * Math.min(100, v) / 100; }
   function setVolume(v) {
     v = Math.max(0, Math.min(100, Math.round(+v) || 0));
     P.volume = v; savePrefs();
-    if (MASTER) { try { MASTER.gain.value = volGain(); } catch (e) { } }
+    if (MASTER && AC) { try { MASTER.gain.setTargetAtTime(volGain(), AC.currentTime, 0.02); } catch (e) { MASTER.gain.value = volGain(); } }
     return v;
   }
   function audio() {
     if (AC) return AC;
     var C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
-    try { AC = new C(); MASTER = AC.createGain(); MASTER.gain.value = volGain(); /* 80% = 1.6 (was 0.5); limiter below prevents clipping */ var LIM = AC.createDynamicsCompressor(); LIM.threshold.value = -10; LIM.knee.value = 12; LIM.ratio.value = 8; LIM.attack.value = 0.003; LIM.release.value = 0.15; MASTER.connect(LIM); MUSIC = AC.createGain(); MUSIC.gain.value = 0; MUSIC.connect(LIM); LIM.connect(AC.destination); } catch (e) { AC = null; }
+    try {
+      AC = new C();
+      /* Master studio bus: sub-rumble highpass -> subtle warmth & air -> transparent soft limiter */
+      var LIM = AC.createDynamicsCompressor();
+      LIM.threshold.value = -9.5; LIM.knee.value = 14; LIM.ratio.value = 7; LIM.attack.value = 0.003; LIM.release.value = 0.14;
+      var HP = AC.createBiquadFilter(); HP.type = "highpass"; HP.frequency.value = 32;
+      var WARM = AC.createBiquadFilter(); WARM.type = "lowshelf"; WARM.frequency.value = 160; WARM.gain.value = 1.8;
+      var AIR = AC.createBiquadFilter(); AIR.type = "highshelf"; AIR.frequency.value = 5800; AIR.gain.value = 1.6;
+      HP.connect(WARM); WARM.connect(AIR); AIR.connect(LIM); LIM.connect(AC.destination);
+
+      MASTER = AC.createGain(); MASTER.gain.value = volGain();
+      MASTER.connect(HP);
+
+      /* Dedicated short stereo room ambience bus for SFX */
+      try {
+        SFX_REV = AC.createGain(); SFX_REV.gain.value = 1;
+        var sConv = AC.createConvolver(); sConv.buffer = getSfxIR(AC);
+        var sLP = AC.createBiquadFilter(); sLP.type = "lowpass"; sLP.frequency.value = 4400;
+        SFX_REV_GAIN = AC.createGain(); SFX_REV_GAIN.gain.value = 0.22 * (0.35 + 0.65 * stereoWidth());
+        SFX_REV.connect(sConv); sConv.connect(sLP); sLP.connect(SFX_REV_GAIN); SFX_REV_GAIN.connect(MASTER);
+      } catch (e) { SFX_REV = null; SFX_REV_GAIN = null; }
+
+      MUSIC = AC.createGain(); MUSIC.gain.value = 0;
+      MUSIC.connect(HP);
+    } catch (e) { AC = null; }
     return AC;
+  }
+  function syncStereoNodes() {
+    if (!AC) return;
+    var sw = stereoWidth(), now = AC.currentTime;
+    try {
+      if (SFX_REV_GAIN) SFX_REV_GAIN.gain.setTargetAtTime(0.22 * (0.35 + 0.65 * sw), now, 0.05);
+      if (musDelOutL && musDelOutR) {
+        var delWet = sw > 0 ? (0.28 + 0.08 * sw) : 0;
+        musDelOutL.gain.setTargetAtTime(delWet, now, 0.05);
+        musDelOutR.gain.setTargetAtTime(delWet, now, 0.05);
+      }
+      if (musDelMono) musDelMono.gain.setTargetAtTime(sw > 0 ? 0 : 0.18, now, 0.05);
+      if (musDelCross) musDelCross.gain.setTargetAtTime(sw > 0 ? 0.30 : 0.22, now, 0.05);
+    } catch (e) { }
   }
   function unlockAudio() {
     var a = audio();
@@ -2010,12 +2098,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       } catch (e) { }
     }
   }
-  /* background music: lush stereo WebAudio studio engine (warm EQ + reverb + dotted-8th echo + lookahead clock) */
-  var musT = 0, musStep = 0, musNextAt = 0, musBus = null, musRevSend = null, musDelSend = null, musBusNodes = null, musIR = null, musNoise = null, lastBarAt = 0;
+  /* background music: lush stereo WebAudio studio engine (warm EQ + stereo hall reverb + ping-pong dotted-8th delay + stereo unison pads + lookahead clock) */
+  var musT = 0, musStep = 0, musNextAt = 0, musBus = null, musRevSend = null, musDelSend = null, musBusNodes = null, musIR = null, musNoise = null, stereoNoise = null, lastBarAt = 0;
+  var musDelL = null, musDelR = null, musDelOutL = null, musDelOutR = null, musDelMono = null, musDelCross = null;
   var MUS_CH = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 196, 246.94]];
   var musPrevUntil = 0;
   function musPrev() { return Date.now() < musPrevUntil; }
-  function musicGain() { var m = +P.music || 0; if (!m && musPrev()) m = 42; return 1.5 * Math.min(100, m) / 100; }
+  function musicGain() { var m = +P.music || 0; if (!m && musPrev()) m = 48; return 1.5 * Math.min(100, m) / 100; }
   function gameKey() { return P.tab === "snakes" ? "S" : (P.tab === "ludo" ? "L" : ""); }
   function trackNow() {
     var g = gameKey(), v = g ? P["track" + g] : P.track;
@@ -2030,14 +2119,18 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
   function getMusIR(a) {
     if (musIR && musIR.sampleRate === a.sampleRate) return musIR;
-    var sr = a.sampleRate, len = Math.floor(sr * 1.9), buf = a.createBuffer(2, len, sr);
+    var sr = a.sampleRate, len = Math.floor(sr * 2.1), buf = a.createBuffer(2, len, sr);
+    var erL = Math.floor(sr * 0.015), erR = Math.floor(sr * 0.023);
     for (var ch0 = 0; ch0 < 2; ch0++) {
-      var dat = buf.getChannelData(ch0), lp = 0;
+      var dat = buf.getChannelData(ch0), lp = 0, er = ch0 ? erR : erL;
       for (var i = 0; i < len; i++) {
-        var u = i / len, env = Math.pow(1 - u, 2.7) * (i < 160 ? i / 160 : 1);
+        var u = i / len, env = Math.pow(1 - u, 2.55) * (i < 180 ? i / 180 : 1);
         var w = (Math.random() * 2 - 1);
-        lp = lp * 0.58 + w * 0.42;
-        dat[i] = lp * env * 0.62;
+        lp = lp * (ch0 ? 0.56 : 0.60) + w * (ch0 ? 0.44 : 0.40);
+        var val = lp * env * 0.62;
+        if (i === er) val += 0.24;
+        else if (i === er + Math.floor(sr * 0.031)) val -= 0.15;
+        dat[i] = val;
       }
     }
     return (musIR = buf);
@@ -2048,10 +2141,20 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     for (var i = 0; i < len; i++) dat[i] = Math.random() * 2 - 1;
     return (musNoise = buf);
   }
+  function getStereoNoise(a) {
+    if (stereoNoise && stereoNoise.sampleRate === a.sampleRate) return stereoNoise;
+    var len = Math.floor(a.sampleRate * 2.0), buf = a.createBuffer(2, len, a.sampleRate);
+    for (var ch0 = 0; ch0 < 2; ch0++) {
+      var dat = buf.getChannelData(ch0);
+      for (var i = 0; i < len; i++) dat[i] = Math.random() * 2 - 1;
+    }
+    return (stereoNoise = buf);
+  }
   function clearMusBus(fadeS) {
     if (!musBus) return;
     var oldBus = musBus, oldNodes = musBusNodes || [];
     musBus = null; musRevSend = null; musDelSend = null; musBusNodes = null;
+    musDelL = null; musDelR = null; musDelOutL = null; musDelOutR = null; musDelMono = null; musDelCross = null;
     try {
       if (AC) (oldBus._master || oldBus).gain.setTargetAtTime(0.0001, AC.currentTime, fadeS || 0.05);
       setTimeout(function () {
@@ -2064,29 +2167,61 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (!musBus) {
       var a = AC, out = a.createGain();
       out.gain.value = 1;
-      var warm = a.createBiquadFilter(); warm.type = "lowshelf"; warm.frequency.value = 175; warm.gain.value = 2.6;
-      var lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5400; lp.Q.value = 0.6;
+      var warm = a.createBiquadFilter(); warm.type = "lowshelf"; warm.frequency.value = 175; warm.gain.value = 2.8;
+      var air = a.createBiquadFilter(); air.type = "highshelf"; air.frequency.value = 6200; air.gain.value = 1.6;
+      var lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 6800; lp.Q.value = 0.55;
       var dryIn = a.createGain(); dryIn.gain.value = 1;
-      dryIn.connect(warm); warm.connect(lp); lp.connect(out);
-      var nodes = [out, warm, lp, dryIn];
-      /* lush stereo convolver reverb send */
-      var revIn = a.createGain(); revIn.gain.value = 0.38;
+      dryIn.connect(warm); warm.connect(air); air.connect(lp); lp.connect(out);
+      var nodes = [out, warm, air, lp, dryIn];
+
+      /* lush true-stereo convolver hall reverb send */
+      var revIn = a.createGain(); revIn.gain.value = 0.40;
       try {
         var conv = a.createConvolver(); conv.buffer = getMusIR(a);
-        var revLP = a.createBiquadFilter(); revLP.type = "lowpass"; revLP.frequency.value = 2900;
+        var revLP = a.createBiquadFilter(); revLP.type = "lowpass"; revLP.frequency.value = 3200;
         revIn.connect(conv); conv.connect(revLP); revLP.connect(out);
         nodes.push(revIn, conv, revLP);
       } catch (e) { revIn.connect(lp); nodes.push(revIn); }
-      /* warm dotted-8th feedback echo send */
-      var delIn = a.createGain(); delIn.gain.value = 0.24;
+
+      /* true stereo ping-pong dotted-8th echo send (L -> R -> L cross-feedback) */
+      var delIn = a.createGain(); delIn.gain.value = 0.28;
+      var dTime = Math.max(0.18, Math.min(0.55, (musInterval / 1000) * 0.09375));
       try {
-        var del = a.createDelay(1.2); del.delayTime.value = 0.3375;
-        var delLP = a.createBiquadFilter(); delLP.type = "lowpass"; delLP.frequency.value = 2200;
-        var delFb = a.createGain(); delFb.gain.value = 0.28;
-        delIn.connect(del); del.connect(delLP); delLP.connect(delFb); delFb.connect(del);
-        delLP.connect(out);
-        nodes.push(delIn, del, delLP, delFb);
-      } catch (e) { delIn.connect(lp); nodes.push(delIn); }
+        var delL = a.createDelay(1.2); delL.delayTime.value = dTime;
+        var delR = a.createDelay(1.2); delR.delayTime.value = dTime;
+        var lpL = a.createBiquadFilter(); lpL.type = "lowpass"; lpL.frequency.value = 2400;
+        var lpR = a.createBiquadFilter(); lpR.type = "lowpass"; lpR.frequency.value = 2150;
+        var sw0 = stereoWidth();
+        var fb = a.createGain(); fb.gain.value = sw0 > 0 ? 0.30 : 0.22;
+        var outL = a.createGain(); outL.gain.value = sw0 > 0 ? (0.28 + 0.08 * sw0) : 0;
+        var outR = a.createGain(); outR.gain.value = sw0 > 0 ? (0.28 + 0.08 * sw0) : 0;
+        var outMono = a.createGain(); outMono.gain.value = sw0 > 0 ? 0 : 0.18;
+        var merger = a.createChannelMerger(2);
+        delIn.connect(delL);
+        delL.connect(lpL);
+        lpL.connect(outL); outL.connect(merger, 0, 0);
+        lpL.connect(outMono);
+        lpL.connect(delR);
+        delR.connect(lpR);
+        lpR.connect(outR); outR.connect(merger, 0, 1);
+        lpR.connect(outMono);
+        lpR.connect(fb); fb.connect(delL);
+        merger.connect(out);
+        outMono.connect(out);
+        musDelL = delL; musDelR = delR; musDelOutL = outL; musDelOutR = outR; musDelMono = outMono; musDelCross = fb;
+        nodes.push(delIn, delL, delR, lpL, lpR, fb, outL, outR, outMono, merger);
+      } catch (e) {
+        try {
+          var del = a.createDelay(1.2); del.delayTime.value = dTime;
+          var delLP = a.createBiquadFilter(); delLP.type = "lowpass"; delLP.frequency.value = 2200;
+          var delFb = a.createGain(); delFb.gain.value = 0.28;
+          delIn.connect(del); del.connect(delLP); delLP.connect(delFb); delFb.connect(del);
+          delLP.connect(out);
+          musDelL = del;
+          nodes.push(delIn, del, delLP, delFb);
+        } catch (e2) { delIn.connect(lp); nodes.push(delIn); }
+      }
+
       out.connect(MUSIC);
       musBus = dryIn; musRevSend = revIn; musDelSend = delIn; musBusNodes = nodes;
       musBus._master = out;
@@ -2096,9 +2231,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function musRoute(src, pan, revAmt, delAmt) {
     var a = AC, bus = ensureMusBus(); if (!a || !bus) return;
     var tap = src;
-    if (pan && a.createStereoPanner) {
-      try { var sp = a.createStereoPanner(); sp.pan.value = Math.max(-0.85, Math.min(0.85, pan)); src.connect(sp); tap = sp; } catch (e) { }
-    }
+    var pn = createPannerNode(a, pan);
+    if (pn) { src.connect(pn); tap = pn; }
     tap.connect(bus);
     if (revAmt && musRevSend) { var rg = a.createGain(); rg.gain.value = revAmt; tap.connect(rg); rg.connect(musRevSend); }
     if (delAmt && musDelSend) { var dg = a.createGain(); dg.gain.value = delAmt; tap.connect(dg); dg.connect(musDelSend); }
@@ -2126,7 +2260,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var out = g;
     if (type === "sawtooth" || type === "square") {
       var fl = a.createBiquadFilter(); fl.type = "lowpass";
-      fl.frequency.setValueAtTime(Math.min(2800, f * (type === "sawtooth" ? 4.4 : 3.6)), t);
+      fl.frequency.setValueAtTime(Math.min(3000, f * (type === "sawtooth" ? 4.4 : 3.6)), t);
       fl.Q.value = 0.7; o.connect(fl); fl.connect(g);
     } else {
       o.connect(g);
@@ -2134,93 +2268,98 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     musRoute(out, pan || 0, revAmt != null ? revAmt : 0.24, delAmt || 0);
     o.start(t); o.stop(t + sd + 0.06);
   }
-  /* Warm studio voices for satisfying melodic & organic tracks */
+  /* Warm stereo studio voices for satisfying melodic & organic tracks */
   function mPadVoice(freqs, t, d, v, bright, rev) {
     var a = AC; if (!a || !ensureMusBus()) return;
-    var sd = Math.max(0.3, d), sa = Math.min(0.65, sd * 0.34), br = bright || 1400;
+    var sd = Math.max(0.3, d), sa = Math.min(0.65, sd * 0.34), br = bright || 1450, sw = stereoWidth();
     freqs.forEach(function (f, idx) {
-      var g = a.createGain(), fl = a.createBiquadFilter();
-      fl.type = "lowpass"; fl.Q.value = 0.8;
-      fl.frequency.setValueAtTime(Math.max(260, br * 0.42), t);
-      fl.frequency.linearRampToValueAtTime(br, t + sa * 1.15);
-      fl.frequency.exponentialRampToValueAtTime(Math.max(240, br * 0.45), t + sd);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(Math.max(0.0002, v), t + sa);
-      g.gain.setValueAtTime(Math.max(0.0002, v * 0.82), t + sd * 0.72);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-      [-4.5, 4.5].forEach(function (det) {
-        var o = a.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.detune.value = det;
-        o.connect(fl); o.start(t); o.stop(t + sd + 0.08);
+      var basePan = freqs.length > 1 ? ((idx / (freqs.length - 1)) * 0.76 - 0.38) : 0;
+      var sides = sw > 0 ? [[-5.5, basePan - 0.30], [5.5, basePan + 0.30]] : [[0, 0]];
+      var sideGain = sw > 0 ? v * 0.62 : v;
+      sides.forEach(function (sdCfg) {
+        var o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain();
+        o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.detune.value = sdCfg[0];
+        fl.type = "lowpass"; fl.Q.value = 0.75;
+        fl.frequency.setValueAtTime(Math.max(260, br * 0.42), t);
+        fl.frequency.linearRampToValueAtTime(br, t + sa * 1.15);
+        fl.frequency.exponentialRampToValueAtTime(Math.max(240, br * 0.45), t + sd);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(Math.max(0.0002, sideGain), t + sa);
+        g.gain.setValueAtTime(Math.max(0.0002, sideGain * 0.82), t + sd * 0.72);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+        o.connect(fl); fl.connect(g);
+        musRoute(g, sdCfg[1], rev != null ? rev : 0.72, 0.16);
+        o.start(t); o.stop(t + sd + 0.08);
       });
-      fl.connect(g);
-      var pan = freqs.length > 1 ? ((idx / (freqs.length - 1)) * 0.7 - 0.35) : 0;
-      musRoute(g, pan, rev != null ? rev : 0.72, 0.14);
     });
   }
   function mRhodesVoice(f, t, d, v, pan) {
     var a = AC; if (!a || !ensureMusBus()) return;
-    var sd = Math.max(0.14, d);
+    var sd = Math.max(0.14, d), p0 = pan || 0;
     var o1 = a.createOscillator(), o2 = a.createOscillator(), oT = a.createOscillator();
     var g = a.createGain(), gT = a.createGain(), fl = a.createBiquadFilter();
     o1.type = "sine"; o1.frequency.setValueAtTime(f, t);
-    o2.type = "triangle"; o2.frequency.setValueAtTime(f * 1.0022, t);
+    o2.type = "triangle"; o2.frequency.setValueAtTime(f * 1.0024, t);
     oT.type = "sine"; oT.frequency.setValueAtTime(f * 3, t);
-    fl.type = "lowpass"; fl.frequency.setValueAtTime(Math.min(3400, f * 5.2), t); fl.frequency.exponentialRampToValueAtTime(Math.max(520, f * 1.8), t + sd * 0.85);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * 0.36), t + Math.min(0.42, sd * 0.45)); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-    gT.gain.setValueAtTime(0.0001, t); gT.gain.linearRampToValueAtTime(v * 0.14, t + 0.005); gT.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.16, sd * 0.35));
-    o1.connect(fl); o2.connect(fl); fl.connect(g); oT.connect(gT); gT.connect(g);
-    musRoute(g, pan || 0, 0.48, 0.24);
-    o1.start(t); o2.start(t); oT.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd + 0.06); oT.stop(t + Math.min(0.22, sd + 0.05));
+    fl.type = "lowpass"; fl.frequency.setValueAtTime(Math.min(3600, f * 5.4), t); fl.frequency.exponentialRampToValueAtTime(Math.max(520, f * 1.8), t + sd * 0.85);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.011); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * 0.36), t + Math.min(0.42, sd * 0.45)); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+    gT.gain.setValueAtTime(0.0001, t); gT.gain.linearRampToValueAtTime(v * 0.15, t + 0.005); gT.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.18, sd * 0.38));
+    o1.connect(fl); o2.connect(fl); fl.connect(g);
+    musRoute(g, p0, 0.48, 0.28);
+    /* opposing stereo tine shimmer gives classic Rhodes stereo chorus feel */
+    oT.connect(gT);
+    musRoute(gT, p0 * 0.5 + (p0 >= 0 ? -0.26 : 0.26), 0.55, 0.32);
+    o1.start(t); o2.start(t); oT.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd + 0.06); oT.stop(t + Math.min(0.24, sd + 0.05));
   }
   function mKalimbaVoice(f, t, d, v, pan) {
     var a = AC; if (!a || !ensureMusBus()) return;
-    var sd = Math.max(0.16, d);
+    var sd = Math.max(0.16, d), p0 = (pan || 0) * 1.35;
     var o1 = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), g2 = a.createGain(), fl = a.createBiquadFilter();
     o1.type = "sine"; o1.frequency.setValueAtTime(f, t);
     o2.type = "triangle"; o2.frequency.setValueAtTime(f * 2.98, t);
-    fl.type = "lowpass"; fl.Q.value = 1.4; fl.frequency.setValueAtTime(Math.min(4200, f * 6), t); fl.frequency.exponentialRampToValueAtTime(Math.max(420, f * 1.6), t + Math.min(0.22, sd));
+    fl.type = "lowpass"; fl.Q.value = 1.4; fl.frequency.setValueAtTime(Math.min(4400, f * 6.2), t); fl.frequency.exponentialRampToValueAtTime(Math.max(420, f * 1.6), t + Math.min(0.22, sd));
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-    g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.24, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.085, sd * 0.35));
+    g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.25, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.085, sd * 0.35));
     o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
-    musRoute(g, pan || 0, 0.42, 0.34);
+    musRoute(g, p0, 0.44, 0.40);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.05); o2.stop(t + Math.min(0.14, sd + 0.04));
   }
   function mHarpVoice(f, t, d, v, pan) {
     var a = AC; if (!a || !ensureMusBus()) return;
-    var sd = Math.max(0.24, d);
+    var sd = Math.max(0.24, d), p0 = (pan || 0) * 1.3;
     var o1 = a.createOscillator(), o2 = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), g2 = a.createGain();
     o1.type = "triangle"; o1.frequency.setValueAtTime(f, t);
     o2.type = "sine"; o2.frequency.setValueAtTime(f * 2, t);
-    fl.type = "lowpass"; fl.Q.value = 1.1; fl.frequency.setValueAtTime(Math.min(4600, f * 5.8), t); fl.frequency.exponentialRampToValueAtTime(Math.max(380, f * 1.4), t + sd * 0.78);
+    fl.type = "lowpass"; fl.Q.value = 1.1; fl.frequency.setValueAtTime(Math.min(4800, f * 6), t); fl.frequency.exponentialRampToValueAtTime(Math.max(380, f * 1.4), t + sd * 0.78);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.007); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     g2.gain.setValueAtTime(v * 0.28, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.48);
     o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
-    musRoute(g, pan || 0, 0.62, 0.38);
+    musRoute(g, p0, 0.64, 0.42);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd * 0.55 + 0.05);
   }
   function mBellVoice(f, t, d, v, pan) {
     var a = AC; if (!a || !ensureMusBus()) return;
-    var sd = Math.max(0.3, d);
+    var sd = Math.max(0.3, d), p0 = (pan || 0) * 1.35;
     var o1 = a.createOscillator(), o2 = a.createOscillator(), g1 = a.createGain(), g2 = a.createGain();
     o1.type = "sine"; o1.frequency.setValueAtTime(f, t);
     o2.type = "sine"; o2.frequency.setValueAtTime(f * 2.003, t);
     g1.gain.setValueAtTime(0.0001, t); g1.gain.linearRampToValueAtTime(v, t + 0.006); g1.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.24, t + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.45);
     o1.connect(g1); o2.connect(g2); g2.connect(g1);
-    musRoute(g1, pan || 0, 0.75, 0.45);
+    musRoute(g1, p0, 0.78, 0.50);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd * 0.52 + 0.05);
   }
   function mSitarVoice(f, t, d, v, pan, slideFrom) {
     var a = AC; if (!a || !ensureMusBus()) return;
-    var sd = Math.max(0.22, d);
+    var sd = Math.max(0.22, d), p0 = (pan || 0) * 1.3;
     var o1 = a.createOscillator(), o2 = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain();
     o1.type = "sawtooth"; o2.type = "triangle";
     if (slideFrom) { o1.frequency.setValueAtTime(slideFrom, t); o1.frequency.exponentialRampToValueAtTime(f, t + 0.075); o2.frequency.setValueAtTime(slideFrom * 2, t); o2.frequency.exponentialRampToValueAtTime(f * 2, t + 0.075); }
     else { o1.frequency.setValueAtTime(f, t); o2.frequency.setValueAtTime(f * 2, t); }
-    fl.type = "bandpass"; fl.Q.value = 1.6; fl.frequency.setValueAtTime(Math.min(3200, f * 3.1), t); fl.frequency.exponentialRampToValueAtTime(Math.max(420, f * 1.45), t + sd * 0.85);
+    fl.type = "bandpass"; fl.Q.value = 1.6; fl.frequency.setValueAtTime(Math.min(3400, f * 3.1), t); fl.frequency.exponentialRampToValueAtTime(Math.max(420, f * 1.45), t + sd * 0.85);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.009); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(fl); o2.connect(fl); fl.connect(g);
-    musRoute(g, pan || 0, 0.56, 0.34);
+    musRoute(g, p0, 0.58, 0.38);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd + 0.06);
   }
   function mBassVoice(f, t, d, v) {
@@ -2232,23 +2371,23 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     fl.type = "lowpass"; fl.frequency.setValueAtTime(340, t);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(g); o2.connect(fl); fl.connect(g);
-    musRoute(g, 0, 0.08, 0);
+    musRoute(g, 0, 0.06, 0);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.05); o2.stop(t + sd + 0.05);
   }
   function mKickVoice(t, v) {
     var a = AC; if (!a || !ensureMusBus()) return;
     var o = a.createOscillator(), g = a.createGain();
-    o.type = "sine"; o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.095);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    o.connect(g); musRoute(g, 0, 0.05, 0);
+    o.type = "sine"; o.frequency.setValueAtTime(124, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); musRoute(g, 0, 0.04, 0);
     o.start(t); o.stop(t + 0.25);
   }
   function mRimVoice(t, v, pan) {
     var a = AC; if (!a || !ensureMusBus()) return;
     var o = a.createOscillator(), g = a.createGain();
-    o.type = "triangle"; o.frequency.setValueAtTime(680, t); o.frequency.exponentialRampToValueAtTime(340, t + 0.032);
+    o.type = "triangle"; o.frequency.setValueAtTime(690, t); o.frequency.exponentialRampToValueAtTime(340, t + 0.032);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
-    o.connect(g); musRoute(g, pan || 0.16, 0.22, 0.08);
+    o.connect(g); musRoute(g, (pan || 0.22) * 1.4, 0.24, 0.14);
     o.start(t); o.stop(t + 0.07);
   }
   function mHatVoice(t, v, open, pan) {
@@ -2257,7 +2396,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     s.buffer = getMusNoise(a); s.loop = true;
     bp.type = "bandpass"; bp.frequency.setValueAtTime(open ? 6800 : 7800, t); bp.Q.value = open ? 0.9 : 1.5;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-    s.connect(bp); bp.connect(g); musRoute(g, pan || -0.18, 0.14, 0);
+    s.connect(bp); bp.connect(g); musRoute(g, (pan || -0.24) * 1.45, 0.16, 0);
     s.start(t, Math.random() * 0.5); s.stop(t + sd + 0.03);
   }
   function mTablaVoice(t, f0, f1, v, pan) {
@@ -2266,18 +2405,103 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     o.type = "sine"; o.frequency.setValueAtTime(f0, t);
     if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + sd * 0.72);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-    o.connect(g); musRoute(g, pan || 0, 0.24, 0);
+    o.connect(g); musRoute(g, (pan || 0) * 1.5, 0.24, 0);
     o.start(t); o.stop(t + sd + 0.04);
   }
   function mRainBed(t, d, v) {
     var a = AC; if (!a || !ensureMusBus()) return;
     var s = a.createBufferSource(), lp = a.createBiquadFilter(), hp = a.createBiquadFilter(), g = a.createGain();
-    s.buffer = getMusNoise(a); s.loop = true;
+    /* true 2-channel decorrelated stereo rainfall */
+    s.buffer = stereoWidth() > 0 ? getStereoNoise(a) : getMusNoise(a); s.loop = true;
     hp.type = "highpass"; hp.frequency.value = 620;
-    lp.type = "lowpass"; lp.frequency.value = 2600;
+    lp.type = "lowpass"; lp.frequency.value = 2800;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.35); g.gain.setValueAtTime(v, t + Math.max(0.4, d - 0.35)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    s.connect(hp); hp.connect(lp); lp.connect(g); musRoute(g, 0, 0.25, 0);
+    s.connect(hp); hp.connect(lp); lp.connect(g); musRoute(g, 0, 0.28, 0);
     s.start(t, Math.random() * 0.6); s.stop(t + d + 0.05);
+  }
+  function mOceanBed(t, d, v) {
+    var a = AC; if (!a || !ensureMusBus()) return;
+    var sd = Math.max(1.2, d);
+    var s = a.createBufferSource(), lp = a.createBiquadFilter(), hp = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = stereoWidth() > 0 ? getStereoNoise(a) : getMusNoise(a); s.loop = true;
+    hp.type = "highpass"; hp.frequency.value = 180;
+    lp.type = "lowpass"; lp.Q.value = 0.85;
+    lp.frequency.setValueAtTime(420, t);
+    lp.frequency.linearRampToValueAtTime(1450, t + sd * 0.48);
+    lp.frequency.linearRampToValueAtTime(380, t + sd);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + sd * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+    s.connect(hp); hp.connect(lp); lp.connect(g); musRoute(g, 0, 0.42, 0);
+    s.start(t, Math.random() * 0.7); s.stop(t + sd + 0.08);
+  }
+  function mFluteVoice(f, t, d, v, pan, slideFrom) {
+    var a = AC; if (!a || !ensureMusBus()) return;
+    var sd = Math.max(0.22, d), p0 = (pan || 0) * 1.32;
+    var o1 = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), g2 = a.createGain(), fl = a.createBiquadFilter();
+    o1.type = "sine"; o2.type = "triangle";
+    if (slideFrom) {
+      o1.frequency.setValueAtTime(slideFrom, t); o1.frequency.exponentialRampToValueAtTime(f, t + 0.085);
+      o2.frequency.setValueAtTime(slideFrom * 2, t); o2.frequency.exponentialRampToValueAtTime(f * 2, t + 0.085);
+    } else {
+      o1.frequency.setValueAtTime(f, t); o2.frequency.setValueAtTime(f * 2, t);
+    }
+    fl.type = "lowpass"; fl.Q.value = 0.9; fl.frequency.setValueAtTime(Math.min(3400, f * 4.2), t);
+    var att = Math.min(0.095, sd * 0.32);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att);
+    g.gain.setValueAtTime(Math.max(0.0002, v * 0.86), t + sd * 0.72);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+    g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.16, t + att * 1.1);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.88);
+    o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
+    musRoute(g, p0, 0.68, 0.42);
+    /* subtle stereo breath air on the opposite side */
+    try {
+      var nb = a.createBufferSource(), bp = a.createBiquadFilter(), ng = a.createGain();
+      nb.buffer = getMusNoise(a); nb.loop = true;
+      bp.type = "bandpass"; bp.frequency.setValueAtTime(Math.min(4200, f * 2.8), t); bp.Q.value = 3.2;
+      ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(v * 0.18, t + att); ng.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(sd * 0.85, 0.45));
+      nb.connect(bp); bp.connect(ng);
+      musRoute(ng, p0 * 0.6 + (p0 >= 0 ? -0.18 : 0.18), 0.52, 0.2);
+      nb.start(t, Math.random() * 0.5); nb.stop(t + Math.min(sd, 0.5) + 0.04);
+    } catch (e) { }
+    o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd + 0.06);
+  }
+  function mPluckVoice(f, t, d, v, pan) {
+    var a = AC; if (!a || !ensureMusBus()) return;
+    var sd = Math.max(0.18, d), p0 = (pan || 0) * 1.3;
+    var o1 = a.createOscillator(), o2 = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), g2 = a.createGain();
+    o1.type = "sawtooth"; o1.frequency.setValueAtTime(f, t);
+    o2.type = "triangle"; o2.frequency.setValueAtTime(f * 2.002, t);
+    fl.type = "lowpass"; fl.Q.value = 1.6;
+    fl.frequency.setValueAtTime(Math.min(4600, f * 6.5), t);
+    fl.frequency.exponentialRampToValueAtTime(Math.max(360, f * 1.35), t + Math.min(0.32, sd * 0.72));
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+    g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.24, t + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.45);
+    o1.connect(fl); fl.connect(g);
+    musRoute(g, p0, 0.46, 0.34);
+    o2.connect(g2);
+    musRoute(g2, p0 * 0.5 + (p0 >= 0 ? -0.24 : 0.24), 0.52, 0.38);
+    o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd * 0.52 + 0.05);
+  }
+  function mSynthLeadVoice(f, t, d, v, pan, bright) {
+    var a = AC; if (!a || !ensureMusBus()) return;
+    var sd = Math.max(0.14, d), p0 = (pan || 0) * 1.25, br = bright || 2600, sw = stereoWidth();
+    var sides = sw > 0 ? [[-7, p0 - 0.22], [7, p0 + 0.22]] : [[0, p0]];
+    var gv = sw > 0 ? v * 0.62 : v;
+    sides.forEach(function (cfg) {
+      var o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); o.detune.value = cfg[0];
+      fl.type = "lowpass"; fl.Q.value = 2.0;
+      fl.frequency.setValueAtTime(Math.min(4800, br), t);
+      fl.frequency.exponentialRampToValueAtTime(Math.max(420, br * 0.34), t + sd * 0.85);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gv, t + 0.014);
+      g.gain.setValueAtTime(Math.max(0.0002, gv * 0.72), t + sd * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+      o.connect(fl); fl.connect(g);
+      musRoute(g, cfg[1], 0.52, 0.46);
+      o.start(t); o.stop(t + sd + 0.06);
+    });
   }
   function musicBar(startAt) {
     var a = audio(); if (!a || !MUSIC || a.state !== "running") return;
@@ -2287,9 +2511,134 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var at = function (b) { return t + b * r; };
     function mNote(f, tAbs, d, type, v, att, pan, revAmt, delAmt) {
       var off = Math.max(0, tAbs - t), sd = Math.max(0.03, d * r), sa = Math.min((att || 0.08) * r, sd * 0.45);
-      mNoteRaw(f, t + off * r, sd, type, v, sa, pan, revAmt, delAmt);
+      mNoteRaw(f, t + off * r, sd, type, v, sa, (pan || 0) * 1.35, revAmt, delAmt);
     }
-    if (tr === "velvet") {            /* NEW · Velvet Keys: silky Rhodes Maj9/min9 lofi + warm groove (8-bar A/B) */
+    if (tr === "oceanwaves") {        /* NEW · Ocean Breeze: rolling stereo surf + silky Rhodes + airy bamboo flute (8-bar) */
+      var OW = [
+        [87.31,  [174.61, 220, 261.63, 329.63, 392],   [523.25, 659.25, 587.33, 440]],
+        [65.41,  [130.81, 196, 246.94, 293.66, 329.63],[587.33, 523.25, 392, 440]],
+        [73.42,  [146.83, 174.61, 220, 261.63, 329.63],[440, 523.25, 659.25, 587.33]],
+        [98.00,  [196, 246.94, 293.66, 329.63, 392],   [587.33, 493.88, 440, 392]],
+        [87.31,  [174.61, 220, 261.63, 329.63, 440],   [659.25, 783.99, 659.25, 523.25]],
+        [82.41,  [164.81, 196, 246.94, 293.66, 392],   [587.33, 659.25, 587.33, 493.88]],
+        [73.42,  [146.83, 174.61, 220, 293.66, 329.63],[523.25, 587.33, 440, 392]],
+        [65.41,  [130.81, 164.81, 196, 246.94, 293.66],[493.88, 523.25, 659.25, 523.25]]
+      ][n % 8];
+      mOceanBed(at(0), 3.95 * r, 0.032);
+      mPadVoice(OW[1].slice(0, 4), at(0), 3.9 * r, 0.020, 1120, 0.80);
+      OW[1].forEach(function (f, k) {
+        mRhodesVoice(f, at(0.06 + k * 0.045), 2.35 * r, 0.030, -0.44 + k * 0.22);
+      });
+      [0.25, 1.15, 2.1, 2.95].forEach(function (b, k) {
+        var prevF = k > 0 ? OW[2][k - 1] : OW[2][0] * 0.94;
+        mFluteVoice(OW[2][k], at(b), 1.05 * r, 0.048, -0.48 + k * 0.32, k % 2 === 0 ? prevF : 0);
+      });
+      if (n % 2 === 1) { mBellVoice(OW[2][1] * 2, at(1.65), 1.4 * r, 0.018, -0.58); mBellVoice(OW[2][3] * 2, at(3.35), 1.4 * r, 0.018, 0.58); }
+      mBassVoice(OW[0], at(0), 2.2 * r, 0.10); mBassVoice(OW[0] * 1.5, at(2.4), 1.1 * r, 0.075);
+      mKickVoice(at(0), 0.09); mRimVoice(at(1.8), 0.034, 0.34);
+    } else if (tr === "bansuri") {    /* NEW · Bamboo Flute: serene stereo Raag Bhupali bansuri + santoor plucks + tabla */
+      var BN = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+      var BNP = [
+        [0, 1, 2, 3, 4, 3, 2, 1], [2, 3, 4, 5, 4, 3, 2, 0],
+        [3, 4, 5, 6, 7, 5, 4, 3], [5, 4, 3, 2, 1, 2, 0, 0],
+        [2, 4, 5, 7, 6, 5, 3, 2], [4, 5, 6, 5, 4, 3, 2, 1],
+        [3, 5, 6, 7, 5, 4, 3, 2], [4, 3, 2, 1, 0, 1, 2, 0]
+      ][n % 8];
+      mPadVoice([65.41, 98.00, 130.81], at(0), 3.95 * r, 0.024, 880, 0.78);
+      for (i = 0; i < 4; i++) {
+        var bf = BN[BNP[i * 2]], bprev = i > 0 ? BN[BNP[i * 2 - 1]] : bf * 0.94;
+        mFluteVoice(bf, at(i * 0.9), 1.15 * r, 0.056, i % 2 ? 0.38 : -0.38, bprev);
+      }
+      for (i = 0; i < 8; i++) {
+        mPluckVoice(BN[BNP[i]] * (i % 4 === 3 ? 2 : 1), at(i * 0.45 + 0.02), 0.62 * r, 0.034, -0.46 + (i / 7) * 0.92);
+      }
+      mTablaVoice(at(0), 104, 80, 0.125, -0.26); mTablaVoice(at(0.9), 261.63, 254, 0.055, 0.30);
+      mTablaVoice(at(1.8), 98, 76, 0.115, -0.26); mTablaVoice(at(2.475), 329.63, 318, 0.052, 0.32);
+      mTablaVoice(at(2.925), 261.63, 256, 0.052, 0.24);
+      if (n % 2 === 0) mBellVoice(1046.5, at(0), 1.9 * r, 0.020, 0.52);
+    } else if (tr === "neonpulse") {  /* NEW · Neon Pulse: wide stereo cyber synthwave + dual-detune lead + ping-pong arps */
+      var NP = [
+        [65.41,  [261.63, 311.13, 392, 466.16], [523.25, 622.25, 587.33, 523.25]],
+        [51.91,  [207.65, 261.63, 311.13, 392], [466.16, 523.25, 622.25, 466.16]],
+        [58.27,  [233.08, 293.66, 349.23, 466.16],[587.33, 523.25, 466.16, 392]],
+        [49.00,  [196, 246.94, 293.66, 392],    [466.16, 493.88, 587.33, 523.25]],
+        [65.41,  [261.63, 311.13, 392, 523.25], [622.25, 783.99, 698.46, 622.25]],
+        [51.91,  [207.65, 261.63, 311.13, 466.16],[587.33, 622.25, 523.25, 466.16]],
+        [69.30,  [277.18, 349.23, 415.30, 523.25],[622.25, 587.33, 523.25, 466.16]],
+        [58.27,  [233.08, 293.66, 349.23, 466.16],[523.25, 587.33, 622.25, 587.33]]
+      ][n % 8];
+      mPadVoice(NP[1], at(0), 3.7 * r, 0.017, 1550, 0.68);
+      for (i = 0; i < 8; i++) {
+        mPluckVoice(NP[1][i % 4] * (i >= 4 ? 2 : 1), at(i * 0.45), 0.36 * r, 0.040, i % 2 ? 0.52 : -0.52);
+        mBassVoice(NP[0] * (i % 2 === 1 ? 2 : 1), at(i * 0.45), 0.34 * r, i % 2 === 0 ? 0.115 : 0.082);
+      }
+      [0, 0.9, 1.8, 2.7].forEach(function (b, k) {
+        mSynthLeadVoice(NP[2][k], at(b), 0.82 * r, 0.036, k % 2 ? 0.34 : -0.34, 2400);
+      });
+      [0, 0.9, 1.8, 2.7].forEach(function (b) { mKickVoice(at(b), 0.145); });
+      mRimVoice(at(0.9), 0.055, 0.30); mRimVoice(at(2.7), 0.055, -0.30);
+      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45 + 0.225), 0.022, i === 7, i % 2 ? 0.38 : -0.38);
+    } else if (tr === "campfire") {   /* NEW · Campfire Acoustic: warm stereo fingerpicked guitar + kalimba + soft shaker */
+      var CF = [
+        [98.00,  [196, 246.94, 293.66, 392, 493.88, 587.33]],
+        [82.41,  [164.81, 246.94, 329.63, 392, 493.88, 659.25]],
+        [130.81, [261.63, 329.63, 392, 523.25, 587.33, 659.25]],
+        [73.42,  [146.83, 220, 293.66, 369.99, 440, 587.33]],
+        [98.00,  [196, 293.66, 392, 493.88, 587.33, 783.99]],
+        [110.00, [220, 261.63, 329.63, 440, 523.25, 659.25]],
+        [130.81, [261.63, 329.63, 392, 493.88, 587.33, 659.25]],
+        [73.42,  [146.83, 220, 293.66, 392, 440, 587.33]]
+      ][n % 8];
+      var CFP = [0, 2, 3, 4, 5, 4, 3, 2];
+      mPadVoice([CF[1][0], CF[1][2], CF[1][3]], at(0), 3.7 * r, 0.015, 960, 0.64);
+      for (i = 0; i < 8; i++) {
+        mPluckVoice(CF[1][CFP[i]], at(i * 0.45), 0.72 * r, i === 0 ? 0.056 : 0.044, -0.45 + (i / 7) * 0.9);
+      }
+      [0.45, 1.575, 2.475, 3.15].forEach(function (b, k) {
+        mKalimbaVoice(CF[1][3 + (k % 3)], at(b), 0.85 * r, 0.046, k % 2 ? 0.44 : -0.44);
+      });
+      mBassVoice(CF[0], at(0), 1.65 * r, 0.105); mBassVoice(CF[0] * 1.5, at(1.8), 1.5 * r, 0.088);
+      mKickVoice(at(0), 0.10); mKickVoice(at(2.025), 0.08);
+      mRimVoice(at(0.9), 0.042, 0.28); mRimVoice(at(2.7), 0.044, -0.28);
+      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45), i % 2 ? 0.020 : 0.012, false, i % 2 ? 0.34 : -0.34);
+    } else if (tr === "stargaze") {   /* NEW · Stargaze 8D: wide orbiting spatial celesta + harp harmonics + deep cosmic pad */
+      var ST = [
+        [73.42,  [146.83, 220, 261.63, 329.63, 440], [587.33, 659.25, 880, 1046.5, 880, 659.25]],
+        [65.41,  [130.81, 196, 246.94, 329.63, 392], [523.25, 659.25, 783.99, 987.77, 783.99, 659.25]],
+        [87.31,  [174.61, 220, 261.63, 329.63, 392], [523.25, 587.33, 659.25, 880, 659.25, 523.25]],
+        [98.00,  [196, 246.94, 293.66, 392, 440],    [587.33, 783.99, 880, 987.77, 783.99, 587.33]]
+      ][n % 4];
+      var dir = (n % 2 === 0) ? 1 : -1;
+      mPadVoice(ST[1], at(0), 4.15 * r, 0.023, n % 8 >= 4 ? 1720 : 1260, 0.90);
+      mBassVoice(ST[0], at(0), 3.9 * r, 0.095);
+      for (i = 0; i < 6; i++) {
+        var orbitPan = Math.sin((i / 5) * Math.PI - Math.PI / 2) * 0.72 * dir;
+        mHarpVoice(ST[2][i] / 2, at(i * 0.6), 1.4 * r, 0.048, orbitPan);
+        mBellVoice(ST[2][i] * (n % 8 >= 4 && i === 3 ? 2 : 1), at(i * 0.6 + 0.18), 1.9 * r, 0.032, -orbitPan);
+      }
+      if (n % 2 === 1) mFluteVoice(ST[2][2], at(1.35), 1.5 * r, 0.036, 0.45 * dir, ST[2][1]);
+    } else if (tr === "bhangra") {    /* NEW · Royal Dhol: energetic stereo dhol/tabla groove + celebratory sitar & plucks */
+      var BH = [293.66, 329.63, 369.99, 392, 440, 493.88, 554.37, 587.33];
+      var BHP = [
+        [0, 2, 4, 4, 5, 4, 2, 0], [4, 5, 7, 5, 4, 2, 4, 2],
+        [2, 4, 5, 7, 7, 5, 4, 2], [5, 4, 2, 0, 2, 4, 2, 0],
+        [0, 4, 5, 7, 5, 4, 5, 7], [7, 5, 4, 2, 4, 5, 4, 2],
+        [4, 5, 7, 6, 5, 4, 2, 4], [5, 4, 2, 1, 0, 2, 4, 0]
+      ][n % 8];
+      mPadVoice([73.42, 110, 146.83], at(0), 3.7 * r, 0.018, 1080, 0.56);
+      for (i = 0; i < 8; i++) {
+        var bhf = BH[BHP[i]];
+        mPluckVoice(bhf, at(i * 0.45), 0.46 * r, 0.056, i % 2 ? 0.44 : -0.44);
+        if (i === 0 || i === 3 || i === 6) mSitarVoice(bhf, at(i * 0.45 + 0.02), 0.72 * r, 0.048, i === 3 ? -0.36 : 0.36, bhf * 0.92);
+      }
+      /* stereo dhol chaal: deep dagga on left, crisp tilli slap on right */
+      [0, 0.675, 1.35, 1.8, 2.475, 3.15].forEach(function (b, k) {
+        if (k % 2 === 0) { mTablaVoice(at(b), 108, 74, 0.155, -0.32); mKickVoice(at(b), 0.135); }
+        else { mTablaVoice(at(b), 310, 285, 0.088, 0.38); mRimVoice(at(b), 0.055, 0.42); }
+      });
+      [0.45, 1.125, 2.25, 2.925].forEach(function (b, k) { mHatVoice(at(b), 0.026, k === 3, k % 2 ? 0.36 : -0.36); });
+      mBassVoice(73.42, at(0), 0.8 * r, 0.115); mBassVoice(110, at(1.8), 0.8 * r, 0.10);
+    } else if (tr === "velvet") {     /* NEW · Velvet Keys: silky stereo Rhodes Maj9/min9 lofi + warm groove (8-bar A/B) */
       var VC = [
         [87.31,  [174.61, 220, 261.63, 329.63, 392],   [659.25, 587.33, 523.25, 440, 523.25, 659.25]],
         [82.41,  [164.81, 196, 246.94, 293.66, 392],   [587.33, 493.88, 440, 392, 493.88, 587.33]],
@@ -2300,18 +2649,19 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         [98.00,  [196, 233.08, 293.66, 349.23, 440],   [587.33, 523.25, 466.16, 440, 466.16, 587.33]],
         [65.41,  [130.81, 174.61, 196, 233.08, 293.66],[523.25, 587.33, 659.25, 523.25, 440, 392]]
       ][n % 8];
-      mPadVoice(VC[1].slice(0, 4), at(0), 3.7 * r, 0.018, 1150, 0.72);
+      mPadVoice(VC[1].slice(0, 4), at(0), 3.7 * r, 0.018, 1180, 0.72);
       VC[1].forEach(function (f, k) {
-        mRhodesVoice(f, at(0.02 + k * 0.032), 2.1 * r, 0.036, -0.22 + k * 0.11);
-        mRhodesVoice(f, at(2.025 + k * 0.028), 1.45 * r, 0.028, 0.22 - k * 0.1);
+        mRhodesVoice(f, at(0.02 + k * 0.032), 2.1 * r, 0.036, -0.34 + k * 0.17);
+        mRhodesVoice(f, at(2.025 + k * 0.028), 1.45 * r, 0.028, 0.34 - k * 0.16);
       });
       [0, 0.9, 1.575, 2.25, 2.925, 3.375].forEach(function (b, k) {
-        mRhodesVoice(VC[2][k], at(b), 0.95 * r, k % 2 ? 0.038 : 0.048, k % 2 ? 0.28 : -0.24);
+        mRhodesVoice(VC[2][k], at(b), 0.95 * r, k % 2 ? 0.038 : 0.048, k % 2 ? 0.42 : -0.38);
       });
+      if (n % 4 === 3) { mBellVoice(VC[2][0] * 2, at(3.15), 1.1 * r, 0.016, -0.55); mBellVoice(VC[2][2] * 2, at(3.375), 1.1 * r, 0.018, 0.55); }
       mBassVoice(VC[0], at(0), 1.65 * r, 0.11); mBassVoice(VC[0], at(1.8), 0.9 * r, 0.095); mBassVoice(VC[0] * 1.5, at(2.925), 0.6 * r, 0.075);
       mKickVoice(at(0), 0.14); mKickVoice(at(1.575), 0.105); mKickVoice(at(2.25), 0.12);
-      mRimVoice(at(0.9), 0.048, 0.2); mRimVoice(at(2.7), 0.052, -0.18);
-      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45 + (i % 2 ? 0.03 : 0)), i % 2 ? 0.022 : 0.014, i === 7, i % 2 ? 0.22 : -0.22);
+      mRimVoice(at(0.9), 0.048, 0.28); mRimVoice(at(2.7), 0.052, -0.26);
+      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45 + (i % 2 ? 0.03 : 0)), i % 2 ? 0.022 : 0.014, i === 7, i % 2 ? 0.32 : -0.32);
     } else if (tr === "kalimba") {    /* NEW · Kalimba Breeze: organic wooden thumb-piano + sunlit 8-bar melody */
       var KC = [
         [98.00,  [392, 493.88, 587.33, 659.25, 783.99, 880], [0, 2, 4, 5, 4, 2, 3, 1]],
@@ -2326,13 +2676,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       mPadVoice([KC[1][0] / 2, KC[1][1] / 2, KC[1][2] / 2], at(0), 3.7 * r, 0.015, 980, 0.65);
       for (i = 0; i < 8; i++) {
         var kf = KC[1][KC[2][i]];
-        mKalimbaVoice(kf, at(i * 0.45), 0.72 * r, i % 2 === 0 ? 0.088 : 0.068, (i % 2 ? 0.3 : -0.3));
+        mKalimbaVoice(kf, at(i * 0.45), 0.72 * r, i % 2 === 0 ? 0.088 : 0.068, (i % 2 ? 0.42 : -0.42));
         if (i === 0 || i === 3 || i === 6) mKalimbaVoice(KC[1][0] / 2, at(i * 0.45 + 0.01), 0.9 * r, 0.052, 0);
-        if (i === 2 || i === 6) mBellVoice(kf * 2, at(i * 0.45 + 0.225), 0.85 * r, 0.018, i === 2 ? -0.4 : 0.4);
+        if (i === 2 || i === 6) mBellVoice(kf * 2, at(i * 0.45 + 0.225), 0.85 * r, 0.018, i === 2 ? -0.52 : 0.52);
       }
+      if (n % 4 === 3) mHarpVoice(KC[1][5], at(3.375), 0.95 * r, 0.03, 0.48);
       mBassVoice(KC[0], at(0), 1.6 * r, 0.095); mBassVoice(KC[0], at(1.8), 1.6 * r, 0.085);
-      [0, 1.35, 2.25, 3.15].forEach(function (b, k) { mHatVoice(at(b), k % 2 ? 0.022 : 0.016, false, k % 2 ? 0.25 : -0.25); });
-      mRimVoice(at(0.9), 0.036, 0.18); mRimVoice(at(2.7), 0.036, -0.18);
+      [0, 1.35, 2.25, 3.15].forEach(function (b, k) { mHatVoice(at(b), k % 2 ? 0.022 : 0.016, false, k % 2 ? 0.34 : -0.34); });
+      mRimVoice(at(0.9), 0.036, 0.26); mRimVoice(at(2.7), 0.036, -0.26);
     } else if (tr === "sakura") {     /* NEW · Sakura Harp: dreamy pentatonic harp arpeggios + wind chimes */
       var SK = [
         [146.83, [293.66, 369.99, 440, 587.33, 659.25, 739.99, 880]],
@@ -2347,9 +2698,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       var SKP = (n % 2 === 0) ? [0, 1, 2, 3, 4, 5, 4, 2] : [2, 3, 4, 6, 5, 4, 3, 1];
       mPadVoice([SK[0], SK[1][1], SK[1][2]], at(0), 3.9 * r, 0.022, 1250, 0.8);
       for (i = 0; i < 8; i++) {
-        mHarpVoice(SK[1][SKP[i]], at(i * 0.45), 1.35 * r, 0.062, -0.35 + (i / 7) * 0.7);
+        mHarpVoice(SK[1][SKP[i]], at(i * 0.45), 1.35 * r, 0.062, -0.46 + (i / 7) * 0.92);
       }
-      [0.675, 2.025, 3.15].forEach(function (b, k) { mBellVoice(SK[1][4 + (k % 3)], at(b), 1.6 * r, 0.028, k === 1 ? -0.38 : 0.38); });
+      [0.675, 2.025, 3.15].forEach(function (b, k) { mBellVoice(SK[1][4 + (k % 3)], at(b), 1.6 * r, 0.028, k === 1 ? -0.5 : 0.5); });
       mBassVoice(SK[0] / 2, at(0), 3.4 * r, 0.085);
     } else if (tr === "sunset") {     /* NEW · Sunset Acoustic: golden-hour bossa-nova nylon guitar + warm bass */
       var SN = [
@@ -2363,12 +2714,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         [98.00,  [196, 246.94, 293.66, 349.23], [587.33, 523.25, 493.88, 440, 392]]
       ][n % 8];
       [0, 0.675, 1.35, 2.25, 2.925].forEach(function (b, k) {
-        SN[1].forEach(function (f, j) { mHarpVoice(f, at(b + j * 0.02), 0.72 * r, 0.032, -0.25 + j * 0.16); });
-        mKalimbaVoice(SN[2][k], at(b + 0.225), 0.8 * r, 0.046, k % 2 ? 0.3 : -0.26);
+        SN[1].forEach(function (f, j) { mHarpVoice(f, at(b + j * 0.02), 0.72 * r, 0.032, -0.34 + j * 0.22); });
+        mKalimbaVoice(SN[2][k], at(b + 0.225), 0.8 * r, 0.046, k % 2 ? 0.38 : -0.36);
       });
       mBassVoice(SN[0], at(0), 1.3 * r, 0.11); mBassVoice(SN[0] * 1.5, at(1.35), 0.42 * r, 0.09); mBassVoice(SN[0], at(1.8), 1.3 * r, 0.105); mBassVoice(SN[0] * 1.5, at(3.15), 0.42 * r, 0.085);
-      [0, 0.675, 1.35, 2.25, 2.7].forEach(function (b, k) { mRimVoice(at(b), 0.036, k % 2 ? 0.24 : -0.2); });
-      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45), i % 2 ? 0.02 : 0.012, false, -0.22);
+      [0, 0.675, 1.35, 2.25, 2.7].forEach(function (b, k) { mRimVoice(at(b), 0.036, k % 2 ? 0.32 : -0.28); });
+      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45), i % 2 ? 0.02 : 0.012, false, -0.32);
     } else if (tr === "aurora") {     /* NEW · Aurora Dream: wide cosmic pads + sparkling celesta droplets */
       var AU = [
         [77.78, [155.56, 196, 233.08, 293.66, 349.23], [622.25, 783.99, 932.33, 698.46, 587.33]],
@@ -2380,27 +2731,27 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       mBassVoice(AU[0], at(0), 3.9 * r, 0.085);
       [0.3, 1.05, 1.85, 2.55, 3.2].forEach(function (b, k) {
         var mult = (n % 8 >= 4 && k === 2) ? 2 : 1;
-        mBellVoice(AU[2][k] * mult, at(b), 1.85 * r, 0.036, -0.45 + k * 0.22);
+        mBellVoice(AU[2][k] * mult, at(b), 1.85 * r, 0.036, -0.56 + k * 0.28);
       });
-    } else if (tr === "rainy") {      /* NEW · Rainy Café: gentle rain + cozy jazz Rhodes + soft brush pulse */
+    } else if (tr === "rainy") {      /* NEW · Rainy Café: gentle stereo rain + cozy jazz Rhodes + soft brush pulse */
       var RN = [
         [73.42,  [146.83, 174.61, 220, 261.63, 329.63],[523.25, 587.33, 659.25, 523.25]],
         [98.00,  [174.61, 246.94, 293.66, 329.63, 392],[587.33, 659.25, 493.88, 523.25]],
         [65.41,  [164.81, 196, 246.94, 293.66, 329.63],[659.25, 587.33, 523.25, 493.88]],
         [110.00, [196, 220, 261.63, 311.13, 392],      [523.25, 493.88, 440, 392]]
       ][n % 4];
-      mRainBed(at(0), 3.75 * r, 0.02);
+      mRainBed(at(0), 3.75 * r, 0.022);
       RN[1].forEach(function (f, k) {
-        mRhodesVoice(f, at(0.04 + k * 0.03), 2.3 * r, 0.032, -0.28 + k * 0.14);
-        mRhodesVoice(f, at(2.1 + k * 0.025), 1.45 * r, 0.024, 0.24 - k * 0.12);
+        mRhodesVoice(f, at(0.04 + k * 0.03), 2.3 * r, 0.032, -0.36 + k * 0.18);
+        mRhodesVoice(f, at(2.1 + k * 0.025), 1.45 * r, 0.024, 0.34 - k * 0.17);
       });
       [0.45, 1.35, 2.25, 3.05].forEach(function (b, k) {
         var f0 = RN[2][(k + (n >= 4 ? 1 : 0)) % 4];
-        mBellVoice(f0, at(b), 1.35 * r, 0.028, k % 2 ? 0.34 : -0.34);
+        mBellVoice(f0, at(b), 1.35 * r, 0.028, k % 2 ? 0.46 : -0.46);
       });
       mBassVoice(RN[0], at(0), 1.7 * r, 0.095); mBassVoice(RN[0] * 1.25, at(1.8), 1.5 * r, 0.08);
       mKickVoice(at(0), 0.095); mKickVoice(at(2.025), 0.075);
-      [0.45, 0.9, 1.35, 2.25, 2.7, 3.15].forEach(function (b, k) { mHatVoice(at(b), 0.016, k === 2 || k === 5, k % 2 ? 0.2 : -0.2); });
+      [0.45, 0.9, 1.35, 2.25, 2.7, 3.15].forEach(function (b, k) { mHatVoice(at(b), 0.016, k === 2 || k === 5, k % 2 ? 0.28 : -0.28); });
     } else if (tr === "sitarglow") {  /* NEW · Sitar Twilight: serene Raag Yaman + warm tanpura + mellow tabla */
       var SG = [293.66, 329.63, 369.99, 415.30, 440, 493.88, 554.37, 587.33];
       var SGP = [
@@ -2412,13 +2763,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       mPadVoice([73.42, 110, 146.83], at(0), 3.9 * r, 0.024, 920, 0.72);
       for (i = 0; i < 8; i++) {
         var sf = SG[SGP[i]], prevF = i > 0 ? SG[SGP[i - 1]] : sf * 0.94;
-        mSitarVoice(sf, at(i * 0.45), 0.85 * r, 0.056, i % 2 ? 0.22 : -0.22, i % 2 === 0 ? prevF : 0);
-        if (i === 0 || i === 4) mHarpVoice(sf * 2, at(i * 0.45 + 0.05), 0.95 * r, 0.024, i === 0 ? -0.35 : 0.35);
+        mSitarVoice(sf, at(i * 0.45), 0.85 * r, 0.056, i % 2 ? 0.34 : -0.34, i % 2 === 0 ? prevF : 0);
+        if (i === 0 || i === 4) mHarpVoice(sf * 2, at(i * 0.45 + 0.05), 0.95 * r, 0.024, i === 0 ? -0.48 : 0.48);
       }
-      mTablaVoice(at(0), 110, 84, 0.125, -0.15); mTablaVoice(at(0.9), 293.66, 286, 0.055, 0.2);
-      mTablaVoice(at(1.8), 104, 82, 0.115, -0.15); mTablaVoice(at(2.475), 329.63, 318, 0.048, 0.22);
-      mTablaVoice(at(2.925), 293.66, 288, 0.052, 0.18);
-      if (n % 2 === 0) mBellVoice(1174.66, at(0), 2.1 * r, 0.022, 0.35);
+      mTablaVoice(at(0), 110, 84, 0.125, -0.22); mTablaVoice(at(0.9), 293.66, 286, 0.055, 0.28);
+      mTablaVoice(at(1.8), 104, 82, 0.115, -0.22); mTablaVoice(at(2.475), 329.63, 318, 0.048, 0.3);
+      mTablaVoice(at(2.925), 293.66, 288, 0.052, 0.24);
+      if (n % 2 === 0) mBellVoice(1174.66, at(0), 2.1 * r, 0.022, 0.46);
     } else if (tr === "marimba") {    /* NEW · Coral Marimba: joyful wooden marimba + sunny island bounce */
       var MR = [
         [87.31,  [349.23, 440, 523.25, 659.25, 698.46, 783.99], [0, 2, 3, 2, 4, 3, 2, 1]],
@@ -2432,108 +2783,108 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       ][n % 8];
       for (i = 0; i < 8; i++) {
         var mf0 = MR[1][MR[2][i]];
-        mKalimbaVoice(mf0, at(i * 0.45), 0.48 * r, 0.085, i % 2 ? 0.28 : -0.28);
-        if (i % 2 === 1) { mKalimbaVoice(MR[1][0], at(i * 0.45), 0.34 * r, 0.04, -0.18); mKalimbaVoice(MR[1][1], at(i * 0.45), 0.34 * r, 0.04, 0.18); }
+        mKalimbaVoice(mf0, at(i * 0.45), 0.48 * r, 0.085, i % 2 ? 0.38 : -0.38);
+        if (i % 2 === 1) { mKalimbaVoice(MR[1][0], at(i * 0.45), 0.34 * r, 0.04, -0.28); mKalimbaVoice(MR[1][1], at(i * 0.45), 0.34 * r, 0.04, 0.28); }
       }
       [0, 1.125, 1.8, 2.925].forEach(function (b, k) { mBassVoice(MR[0] * (k === 3 ? 1.5 : 1), at(b), 0.55 * r, 0.115); });
       mKickVoice(at(0), 0.13); mKickVoice(at(1.8), 0.115);
-      [0.45, 0.9, 1.35, 2.25, 2.7, 3.15].forEach(function (b, k) { mHatVoice(at(b), k % 2 ? 0.024 : 0.014, false, k % 2 ? 0.24 : -0.24); });
-      mRimVoice(at(0.9), 0.045, 0.22); mRimVoice(at(2.7), 0.045, -0.22);
-    } else if (tr === "palace") {     /* LUDO · royal raga: upgraded warm tanpura, sitar & tabla */
+      [0.45, 0.9, 1.35, 2.25, 2.7, 3.15].forEach(function (b, k) { mHatVoice(at(b), k % 2 ? 0.024 : 0.014, false, k % 2 ? 0.34 : -0.34); });
+      mRimVoice(at(0.9), 0.045, 0.30); mRimVoice(at(2.7), 0.045, -0.30);
+    } else if (tr === "palace") {     /* LUDO · royal raga: warm stereo tanpura, sitar & tabla */
       var PS = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33];
       var PH = [[0, 2, 3, 4, 3, 2, 1, 0], [4, 5, 4, 3, 2, 3, 1, 0], [2, 3, 4, 6, 5, 4, 3, 2], [7, 6, 5, 4, 3, 2, 1, 0]][n % 4];
       mPadVoice([73.42, 110, 146.83], at(0), 3.8 * r, 0.022, 980, 0.65);
       for (i = 0; i < 8; i++) {
-        mSitarVoice(PS[PH[i]], at(i * 0.45), 0.68 * r, 0.058, i % 2 ? 0.22 : -0.22);
-        if (i % 2 === 0) mHarpVoice(PS[PH[i]] * 2, at(i * 0.45 + 0.02), 0.45 * r, 0.024, i % 4 ? 0.3 : -0.3);
+        mSitarVoice(PS[PH[i]], at(i * 0.45), 0.68 * r, 0.058, i % 2 ? 0.34 : -0.34);
+        if (i % 2 === 0) mHarpVoice(PS[PH[i]] * 2, at(i * 0.45 + 0.02), 0.45 * r, 0.024, i % 4 ? 0.42 : -0.42);
       }
-      mTablaVoice(at(0), 108, 84, 0.13, -0.12); mTablaVoice(at(1.8), 106, 82, 0.13, -0.12);
-      mTablaVoice(at(0.9), 293.66, 286, 0.06, 0.18); mTablaVoice(at(2.7), 293.66, 286, 0.06, 0.18);
+      mTablaVoice(at(0), 108, 84, 0.13, -0.2); mTablaVoice(at(1.8), 106, 82, 0.13, -0.2);
+      mTablaVoice(at(0.9), 293.66, 286, 0.06, 0.28); mTablaVoice(at(2.7), 293.66, 286, 0.06, 0.28);
     } else if (tr === "festival") {   /* LUDO · bouncy party groove */
       var FR = [[130.81, 261.63, 329.63, 392], [98, 196, 246.94, 293.66], [110, 220, 261.63, 329.63], [87.31, 174.61, 220, 261.63]][n % 4];
       var FM = [0, 2, 1, 3, 2, 1, 3, 2];
       for (i = 0; i < 8; i++) {
         if (i % 2 === 0) { mBassVoice(FR[0], at(i * 0.45), 0.42 * r, 0.105); mKickVoice(at(i * 0.45), 0.11); }
-        else { mRhodesVoice(FR[1], at(i * 0.45), 0.24 * r, 0.028, -0.2); mRhodesVoice(FR[2], at(i * 0.45), 0.24 * r, 0.026, 0); mRhodesVoice(FR[3], at(i * 0.45), 0.24 * r, 0.026, 0.2); mHatVoice(at(i * 0.45), 0.022, false, 0.2); }
-        mKalimbaVoice(FR[FM[i] === 0 ? 1 : FM[i]] * (i % 4 === 3 ? 4 : 2), at(i * 0.45 + 0.225), 0.34 * r, 0.055, i % 2 ? 0.25 : -0.25);
+        else { mRhodesVoice(FR[1], at(i * 0.45), 0.24 * r, 0.028, -0.34); mRhodesVoice(FR[2], at(i * 0.45), 0.24 * r, 0.026, 0); mRhodesVoice(FR[3], at(i * 0.45), 0.24 * r, 0.026, 0.34); mHatVoice(at(i * 0.45), 0.022, false, 0.3); }
+        mKalimbaVoice(FR[FM[i] === 0 ? 1 : FM[i]] * (i % 4 === 3 ? 4 : 2), at(i * 0.45 + 0.225), 0.34 * r, 0.055, i % 2 ? 0.38 : -0.38);
       }
-    } else if (tr === "jungle") {     /* SNAKES · upgraded marimba pentatonic + tribal percussion */
+    } else if (tr === "jungle") {     /* SNAKES · marimba pentatonic + tribal stereo percussion */
       var JN = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
       var JP = [[0, 2, 4, 2, 3, 1, 2, 4], [1, 3, 4, 5, 4, 3, 2, 0], [2, 4, 5, 6, 5, 4, 3, 2], [4, 3, 2, 1, 2, 0, 1, 3]][n % 4];
       mPadVoice([110, 164.81], at(0), 3.8 * r, 0.018, 920, 0.55);
       for (i = 0; i < 8; i++) {
-        mKalimbaVoice(JN[JP[i]], at(i * 0.45), 0.5 * r, 0.082, i % 2 ? 0.26 : -0.26);
-        if (i % 2) mHatVoice(at(i * 0.45 + 0.22), 0.02, false, i % 4 === 1 ? 0.28 : -0.28);
+        mKalimbaVoice(JN[JP[i]], at(i * 0.45), 0.5 * r, 0.082, i % 2 ? 0.38 : -0.38);
+        if (i % 2) mHatVoice(at(i * 0.45 + 0.22), 0.02, false, i % 4 === 1 ? 0.38 : -0.38);
       }
-      [0, 0.9, 1.35, 2.25, 2.7, 3.15].forEach(function (d, k) { mTablaVoice(at(d), k % 2 ? 96 : 114, k % 2 ? 72 : 84, 0.135, k % 2 ? 0.16 : -0.16); });
+      [0, 0.9, 1.35, 2.25, 2.7, 3.15].forEach(function (d, k) { mTablaVoice(at(d), k % 2 ? 96 : 114, k % 2 ? 72 : 84, 0.135, k % 2 ? 0.26 : -0.26); });
     } else if (tr === "serpent") {    /* SNAKES · creeping minor bass, eerie hiss-tone */
       var SB = [[110, 130.81, 123.47, 98], [103.83, 123.47, 116.54, 92.5], [98, 116.54, 110, 87.31], [110, 138.59, 130.81, 98]][n % 4];
       var SQ = [0, 1, 2, 1, 0, 2, 3, 1];
-      for (i = 0; i < 8; i++) { mBassVoice(SB[SQ[i]], at(i * 0.45), 0.36 * r, 0.105); if (i % 3 === 1) mBellVoice(SB[0] * 4, at(i * 0.45 + 0.2), 0.35 * r, 0.02, 0.3); }
+      for (i = 0; i < 8; i++) { mBassVoice(SB[SQ[i]], at(i * 0.45), 0.36 * r, 0.105); if (i % 3 === 1) mBellVoice(SB[0] * 4, at(i * 0.45 + 0.2), 0.35 * r, 0.02, i % 2 ? 0.48 : -0.48); }
       mPadVoice([220, 261.63, 311.13], at(0.2), 3.4 * r, 0.016, 860, 0.72);
     } else if (tr === "mehfil") {     /* LUDO · harmonium drone + tabla */
       var MF = [261.63, 277.18, 311.13, 349.23, 392, 415.3, 466.16, 523.25];
       var MFP = [[4, 3, 2, 3, 0, 2, 3, 4], [5, 4, 3, 2, 3, 2, 0, 0], [4, 5, 6, 5, 4, 3, 2, 3], [3, 2, 3, 0, 2, 1, 0, 0]][n % 4];
       mPadVoice([65.41, 98, 130.81], at(0), 3.8 * r, 0.02, 900, 0.62);
       for (i = 0; i < 8; i++) {
-        mNote(MF[MFP[i]], t + i * 0.45, 0.52, "sawtooth", 0.032, 0.03, i % 2 ? 0.18 : -0.18, 0.42);
+        mNote(MF[MFP[i]], t + i * 0.45, 0.52, "sawtooth", 0.032, 0.03, i % 2 ? 0.26 : -0.26, 0.42);
         mNote(MF[MFP[i]] * 2, t + i * 0.45, 0.32, "sine", 0.018, 0.01, 0, 0.35);
-        if (i % 4 === 0) mTablaVoice(at(i * 0.45), 104, 80, 0.13, -0.15); else if (i % 2 === 0) mTablaVoice(at(i * 0.45), 330, 315, 0.055, 0.18);
+        if (i % 4 === 0) mTablaVoice(at(i * 0.45), 104, 80, 0.13, -0.22); else if (i % 2 === 0) mTablaVoice(at(i * 0.45), 330, 315, 0.055, 0.26);
       }
     } else if (tr === "carnival") {   /* LUDO · oom-pah polka */
       var CRr = [130.81, 98, 87.31, 98][n % 4], CRc = [[261.63, 329.63, 392], [246.94, 293.66, 392], [220, 261.63, 349.23], [246.94, 293.66, 392]][n % 4];
       var CRm = [523.25, 587.33, 659.25, 698.46, 783.99, 880], CRp = [0, 2, 4, 2, 1, 3, 2, 0];
       for (i = 0; i < 8; i++) {
         if (i % 2 === 0) mBassVoice(CRr, at(i * 0.45), 0.3 * r, 0.11);
-        else CRc.forEach(function (f, k) { mRhodesVoice(f, at(i * 0.45), 0.22 * r, 0.026, -0.2 + k * 0.2); });
-        mKalimbaVoice(CRm[CRp[i]], at(i * 0.45 + 0.22), 0.3 * r, 0.055, i % 2 ? 0.22 : -0.22);
+        else CRc.forEach(function (f, k) { mRhodesVoice(f, at(i * 0.45), 0.22 * r, 0.026, -0.32 + k * 0.32); });
+        mKalimbaVoice(CRm[CRp[i]], at(i * 0.45 + 0.22), 0.3 * r, 0.055, i % 2 ? 0.34 : -0.34);
       }
     } else if (tr === "baroque") {    /* LUDO · harpsichord arpeggios */
       ch = [[220, 261.63, 329.63], [196, 246.94, 293.66], [174.61, 220, 261.63], [164.81, 207.65, 246.94]][n % 4];
-      for (i = 0; i < 16; i++) { var bf = ch[[0, 1, 2, 1][i % 4]] * (i % 8 > 3 ? 4 : 2); mHarpVoice(bf, at(i * 0.225), 0.32 * r, 0.048, (i % 4 - 1.5) * 0.18); }
+      for (i = 0; i < 16; i++) { var bf = ch[[0, 1, 2, 1][i % 4]] * (i % 8 > 3 ? 4 : 2); mHarpVoice(bf, at(i * 0.225), 0.32 * r, 0.048, (i % 4 - 1.5) * 0.28); }
       mBassVoice(ch[0] / 2, at(0), 1.65 * r, 0.085); mBassVoice(ch[2] / 2, at(1.8), 1.65 * r, 0.075);
     } else if (tr === "bazaar") {     /* LUDO · phrygian plucks + 3-3-2 hand drum */
       var BZ = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33], BZP = [[0, 1, 2, 1, 0, 2, 3, 2], [4, 3, 2, 1, 2, 1, 0, 0], [2, 3, 4, 5, 4, 3, 2, 1], [5, 4, 3, 2, 1, 2, 0, 0]][n % 4];
       mPadVoice([73.42, 146.83], at(0), 3.8 * r, 0.02, 850, 0.55);
-      for (i = 0; i < 8; i++) mHarpVoice(BZ[BZP[i]], at(i * 0.45), 0.52 * r, 0.064, i % 2 ? 0.24 : -0.24);
-      [0, 3, 6].forEach(function (b) { mTablaVoice(at(b * 0.45), 112, 84, 0.135, -0.14); });
-      [1.5, 2.5, 4.5, 5.5, 7].forEach(function (b) { mRimVoice(at(b * 0.45), 0.048, 0.22); });
+      for (i = 0; i < 8; i++) mHarpVoice(BZ[BZP[i]], at(i * 0.45), 0.52 * r, 0.064, i % 2 ? 0.36 : -0.36);
+      [0, 3, 6].forEach(function (b) { mTablaVoice(at(b * 0.45), 112, 84, 0.135, -0.22); });
+      [1.5, 2.5, 4.5, 5.5, 7].forEach(function (b) { mRimVoice(at(b * 0.45), 0.048, 0.32); });
     } else if (tr === "holi") {       /* LUDO · bright pentatonic dance */
       var HL = [392, 440, 493.88, 587.33, 659.25, 783.99, 880, 987.77], HP = [[0, 2, 4, 2, 3, 5, 4, 2], [1, 3, 5, 3, 4, 6, 5, 3], [2, 4, 6, 4, 5, 7, 6, 4], [0, 3, 5, 3, 2, 4, 1, 0]][n % 4];
       for (i = 0; i < 8; i++) {
-        mKalimbaVoice(HL[HP[i]], at(i * 0.45), 0.42 * r, 0.072, i % 2 ? 0.25 : -0.25);
+        mKalimbaVoice(HL[HP[i]], at(i * 0.45), 0.42 * r, 0.072, i % 2 ? 0.36 : -0.36);
         mHarpVoice(HL[HP[i]] / 2, at(i * 0.45 + 0.225), 0.26 * r, 0.036, 0);
-        if (i % 2 === 0) mKickVoice(at(i * 0.45), 0.14); else mHatVoice(at(i * 0.45), 0.026, false, 0.2);
+        if (i % 2 === 0) mKickVoice(at(i * 0.45), 0.14); else mHatVoice(at(i * 0.45), 0.026, false, 0.30);
       }
     } else if (tr === "cobra") {      /* SNAKES · snake-charmer pungi */
       var CB = [329.63, 349.23, 415.3, 440, 493.88, 523.25, 587.33, 659.25], CBP = [[0, 2, 3, 2], [4, 3, 2, 1], [2, 3, 4, 3], [5, 4, 2, 0]][n % 4];
       mPadVoice([82.41, 123.47], at(0), 3.8 * r, 0.024, 920, 0.6);
-      for (i = 0; i < 4; i++) { var cf = CB[CBP[i]]; mSitarVoice(cf, at(i * 0.9), 0.95 * r, 0.048, i % 2 ? 0.2 : -0.2); mNote(cf * 2, t + i * 0.9 + 0.25, 0.55, "sine", 0.018, 0.1, 0, 0.45); }
-      mTablaVoice(at(0), 108, 82, 0.115, -0.14); mTablaVoice(at(1.8), 108, 82, 0.115, -0.14); mTablaVoice(at(2.7), 165, 148, 0.07, 0.18);
+      for (i = 0; i < 4; i++) { var cf = CB[CBP[i]]; mSitarVoice(cf, at(i * 0.9), 0.95 * r, 0.048, i % 2 ? 0.32 : -0.32); mNote(cf * 2, t + i * 0.9 + 0.25, 0.55, "sine", 0.018, 0.1, i % 2 ? -0.25 : 0.25, 0.45); }
+      mTablaVoice(at(0), 108, 82, 0.115, -0.22); mTablaVoice(at(1.8), 108, 82, 0.115, -0.22); mTablaVoice(at(2.7), 165, 148, 0.07, 0.26);
     } else if (tr === "swamp") {      /* SNAKES · murky drone, bubbles & croaks */
       mPadVoice([55, 82.41, 110], at(0), 3.9 * r, 0.024, 620, 0.72);
-      for (i = 0; i < 6; i++) mBellVoice(320 + Math.random() * 580, at(0.15 + Math.random() * 3.2), 0.18 * r, 0.032, (Math.random() - 0.5) * 0.7);
-      if (n % 2) mNote(110, t + 1 + Math.random() * 1.5, 0.2, "triangle", 0.055, 0.01, -0.25, 0.35);
+      for (i = 0; i < 6; i++) mBellVoice(320 + Math.random() * 580, at(0.15 + Math.random() * 3.2), 0.18 * r, 0.032, (Math.random() - 0.5) * 0.95);
+      if (n % 2) mNote(110, t + 1 + Math.random() * 1.5, 0.2, "triangle", 0.055, 0.01, -0.38, 0.35);
       mBassVoice(98, at(0.5), 0.6 * r, 0.06); mBassVoice(87.31, at(2.3), 0.8 * r, 0.06);
     } else if (tr === "temple") {     /* SNAKES · gong & bells */
       var TM = [523.25, 587.33, 698.46, 783.99, 880, 1046.5];
       mPadVoice([49, 98, 146.83], at(0), 3.9 * r, 0.024, 820, 0.82);
       mBellVoice(196, at(0), 3.2 * r, 0.075, 0);
-      [0.9, 1.8, 2.7].forEach(function (d, k) { var bf2 = TM[(n * 2 + k * 2) % TM.length]; mBellVoice(bf2, at(d), 1.8 * r, 0.048, k === 1 ? -0.35 : 0.35); });
+      [0.9, 1.8, 2.7].forEach(function (d, k) { var bf2 = TM[(n * 2 + k * 2) % TM.length]; mBellVoice(bf2, at(d), 1.8 * r, 0.048, k === 1 ? -0.48 : 0.48); });
     } else if (tr === "stealth") {    /* SNAKES · tense staccato pulse */
       var ST0 = [55, 55, 58.27, 49][n % 4];
-      for (i = 0; i < 8; i++) { mBassVoice(ST0 * (i % 4 === 3 ? 1.5 : 1), at(i * 0.45), 0.2 * r, 0.11); if (i % 2) mHatVoice(at(i * 0.45 + 0.22), 0.018, false, 0.22); }
+      for (i = 0; i < 8; i++) { mBassVoice(ST0 * (i % 4 === 3 ? 1.5 : 1), at(i * 0.45), 0.2 * r, 0.11); if (i % 2) mHatVoice(at(i * 0.45 + 0.22), 0.018, false, i % 4 === 1 ? 0.36 : -0.36); }
       mPadVoice([ST0 * 4, ST0 * 6], at(1.8), 1.8 * r, 0.018, 950, 0.65);
-    } else if (tr === "monsoon") {    /* SNAKES · upgraded soothing rain, warm pad & harp droplets */
+    } else if (tr === "monsoon") {    /* SNAKES · soothing stereo rain, warm pad & harp droplets */
       var MN = [293.66, 349.23, 392, 440, 523.25, 587.33];
-      mRainBed(at(0), 3.75 * r, 0.024);
+      mRainBed(at(0), 3.75 * r, 0.026);
       mPadVoice([110, 164.81, 220], at(0), 3.9 * r, 0.022, 960, 0.78);
-      for (i = 0; i < 4; i++) mHarpVoice(MN[(n * 2 + i * 2) % MN.length], at(0.35 + i * 0.85), 1.55 * r, 0.048, -0.35 + i * 0.24);
+      for (i = 0; i < 4; i++) mHarpVoice(MN[(n * 2 + i * 2) % MN.length], at(0.35 + i * 0.85), 1.55 * r, 0.048, -0.48 + i * 0.32);
     } else if (tr === "synthwave") {  /* neon 80s drive */
       var SW = [[55, [220, 261.63, 329.63]], [43.65, [174.61, 220, 261.63]], [65.41, [261.63, 329.63, 392]], [49, [196, 246.94, 293.66]]][n % 4];
       for (i = 0; i < 16; i++) {
         mNote(SW[0] * (i % 4 === 2 ? 2 : 1), t + i * 0.225, 0.21, "sawtooth", 0.052, 0.004, 0, 0.15);
-        if (i % 2) mRhodesVoice(SW[1][[0, 1, 2, 1][(i >> 1) % 4] % 3] * 2, at(i * 0.225), 0.28 * r, 0.032, i % 4 === 1 ? -0.32 : 0.32);
+        if (i % 2) mRhodesVoice(SW[1][[0, 1, 2, 1][(i >> 1) % 4] % 3] * 2, at(i * 0.225), 0.28 * r, 0.032, i % 4 === 1 ? -0.45 : 0.45);
       }
       mPadVoice(SW[1], at(0), 3.8 * r, 0.022, 1500, 0.72);
       mKickVoice(at(0), 0.125); mKickVoice(at(1.8), 0.125);
@@ -2541,54 +2892,54 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       var JZ = [[73.42, [293.66, 349.23, 440, 523.25]], [98, [246.94, 293.66, 349.23, 392]], [65.41, [261.63, 329.63, 392, 493.88]], [55, [277.18, 329.63, 392, 440]]][n % 4];
       for (i = 0; i < 4; i++) {
         mBassVoice(JZ[0] * [1, 1.25, 1.5, 1.33][i], at(i * 0.9), 0.82 * r, 0.105);
-        mRhodesVoice(JZ[1][(n + i) % 4] * 2, at(0.45 + i * 0.9), 0.7 * r, 0.036, i % 2 ? 0.28 : -0.28);
-        mHatVoice(at(i * 0.9), 0.02, false, 0.25); mHatVoice(at(i * 0.9 + 0.6), 0.015, i % 2 === 1, 0.25);
+        mRhodesVoice(JZ[1][(n + i) % 4] * 2, at(0.45 + i * 0.9), 0.7 * r, 0.036, i % 2 ? 0.38 : -0.38);
+        mHatVoice(at(i * 0.9), 0.02, false, 0.34); mHatVoice(at(i * 0.9 + 0.6), 0.015, i % 2 === 1, 0.34);
       }
-      [0.675, 2.475].forEach(function (d) { JZ[1].forEach(function (f, k) { mRhodesVoice(f, at(d + k * 0.015), 0.75 * r, 0.026, -0.22 + k * 0.15); }); });
-    } else if (tr === "musicbox") {   /* upgraded celesta lullaby */
+      [0.675, 2.475].forEach(function (d) { JZ[1].forEach(function (f, k) { mRhodesVoice(f, at(d + k * 0.015), 0.75 * r, 0.026, -0.32 + k * 0.21); }); });
+    } else if (tr === "musicbox") {   /* celesta lullaby */
       var MB = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66], MBP = [[0, 2, 4, 2, 3, 1, 2, 0], [1, 3, 5, 3, 4, 2, 3, 1], [2, 4, 6, 4, 5, 3, 4, 2], [0, 3, 4, 3, 2, 1, 0, 0]][n % 4];
       mPadVoice([130.81, 196, 261.63], at(0), 3.9 * r, 0.018, 1050, 0.78);
-      for (i = 0; i < 8; i++) mBellVoice(MB[MBP[i]], at(i * 0.45), 1.35 * r, 0.048, -0.3 + (i % 4) * 0.2);
+      for (i = 0; i < 8; i++) mBellVoice(MB[MBP[i]], at(i * 0.45), 1.35 * r, 0.048, -0.42 + (i % 4) * 0.28);
     } else if (tr === "tropical") {   /* steel-drum calypso */
       var TR = [523.25, 587.33, 659.25, 783.99, 880, 1046.5], TRP = [[0, 2, 4, 2, 3, 1, 2, 4], [1, 3, 5, 4, 3, 2, 1, 2], [4, 3, 2, 3, 4, 5, 4, 2], [0, 1, 2, 4, 3, 2, 1, 0]][n % 4];
-      for (i = 0; i < 8; i++) mKalimbaVoice(TR[TRP[i]], at(i * 0.45), 0.46 * r, 0.068, i % 2 ? 0.26 : -0.26);
+      for (i = 0; i < 8; i++) mKalimbaVoice(TR[TRP[i]], at(i * 0.45), 0.46 * r, 0.068, i % 2 ? 0.36 : -0.36);
       [0, 1.5, 3, 4, 5.5, 7].forEach(function (b) { mBassVoice(b % 3 ? 98 : 130.81, at(b * 0.45), 0.34 * r, 0.105); });
-      [1, 3, 5, 7].forEach(function (b) { mHatVoice(at(b * 0.45), 0.022, false, 0.2); });
+      [1, 3, 5, 7].forEach(function (b) { mHatVoice(at(b * 0.45), 0.022, false, 0.30); });
     } else if (tr === "folk") {       /* acoustic strum */
       var FK = [[196, 246.94, 293.66, 392], [196, 261.63, 329.63, 392], [146.83, 220, 293.66, 369.99], [164.81, 246.94, 329.63, 392]][n % 4];
-      [0, 2, 3, 5, 6].forEach(function (b) { FK.forEach(function (f, k) { mHarpVoice(f, at(b * 0.45 + k * 0.022), 0.85 * r, 0.036, -0.24 + k * 0.16); }); });
+      [0, 2, 3, 5, 6].forEach(function (b) { FK.forEach(function (f, k) { mHarpVoice(f, at(b * 0.45 + k * 0.022), 0.85 * r, 0.036, -0.34 + k * 0.22); }); });
       mBassVoice(FK[0] / 2, at(0), 0.65 * r, 0.1); mBassVoice(FK[0] / 2, at(1.8), 0.65 * r, 0.09);
-      mRimVoice(at(0.9), 0.032, 0.18); mRimVoice(at(2.7), 0.032, -0.18);
+      mRimVoice(at(0.9), 0.032, 0.26); mRimVoice(at(2.7), 0.032, -0.26);
     } else if (tr === "epic") {
       ch = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]][n % 4];
       mPadVoice(ch.map(function (f) { return f / 2; }), at(0), 3.8 * r, 0.026, 1450, 0.72);
-      for (i = 0; i < 8; i++) { mBassVoice(ch[0] / 4, at(i * 0.45), 0.42 * r, 0.105); mHarpVoice(ch[i % 3] * 2, at(i * 0.45 + 0.225), 0.45 * r, 0.04, i % 2 ? 0.26 : -0.26); }
+      for (i = 0; i < 8; i++) { mBassVoice(ch[0] / 4, at(i * 0.45), 0.42 * r, 0.105); mHarpVoice(ch[i % 3] * 2, at(i * 0.45 + 0.225), 0.45 * r, 0.04, i % 2 ? 0.38 : -0.38); }
       mKickVoice(at(0), 0.15); mKickVoice(at(1.8), 0.14);
     } else if (tr === "arcade") {
       ch = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]][n % 4];
-      for (i = 0; i < 16; i++) mNote(ch[[0, 1, 2, 1][i % 4]] * (i % 8 > 3 ? 4 : 2), t + i * 0.225, 0.2, "square", 0.026, 0.005, (i % 4 - 1.5) * 0.15, 0.18);
+      for (i = 0; i < 16; i++) mNote(ch[[0, 1, 2, 1][i % 4]] * (i % 8 > 3 ? 4 : 2), t + i * 0.225, 0.2, "square", 0.026, 0.005, (i % 4 - 1.5) * 0.24, 0.18, 0.14);
       for (i = 0; i < 4; i++) { mBassVoice(ch[0] / 2, at(i * 0.9), 0.52 * r, 0.095); mKickVoice(at(i * 0.9), 0.1); }
     } else if (tr === "zen") {
       var PN = [196, 220, 261.63, 293.66, 329.63, 392, 440, 523.25];
       mPadVoice([98, 146.83, 196], at(0), 4.0 * r, 0.024, 900, 0.85);
       for (i = 0; i < 4; i++) {
         var zf = PN[(n * 3 + i * 2) % PN.length];
-        mHarpVoice(zf, at(0.25 + i * 0.85), 2.1 * r, 0.048, -0.36 + i * 0.24);
-        if (i === 1 || i === 3) mBellVoice(zf * 2, at(0.65 + i * 0.85), 1.9 * r, 0.022, i === 1 ? 0.35 : -0.35);
+        mHarpVoice(zf, at(0.25 + i * 0.85), 2.1 * r, 0.048, -0.48 + i * 0.32);
+        if (i === 1 || i === 3) mBellVoice(zf * 2, at(0.65 + i * 0.85), 1.9 * r, 0.022, i === 1 ? 0.5 : -0.5);
       }
     } else if (tr === "space") {
       ch = [[130.81, 196, 261.63], [116.54, 174.61, 233.08], [103.83, 155.56, 207.65], [123.47, 185, 246.94]][n % 4];
       mPadVoice(ch, at(0), 4.1 * r, 0.026, 1300, 0.88);
-      for (i = 0; i < 3; i++) mBellVoice(ch[i] * 4, at(0.55 + i * 1.1), 1.95 * r, 0.028, (i - 1) * 0.38);
-    } else {                          /* chill (☕ Lofi) · upgraded cozy Rhodes + soft lofi beat */
+      for (i = 0; i < 3; i++) mBellVoice(ch[i] * 4, at(0.55 + i * 1.1), 1.95 * r, 0.028, (i - 1) * 0.52);
+    } else {                          /* chill (☕ Lofi) · cozy stereo Rhodes + soft lofi beat */
       ch = MUS_CH[n % 4];
       mPadVoice(ch.map(function (f) { return f / 2; }), at(0), 3.9 * r, 0.02, 1020, 0.68);
-      ch.forEach(function (f, k) { mRhodesVoice(f, at(0.02 + k * 0.028), 2.2 * r, 0.036, -0.22 + k * 0.22); });
-      for (i = 0; i < 8; i++) mRhodesVoice(ch[i % 3] * (i % 4 === 3 ? 3 : 2), at(i * 0.45), 0.9 * r, 0.032, i % 2 ? 0.24 : -0.24);
+      ch.forEach(function (f, k) { mRhodesVoice(f, at(0.02 + k * 0.028), 2.2 * r, 0.036, -0.34 + k * 0.34); });
+      for (i = 0; i < 8; i++) mRhodesVoice(ch[i % 3] * (i % 4 === 3 ? 3 : 2), at(i * 0.45), 0.9 * r, 0.032, i % 2 ? 0.36 : -0.36);
       mBassVoice(ch[0] / 4, at(0), 1.7 * r, 0.095); mBassVoice(ch[0] / 4, at(1.8), 1.6 * r, 0.085);
       mKickVoice(at(0), 0.115); mKickVoice(at(2.025), 0.095);
-      mRimVoice(at(0.9), 0.04, 0.16); mRimVoice(at(2.7), 0.04, -0.16);
-      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45), i % 2 ? 0.018 : 0.011, false, -0.2);
+      mRimVoice(at(0.9), 0.04, 0.24); mRimVoice(at(2.7), 0.04, -0.24);
+      for (i = 0; i < 8; i++) mHatVoice(at(i * 0.45), i % 2 ? 0.018 : 0.011, false, -0.3);
     }
   }
   function musTick() {
@@ -2607,7 +2958,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (until > musDuckUntil) musDuckUntil = until;
     try {
       var curG = musicGain();
-      if (curG > 0.01) MUSIC.gain.setTargetAtTime(curG * 0.42, AC.currentTime, 0.04);
+      if (curG > 0.01) MUSIC.gain.setTargetAtTime(curG * 0.40, AC.currentTime, 0.035);
     } catch (e) { }
     clearTimeout(musDuckT);
     musDuckT = setTimeout(function () {
@@ -2615,21 +2966,22 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }, (ms || 900) + 40);
   }
   var PENTA_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
-  function playHopSfx(stepIdx) {
+  function playHopSfx(stepIdx, pan) {
     if (P.mute || document.hidden) return false;
-    if (!audioDynOn()) return playSfx("move");
+    var p = +pan || 0;
+    if (!audioDynOn()) return playSfx("move", p);
     var a = audio(); if (!a) return false;
     unlockAudio();
     try {
       var f = PENTA_HZ[Math.max(0, stepIdx | 0) % PENTA_HZ.length];
-      tone(f, 78, "triangle", 0.145);
-      tone(f * 1.5, 58, "sine", 0.06, 26);
+      tone(f, 78, "triangle", 0.145, 0, 0, p, 0.16);
+      tone(f * 1.5, 58, "sine", 0.06, 26, 0, p + (p >= 0 ? -0.1 : 0.1), 0.22);
     } catch (e) { return false; }
     return true;
   }
   function hbPulse() {
     if (!agEndgame || !audioDynOn() || P.mute || agPaused || document.hidden || !document.documentElement.classList.contains("ag-game-on")) return;
-    try { tone(92, 95, "sine", 0.09, 0, 62); tone(78, 120, "sine", 0.075, 195, 52); } catch (e) { }
+    try { tone(92, 95, "sine", 0.09, 0, 62, -0.06, 0.12); tone(78, 120, "sine", 0.075, 195, 52, 0.06, 0.12); } catch (e) { }
   }
   function syncEndgameHeartbeat() {
     var want = !!(agEndgame && audioDynOn() && !P.mute && !agPaused && !document.hidden && document.documentElement.classList.contains("ag-game-on"));
@@ -2649,11 +3001,18 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var extMusic = !!(document.body && document.body.classList.contains("music-playing"));
     var want = (((+P.music || 0) > 0 && gameOn) || prev) && !extMusic && !P.mute && !agPaused && !document.hidden;
     var wantMs = (agEndgame && audioDynOn() && gameOn && !prev) ? 2950 : 3600;
-    var duckF = (Date.now() < musDuckUntil && audioDynOn()) ? 0.42 : 1;
+    var duckF = (Date.now() < musDuckUntil && audioDynOn()) ? 0.40 : 1;
     try { MUSIC.gain.setTargetAtTime(want ? musicGain() * duckF : 0, a.currentTime, want ? 0.16 : 0.08); } catch (e) { }
     if (want) {
       if (a.state !== "running") { unlockAudio(); if (musT) { clearInterval(musT); musT = 0; } musNextAt = 0; syncEndgameHeartbeat(); return; }
-      if (musInterval !== wantMs) musInterval = wantMs;
+      if (musInterval !== wantMs) {
+        musInterval = wantMs;
+        var dt = Math.max(0.18, Math.min(0.55, (wantMs / 1000) * 0.09375));
+        try {
+          if (musDelL) musDelL.delayTime.setTargetAtTime(dt, a.currentTime, 0.15);
+          if (musDelR) musDelR.delayTime.setTargetAtTime(dt, a.currentTime, 0.15);
+        } catch (e) { }
+      }
       if (!musT) {
         musNextAt = 0;
         musTick();
@@ -2674,11 +3033,29 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
   setInterval(function () { if (AC) musicSync(); }, 1000);
   var forcePack = null, NOISE = null;
-  var PARTIAL_PK = { harp: 1, toy: 1, royal: 1, marimba: 1, tabla: 1, jungle: 1, bubble: 1, cartoon: 1, spooky: 1 };
+  var PARTIAL_PK = { velvet: 1, glass: 1, cyber: 1, zenbell: 1, sitar: 1, raindrop: 1, harp: 1, toy: 1, royal: 1, marimba: 1, tabla: 1, jungle: 1, bubble: 1, cartoon: 1, spooky: 1 };
+  function sfxRoute(src, pan, revAmt) {
+    var a = AC; if (!a || !MASTER) return;
+    var tap = src;
+    var pn = createPannerNode(a, pan);
+    if (pn) { src.connect(pn); tap = pn; }
+    tap.connect(MASTER);
+    var ra = revAmt == null ? 0.16 : revAmt;
+    if (ra > 0 && SFX_REV) {
+      var rg = a.createGain(); rg.gain.value = ra;
+      tap.connect(rg); rg.connect(SFX_REV);
+    }
+  }
   /* layered-partial voices for the extra sound packs: [freq ratio, wave, gain, decay multiplier] */
-  function toneP(pk, f, ms, type, vol, delay, to) {
+  function toneP(pk, f, ms, type, vol, delay, to, pan, revAmt) {
     var a = AC, k = 1 / effSpeed(), t = a.currentTime + ((delay || 0) * k) / 1000, d = (ms * k) / 1000, v = vol || 0.2, parts, gm = 1, i, o, g, p, dd, pv;
     switch (pk) {
+      case "velvet": parts = [[1, "sine", 1, 1.15], [1.003, "triangle", 0.45, 0.95], [3, "sine", 0.16, 0.38]]; d = Math.max(d, 0.24); gm = 0.88; break;
+      case "glass": parts = [[1, "sine", 1, 1.35], [2.756, "sine", 0.34, 0.72], [5.404, "sine", 0.14, 0.42]]; f *= 1.32; if (to) to *= 1.32; d = Math.max(d, 0.28); gm = 0.82; break;
+      case "cyber": parts = [[1, "sawtooth", 0.72, 0.85], [1.5, "triangle", 0.42, 0.65], [2.01, "sine", 0.26, 0.5]]; if (!to) to = f * 1.24; d = Math.max(d * 0.9, 0.11); gm = 0.75; break;
+      case "zenbell": parts = [[1, "sine", 1, 1.65], [1.007, "sine", 0.85, 1.65], [2.78, "sine", 0.24, 0.95]]; f *= 0.88; if (to) to *= 0.88; d = Math.max(d * 1.2, 0.38); gm = 0.78; break;
+      case "sitar": parts = [[1, "sawtooth", 0.68, 1.05], [2, "triangle", 0.42, 0.7], [3.01, "sine", 0.24, 0.45]]; if (!to) to = f * 1.03; d = Math.max(d, 0.26); gm = 0.82; break;
+      case "raindrop": parts = [[1, "sine", 1, 0.95], [2.02, "sine", 0.35, 0.48], [4.05, "sine", 0.14, 0.25]]; if (!to) to = f * 1.68; d = Math.min(Math.max(d, 0.11), 0.24); gm = 0.92; break;
       case "harp": parts = [[1, "triangle", 1, 1], [2, "sine", 0.3, 0.55]]; d = Math.max(d, 0.32); gm = 0.9; break;
       case "toy": parts = [[1, "sine", 1, 0.8], [4.2, "sine", 0.3, 0.25]]; f *= 1.25; if (to) to *= 1.25; d = Math.max(d * 0.85, 0.12); break;
       case "royal": parts = [[1, "sine", 1, 1.5], [2.76, "sine", 0.4, 0.8], [5.4, "sine", 0.16, 0.4]]; d = Math.max(d, 0.3); gm = 0.8; break;
@@ -2689,123 +3066,223 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       case "cartoon": parts = [[1, "triangle", 1, 1], [1.5, "sine", 0.22, 0.6]]; if (!to) to = f * 1.5; break;
       default: parts = [[1, "sine", 1, 1.3], [1.012, "sine", 0.8, 1.3]]; f *= 0.75; if (to) to *= 0.75; d *= 1.3; gm = 0.9;   /* spooky */
     }
+    var basePan = +pan || 0, maxF = Math.min(18000, (a.sampleRate || 44100) * 0.45);
     for (i = 0; i < parts.length; i++) {
       p = parts[i]; dd = d * p[3];
-      o = a.createOscillator(); g = a.createGain(); o.type = p[1]; o.frequency.setValueAtTime(f * p[0], t);
-      if (to) o.frequency.exponentialRampToValueAtTime(to * p[0], t + dd);
+      var f0p = Math.max(20, Math.min(maxF, f * p[0]));
+      o = a.createOscillator(); g = a.createGain(); o.type = p[1]; o.frequency.setValueAtTime(f0p, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, Math.min(maxF, to * p[0])), t + dd);
       pv = Math.max(v * p[2] * gm, 0.0002);
       var attP = Math.min(0.008, dd * 0.35);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pv, t + attP); g.gain.exponentialRampToValueAtTime(0.0001, t + dd);
-      o.connect(g); g.connect(MASTER); o.start(t); o.stop(t + dd + 0.04);
+      o.connect(g);
+      var widePk = (pk === "velvet" || pk === "glass" || pk === "cyber" || pk === "zenbell" || pk === "sitar" || pk === "raindrop");
+      var spreadAmt = widePk ? 0.28 : 0.14;
+      var pSpread = parts.length > 1 ? (i === 0 ? basePan : basePan + (i % 2 ? spreadAmt : -spreadAmt)) : basePan;
+      sfxRoute(g, pSpread, revAmt != null ? revAmt : (pk === "zenbell" || pk === "glass" || pk === "velvet" || pk === "royal" || pk === "harp" || pk === "spooky" ? 0.36 : 0.20));
+      o.start(t); o.stop(t + dd + 0.04);
     }
   }
-  /* filtered noise burst (hiss, whoosh, rustle) */
-  function noise(ms, vol, delay, f0, f1, q, ftype) {
+  /* filtered noise burst (hiss, whoosh, rustle, stereo crowd) */
+  function noise(ms, vol, delay, f0, f1, q, ftype, pan, wideStereo, revAmt) {
     var a = audio(); if (!a || !MASTER) return;
     var k = 1 / effSpeed(), t = a.currentTime + ((delay || 0) * k) / 1000, d = (ms * k) / 1000;
     if (!NOISE) { var n = Math.floor(a.sampleRate * 1.2), dat; NOISE = a.createBuffer(1, n, a.sampleRate); dat = NOISE.getChannelData(0); for (var j = 0; j < n; j++) dat[j] = Math.random() * 2 - 1; }
     var s0 = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
-    s0.buffer = NOISE; s0.loop = true;
+    s0.buffer = (wideStereo && stereoWidth() > 0) ? getStereoNoise(a) : NOISE; s0.loop = true;
     bp.type = ftype || "bandpass"; bp.Q.value = q || 1; bp.frequency.setValueAtTime(f0, t); if (f1) bp.frequency.exponentialRampToValueAtTime(f1, t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + Math.min(0.03, d / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    s0.connect(bp); bp.connect(g); g.connect(MASTER); s0.start(t, Math.random() * 0.4); s0.stop(t + d + 0.05);
+    s0.connect(bp); bp.connect(g);
+    sfxRoute(g, pan || 0, revAmt != null ? revAmt : 0.20);
+    s0.start(t, Math.random() * 0.4); s0.stop(t + d + 0.05);
   }
-  function RP(pk, f, ms, type, vol, delay, to) { forcePack = pk; try { tone(f, ms, type, vol, delay, to); } finally { forcePack = null; } }
-  function R(f, ms, type, vol, delay, to) { RP("arcade", f, ms, type, vol, delay, to); }   /* raw voice: ignores the chosen sound pack */
+  function RP(pk, f, ms, type, vol, delay, to, pan, revAmt) { forcePack = pk; try { tone(f, ms, type, vol, delay, to, pan, revAmt); } finally { forcePack = null; } }
+  function R(f, ms, type, vol, delay, to, pan, revAmt) { RP("arcade", f, ms, type, vol, delay, to, pan, revAmt); }   /* raw voice: ignores the chosen sound pack */
+  function panInterp(pArg, u) {
+    if (Array.isArray(pArg)) return (+pArg[0] || 0) + ((+pArg[1] || 0) - (+pArg[0] || 0)) * u;
+    return (+pArg || 0) + (u - 0.5) * 0.36;
+  }
   var PENT5 = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1568, 1760];
   var LADDER_SND = {
-    harp: function () { for (var i = 0; i < 10; i++) RP("harp", PENT5[i], 320, "triangle", 0.13, i * 115); RP("harp", 3136, 520, "sine", 0.08, 1230); },
-    xylo: function () { var X = [392, 440, 493.88, 523.25, 587.33, 659.25, 739.99, 783.99]; for (var i = 0; i < 8; i++) RP("marimba", X[i], 200, "sine", 0.16, i * 150); RP("marimba", 1046.5, 400, "sine", 0.16, 1250); RP("marimba", 1318.5, 400, "sine", 0.12, 1250); },
-    bamboo: function () { for (var i = 0; i < 7; i++) { RP("wood", 260 + i * 55, 70, "triangle", 0.17, i * 170); noise(40, 0.1, i * 170, 1800, 900, 3); } RP("wood", 700, 160, "triangle", 0.18, 1250); },
-    magic: function () { var S0 = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36]; for (var i = 0; i < S0.length; i++) RP("royal", 523.25 * Math.pow(2, S0[i] / 12), 260, "sine", 0.07, i * 105); noise(700, 0.05, 900, 6000, 10000, 1, "highpass"); },
-    boing: function () { R(220, 420, "triangle", 0.2, 0, 880); R(440, 320, "sine", 0.12, 380, 1320); R(1760, 160, "sine", 0.1, 760, 2200); },
-    whoosh: function () { noise(1100, 0.22, 0, 400, 5000, 0.8); R(300, 1000, "sine", 0.07, 0, 1600); },
-    fanfare: function () { [392, 523.25, 659.25].forEach(function (f, k) { R(f, 140, "sawtooth", 0.07, k * 150); R(f * 2, 140, "square", 0.025, k * 150); }); R(784, 520, "sawtooth", 0.09, 450); R(1568, 520, "square", 0.03, 450); R(523.25, 520, "sawtooth", 0.05, 450); }
+    crystal: function (p) {
+      var C0 = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98, 1975.53, 2093];
+      for (var i = 0; i < C0.length; i++) RP("glass", C0[i], 280, "sine", 0.11, i * 105, 0, panInterp(p, i / 8), 0.40);
+      RP("glass", 1046.5, 480, "sine", 0.10, 980, 0, panInterp(p, 1) - 0.32, 0.44);
+      RP("glass", 1567.98, 480, "sine", 0.10, 980, 0, panInterp(p, 1) + 0.32, 0.44);
+    },
+    flute: function (p) {
+      var F0 = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+      for (var i = 0; i < F0.length; i++) {
+        var pi = panInterp(p, i / 7);
+        R(F0[i], 190, "sine", 0.14, i * 130, F0[i] * 1.03, pi, 0.36);
+        R(F0[i] * 2, 130, "triangle", 0.035, i * 130 + 12, 0, pi + (i % 2 ? -0.18 : 0.18), 0.38);
+      }
+      noise(420, 0.04, 100, 2200, 4200, 2.2, "bandpass", panInterp(p, 0.5), true, 0.32);
+      R(1046.5, 420, "sine", 0.14, 1060, 0, panInterp(p, 1), 0.44);
+    },
+    cyber: function (p) {
+      for (var i = 0; i < 8; i++) RP("cyber", 260 * Math.pow(1.18, i), 130, "sawtooth", 0.095, i * 110, 260 * Math.pow(1.18, i + 1), panInterp(p, i / 7), 0.30);
+      noise(850, 0.11, 80, 650, 5800, 1.3, "bandpass", panInterp(p, 0.55), true, 0.34);
+      RP("cyber", 1046.5, 360, "triangle", 0.11, 900, 1568, panInterp(p, 1) - 0.25, 0.38);
+      RP("cyber", 1054, 360, "sine", 0.11, 900, 1576, panInterp(p, 1) + 0.25, 0.38);
+    },
+    harp: function (p) { for (var i = 0; i < 10; i++) RP("harp", PENT5[i], 320, "triangle", 0.13, i * 115, 0, panInterp(p, i / 9), 0.34); RP("harp", 3136, 520, "sine", 0.08, 1230, 0, panInterp(p, 1), 0.42); },
+    xylo: function (p) { var X = [392, 440, 493.88, 523.25, 587.33, 659.25, 739.99, 783.99]; for (var i = 0; i < 8; i++) RP("marimba", X[i], 200, "sine", 0.16, i * 150, 0, panInterp(p, i / 7), 0.24); RP("marimba", 1046.5, 400, "sine", 0.16, 1250, 0, panInterp(p, 1) - 0.16, 0.3); RP("marimba", 1318.5, 400, "sine", 0.12, 1250, 0, panInterp(p, 1) + 0.16, 0.3); },
+    bamboo: function (p) { for (var i = 0; i < 7; i++) { var pi = panInterp(p, i / 6); RP("wood", 260 + i * 55, 70, "triangle", 0.17, i * 170, 0, pi, 0.2); noise(40, 0.1, i * 170, 1800, 900, 3, "bandpass", pi, false, 0.16); } RP("wood", 700, 160, "triangle", 0.18, 1250, 0, panInterp(p, 1), 0.28); },
+    magic: function (p) { var S0 = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36]; for (var i = 0; i < S0.length; i++) RP("royal", 523.25 * Math.pow(2, S0[i] / 12), 260, "sine", 0.07, i * 105, 0, panInterp(p, i / 9), 0.42); noise(700, 0.05, 900, 6000, 10000, 1, "highpass", panInterp(p, 1), true, 0.36); },
+    boing: function (p) { R(220, 420, "triangle", 0.2, 0, 880, panInterp(p, 0), 0.2); R(440, 320, "sine", 0.12, 380, 1320, panInterp(p, 0.5), 0.25); R(1760, 160, "sine", 0.1, 760, 2200, panInterp(p, 1), 0.32); },
+    whoosh: function (p) { noise(1100, 0.22, 0, 400, 5000, 0.8, "bandpass", panInterp(p, 0.5), true, 0.3); R(300, 1000, "sine", 0.07, 0, 1600, panInterp(p, 0.7), 0.28); },
+    fanfare: function (p) { [392, 523.25, 659.25].forEach(function (f, k) { var pk0 = panInterp(p, k / 2); R(f, 140, "sawtooth", 0.07, k * 150, 0, pk0, 0.24); R(f * 2, 140, "square", 0.025, k * 150, 0, pk0, 0.2); }); R(784, 520, "sawtooth", 0.09, 450, 0, panInterp(p, 1) - 0.22, 0.35); R(1568, 520, "square", 0.03, 450, 0, panInterp(p, 1) + 0.22, 0.35); R(523.25, 520, "sawtooth", 0.05, 450, 0, panInterp(p, 1), 0.35); }
   };
   /* snake attack = strike (bite) -> crunch (chomp) -> gulp as the piece slides down (swallow) */
   var SNAKE_SND = {
+    thunder: {
+      bite: function (p) {
+        noise(260, 0.28, 0, 4800, 900, 0.7, "bandpass", (+p || 0) - 0.30, true, 0.38);
+        R(1850, 110, "sawtooth", 0.09, 0, 180, (+p || 0) + 0.30, 0.32);
+      },
+      chomp: function (p) {
+        R(96, 360, "triangle", 0.24, 0, 38, p, 0.34);
+        noise(420, 0.22, 20, 420, 110, 0.9, "lowpass", p, true, 0.40);
+      },
+      swallow: function (p) {
+        noise(680, 0.14, 0, 380, 95, 0.8, "lowpass", panInterp(p, 0.4), true, 0.42);
+        R(140, 480, "sine", 0.18, 0, 46, panInterp(p, 0.25), 0.34);
+        R(110, 420, "triangle", 0.12, 260, 42, panInterp(p, 0.85), 0.36);
+      }
+    },
+    venom: {
+      bite: function (p) {
+        noise(360, 0.22, 0, 3200, 7400, 1.4, "bandpass", (+p || 0) - 0.24, true, 0.30);
+        R(1320, 180, "sawtooth", 0.08, 20, 380, (+p || 0) + 0.24, 0.26);
+      },
+      chomp: function (p) {
+        noise(280, 0.20, 0, 2600, 6200, 1.8, "bandpass", p, true, 0.28);
+        for (var i = 0; i < 3; i++) RP("raindrop", 320 + i * 90, 90, "sine", 0.13, i * 65, 580 + i * 110, (+p || 0) + (i - 1) * 0.22, 0.24);
+      },
+      swallow: function (p) {
+        for (var i = 0; i < 5; i++) RP("raindrop", 540 - i * 75, 115, "sine", 0.13, i * 125, 220 - i * 25, panInterp(p, i / 4), 0.28);
+        noise(540, 0.10, 40, 2400, 700, 1.5, "bandpass", panInterp(p, 0.6), true, 0.28);
+      }
+    },
+    shadow: {
+      bite: function (p) {
+        noise(380, 0.16, 0, 1600, 4200, 1.6, "bandpass", (+p || 0) - 0.34, true, 0.40);
+        RP("zenbell", 466.16, 360, "sine", 0.10, 0, 311.13, (+p || 0) + 0.34, 0.42);
+      },
+      chomp: function (p) {
+        RP("zenbell", 155.56, 320, "triangle", 0.18, 0, 82.41, (+p || 0) - 0.22, 0.36);
+        RP("zenbell", 164.81, 320, "sine", 0.15, 30, 77.78, (+p || 0) + 0.22, 0.36);
+      },
+      swallow: function (p) {
+        [311.13, 277.18, 233.08, 155.56].forEach(function (f, i) {
+          RP("zenbell", f, 260, "sine", 0.12, i * 145, f * 0.86, panInterp(p, i / 3), 0.40);
+        });
+      }
+    },
     hiss: {
-      bite: function () { noise(520, 0.24, 0, 3500, 7500, 0.6); R(1800, 60, "square", 0.05, 0, 900); },
-      chomp: function () { R(260, 90, "square", 0.18, 0, 80); noise(130, 0.2, 0, 1800, 400, 1.2); },
-      swallow: function () { R(300, 420, "sine", 0.14, 0, 110); R(210, 300, "sine", 0.12, 320, 90); noise(500, 0.08, 0, 1500, 600, 0.8); }
+      bite: function (p) { noise(520, 0.24, 0, 3500, 7500, 0.6, "bandpass", p, true, 0.24); R(1800, 60, "square", 0.05, 0, 900, p, 0.16); },
+      chomp: function (p) { R(260, 90, "square", 0.18, 0, 80, p, 0.18); noise(130, 0.2, 0, 1800, 400, 1.2, "bandpass", p, false, 0.2); },
+      swallow: function (p) { R(300, 420, "sine", 0.14, 0, 110, panInterp(p, 0.2), 0.22); R(210, 300, "sine", 0.12, 320, 90, panInterp(p, 0.8), 0.22); noise(500, 0.08, 0, 1500, 600, 0.8, "bandpass", panInterp(p, 0.5), true, 0.2); }
     },
     cartoon: {
-      bite: function () { R(900, 260, "sine", 0.14, 0, 200); R(1200, 120, "triangle", 0.08, 0, 300); },
-      chomp: function () { R(130, 110, "square", 0.2, 0, 70); R(520, 80, "triangle", 0.14, 40, 260); },
-      swallow: function () { R(500, 500, "triangle", 0.14, 0, 1100); R(300, 90, "square", 0.1, 520, 200); }
+      bite: function (p) { R(900, 260, "sine", 0.14, 0, 200, p, 0.2); R(1200, 120, "triangle", 0.08, 0, 300, p, 0.2); },
+      chomp: function (p) { R(130, 110, "square", 0.2, 0, 70, p, 0.16); R(520, 80, "triangle", 0.14, 40, 260, p, 0.2); },
+      swallow: function (p) { R(500, 500, "triangle", 0.14, 0, 1100, panInterp(p, 0.4), 0.22); R(300, 90, "square", 0.1, 520, 200, panInterp(p, 0.9), 0.2); }
     },
     horror: {
-      bite: function () { R(1500, 500, "sawtooth", 0.07, 0, 380); R(1507, 500, "sawtooth", 0.06, 0, 380); },
-      chomp: function () { R(80, 260, "sawtooth", 0.2, 0, 40); noise(300, 0.2, 0, 500, 150, 1.5); },
-      swallow: function () { R(70, 120, "sine", 0.2, 0, 50); R(70, 120, "sine", 0.16, 220, 50); R(60, 600, "sawtooth", 0.06, 500, 40); }
+      bite: function (p) { R(1500, 500, "sawtooth", 0.07, 0, 380, (+p || 0) - 0.22, 0.36); R(1507, 500, "sawtooth", 0.06, 0, 380, (+p || 0) + 0.22, 0.36); },
+      chomp: function (p) { R(80, 260, "sawtooth", 0.2, 0, 40, p, 0.24); noise(300, 0.2, 0, 500, 150, 1.5, "bandpass", p, true, 0.3); },
+      swallow: function (p) { R(70, 120, "sine", 0.2, 0, 50, panInterp(p, 0.2), 0.28); R(70, 120, "sine", 0.16, 220, 50, panInterp(p, 0.6), 0.28); R(60, 600, "sawtooth", 0.06, 500, 40, panInterp(p, 0.9), 0.36); }
     },
     growl: {
-      bite: function () { R(95, 600, "sawtooth", 0.14, 0, 70); R(98.5, 600, "sawtooth", 0.12, 0, 72); },
-      chomp: function () { R(150, 120, "square", 0.2, 0, 60); noise(140, 0.16, 0, 900, 300, 1); },
-      swallow: function () { R(110, 700, "sawtooth", 0.1, 0, 55); R(113, 700, "sawtooth", 0.08, 0, 56); }
+      bite: function (p) { R(95, 600, "sawtooth", 0.14, 0, 70, (+p || 0) - 0.18, 0.26); R(98.5, 600, "sawtooth", 0.12, 0, 72, (+p || 0) + 0.18, 0.26); },
+      chomp: function (p) { R(150, 120, "square", 0.2, 0, 60, p, 0.2); noise(140, 0.16, 0, 900, 300, 1, "bandpass", p, false, 0.22); },
+      swallow: function (p) { R(110, 700, "sawtooth", 0.1, 0, 55, panInterp(p, 0.3), 0.24); R(113, 700, "sawtooth", 0.08, 0, 56, panInterp(p, 0.7), 0.24); }
     },
     gulp: {
-      bite: function () { R(600, 70, "sine", 0.15, 0, 900); R(900, 70, "sine", 0.1, 90, 1300); },
-      chomp: function () { for (var i = 0; i < 3; i++) R(300, 60, "sine", 0.18, i * 80, 600); },
-      swallow: function () { for (var i = 0; i < 4; i++) R(420 - i * 60, 110, "sine", 0.16, i * 150, 160 - i * 20); }
+      bite: function (p) { R(600, 70, "sine", 0.15, 0, 900, p, 0.2); R(900, 70, "sine", 0.1, 90, 1300, p, 0.2); },
+      chomp: function (p) { for (var i = 0; i < 3; i++) R(300, 60, "sine", 0.18, i * 80, 600, (+p || 0) + (i - 1) * 0.14, 0.18); },
+      swallow: function (p) { for (var i = 0; i < 4; i++) R(420 - i * 60, 110, "sine", 0.16, i * 150, 160 - i * 20, panInterp(p, i / 3), 0.22); }
     },
     sting: {
-      bite: function () { R(311, 380, "sawtooth", 0.09, 0, 300); R(330, 380, "sawtooth", 0.09, 0, 320); R(466, 380, "sawtooth", 0.07, 0, 440); },
-      chomp: function () { R(110, 300, "sawtooth", 0.18, 0, 90); R(220, 300, "square", 0.1, 0, 170); },
-      swallow: function () { R(330, 700, "sawtooth", 0.1, 0, 80); R(165, 700, "square", 0.05, 0, 60); }
+      bite: function (p) { R(311, 380, "sawtooth", 0.09, 0, 300, (+p || 0) - 0.28, 0.32); R(330, 380, "sawtooth", 0.09, 0, 320, (+p || 0) + 0.28, 0.32); R(466, 380, "sawtooth", 0.07, 0, 440, p, 0.32); },
+      chomp: function (p) { R(110, 300, "sawtooth", 0.18, 0, 90, p, 0.24); R(220, 300, "square", 0.1, 0, 170, p, 0.24); },
+      swallow: function (p) { R(330, 700, "sawtooth", 0.1, 0, 80, panInterp(p, 0.4), 0.28); R(165, 700, "square", 0.05, 0, 60, panInterp(p, 0.8), 0.28); }
     },
     zap: {
-      bite: function () { R(2400, 160, "sawtooth", 0.08, 0, 300); noise(160, 0.2, 0, 5000, 1200, 2); },
-      chomp: function () { R(1200, 120, "square", 0.12, 0, 150); R(90, 200, "sawtooth", 0.18, 0, 50); },
-      swallow: function () { R(900, 600, "sawtooth", 0.09, 0, 100); R(450, 600, "square", 0.05, 0, 60); }
+      bite: function (p) { R(2400, 160, "sawtooth", 0.08, 0, 300, p, 0.22); noise(160, 0.2, 0, 5000, 1200, 2, "bandpass", p, true, 0.22); },
+      chomp: function (p) { R(1200, 120, "square", 0.12, 0, 150, p, 0.2); R(90, 200, "sawtooth", 0.18, 0, 50, p, 0.2); },
+      swallow: function (p) { R(900, 600, "sawtooth", 0.09, 0, 100, panInterp(p, 0.3), 0.24); R(450, 600, "square", 0.05, 0, 60, panInterp(p, 0.8), 0.24); }
     }
   };
   var prevSfxT = [], lastCrowdAt = 0;
-  function playCrowd(kind) {
+  function playCrowd(kind, pan) {
     if (P.mute || document.hidden || P.crowdAudio === false) return false;
     var now = Date.now();
     if (now - lastCrowdAt < 650) return false;
     lastCrowdAt = now;
     var a = audio(); if (!a) return false;
     unlockAudio();
+    var p = (+pan || 0) * 0.4;
     try {
       if (kind === "gasp") {
-        noise(310, 0.14, 0, 950, 2600, 2.2, "bandpass");
-        noise(220, 0.08, 60, 1800, 720, 1.8, "bandpass");
-        R(290, 240, "sine", 0.055, 20, 195);
+        noise(310, 0.14, 0, 950, 2600, 2.0, "bandpass", p - 0.32, true, 0.30);
+        noise(240, 0.11, 55, 1800, 720, 1.8, "bandpass", p + 0.32, true, 0.30);
+        R(290, 240, "sine", 0.055, 20, 195, p, 0.24);
       } else {
-        noise(680, 0.11, 0, 750, 1950, 0.9, "bandpass");
-        noise(540, 0.085, 160, 1200, 2900, 1.1, "bandpass");
-        R(523.25, 160, "triangle", 0.055, 40, 659.25);
-        R(659.25, 220, "sine", 0.05, 150, 1046.5);
+        noise(720, 0.12, 0, 750, 1950, 0.85, "bandpass", p - 0.38, true, 0.36);
+        noise(600, 0.10, 140, 1200, 2900, 1.0, "bandpass", p + 0.38, true, 0.36);
+        R(523.25, 160, "triangle", 0.052, 40, 659.25, p - 0.34, 0.3);
+        R(659.25, 220, "sine", 0.052, 150, 1046.5, p + 0.34, 0.32);
       }
     } catch (e) { return false; }
     return true;
   }
   function previewSfx(kind) {
     while (prevSfxT.length) clearTimeout(prevSfxT.pop());
-    if (kind === "ladderSfx") { playSfx("climb"); return; }
-    playSfx("bite");
-    prevSfxT.push(setTimeout(function () { playSfx("chomp"); }, 380));
-    prevSfxT.push(setTimeout(function () { playSfx("swallow"); }, 800));
+    if (kind === "ladderSfx") { playSfx("climb", [-0.55, 0.55]); return; }
+    playSfx("bite", 0.45);
+    prevSfxT.push(setTimeout(function () { playSfx("chomp", 0.35); }, 380));
+    prevSfxT.push(setTimeout(function () { playSfx("swallow", [0.35, -0.45]); }, 800));
+  }
+  function previewStereoTest() {
+    if (P.mute || document.hidden) return false;
+    var a = audio(); if (!a) return false;
+    unlockAudio();
+    while (prevSfxT.length) clearTimeout(prevSfxT.pop());
+    /* Left ear chime -> Right ear chime -> Wide Stereo Triad */
+    R(523.25, 220, "triangle", 0.18, 0, 0, -0.92, 0.28);
+    R(659.25, 180, "sine", 0.10, 60, 0, -0.92, 0.32);
+    prevSfxT.push(setTimeout(function () {
+      R(659.25, 220, "triangle", 0.18, 0, 0, 0.92, 0.28);
+      R(783.99, 180, "sine", 0.10, 60, 0, 0.92, 0.32);
+    }, 420));
+    prevSfxT.push(setTimeout(function () {
+      R(523.25, 340, "triangle", 0.14, 0, 0, -0.62, 0.36);
+      R(659.25, 340, "triangle", 0.14, 0, 0, 0, 0.36);
+      R(783.99, 340, "triangle", 0.14, 0, 0, 0.62, 0.36);
+      R(1046.5, 420, "sine", 0.11, 50, 0, 0, 0.42);
+    }, 860));
+    return true;
   }
   function previewSoundboard(game) {
     while (prevSfxT.length) clearTimeout(prevSfxT.pop());
     var isSL = (game || P.tab) === "snakes";
-    playSfx("dice");
-    prevSfxT.push(setTimeout(function () { playHopSfx(0); }, 480));
-    prevSfxT.push(setTimeout(function () { playHopSfx(2); }, 700));
-    prevSfxT.push(setTimeout(function () { playHopSfx(4); }, 920));
-    prevSfxT.push(setTimeout(function () { playSfx(isSL ? "climb" : "capture"); }, 1150));
+    playSfx("dice", -0.55);
+    prevSfxT.push(setTimeout(function () { playHopSfx(0, -0.5); }, 480));
+    prevSfxT.push(setTimeout(function () { playHopSfx(2, 0); }, 700));
+    prevSfxT.push(setTimeout(function () { playHopSfx(4, 0.5); }, 920));
+    prevSfxT.push(setTimeout(function () { playSfx(isSL ? "climb" : "capture", isSL ? [-0.45, 0.55] : 0.45); }, 1150));
     prevSfxT.push(setTimeout(function () {
-      playSfx(isSL ? "bite" : "home");
-      playCrowd("cheer");
+      playSfx(isSL ? "bite" : "home", isSL ? 0.4 : 0);
+      playCrowd("cheer", 0);
     }, 1720));
   }
-  function tone(f, ms, type, vol, delay, to) {
+  function tone(f, ms, type, vol, delay, to, pan, revAmt) {
     var a = audio(); if (!a) return;
     var pk = forcePack || sfxNow();
-    if (PARTIAL_PK[pk]) { toneP(pk, f, ms, type, vol, delay, to); return; }
+    if (PARTIAL_PK[pk]) { toneP(pk, f, ms, type, vol, delay, to, pan, revAmt); return; }
     var k = 1 / effSpeed(), t = a.currentTime + ((delay || 0) * k) / 1000, d = (ms * k) / 1000;
     var o = a.createOscillator(), g = a.createGain();
     var wv = type || "sine";
@@ -2819,53 +3296,191 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var v = (vol || 0.2) * (pk === "soft" ? 0.85 : pk === "retro" ? 0.65 : pk === "scifi" ? 0.55 : 1);
     var attT = Math.min(0.012, d * 0.35);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0002), t + attT); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); g.connect(MASTER); o.start(t); o.stop(t + d + 0.04);
+    o.connect(g);
+    sfxRoute(g, pan || 0, revAmt != null ? revAmt : (pk === "crystal" || pk === "soft" ? 0.26 : 0.16));
+    o.start(t); o.stop(t + d + 0.04);
   }
-  function playSfx(type) {
+  function playSfx(type, pan) {
     if (P.mute || document.hidden) return false;
     var a = audio(); if (!a) return false;
     unlockAudio();
+    var p = Array.isArray(pan) ? (+pan[0] || 0) : (+pan || 0);
     try {
       var i;
-      if (type === "climb" && P.ladderSfx !== "classic" && LADDER_SND[P.ladderSfx]) { LADDER_SND[P.ladderSfx](); return true; }
-      if ((type === "bite" || type === "chomp" || type === "swallow") && P.snakeSfx !== "classic" && SNAKE_SND[P.snakeSfx]) { SNAKE_SND[P.snakeSfx][type](); return true; }
+      if (type === "climb" && P.ladderSfx !== "classic" && LADDER_SND[P.ladderSfx]) { LADDER_SND[P.ladderSfx](pan != null ? pan : [-0.35, 0.35]); return true; }
+      if ((type === "bite" || type === "chomp" || type === "swallow") && P.snakeSfx !== "classic" && SNAKE_SND[P.snakeSfx]) { if (type === "chomp") duckMusic(950); SNAKE_SND[P.snakeSfx][type](pan != null ? pan : 0); return true; }
       switch (type) {
-        case "tab": tone(520, 60, "sine", 0.1); break;
-        case "tap": tone(740, 32, "sine", 0.085); break;
-        case "preset": tone(523, 80, "triangle", 0.14); tone(659, 80, "triangle", 0.14, 65); tone(880, 140, "triangle", 0.16, 130); break;
-        case "dice": for (i = 0; i < 6; i++) tone(300 + Math.random() * 400, 45, "square", 0.05, i * 70); tone(180, 120, "triangle", 0.16, 450); break;
-        case "move": tone(440, 70, "triangle", 0.14); tone(560, 70, "triangle", 0.1, 60); break;
-        case "capture": duckMusic(850); tone(320, 220, "sawtooth", 0.12, 0, 90); tone(140, 160, "square", 0.1, 40); break;
-        case "home": tone(523, 110, "triangle", 0.16); tone(659, 110, "triangle", 0.16, 100); tone(784, 180, "triangle", 0.18, 200); break;
-        case "six": tone(523, 80, "square", 0.08); tone(659, 80, "square", 0.08, 70); tone(784, 80, "square", 0.08, 140); tone(1047, 160, "square", 0.09, 210); break;
-        case "win": duckMusic(1400); tone(523, 140, "triangle", 0.18); tone(659, 140, "triangle", 0.18, 130); tone(784, 140, "triangle", 0.18, 260); tone(1047, 380, "triangle", 0.2, 390); tone(784, 380, "sine", 0.1, 390); break;
-        case "lose": tone(392, 180, "sawtooth", 0.1); tone(330, 180, "sawtooth", 0.1, 170); tone(262, 320, "sawtooth", 0.1, 340); break;
-        case "ladder": tone(300, 320, "sine", 0.16, 0, 900); break;
-        case "snake": tone(700, 420, "sawtooth", 0.11, 0, 120); break;
-        case "bite": tone(2400, 260, "sawtooth", 0.05, 0, 700); tone(1800, 200, "sawtooth", 0.04, 120, 500); break;
-        case "chomp": duckMusic(950); tone(220, 110, "square", 0.22, 0, 60); tone(1000, 70, "sawtooth", 0.12, 0, 260); tone(140, 160, "square", 0.14, 70, 70); break;
-        case "swallow": tone(300, 520, "sine", 0.16, 0, 90); tone(220, 520, "triangle", 0.1, 380, 70); tone(180, 120, "square", 0.1, 940, 90); break;
-        case "climb": for (i = 0; i < 8; i++) tone(330 + i * 70, 85, "triangle", 0.13, i * 140); tone(1318, 260, "triangle", 0.16, 1150); break;
-        case "tick": tone(900, 25, "triangle", 0.07); break;
-        case "turn": tone(660, 70, "sine", 0.1); tone(880, 110, "sine", 0.1, 80); break;
-        case "card": noise(65, 0.075, 0, 1800, 4200, 1.4); tone(784, 70, "triangle", 0.12, 18); tone(1175, 130, "sine", 0.12, 85); tone(1568, 160, "sine", 0.09, 155); break;
-        case "gold": noise(42, 0.06, 0, 2200, 5000, 1.5); for (i = 0; i < 6; i++) tone(880 * Math.pow(1.122, i * 2), 90, "triangle", 0.1, 12 + i * 55); tone(2093, 300, "sine", 0.09, 352); break;
-        case "shield": tone(200, 400, "sine", 0.14, 0, 800); tone(400, 400, "triangle", 0.08, 0, 1200); tone(1500, 120, "sine", 0.08, 380); break;
-        case "nudge": tone(330, 180, "triangle", 0.12, 0, 660); tone(336, 180, "sine", 0.08, 0, 672); tone(990, 140, "sine", 0.09, 130); break;
-        case "nudge_up": tone(520, 120, "triangle", 0.14, 0, 880); tone(1046, 110, "sine", 0.09, 90); break;
-        case "nudge_dn": tone(660, 120, "triangle", 0.14, 0, 440); tone(523, 110, "sine", 0.09, 90); break;
-        case "block": noise(110, 0.11, 0, 3200, 7200, 1.2); tone(1400, 140, "triangle", 0.14, 0, 2100); tone(980, 180, "sine", 0.1, 45, 1560); break;
-        case "refund": tone(880, 75, "sine", 0.1, 0, 660); tone(660, 110, "triangle", 0.08, 65, 523); break;
-        case "pop": tone(120 + Math.random() * 80, 90, "square", 0.1, 0, 40); for (i = 0; i < 4; i++) tone(1500 + Math.random() * 2500, 40, "sawtooth", 0.035, 30 + i * 25, 400); break;
-        case "levelup": duckMusic(1300); [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone(f, 150, "triangle", 0.16, k * 110); }); tone(1568, 500, "sine", 0.14, 600); tone(784, 500, "triangle", 0.1, 600); break;
-        case "coin": R(987.77, 65, "sine", 0.16, 0); R(1318.51, 145, "triangle", 0.18, 58); R(1975.5, 90, "sine", 0.07, 65); break;
-        case "flute": R(587.33, 140, "sine", 0.14, 0, 622.25); R(739.99, 150, "triangle", 0.13, 115, 783.99); R(880, 210, "sine", 0.14, 240, 932.33); R(783.99, 260, "sine", 0.12, 420, 1046.5); break;
-        case "mud": noise(130, 0.16, 0, 680, 190, 2.2); R(190, 155, "sine", 0.2, 0, 72); R(120, 110, "triangle", 0.12, 65, 58); break;
-        case "warp": noise(200, 0.1, 0, 900, 4800, 1.4); R(360, 220, "sine", 0.14, 0, 1180); R(540, 240, "triangle", 0.1, 45, 1620); break;
-        case "venom": noise(220, 0.13, 0, 2800, 6200, 1.6); R(420, 140, "sawtooth", 0.09, 20, 180); R(620, 95, "sine", 0.08, 120, 980); break;
-        case "danger": tone(220, 110, "sawtooth", 0.09); tone(220, 110, "sawtooth", 0.09, 160); break;
-        case "error": tone(160, 130, "sawtooth", 0.12); break;
-        default: tone(660, 50, "triangle", 0.12);
+        case "tab": tone(520, 60, "sine", 0.1, 0, 0, p, 0.12); break;
+        case "tap": tone(740, 32, "sine", 0.085, 0, 0, p, 0.10); break;
+        case "preset":
+          tone(523, 85, "triangle", 0.14, 0, 0, -0.36, 0.24);
+          tone(659, 85, "triangle", 0.14, 65, 0, 0, 0.26);
+          tone(880, 150, "triangle", 0.16, 130, 0, 0.36, 0.32);
+          break;
+        case "dice":
+          if (sfxNow() === "retro") {
+            for (i = 0; i < 6; i++) tone(320 + Math.random() * 380, 42, "square", 0.055, i * 68, 0, p + (i % 2 ? 0.22 : -0.22), 0.12);
+            tone(185, 115, "triangle", 0.16, 440, 120, p, 0.16);
+          } else {
+            /* tactile bouncing die tumbles bouncing gently left/right around the player's well */
+            for (i = 0; i < 6; i++) {
+              var dp = p + (i % 2 ? 0.24 : -0.24) * (1 - i * 0.11);
+              var dt = i * (62 + i * 4);
+              noise(26, 0.075 * (1 - i * 0.06), dt, 1900 + Math.random() * 1400, 950, 2.4, "bandpass", dp, false, 0.16);
+              tone(310 + Math.random() * 320, 34, "triangle", 0.075, dt, 210, dp, 0.14);
+            }
+            noise(42, 0.10, 445, 1100, 420, 1.4, "bandpass", p, false, 0.18);
+            tone(175, 125, "triangle", 0.18, 445, 92, p, 0.16);
+          }
+          break;
+        case "move":
+          tone(440, 70, "triangle", 0.14, 0, 0, p, 0.15);
+          tone(560, 70, "triangle", 0.1, 60, 0, p + 0.08, 0.18);
+          break;
+        case "capture":
+          duckMusic(850);
+          noise(140, 0.14, 0, 1600, 420, 1.3, "bandpass", p, true, 0.26);
+          tone(330, 220, "sawtooth", 0.12, 0, 88, p - 0.18, 0.24);
+          tone(145, 175, "square", 0.10, 36, 68, p + 0.18, 0.24);
+          break;
+        case "home":
+          tone(523.25, 125, "triangle", 0.15, 0, 0, p - 0.34, 0.28);
+          tone(659.25, 125, "triangle", 0.15, 95, 0, p, 0.30);
+          tone(783.99, 210, "triangle", 0.17, 190, 0, p + 0.34, 0.36);
+          tone(1046.5, 220, "sine", 0.09, 200, 0, p, 0.38);
+          break;
+        case "six":
+          tone(523.25, 80, "triangle", 0.11, 0, 0, p - 0.36, 0.22);
+          tone(659.25, 80, "triangle", 0.11, 65, 0, p - 0.12, 0.24);
+          tone(783.99, 85, "triangle", 0.12, 130, 0, p + 0.12, 0.26);
+          tone(1046.5, 180, "sine", 0.13, 195, 0, p + 0.36, 0.34);
+          break;
+        case "win":
+          duckMusic(1450);
+          tone(523.25, 150, "triangle", 0.16, 0, 0, -0.45, 0.34);
+          tone(659.25, 150, "triangle", 0.16, 125, 0, -0.15, 0.36);
+          tone(783.99, 155, "triangle", 0.17, 250, 0, 0.15, 0.38);
+          tone(1046.5, 440, "triangle", 0.19, 380, 0, 0.45, 0.44);
+          tone(783.99, 440, "sine", 0.11, 380, 0, -0.45, 0.44);
+          tone(523.25, 420, "sine", 0.10, 380, 0, 0, 0.40);
+          break;
+        case "lose":
+          tone(392, 180, "sawtooth", 0.1, 0, 0, 0.24, 0.24);
+          tone(330, 180, "sawtooth", 0.1, 170, 0, 0, 0.24);
+          tone(262, 320, "sawtooth", 0.1, 340, 0, -0.24, 0.30);
+          break;
+        case "ladder":
+          tone(300, 320, "sine", 0.16, 0, 900, p, 0.28);
+          break;
+        case "snake":
+          noise(340, 0.08, 0, 2400, 900, 1.2, "bandpass", p, true, 0.24);
+          tone(700, 420, "sawtooth", 0.10, 0, 120, p, 0.26);
+          break;
+        case "bite":
+          noise(180, 0.10, 0, 3400, 1400, 1.1, "bandpass", p, true, 0.22);
+          tone(2400, 260, "sawtooth", 0.05, 0, 700, p - 0.15, 0.22);
+          tone(1800, 200, "sawtooth", 0.04, 120, 500, p + 0.15, 0.22);
+          break;
+        case "chomp":
+          duckMusic(950);
+          tone(220, 110, "square", 0.22, 0, 60, p, 0.22);
+          tone(1000, 70, "sawtooth", 0.12, 0, 260, p + 0.18, 0.20);
+          tone(140, 160, "square", 0.14, 70, 70, p - 0.18, 0.22);
+          break;
+        case "swallow":
+          tone(300, 520, "sine", 0.16, 0, 90, panInterp(pan, 0.2), 0.24);
+          tone(220, 520, "triangle", 0.1, 380, 70, panInterp(pan, 0.65), 0.24);
+          tone(180, 120, "square", 0.1, 940, 90, panInterp(pan, 0.95), 0.22);
+          break;
+        case "climb":
+          for (i = 0; i < 8; i++) tone(330 + i * 70, 85, "triangle", 0.13, i * 140, 0, panInterp(pan, i / 7), 0.22);
+          tone(1318, 280, "triangle", 0.16, 1150, 0, panInterp(pan, 1), 0.36);
+          break;
+        case "tick": tone(900, 25, "triangle", 0.07, 0, 0, p, 0.08); break;
+        case "turn":
+          tone(660, 70, "sine", 0.1, 0, 0, p - 0.18, 0.20);
+          tone(880, 115, "sine", 0.1, 80, 0, p + 0.18, 0.26);
+          break;
+        case "card":
+          noise(65, 0.075, 0, 1800, 4200, 1.4, "bandpass", p, true, 0.24);
+          tone(784, 70, "triangle", 0.12, 18, 0, p - 0.24, 0.24);
+          tone(1175, 130, "sine", 0.12, 85, 0, p, 0.28);
+          tone(1568, 165, "sine", 0.09, 155, 0, p + 0.24, 0.34);
+          break;
+        case "gold":
+          noise(42, 0.06, 0, 2200, 5000, 1.5, "bandpass", p, true, 0.26);
+          for (i = 0; i < 6; i++) tone(880 * Math.pow(1.122, i * 2), 95, "triangle", 0.1, 12 + i * 55, 0, p + (i / 5 - 0.5) * 0.72, 0.30);
+          tone(2093, 320, "sine", 0.09, 352, 0, p, 0.40);
+          break;
+        case "shield":
+          tone(200, 400, "sine", 0.14, 0, 800, p - 0.28, 0.32);
+          tone(400, 400, "triangle", 0.08, 0, 1200, p + 0.28, 0.32);
+          tone(1500, 140, "sine", 0.08, 380, 0, p, 0.36);
+          break;
+        case "nudge":
+          tone(330, 180, "triangle", 0.12, 0, 660, p - 0.25, 0.26);
+          tone(336, 180, "sine", 0.08, 0, 672, p + 0.25, 0.26);
+          tone(990, 140, "sine", 0.09, 130, 0, p, 0.30);
+          break;
+        case "nudge_up":
+          tone(520, 120, "triangle", 0.14, 0, 880, p - 0.18, 0.24);
+          tone(1046, 110, "sine", 0.09, 90, 0, p + 0.18, 0.28);
+          break;
+        case "nudge_dn":
+          tone(660, 120, "triangle", 0.14, 0, 440, p + 0.18, 0.24);
+          tone(523, 110, "sine", 0.09, 90, 0, p - 0.18, 0.28);
+          break;
+        case "block":
+          noise(110, 0.11, 0, 3200, 7200, 1.2, "bandpass", p, true, 0.28);
+          tone(1400, 140, "triangle", 0.14, 0, 2100, p - 0.22, 0.30);
+          tone(980, 180, "sine", 0.1, 45, 1560, p + 0.22, 0.30);
+          break;
+        case "refund":
+          tone(880, 75, "sine", 0.1, 0, 660, p + 0.14, 0.2);
+          tone(660, 110, "triangle", 0.08, 65, 523, p - 0.14, 0.22);
+          break;
+        case "pop":
+          tone(120 + Math.random() * 80, 90, "square", 0.1, 0, 40, p, 0.28);
+          for (i = 0; i < 4; i++) tone(1500 + Math.random() * 2500, 40, "sawtooth", 0.035, 30 + i * 25, 400, p + (Math.random() - 0.5) * 0.45, 0.34);
+          break;
+        case "levelup":
+          duckMusic(1300);
+          [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone(f, 155, "triangle", 0.15, k * 110, 0, (k / 4 - 0.5) * 0.84, 0.34); });
+          tone(1568, 520, "sine", 0.14, 600, 0, 0.36, 0.44);
+          tone(784, 520, "triangle", 0.1, 600, 0, -0.36, 0.44);
+          break;
+        case "coin":
+          R(987.77, 65, "sine", 0.16, 0, 0, p - 0.12, 0.22);
+          R(1318.51, 145, "triangle", 0.18, 58, 0, p + 0.12, 0.28);
+          R(1975.5, 90, "sine", 0.07, 65, 0, p, 0.32);
+          break;
+        case "flute":
+          R(587.33, 140, "sine", 0.14, 0, 622.25, p - 0.26, 0.32);
+          R(739.99, 150, "triangle", 0.13, 115, 783.99, p - 0.08, 0.34);
+          R(880, 210, "sine", 0.14, 240, 932.33, p + 0.12, 0.36);
+          R(783.99, 260, "sine", 0.12, 420, 1046.5, p + 0.28, 0.40);
+          break;
+        case "mud":
+          noise(130, 0.16, 0, 680, 190, 2.2, "bandpass", p, false, 0.18);
+          R(190, 155, "sine", 0.2, 0, 72, p, 0.16);
+          R(120, 110, "triangle", 0.12, 65, 58, p, 0.16);
+          break;
+        case "warp":
+          noise(200, 0.1, 0, 900, 4800, 1.4, "bandpass", p, true, 0.32);
+          R(360, 220, "sine", 0.14, 0, 1180, p - 0.3, 0.34);
+          R(540, 240, "triangle", 0.1, 45, 1620, p + 0.3, 0.34);
+          break;
+        case "venom":
+          noise(220, 0.13, 0, 2800, 6200, 1.6, "bandpass", p, true, 0.26);
+          R(420, 140, "sawtooth", 0.09, 20, 180, p - 0.16, 0.22);
+          R(620, 95, "sine", 0.08, 120, 980, p + 0.16, 0.24);
+          break;
+        case "danger":
+          tone(220, 110, "sawtooth", 0.09, 0, 0, -0.34, 0.24);
+          tone(220, 110, "sawtooth", 0.09, 160, 0, 0.34, 0.24);
+          break;
+        case "error": tone(160, 130, "sawtooth", 0.12, 0, 0, p, 0.14); break;
+        default: tone(660, 50, "triangle", 0.12, 0, 0, p, 0.12);
       }
     } catch (e) { return false; }
     return true;
@@ -3099,13 +3714,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "diceThrow" && ["classic", "high", "slam", "flick"].indexOf(val) < 0) return false;
     if (key === "density" && val !== "cozy" && val !== "compact") return false;
     if (key === "callouts" && val !== "full" && val !== "minimal" && val !== "off") return false;
+    if (key === "stereo" && val !== "mono" && val !== "normal" && val !== "wide") return false;
     if (key === "watermark") val = normWatermark(val);
     if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "crowdAudio" || key === "showFps" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
     if (P[key] === val) return true;
-    P[key] = val; if (key === "volume" && MASTER) { try { MASTER.gain.value = volGain(); } catch (e) { } } commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if (key === "mute" || key === "audioDyn") musicSync(); if ((key === "track" || key === "trackL" || key === "trackS") && musT) restartMusic(); if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
+    P[key] = val; if (key === "volume" && MASTER) { try { MASTER.gain.setTargetAtTime(volGain(), AC.currentTime, 0.02); } catch (e) { MASTER.gain.value = volGain(); } } if (key === "stereo") syncStereoNodes(); commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if (key === "mute" || key === "audioDyn") musicSync(); if ((key === "track" || key === "trackL" || key === "trackS") && musT) restartMusic(); if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
   }
   function applyPreset(id) {
     for (var i = 0; i < PRESETS.length; i++) {
@@ -3813,7 +4429,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
 
   var api = window.ArenaGames = {
-    version: "5.11.16",
+    version: "5.11.18",
     getPrefs: copyPrefs,
     setPref: setPref,
     setVolume: setVolume,
@@ -3849,6 +4465,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     previewTrack: previewTrack,
     previewSfx: previewSfx,
     previewSoundboard: previewSoundboard,
+    previewStereoTest: previewStereoTest,
+    panFromX: panFromX,
+    getStereo: function () { return P.stereo || "wide"; },
     playCrowd: playCrowd,
     drawWatermark: drawWatermark,
     diceThrowDur: diceThrowDur,
@@ -4107,6 +4726,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     pauseOverlayHTML: pauseOverlayHTML,
     pieceLabelOf: pieceLabelOf,
     piecePickerInnerHTML: piecePickerInnerHTML,
+    panFromX: panFromX,
     playHopSfx: playHopSfx,
     playSfx: playSfx,
     playCrowd: playCrowd,
@@ -5252,7 +5872,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 80, music: 0, sfx: "arcade", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -5288,6 +5908,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
       if (typeof base.monsterSnakes === "boolean") s.monsterSnakes = base.monsterSnakes;
       if (typeof base.audioDyn === "boolean") s.audioDyn = base.audioDyn;
+      if (base.stereo === "mono" || base.stereo === "normal" || base.stereo === "wide") s.stereo = base.stereo;
       if (typeof base.autoRotate === "boolean") s.autoRotate = base.autoRotate;
       if (typeof base.wakeLock === "boolean") s.wakeLock = base.wakeLock;
       if (typeof base.backGuard === "boolean") s.backGuard = base.backGuard;
@@ -5352,6 +5973,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof saved.wildSnakes === "boolean") s.wildSnakes = saved.wildSnakes;
       if (typeof saved.monsterSnakes === "boolean") s.monsterSnakes = saved.monsterSnakes;
       if (typeof saved.audioDyn === "boolean") s.audioDyn = saved.audioDyn;
+      if (saved.stereo === "mono" || saved.stereo === "normal" || saved.stereo === "wide") s.stereo = saved.stereo;
       if (typeof saved.autoRotate === "boolean") s.autoRotate = saved.autoRotate;
       if (typeof saved.wakeLock === "boolean") s.wakeLock = saved.wakeLock;
       if (typeof saved.backGuard === "boolean") s.backGuard = saved.backGuard;
@@ -5409,7 +6031,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "dpos", "hints", "sfx", "track", "trackL", "trackS", "sfxL", "sfxS", "ladderSfx", "snakeSfx", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "callouts", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "dpos", "hints", "sfx", "track", "trackL", "trackS", "sfxL", "sfxS", "ladderSfx", "snakeSfx", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "callouts", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "stereo", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -8163,6 +8785,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "wildSnakes" || key === "all") push("wildSnakes", S.wildSnakes);
     if (key === "monsterSnakes" || key === "all") push("monsterSnakes", S.monsterSnakes);
     if (key === "audioDyn" || key === "all") push("audioDyn", S.audioDyn);
+    if (key === "stereo" || key === "all") push("stereo", S.stereo);
     if (key === "autoRotate" || key === "all") push("autoRotate", S.autoRotate);
     if (key === "wakeLock" || key === "all") push("wakeLock", S.wakeLock);
     if (key === "backGuard" || key === "all") push("backGuard", S.backGuard);
@@ -8731,6 +9354,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       '<div class="ag-lbl">🐍 Snake bite style</div><div class="ag-seg as-wrap">' + seg("biteStyle", "classic", "Classic") + seg("biteStyle", "dramatic", "Dramatic") + seg("biteStyle", "cartoon", "Cartoon") + seg("biteStyle", "horror", "Horror") + seg("biteStyle", "quick", "Quick") + seg("biteStyle", "venom", "☣️ Venom") + seg("biteStyle", "inferno", "🔥 Inferno") + seg("biteStyle", "electric", "⚡ Electric") + seg("biteStyle", "frost", "❄️ Frost") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Monster snakes</div><div class="ag-seg">' + seg("monsterSnakes", "true", "On") + seg("monsterSnakes", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Snake species</div><div class="ag-seg">' + seg("wildSnakes", "true", "On") + seg("wildSnakes", "false", "Off") + '</div></div></div></div>' +
+      '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎧 Stereo Stage</span><button type="button" class="as-sb-btn" data-as="stereotest">L ↔ R Test</button></div><div class="ag-seg">' + seg("stereo", "mono", "Mono") + seg("stereo", "normal", "Balanced") + seg("stereo", "wide", "Wide 🎧") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Audio Dynamics</div><div class="ag-seg">' + seg("audioDyn", "true", "On") + seg("audioDyn", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Crowd Audio</div><div class="ag-seg">' + seg("crowdAudio", "true", "On") + seg("crowdAudio", "false", "Off") + '</div></div></div>' +
       '<div data-g="ludo"><div class="ag-lbl">Auto-Rotate Yard</div><div class="ag-seg">' + seg("autoRotate", "true", "On") + seg("autoRotate", "false", "Off") + '</div></div>' +
@@ -8739,7 +9363,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:.8rem"><button type="button" class="ag-reset" style="margin:0" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + 'Reset Studio</button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.16 · SW v310</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.18 · SW v312</div></div>';
 
     h += '</div></div></div>';
     return h;
@@ -9316,6 +9940,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         commit("all"); api.playSfx("click"); buzz(10);
       } else if (a === "sfxpreview") {
         api.previewSoundboard(k || api.getTab()); buzz(12);
+      } else if (a === "stereotest") {
+        api.previewStereoTest(); buzz(12);
       } else if (a === "preset") {
         for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === k) {
           var st = PRESETS[i].set, pk; for (pk in st) S[pk] = st[pk];
@@ -9344,6 +9970,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         if (p === "trackL" || p === "trackS") api.previewTrack();
         else if (p === "ladderSfx" || p === "snakeSfx") setTimeout(function () { api.previewSfx(p); }, 140);
         else if (p === "sfxL" || p === "sfxS") setTimeout(function () { api.playSfx("home"); }, 140);
+        else if (p === "stereo") setTimeout(function () { api.previewStereoTest(); }, 110);
       } else if (a === "tog") {
         var tp = b.getAttribute("data-p");
         if (tp === "uiAnim" || tp === "cinematicFx" || tp === "boardShake" || tp === "crowdAudio" || tp === "showFps" || tp === "eco" || tp === "powerCards") { S[tp] = !S[tp]; commit(tp); api.playSfx("click"); buzz(10); }
@@ -9395,7 +10022,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.11.16", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.11.18", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();
 

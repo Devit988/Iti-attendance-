@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.16)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.18 · Spatial Stereo)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -23,6 +23,7 @@
   var makeTurnTimer = C.makeTurnTimer, microShakeEl = C.microShakeEl, mixUniqueAvatars = C.mixUniqueAvatars, mixUniquePieces = C.mixUniquePieces;
   var nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML, paintAvatarPickers = C.paintAvatarPickers, paintPiecePickers = C.paintPiecePickers;
   var paintPodiumTokens = C.paintPodiumTokens, pauseOverlayHTML = C.pauseOverlayHTML, pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML;
+  var panFromX = C.panFromX || function () { return 0; };
   var playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng, podiumHTML = C.podiumHTML, powerCardsOn = C.powerCardsOn;
   var preloadPlayerAvatars = C.preloadPlayerAvatars, preloadPlayerPieces = C.preloadPlayerPieces, pulseDiceWellEl = C.pulseDiceWellEl, q = C.q;
   var quickToolsHTML = C.quickToolsHTML, recordHistory = C.recordHistory, recordWeeklyLb = C.recordWeeklyLb, registerGame = C.registerGame;
@@ -269,6 +270,18 @@
       if (col < 0 || col > 9 || row < 0 || row >= curRows) return 0;
       if (row % 2 === 1) col = 9 - col;
       return row * 10 + col + 1;
+    }
+    function slPan(x) { return size ? panFromX(x, size) : 0; }
+    function slSqPan(sq) { return size ? slPan(cellCenter(sq, size).x) : 0; }
+    function slCardPan(idx) {
+      try {
+        var el = host && q("#sl-chip-" + idx, host);
+        if (el) {
+          var rc = el.getBoundingClientRect(), vw = window.innerWidth || 360;
+          if (rc.width > 0 && vw > 0) return panFromX(rc.left + rc.width / 2, vw);
+        }
+      } catch (e) { }
+      return (st && st.players[idx]) ? slSqPan(st.players[idx].pos) : 0;
     }
 
     /* ================= WOW ENGINE: living snakes, ladders, FX ================= */
@@ -1069,7 +1082,7 @@
       flashBoard("251,191,36", 0.55, 900); flash("#fde047"); shakeBoard();
       for (var fi = 0; fi < 10; fi++) (function (fi) { later(function () {
         var fx0 = size * (0.12 + Math.random() * 0.76), fy0 = sh0 * (0.12 + Math.random() * 0.76), pal = [["#ef4444", "#fca5a5"], ["#22c55e", "#bbf7d0"], ["#38bdf8", "#e0f2fe"], ["#fbbf24", "#fff"], ["#ec4899", "#fbcfe8"]][fi % 5];
-        spawnBurst(fx0, fy0, pal.concat(["#ffffff"]), 36, { sp: 1.8, spr: 4.2, g: 0.05 }); addRing(fx0, fy0, pal[0], cw * 2.2, 700); playSfx("home");
+        spawnBurst(fx0, fy0, pal.concat(["#ffffff"]), 36, { sp: 1.8, spr: 4.2, g: 0.05 }); addRing(fx0, fy0, pal[0], cw * 2.2, 700); playSfx("home", slPan(fx0));
         if (fi % 3 === 0) vibrate(30);
       }, api.dur(250 + fi * 300)); })(fi);
       fx.victory = { name: pl.name, col: pl.color || "#f59e0b", title: vTitle, sub: vSub, icon: vIcon, t0: now, dur: 3900 };
@@ -2210,7 +2223,7 @@
         if (st.coins && st.coins.indexOf(sqS) >= 0) {
           st.coins.splice(st.coins.indexOf(sqS), 1);
           pl.coins = (pl.coins | 0) + 1;
-          if (!quiet) { playSfx("coin"); spawnBurst(toPt.x, toPt.y, ["#fde047", "#f59e0b", "#ffffff"], 10, { sp: 0.9, spr: 2.0, g: 0.03 }); }
+          if (!quiet) { playSfx("coin", slPan(toPt.x)); spawnBurst(toPt.x, toPt.y, ["#fde047", "#f59e0b", "#ffffff"], 10, { sp: 0.9, spr: 2.0, g: 0.03 }); }
           if (pl.coins >= 3) {
             pl.coins = 0;
             if (!rm || pl.uid === rm.uid) slGiveCard(pl, sqS, "⚒️ ", quiet);
@@ -2224,7 +2237,7 @@
               st.traps.splice(trI, 1);
               hitTrap = true;
               if (!quiet) {
-                playSfx("mud"); vibrate("miss");
+                playSfx("mud", slPan(toPt.x)); vibrate("miss");
                 spawnBurst(toPt.x, toPt.y, ["#92400e", "#d97706", "#fde68a"], 18, { sp: 1.2, spr: 2.4, g: 0.05 });
                 popText("🟤 MUD TRAP HALT!", toPt.x, toPt.y - toPt.cw * 0.68, "#fde68a", toPt.cw * 0.48, 1200);
               }
@@ -2246,7 +2259,7 @@
         var curSqP = plTokPos(pl, tokIdx);
         var from = cellCenter(curSqP, size), to = cellCenter(steps[i], size);
         var start = performance.now(), ms = api.dur(i === steps.length - 1 ? 300 : 250), pLast = 0;
-        playHopSfx(i);
+        playHopSfx(i, slPan(to.x));
         var dxM = to.x - from.x, dirM = Math.abs(dxM) > 1 ? (dxM > 0 ? 1 : -1) : (to.y <= from.y ? 1 : -1), lastStep = i === steps.length - 1;
         function tick(now) {
           if (!st || g !== gen) return;
@@ -2291,7 +2304,7 @@
       var g0 = gen, pos0 = plTokPos(pl, tokIdx), from = cellCenter(pos0, size), to = cellCenter(dest, size), cw = from.cw;
       var dx = to.x - from.x, dy = to.y - from.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
       var rungs = Math.max(3, Math.round(len / (cw * 0.42))), t0 = performance.now(), MS = 1300, lastSp = 0, pLast = 0;
-      playSfx("climb"); vibrate([20, 25, 30]);
+      playSfx("climb", [slPan(from.x), slPan(to.x)]); vibrate([20, 25, 30]);
       addRing(from.x, from.y, "#4ade80", cw * 1.4, 520);
       spawnBurst(from.x, from.y, ["#34d399", "#bbf7d0"], 14, {});
       if (rm && document.hidden) { climbFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
@@ -2331,7 +2344,7 @@
       var BS = biteStyleNow(), STRIKE = 380 * BS.ts, trailT = 0, BITE_END = 760 * BS.ts, SLIDE = BS.slide, POP = BS.pop, struck = false, slid = false, popped = false, tailPos = cellCenter(dest, size);
       if (rm && document.hidden) { biteFx = null; swallowFx = null; setPlTokPos(pl, tokIdx, dest); pl.anim = null; if (onDone) onDone(); return; }
       biteFx = { k: k, t0: tLast, el: 0, pos: { x: c0.x, y: c0.y }, bs: BS };
-      playSfx("bite"); vibrate([45, 30, 70]);
+      playSfx("bite", slPan(c0.x)); vibrate([45, 30, 70]);
       if (BS.pre) popText(BS.pre, c0.x, c0.y - cw * 0.95, BS === BITE_STYLES.horror ? "#fca5a5" : "#bbf7d0", cw * 0.38, 700 * BS.ts, false, false, "minor");
       function tick(now) {
         if (!st || g0 !== gen) { biteFx = null; swallowFx = null; return; }
@@ -2358,13 +2371,13 @@
             var biteCol = isVenom ? "#bef264" : (BS === BITE_STYLES.horror ? "#fca5a5" : (BS === BITE_STYLES.cartoon ? "#fde047" : (BS.extra === "venom" ? "#d9f99d" : (BS.extra === "inferno" ? "#fdba74" : (BS.extra === "electric" ? "#bae6fd" : (BS.extra === "frost" ? "#e0f2fe" : "#fecaca"))))));
             popText(biteTxt, c0.x, c0.y - cw * 0.75, biteCol, cw * (BS === BITE_STYLES.cartoon ? 0.66 : 0.56), 1050);
             if (k - dest >= bossDropMin()) { flashBoard("239,68,68", 0.75, 900); addRing(c0.x, c0.y, "#fb923c", cw * 2.6, 760); spawnBurst(c0.x, c0.y, ["#fb923c", "#ef4444", "#fde047"], 30, { sp: 2.2, spr: 4, g: 0.05 }); }
-            playSfx("chomp"); vibrate(BS.hv);
+            playSfx("chomp", slPan(c0.x)); vibrate(BS.hv);
           }
           var shv = e < STRIKE ? Math.sin(e * 0.11 / BS.ts) * cw * 0.05 * (e / STRIKE) : Math.sin(e * 0.2 / BS.ts) * cw * 0.03 * BS.shake * Math.max(0, 1 - (e - STRIKE) / (380 * BS.ts));
           pl.anim = { x: c0.x + shv, y: c0.y, cx: c0.x, cy: c0.y, s: e < 260 * BS.ts ? 1 + 0.06 * (e / (260 * BS.ts)) : 1, lift: 0.4 + (e < STRIKE ? 0.25 * (e / STRIKE) : 0), sq: e >= STRIKE ? 0.3 * BS.sq * Math.sin((e - STRIKE) * 0.07 / BS.ts) : 0, tint: e >= STRIKE ? 1 : 0, tintCol: BS.cols[0], tokIdx: tokIdx };
           animFrame(tick);
         } else if (e < BITE_END + SLIDE) {
-          if (!slid) { slid = true; playSfx("swallow"); flashBoard(BS.flash, Math.min(0.24, BS.fa * 0.45), 520); vibrate([20, 30, 20]); }
+          if (!slid) { slid = true; playSfx("swallow", [slPan(c0.x), slPan(tailPos.x)]); flashBoard(BS.flash, Math.min(0.24, BS.fa * 0.45), 520); vibrate([20, 30, 20]); }
           var su0 = (e - BITE_END) / SLIDE;
           u = easeIO(su0); p = pointAt(geo(k, now), u);
           swallowFx = { k: k, u: u };
@@ -2401,7 +2414,7 @@
       var t0 = performance.now(), MS = 1250, pLast = 0, lastSp = 0;
       if (rm && document.hidden) { fluteFx = null; setPlTokPos(pl, tokIdx, headSq); pl.anim = null; if (onDone) onDone(); return; }
       fluteFx = { k: headSq, u: 1 };
-      playSfx("flute"); playCrowd("cheer"); vibrate([24, 30, 48]);
+      playSfx("flute", slPan(from.x)); playCrowd("cheer", slPan(to.x)); vibrate([24, 30, 48]);
       popText("🪈 CHARMED UP! " + tailSq + " → " + headSq, from.x, from.y - cw * 0.6, "#6ee7b7", cw * 0.48, 1250);
       addRing(from.x, from.y, "#10b981", cw * 1.5, 560);
       function tick(now) {
@@ -2428,7 +2441,7 @@
       var g0 = gen, tokB = (st.twin && plB.tokens) ? (plB.tokens[0] >= plB.tokens[1] && plB.tokens[0] < curMax ? 0 : (plB.tokens[1] < curMax ? 1 : 0)) : null;
       var sqA = plTokPos(plA, tokA), sqB = plTokPos(plB, tokB);
       var pA = cellCenter(sqA, size), pB = cellCenter(sqB, size), cw = pA.cw, t0 = performance.now(), MS = 860, pLast = 0;
-      playSfx("warp"); vibrate([28, 30, 42]);
+      playSfx("warp", slPan((pA.x + pB.x) * 0.5)); vibrate([28, 30, 42]);
       popText("⇄ RIVAL SWAP! (" + sqA + " ⇄ " + sqB + ")", size / 2, (sizeH || boardH(size)) * 0.36, "#7dd3fc", cw * 0.5, 1300, true, true);
       if (rm && document.hidden) { plA.anim = null; plB.anim = null; setPlTokPos(plA, tokA, sqB); setPlTokPos(plB, tokB, sqA); if (onDone) onDone(); return; }
       addRing(pA.x, pA.y, "#38bdf8", cw * 1.6, 540); addRing(pB.x, pB.y, "#a855f7", cw * 1.6, 540);
@@ -2523,7 +2536,7 @@
             started[i] = 1;
             var oc = cellCenter(pr.ok, size);
             addRing(oc.x, oc.y, pCol, cw * 1.35, 500);
-            playSfx("snake"); vibrate([18, 22, 24]);
+            playSfx("snake", slPan(oc.x)); vibrate([18, 22, 24]);
           }
           if (pu >= 1 && !landed[i]) {
             landed[i] = 1;
@@ -2588,7 +2601,7 @@
       clearTimeout(rm.syncT);
       rm.syncT = setTimeout(function () { if (st && st.waitSyncId === (mv.id || 0)) { st.waitSyncId = 0; reconcileOnlineSl(); updateHUD(); } }, 6500);
       var rms = document.hidden ? 50 : Math.round(api.dur(620));
-      dieVisual(a, mv.val, rms); updateHUD(); playSfx("dice");
+      dieVisual(a, mv.val, rms); updateHUD(); playSfx("dice", slCardPan(a));
       later(function () { executeMove(a, mv.val, false); }, rms + 40);
     }
 
@@ -3050,7 +3063,7 @@
       var c = pl.cards || (pl.cards = { gold: 0, shield: 0, nudge: 0, flute: 0, trap: 0 });
       if ((c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.flute | 0) + (c.trap | 0) >= 6) return false;
       var r = Math.random(), k = r < 0.24 ? "gold" : (r < 0.48 ? "shield" : (r < 0.72 ? "nudge" : (r < 0.86 ? "flute" : "trap")));
-      c[k] = (c[k] | 0) + 1; playSfx("card"); vibrate("card");
+      c[k] = (c[k] | 0) + 1; playSfx("card", posCell ? slSqPan(posCell) : 0); vibrate("card");
       if (posCell && size) {
         var pt = cellCenter(posCell, size);
         if (!quietPop) {
@@ -3145,7 +3158,7 @@
       if (k === "gold") {
         if (st.force) return false;
         st.force = 6; c.gold--;
-        playSfx("gold"); vibrate("gold");
+        playSfx("gold", slPan(pt.x)); vibrate("gold");
         slTriggerCardCast("gold", pl, pt);
         popText("✨ LUCKY 6 ARMED!", size / 2, cPopY, "#fde047", pt.cw * 0.52, 1320, false, true);
         setMsg("✨ " + pl.name + " armed Lucky 6!");
@@ -3154,14 +3167,14 @@
         st.nudgeArmed = true; c.nudge--;
         if (st.afkPilot) st.afkPilot = false;
         if (!slIsLocal() && autoModeNow() === "pilot") setPref("autoMode", "smart");
-        playSfx("nudge"); vibrate("nudge");
+        playSfx("nudge", slPan(pt.x)); vibrate("nudge");
         slTriggerCardCast("nudge", pl, pt);
         popText("🧲 ±1 NUDGE ARMED!", size / 2, cPopY, "#d8b4fe", pt.cw * 0.52, 1320, false, true);
         setMsg("🧲 " + pl.name + " armed ±1 Nudge — roll now!");
       } else if (k === "flute") {
         if (pl.flute > 0) return false;
         pl.flute = 1; c.flute--;
-        playSfx("flute"); vibrate("card");
+        playSfx("flute", slPan(pt.x)); vibrate("card");
         slTriggerCardCast("flute", pl, pt);
         popText("🪈 FLUTE ARMED! (TAIL → HEAD)", size / 2, cPopY, "#6ee7b7", pt.cw * 0.48, 1380, false, true);
         setMsg("🪈 " + pl.name + " armed Snake Charmer Flute — land on a tail to ride UP!");
@@ -3179,7 +3192,7 @@
         st.traps = st.traps || [];
         st.traps.push({ sq: trapSq, ttl: 2, owner: pIdx });
         var trP = cellCenter(trapSq, size);
-        playSfx("mud"); vibrate("tap");
+        playSfx("mud", slPan(trP.x)); vibrate("tap");
         slTriggerCardCast("trap", pl, trP);
         addRing(trP.x, trP.y, "#d97706", trP.cw * 1.5, 560);
         popText("🟤 MUD TRAP AT SQ " + trapSq + "!", size / 2, cPopY, "#fde68a", pt.cw * 0.48, 1320, false, true);
@@ -3187,7 +3200,7 @@
       } else {
         if (pl.shield > 0) return false;
         pl.shield = 1; c.shield--;
-        playSfx("shield"); vibrate("shield");
+        playSfx("shield", slPan(pt.x)); vibrate("shield");
         slTriggerCardCast("shield", pl, pt);
         popText("🛡️ SNAKE SHIELD UP!", size / 2, cPopY, "#7dd3fc", pt.cw * 0.52, 1320, false, true);
         setMsg("🛡️ " + pl.name + " raised a Snake Shield!");
@@ -3483,7 +3496,7 @@
       st._camZoom = cm === "all" || (cm === "big" && (isBig || isBounce || isWin)) || (cm === "special" && (isBounce || isWin));
       st._camScale = (isBounce || isWin) ? 1.42 : (val === 6 ? 1.38 : 1.32);
       slStat(pIdx).moves++; if (rolledSix) slStat(pIdx).six++;
-      if (rolledSix) { playSfx("six"); var sc6 = cellCenter(curPos, size); popText("SIX! 🔥", sc6.x, sc6.y - sc6.cw * 0.7, "#fde047", sc6.cw * 0.46, 760, false, false, "minor"); addRing(sc6.x, sc6.y, "#fde047", sc6.cw * 1.5, 520); }
+      if (rolledSix) { var sc6 = cellCenter(curPos, size); playSfx("six", slPan(sc6.x)); popText("SIX! 🔥", sc6.x, sc6.y - sc6.cw * 0.7, "#fde047", sc6.cw * 0.46, 760, false, false, "minor"); addRing(sc6.x, sc6.y, "#fde047", sc6.cw * 1.5, 520); }
       if (rawTarget > curMax && fRule === "exact") {
         var need = curMax - curPos, g0 = gen, p0 = cellCenter(curPos, size), p100 = cellCenter(curMax, size), cw0 = p100.cw, t0 = performance.now(), hit = false, pLast = 0;
         setMsg("Need exact " + need + " to finish!");
@@ -3584,7 +3597,7 @@
             pl.shield = 0; slStat(pIdx).blocked++;
             var sc = cellCenter(landSq, size);
             slCamFocus(sc.x, sc.y, 1.46, 950);
-            playSfx("block"); vibrate("block");
+            playSfx("block", slPan(sc.x)); vibrate("block");
             flashBoard("56,189,248", 0.36, 560);
             addRing(sc.x, sc.y, "#38bdf8", sc.cw * 1.9, 600);
             addRing(sc.x, sc.y, "#ffffff", sc.cw * 1.2, 420);
@@ -3600,7 +3613,7 @@
             slStat(pIdx).snakes++;
             if (landSq - dn >= bossDropMin()) playCrowd("gasp");
             var didVenom = !!(st.venom && isViperOrBoss);
-            if (didVenom) { pl.poison = 1; playSfx("venom"); }
+            if (didVenom) { pl.poison = 1; playSfx("venom", slSqPan(landSq)); }
             setMsg("Snake slid " + pl.name + " to " + dn + (didVenom ? " · ☠️ Poisoned!" : "!"));
             animateJump(pl, dn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, didVenom);
           }
@@ -3610,7 +3623,7 @@
           var crI = st.crates.indexOf(landSq);
           st.crates.splice(crI, 1);
           var crC = cellCenter(landSq, size);
-          playSfx("card"); vibrate("card");
+          playSfx("card", slPan(crC.x)); vibrate("card");
           addRing(crC.x, crC.y, "#c084fc", crC.cw * 1.9, 600);
           spawnBurst(crC.x, crC.y, ["#c084fc", "#fde047", "#ffffff"], 22, { sp: 1.6, spr: 3.4, g: 0.04 });
           var cTotS = pl.cards ? ((pl.cards.gold | 0) + (pl.cards.shield | 0) + (pl.cards.nudge | 0) + (pl.cards.flute | 0) + (pl.cards.trap | 0)) : 0;
@@ -3666,7 +3679,7 @@
                   pl.shield = 0; slStat(pIdx).blocked++;
                   var bsc = cellCenter(bPos, size);
                   slCamFocus(bsc.x, bsc.y, 1.46, 950);
-                  playSfx("block"); vibrate("block");
+                  playSfx("block", slPan(bsc.x)); vibrate("block");
                   addRing(bsc.x, bsc.y, "#38bdf8", bsc.cw * 1.9, 600);
                   spawnBurst(bsc.x, bsc.y, ["#38bdf8", "#7dd3fc", "#ffffff"], 22, { sp: 1.5, spr: 3.2, g: 0.04 });
                   popText("🛡️ SNAKE BLOCKED!", bsc.x, bsc.y - bsc.cw * 0.65, "#7dd3fc", bsc.cw * 0.56, 1200);
@@ -3764,7 +3777,7 @@
         }).catch(function () { });
       }
       st.busy = true; updateHUD();
-      playSfx("dice");
+      playSfx("dice", slCardPan(actor));
       clearTimeout(diceT);
       st.dice = finalVal; st.players[actor].lastDice = finalVal;
       dieVisual(actor, finalVal, ms);
@@ -4111,7 +4124,7 @@
               if (Array.isArray(sl.flutes) && sl.flutes[sc0.by] != null) scPl.flute = sl.flutes[sc0.by] | 0;
               if (Array.isArray(sl.traps)) st.traps = sl.traps.slice();
               if (size) slTriggerCardCast(sc0.kind, scPl, cellCenter(primaryActivePos(scPl), size));
-              playSfx(sc0.kind === "gold" ? "gold" : (sc0.kind === "nudge" ? "nudge" : (sc0.kind === "flute" ? "flute" : (sc0.kind === "trap" ? "mud" : "shield"))));
+              playSfx(sc0.kind === "gold" ? "gold" : (sc0.kind === "nudge" ? "nudge" : (sc0.kind === "flute" ? "flute" : (sc0.kind === "trap" ? "mud" : "shield"))), slCardPan(sc0.by));
               updateHUD(); kickLoop();
             }
           }
@@ -4688,7 +4701,7 @@
           var mcp = cellCenter(sq, size);
           addRing(mcp.x, mcp.y, "#c084fc", mcp.cw * 1.4, 560);
           popText("🎁 MYSTERY CRATE (Sq " + sq + ")", size / 2, Math.max(mcp.y - mcp.cw * 0.7, size * 0.14), "#e9d5ff", mcp.cw * 0.46, 1250, false, false, "inspect");
-          playSfx("tap"); vibrate("tap"); kickLoop(); return;
+          playSfx("tap", slPan(mcp.x)); vibrate("tap"); kickLoop(); return;
         }
         if (LADDERS[sq]) { kind = "ladder"; from = sq; to = LADDERS[sq]; }
         else if (SNAKES[sq]) { kind = "snake"; from = sq; to = SNAKES[sq]; }
@@ -4701,7 +4714,7 @@
         var mp = cellCenter(sq, size), diffN = Math.abs(to - from);
         if (!st.busy && !st.winner) slCamFocus(mp.x, mp.y, 1.14, 1100);
         popText((kind === "ladder" ? "🪜 " : "🐍 ") + from + " → " + to + (kind === "ladder" ? " (+" + diffN + ")" : " (-" + diffN + ")"), size / 2, Math.max(mp.y - mp.cw * 0.7, size * 0.14), kind === "ladder" ? "#86efac" : "#fca5a5", mp.cw * 0.5, 1350, false, false, "inspect");
-        playSfx("tap"); vibrate("tap"); kickLoop();
+        playSfx("tap", slPan(mp.x)); vibrate("tap"); kickLoop();
       });
       if (!off) { off = document.createElement("canvas"); offCtx = off.getContext("2d"); }
       offKey = "";

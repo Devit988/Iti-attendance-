@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.11.22)
+/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.11.25)
  *  Arena Studio PRO + the Studio scroll & layout fix.
  *  Load AFTER ./arena_games.js (the core) and BEFORE ./arena_ludo.js and ./arena_snakes.js.
  */
@@ -352,7 +352,7 @@
     open: false, czTab: "presets",
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
-    speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "auto", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
+    speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "soft", dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
   };
 
@@ -3228,6 +3228,7 @@
     if (!pill) return;
     var isTop = fpsHudCfg.pos === "top";
     pill.classList.toggle("pos-top", isTop);
+    pill.classList.toggle("expanded", !!fpsHudCfg.detail);
     document.documentElement.classList.toggle("ag-fps-top", isTop);
     var fCls = fpsTone(fpsVal);
     var cap = Math.max(60, fpsPeak);
@@ -4044,14 +4045,14 @@
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:.8rem"><button type="button" class="ag-reset" style="margin:0" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + 'Reset Studio</button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.22 · SW v327</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.25 · SW v331</div></div>';
 
     h += '</div></div></div>';
     return h;
   }
 
   var ANIM_MODES = {
-    full:     { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: false, cam: "big",     callouts: "full" },
+    full:     { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: false, cam: "off",     callouts: "full" },
     balanced: { uiAnim: true,  cinematicFx: true,  boardShake: true,  eco: true,  cam: "special", callouts: "minimal" },
     calm:     { uiAnim: false, cinematicFx: false, boardShake: false, eco: true,  cam: "off",     callouts: "off" }
   };

@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.22 · Spatial Stereo)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.25 · Spatial Stereo)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -3509,7 +3509,7 @@
           var u = Math.max(0, Math.min(1, (now - t0) * api.speed() / 780));
           var f = u < 0.45 ? easeIO(u / 0.45) : 1 - easeIO((u - 0.45) / 0.55);
           if (!hit && u >= 0.45) {
-            hit = true; playSfx("shield"); vibrate("miss");
+            hit = true; playSfx("shield", slPan(p100.x)); vibrate("miss");
             addRing(p100.x, p100.y, "#fde047", cw0 * 1.95, 540);
             addRing(p100.x, p100.y, "#ffffff", cw0 * 1.25, 380);
             spawnBurst(p100.x, p100.y, ["#fde047", "#ffffff", "#fb923c"], 20, { sp: 1.5, spr: 3.4, g: 0.05 });
@@ -3556,7 +3556,7 @@
         if (landSq >= nearMark && landSq < curMax && !pl.near) { pl.near = true; var nc = cellCenter(landSq, size); popText("ALMOST THERE!", nc.x, nc.y - nc.cw * 0.7, "#bbf7d0", nc.cw * 0.4, 820, false, false, "minor"); addRing(nc.x, nc.y, "#4ade80", nc.cw * 1.6, 600); }
         if (landSq === curMax && !plFinished(pl)) {
           var tp1 = cellCenter(curMax, size);
-          playSfx("home"); playCrowd("cheer");
+          playSfx("home", slPan(tp1.x)); playCrowd("cheer", slPan(tp1.x));
           popText("♟️ TOKEN 1 HOME! (1/2)", tp1.x, tp1.y - tp1.cw * 0.7, "#fde047", tp1.cw * 0.48, 1250);
           spawnBurst(tp1.x, tp1.y, ["#fde047", pl.color, "#ffffff"], 24, { sp: 1.4, spr: 3.2, g: 0.04 });
           updateHUD(); finishTurn(true, isActor, "crate");
@@ -3585,8 +3585,8 @@
           var up = LADDERS[landSq], isGoldL = !!(st.goldLadder && st.goldLadder === landSq);
           st._camZoom = camModeNow() !== "off"; st._camScale = 1.44;
           slStat(pIdx).ladders++;
-          if (isGoldL) { pl.goldClimb = (pl.goldClimb || 0) + 1; playCrowd("cheer"); }
-          else if (up - landSq >= 18) playCrowd("cheer");
+          if (isGoldL) { pl.goldClimb = (pl.goldClimb || 0) + 1; playCrowd("cheer", slSqPan(up)); }
+          else if (up - landSq >= 18) playCrowd("cheer", slSqPan(up));
           setMsg((isGoldL ? "✨ GOLDEN LADDER! " : "") + pl.name + " climbed to " + up + (isGoldL ? " (2× XP + Bonus Roll)!" : "!"));
           animateJump(pl, up, true, function () {
             if (!rm || isActor) slGiveCard(pl, up, null, true); updateHUD();
@@ -3611,7 +3611,7 @@
             var isViperOrBoss = (landSq - dn >= bossDropMin()) || (snMetaB && speciesOf(snMetaB.spcIdx) === "viper");
             st._camZoom = camModeNow() !== "off"; st._camScale = 1.46;
             slStat(pIdx).snakes++;
-            if (landSq - dn >= bossDropMin()) playCrowd("gasp");
+            if (landSq - dn >= bossDropMin()) playCrowd("gasp", slSqPan(landSq));
             var didVenom = !!(st.venom && isViperOrBoss);
             if (didVenom) { pl.poison = 1; playSfx("venom", slSqPan(landSq)); }
             setMsg("Snake slid " + pl.name + " to " + dn + (didVenom ? " · ☠️ Poisoned!" : "!"));
@@ -3654,7 +3654,7 @@
               var bPos = plTokPos(pl, tokIdx);
               if (bPos === curMax && !plFinished(pl)) {
                 var tpB1 = cellCenter(curMax, size);
-                playSfx("home"); playCrowd("cheer");
+                playSfx("home", slPan(tpB1.x)); playCrowd("cheer", slPan(tpB1.x));
                 popText("♟️ TOKEN 1 HOME! (1/2)", tpB1.x, tpB1.y - tpB1.cw * 0.7, "#fde047", tpB1.cw * 0.48, 1250);
                 spawnBurst(tpB1.x, tpB1.y, ["#fde047", pl.color, "#ffffff"], 24, { sp: 1.4, spr: 3.2, g: 0.04 });
                 updateHUD(); finishTurn(true, isActor, "crate");
@@ -3686,7 +3686,7 @@
                   setMsg("🛡️ " + pl.name + "'s Shield blocked the snake!");
                   updateHUD(); later(function () { finishTurn(rolledSix, isActor); }, api.dur(700));
                 } else {
-                  var bDn = SNAKES[bPos], bMeta = snakeMeta[bPos], bVenom = !!(st.venom && ((bPos - bDn >= bossDropMin()) || (bMeta && speciesOf(bMeta.spcIdx) === "viper"))); st._camZoom = camModeNow() !== "off"; st._camScale = 1.46; slStat(pIdx).snakes++; if (bVenom) { pl.poison = 1; playSfx("venom"); } setMsg("Snake slid " + pl.name + " to " + bDn + (bVenom ? " · ☠️ Poisoned!" : "!")); animateJump(pl, bDn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, bVenom);
+                  var bDn = SNAKES[bPos], bMeta = snakeMeta[bPos], bVenom = !!(st.venom && ((bPos - bDn >= bossDropMin()) || (bMeta && speciesOf(bMeta.spcIdx) === "viper"))); st._camZoom = camModeNow() !== "off"; st._camScale = 1.46; slStat(pIdx).snakes++; if (bVenom) { pl.poison = 1; playSfx("venom", slSqPan(bPos)); } setMsg("Snake slid " + pl.name + " to " + bDn + (bVenom ? " · ☠️ Poisoned!" : "!")); animateJump(pl, bDn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, bVenom);
                 }
               }
               else finishTurn(rolledSix, isActor);
@@ -3709,7 +3709,7 @@
                 var sFlHead = pl.flute > 0 ? snakeHeadForTail(sPos) : 0;
                 if (sFlHead > 0) { pl.flute = 0; st._camZoom = camModeNow() !== "off"; st._camScale = 1.42; setMsg("🪈 " + pl.name + " charmed a snake UP to Sq " + sFlHead + "!"); animateFluteRide(pl, sFlHead, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx); }
                 else if (LADDERS[sPos]) { var sUp = LADDERS[sPos], sGold = !!(st.goldLadder && st.goldLadder === sPos); st._camZoom = camModeNow() !== "off"; st._camScale = 1.44; slStat(pIdx).ladders++; if (sGold) pl.goldClimb = (pl.goldClimb || 0) + 1; setMsg(pl.name + " climbed ladder to " + sUp + "!"); animateJump(pl, sUp, true, function () { if (!rm || isActor) slGiveCard(pl, sUp, null, true); updateHUD(); finishTurn(rolledSix || sGold, isActor, sGold ? "crate" : ""); }, tokIdx, sGold); }
-                else if (SNAKES[sPos]) { var sDn = SNAKES[sPos], sMeta = snakeMeta[sPos], sVenom = !!(st.venom && ((sPos - sDn >= bossDropMin()) || (sMeta && speciesOf(sMeta.spcIdx) === "viper"))); st._camZoom = camModeNow() !== "off"; st._camScale = 1.46; slStat(pIdx).snakes++; if (sVenom) { pl.poison = 1; playSfx("venom"); } setMsg("Snake slid " + pl.name + " to " + sDn + (sVenom ? " · ☠️ Poisoned!" : "!")); animateJump(pl, sDn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, sVenom); }
+                else if (SNAKES[sPos]) { var sDn = SNAKES[sPos], sMeta = snakeMeta[sPos], sVenom = !!(st.venom && ((sPos - sDn >= bossDropMin()) || (sMeta && speciesOf(sMeta.spcIdx) === "viper"))); st._camZoom = camModeNow() !== "off"; st._camScale = 1.46; slStat(pIdx).snakes++; if (sVenom) { pl.poison = 1; playSfx("venom", slSqPan(sPos)); } setMsg("Snake slid " + pl.name + " to " + sDn + (sVenom ? " · ☠️ Poisoned!" : "!")); animateJump(pl, sDn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, sVenom); }
                 else finishTurn(rolledSix, isActor);
               }, false, tokIdx);
             }
@@ -3717,7 +3717,7 @@
         } else {
           for (var mgK in SNAKES) {
             var mgH = +mgK;
-            if (mgH - SNAKES[mgK] >= bossDropMin() && mgH - landSq >= 1 && mgH - landSq <= 2) { playCrowd("gasp"); break; }
+            if (mgH - SNAKES[mgK] >= bossDropMin() && mgH - landSq >= 1 && mgH - landSq <= 2) { playCrowd("gasp", slSqPan(mgH)); break; }
           }
           finishTurn(rolledSix, isActor);
         }
@@ -4682,7 +4682,7 @@
       h += rowH(topRow, true);
       h += '<div class="bg-cv-wrap ag-glass' + (curRows === 5 ? " sl-sprint" : "") + '"><canvas id="sl-canvas" class="bg-cv"></canvas></div>';
       h += rowH(botRow, false);
-      h += '<div class="lx-util sl-util' + (rm ? '' : ' lx-util-c') + ' lx-enter" style="animation-delay:.18s">' +
+      h += '<div class="lx-util sl-util' + (rm ? ' lx-util-online' : ' lx-util-c') + ' lx-enter" style="animation-delay:.18s">' +
         (rm ? onlineReactHTML("sl") : '') +
         quickToolsHTML("sl") + '</div>';
       h += '</div>';

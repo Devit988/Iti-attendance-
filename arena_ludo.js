@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.22 · Spatial Stereo)
+/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.25 · Spatial Stereo)
  *  Ludo Arena (registers itself as the "ludo" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -2248,16 +2248,16 @@
         }
         updateHUD();
         if (caps.length) {
-          if (caps.some(function (cc) { return cc.from >= 38; })) playCrowd("gasp");
+          if (caps.some(function (cc) { return cc.from >= 38; })) playCrowd("gasp", ldPan(lp.x));
           if (caps.length >= 2) {
-            playCrowd("cheer"); playVoice("double_ko", ldPan(lp.x), { priority: true });
+            playCrowd("cheer", ldPan(lp.x)); playVoice("double_ko", ldPan(lp.x), { priority: true });
             var streakTxt = caps.length === 2 ? "🔥 DOUBLE KO!" : (caps.length === 3 ? "⚡ TRIPLE KO!" : "💥 MEGA KO ×" + caps.length + "!");
             ldPop(streakTxt, size / 2, size * 0.34, "#fde047", 1550, { banner: true, fsz: Math.max(16, Math.round(size * 0.062)) });
             toast(streakTxt, "#f97316");
             feed(streakTxt + " " + pl.name + " wiped out " + caps.length + " rival pieces in one strike!");
             spawnConfetti(lp.x, lp.y, 18);
             spawnRing(lp.x, lp.y, "#fde047", size * 0.22);
-            playSfx("home");
+            playSfx("home", ldPan(lp.x));
           }
           else { playVoice("capture", ldPan(lp.x)); }
           /* brief capture hitstop, then captured pieces spin & retrace home */
@@ -2508,7 +2508,7 @@ function paintRace() {
   }
   var emos = rm ? onlineReactHTML("ld") : "";
   var centered = !leftTools && !emos;
-  var outH = '<div class="lx-util' + (centered ? ' lx-util-c' : '') + '">' + (leftTools ? '<div class="lx-utools">' + leftTools + '</div>' : '') + emos + quickToolsHTML("ld") + '</div>';
+  var outH = '<div class="lx-util' + (centered ? ' lx-util-c' : '') + (emos ? ' lx-util-online' : '') + '">' + (leftTools ? '<div class="lx-utools">' + leftTools + '</div>' : '') + emos + quickToolsHTML("ld") + '</div>';
   if (el.getAttribute("data-h") !== outH) { el.setAttribute("data-h", outH); el.innerHTML = outH; }
 }
 /* power-card icons (uses painted PNGs with emoji fallback) */
@@ -2566,7 +2566,7 @@ function doUndo() {
 /* ---- v3.3 POWER CARDS: earn by capturing / getting home. Golden Dice = next roll is a 6, Shield = can't be captured until your next turn ---- */
 function ldCardsOn() { return !!(powerCardsOn() && (!rm || (st && st.onlineCards))); }
 function giveCard(pl, again, pos) { if (!ldCardsOn()) return false; if (!again && pl.bot && cfg.diff === "insane") giveCard(pl, 1, pos); var c = pl.cards || (pl.cards = { gold: 0, shield: 0, nudge: 0 }); if ((c.gold | 0) + (c.shield | 0) + (c.nudge | 0) >= 5) return false;
-  var r = Math.random(), k = r < 0.35 ? "gold" : (r < 0.7 ? "shield" : "nudge"); c[k] = (c[k] | 0) + 1; playSfx("card"); vibrate("card");
+  var r = Math.random(), k = r < 0.35 ? "gold" : (r < 0.7 ? "shield" : "nudge"); c[k] = (c[k] | 0) + 1; playSfx("card", pos ? ldPan(pos.x) : ldSeatPan(pl.seat)); vibrate("card");
   if (!pl.bot && pos) ldFlyCard(pos.x, pos.y, k, pl.seat);
   feed("🎴 " + pl.name + " earns a " + (k === "gold" ? "Golden Dice ✨" : (k === "shield" ? "Shield 🛡️" : "±1 Nudge 🧲")) + " card!");
   return true;
@@ -3104,9 +3104,9 @@ function preview(c, cw, t) {
       var turn = st.turn, pl = st.players[turn];
       if (!pl) return;
       if (val === 6) {
-        st.sixes = (st.sixes || 0) + 1; playSfx("six"); vibrate([30, 30, 60]);
+        st.sixes = (st.sixes || 0) + 1; playSfx("six", ldSeatPan(pl.seat)); vibrate([30, 30, 60]);
         if (st.sixes >= 3) {
-          playCrowd("gasp"); playVoice("burn", ldSeatPan(pl.seat), { priority: true });
+          playCrowd("gasp", ldSeatPan(pl.seat)); playVoice("burn", ldSeatPan(pl.seat), { priority: true });
           setMsg(pl.name + " rolled three 6s! Turn skipped");
           toast("3 SIXES 💨", "#64748b");
           spawnSparks(size / 2, size / 2, "#94a3b8", 22);
@@ -3116,7 +3116,7 @@ function preview(c, cw, t) {
           later(function () { if (st && !st.winner && st.turn === turn) endTurn(false, true); }, api.dur(900));
           return;
         }
-        if (st.sixes === 2) playCrowd("cheer");
+        if (st.sixes === 2) playCrowd("cheer", ldSeatPan(pl.seat));
         playVoice(st.sixes === 2 ? "double_six" : "six", ldSeatPan(pl.seat));
         toast(st.sixes === 2 ? "DOUBLE SIX! 🔥🔥" : "SIX! 🔥", pl.color, st.sixes !== 2);
         feed("🎲 " + pl.name + " rolled a SIX" + (st.sixes === 2 ? " — one more and the turn is lost!" : "!"));

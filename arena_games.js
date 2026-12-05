@@ -1,11 +1,10 @@
-/*! ITI CONNECT — Arena Games v5.11.22 (True Stereo Spatial Audio Engine + 6 New Stereo Music Tracks, 6 Stereo Sound Packs, 3 Stereo Ladder & 3 Stereo Snake SFX + Spatial Panning for Ludo & Snakes & Ladders)
+/*! ITI CONNECT — Arena Games v5.11.25 (True Stereo Spatial Audio Engine + 6 New Stereo Music Tracks, 6 Stereo Sound Packs, 3 Stereo Ladder & 3 Stereo Snake SFX + Spatial Panning for Ludo & Snakes & Ladders)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
 /* one-time: move users still on the old default "Lofi" to the new per-game music, and reset heavy monster/wild snakes to clean default */
 try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && j.track === "chill") { j.track = "auto"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_music_mig1", "1"); } } catch (e) { }
-try { if (!localStorage.getItem("iti_voice_mig2")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { if (j.voice !== "off") j.voice = "auto"; j.voiceTts = false; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_voice_mig2", "1"); } } catch (e) { }
-try { if (!localStorage.getItem("iti_voice_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object" && j.voice !== "off") { j.voice = "desi"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_voice_mig1", "1"); } } catch (e) { }
+try { if (!localStorage.getItem("iti_voice_mig4")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { j.voice = "off"; j.voiceTts = false; j.hpow = "soft"; j.cam = "off"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_voice_mig1", "1"); localStorage.setItem("iti_voice_mig2", "1"); localStorage.setItem("iti_voice_mig3", "1"); localStorage.setItem("iti_voice_mig4", "1"); } } catch (e) { }
 try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { j.wildSnakes = true; j.monsterSnakes = true; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_snakes_danger_v1", "1"); } } catch (e) { }
 (function () {
   "use strict";
@@ -143,10 +142,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     tab: "quiz", open: false, czTab: "presets",
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
-    speed: 1, mute: false, volume: 90, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
+    speed: 1, mute: false, volume: 90, music: 0, dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true,
     diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal",
-    sfx: "arcade", voice: "auto", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
+    sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "soft", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
   var P = loadPrefs();
@@ -2080,7 +2079,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }
     return (SFX_IR = buf);
   }
-  function volGain() { var v = +P.volume; if (!(v >= 0)) v = 90; v = Math.max(0, Math.min(100, v)); return v ? 4.35 * Math.pow(v / 100, 0.82) : 0; }
+  function volGain() { var v = +P.volume; if (!(v >= 0)) v = 90; v = Math.max(0, Math.min(100, v)); return v ? 2.25 * Math.pow(v / 100, 0.85) : 0; }
   function setVolume(v) {
     v = Math.max(0, Math.min(100, Math.round(+v) || 0));
     P.volume = v; savePrefs();
@@ -2099,8 +2098,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       var PRES = AC.createBiquadFilter(); PRES.type = "peaking"; PRES.frequency.value = 2400; PRES.Q.value = 0.85; PRES.gain.value = 1.6;
       var AIR = AC.createBiquadFilter(); AIR.type = "highshelf"; AIR.frequency.value = 6200; AIR.gain.value = 1.8;
       var COMP = AC.createDynamicsCompressor();
-      COMP.threshold.value = -14; COMP.knee.value = 12; COMP.ratio.value = 3.5; COMP.attack.value = 0.008; COMP.release.value = 0.16;
-      var MAKEUP = AC.createGain(); MAKEUP.gain.value = 1.52;
+      COMP.threshold.value = -11; COMP.knee.value = 14; COMP.ratio.value = 2.6; COMP.attack.value = 0.01; COMP.release.value = 0.18;
+      var MAKEUP = AC.createGain(); MAKEUP.gain.value = 1.22;
       var LIM = AC.createDynamicsCompressor();
       LIM.threshold.value = -1.0; LIM.knee.value = 2; LIM.ratio.value = 20; LIM.attack.value = 0.001; LIM.release.value = 0.08;
       HP.connect(WARM); WARM.connect(PRES); PRES.connect(AIR); AIR.connect(COMP); COMP.connect(MAKEUP); MAKEUP.connect(LIM); LIM.connect(AC.destination);
@@ -2145,13 +2144,25 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       } catch (e) { }
     }
   }
+  function whenAudioReady(a, fn) {
+    if (!a) return false;
+    if (a.state === "running") { fn(a); return true; }
+    if (a.resume) {
+      var t0 = Date.now();
+      try {
+        var pr = a.resume();
+        if (pr && pr.then) pr.then(function () { musicSync(); if (!document.hidden && !P.mute && (Date.now() - t0) < 260) fn(a); }).catch(function () { });
+      } catch (e) { }
+    }
+    return true;
+  }
   /* background music: lush stereo WebAudio studio engine (warm EQ + stereo hall reverb + ping-pong dotted-8th delay + stereo unison pads + lookahead clock) */
   var musT = 0, musStep = 0, musNextAt = 0, musBus = null, musRevSend = null, musDelSend = null, musBusNodes = null, musIR = null, musNoise = null, stereoNoise = null, lastBarAt = 0;
   var musDelL = null, musDelR = null, musDelOutL = null, musDelOutR = null, musDelMono = null, musDelCross = null;
   var MUS_CH = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 196, 246.94]];
   var musPrevUntil = 0;
   function musPrev() { return Date.now() < musPrevUntil; }
-  function musicGain() { var m = +P.music || 0; if (!m && musPrev()) m = 80; m = Math.max(0, Math.min(100, m)); return m ? 4.25 * Math.pow(m / 100, 0.82) : 0; }
+  function musicGain() { var m = +P.music || 0; if (!m && musPrev()) m = 80; m = Math.max(0, Math.min(100, m)); return m ? 2.05 * Math.pow(m / 100, 0.85) : 0; }
   function gameKey() { return P.tab === "snakes" ? "S" : (P.tab === "ludo" ? "L" : ""); }
   var TRACK_BAR_MS = {
     celestialharp: 3950, midnightlofi: 3650, royalsymphony: 3450, bollywoodglow: 3300, cyberdream: 2950, tropicalhouse: 2900,
@@ -2269,9 +2280,22 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       restartMusic();
     }
   }
+  var BOARD_SFX_MAP = {
+    kingdom: "royal", gold: "royal", marble: "royal", steampunk: "wood",
+    diwali: "sitar", egypt: "sitar", desert: "sitar", jade: "sitar",
+    cyber: "cyber", disco: "cyber", retro: "retro", matrix: "cyber", galaxy: "scifi", toxic: "scifi",
+    pirate: "marimba", raft: "marimba", ocean: "raindrop", reef: "raindrop", glacier: "glass",
+    sakura: "velvet", cloud: "velvet", aurora: "zenbell", candy: "toy", sweet: "toy",
+    jungle: "jungle", grass: "marimba", autumn: "wood", wood: "wood", felt: "velvet", lava: "cyber"
+  };
   function sfxNow() {
     var g = gameKey(), v = g ? P["sfx" + g] : "auto";
-    if (!v || v === "auto" || !has(SFX_PACKS, v)) v = P.sfx;
+    if (!v || v === "auto" || !has(SFX_PACKS, v)) {
+      var b = (api && api.getBoard) ? api.getBoard() : getBoard();
+      var bid = String((b && b.id) || "auto").split("_")[0] || "auto";
+      var mapped = BOARD_SFX_MAP[bid];
+      v = (mapped && has(SFX_PACKS, mapped)) ? mapped : P.sfx;
+    }
     return has(SFX_PACKS, v) ? v : "arcade";
   }
   function getMusIR(a) {
@@ -2442,7 +2466,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         fl.frequency.exponentialRampToValueAtTime(Math.max(240, br * 0.45), t + sd);
         g.gain.setValueAtTime(0.0001, t);
         g.gain.linearRampToValueAtTime(Math.max(0.0002, sideGain), t + sa);
-        g.gain.setValueAtTime(Math.max(0.0002, sideGain * 0.82), t + sd * 0.72);
+        g.gain.linearRampToValueAtTime(Math.max(0.0002, sideGain * 0.82), t + sd * 0.72);
         g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
         o.connect(fl); fl.connect(g);
         musRoute(g, sdCfg[1], rev != null ? rev : 0.72, 0.16);
@@ -2606,7 +2630,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     fl.type = "lowpass"; fl.Q.value = 0.9; fl.frequency.setValueAtTime(Math.min(3400, f * 4.2), t);
     var att = Math.min(0.095, sd * 0.32);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att);
-    g.gain.setValueAtTime(Math.max(0.0002, v * 0.86), t + sd * 0.72);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, v * 0.86), t + sd * 0.72);
     g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.16, t + att * 1.1);
     g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.88);
@@ -2653,7 +2677,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       fl.frequency.setValueAtTime(Math.min(4800, br), t);
       fl.frequency.exponentialRampToValueAtTime(Math.max(420, br * 0.34), t + sd * 0.85);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gv, t + 0.014);
-      g.gain.setValueAtTime(Math.max(0.0002, gv * 0.72), t + sd * 0.6);
+      g.gain.linearRampToValueAtTime(Math.max(0.0002, gv * 0.72), t + sd * 0.6);
       g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
       o.connect(fl); fl.connect(g);
       musRoute(g, cfg[1], 0.52, 0.46);
@@ -2700,7 +2724,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         fl.frequency.exponentialRampToValueAtTime(Math.max(320, br * 0.46), t + sd);
         var gv = Math.max(0.0002, v * ly[3]);
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gv, t + sa);
-        g.gain.setValueAtTime(gv * 0.88, t + sd * 0.74); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+        g.gain.linearRampToValueAtTime(Math.max(0.0002, gv * 0.88), t + sd * 0.74); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
         o.connect(fl); fl.connect(g);
         musRoute(g, ly[1], rev != null ? rev : 0.84, 0.18);
         o.start(t); o.stop(t + sd + 0.09);
@@ -2728,7 +2752,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     fl.frequency.exponentialRampToValueAtTime(Math.max(580, f * 2.1), t + sd * 0.88);
     var g2 = a.createGain(); g2.gain.value = 0.24;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att);
-    g.gain.setValueAtTime(Math.max(0.0002, v * 0.82), t + sd * 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, v * 0.82), t + sd * 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
     /* real 8D spatial pan sweep across headphones */
     var pStart = clampPan(pan0 || 0), pEnd = clampPan(pan1 != null ? pan1 : -(pan0 || 0));
@@ -2772,7 +2796,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }
     fl.type = "lowpass"; fl.frequency.setValueAtTime(240, t);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.009);
-    g.gain.setValueAtTime(Math.max(0.0002, v * 0.85), t + sd * 0.65); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, v * 0.85), t + sd * 0.65); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(g); o2.connect(fl); fl.connect(g);
     musRoute(g, 0, 0.05, 0);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.05); o2.stop(t + sd + 0.05);
@@ -3436,13 +3460,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var p = +pan || 0;
     if (!audioDynOn()) return playSfx("move", p);
     var a = audio(); if (!a) return false;
-    unlockAudio();
-    try {
-      var f = PENTA_HZ[Math.max(0, stepIdx | 0) % PENTA_HZ.length];
-      tone(f, 78, "triangle", 0.145, 0, 0, p, 0.16);
-      tone(f * 1.5, 58, "sine", 0.06, 26, 0, p + (p >= 0 ? -0.1 : 0.1), 0.22);
-    } catch (e) { return false; }
-    return true;
+    return whenAudioReady(a, function () {
+      try {
+        var f = PENTA_HZ[Math.max(0, stepIdx | 0) % PENTA_HZ.length];
+        tone(f, 78, "triangle", 0.145, 0, 0, p, 0.16);
+        tone(f * 1.5, 58, "sine", 0.06, 26, 0, p + (p >= 0 ? -0.1 : 0.1), 0.22);
+      } catch (e) { }
+    });
   }
   function hbPulse() {
     if (!agEndgame || !audioDynOn() || P.mute || agPaused || document.hidden || !document.documentElement.classList.contains("ag-game-on")) return;
@@ -3534,9 +3558,11 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       case "cartoon": parts = [[1, "triangle", 1, 1], [1.5, "sine", 0.22, 0.6]]; if (!to) to = f * 1.5; break;
       default: parts = [[1, "sine", 1, 1.3], [1.012, "sine", 0.8, 1.3]]; f *= 0.75; if (to) to *= 0.75; d *= 1.3; gm = 0.9;   /* spooky */
     }
+    var isPerc = (ms || 0) <= 45;
+    if (isPerc) d = Math.min(d, 0.085);
     var basePan = +pan || 0, maxF = Math.min(18000, (a.sampleRate || 44100) * 0.45);
     for (i = 0; i < parts.length; i++) {
-      p = parts[i]; dd = d * p[3];
+      p = parts[i]; dd = isPerc ? Math.min(d * p[3], 0.105) : (d * p[3]);
       var f0p = Math.max(20, Math.min(maxF, f * p[0]));
       o = a.createOscillator(); g = a.createGain(); o.type = p[1]; o.frequency.setValueAtTime(f0p, t);
       if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, Math.min(maxF, to * p[0])), t + dd);
@@ -3691,21 +3717,21 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (now - lastCrowdAt < 650) return false;
     lastCrowdAt = now;
     var a = audio(); if (!a) return false;
-    unlockAudio();
     var p = (+pan || 0) * 0.4;
-    try {
-      if (kind === "gasp") {
-        noise(310, 0.14, 0, 950, 2600, 2.0, "bandpass", p - 0.32, true, 0.30);
-        noise(240, 0.11, 55, 1800, 720, 1.8, "bandpass", p + 0.32, true, 0.30);
-        R(290, 240, "sine", 0.055, 20, 195, p, 0.24);
-      } else {
-        noise(720, 0.12, 0, 750, 1950, 0.85, "bandpass", p - 0.38, true, 0.36);
-        noise(600, 0.10, 140, 1200, 2900, 1.0, "bandpass", p + 0.38, true, 0.36);
-        R(523.25, 160, "triangle", 0.052, 40, 659.25, p - 0.34, 0.3);
-        R(659.25, 220, "sine", 0.052, 150, 1046.5, p + 0.34, 0.32);
-      }
-    } catch (e) { return false; }
-    return true;
+    return whenAudioReady(a, function () {
+      try {
+        if (kind === "gasp") {
+          noise(310, 0.14, 0, 950, 2600, 2.0, "bandpass", p - 0.32, true, 0.30);
+          noise(240, 0.11, 55, 1800, 720, 1.8, "bandpass", p + 0.32, true, 0.30);
+          R(290, 240, "sine", 0.055, 20, 195, p, 0.24);
+        } else {
+          noise(720, 0.12, 0, 750, 1950, 0.85, "bandpass", p - 0.38, true, 0.36);
+          noise(600, 0.10, 140, 1200, 2900, 1.0, "bandpass", p + 0.38, true, 0.36);
+          R(523.25, 160, "triangle", 0.052, 40, 659.25, p - 0.34, 0.3);
+          R(659.25, 220, "sine", 0.052, 150, 1046.5, p + 0.34, 0.32);
+        }
+      } catch (e) { }
+    });
   }
   /* ---------- Per-Board Stereo Stinger & Auto Voice Pack Engine v327 (MP3 Override + Musical Stingers + Opt-in TTS) ---------- */
   var BOARD_VOICE_MAP = {
@@ -3747,9 +3773,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R(notes[i], durMs, wave, vol, delayMs, 0, centerPan + u * spread, rev);
     }
   }
+  function hasActiveStinger() {
+    var info = getActiveVoiceInfo();
+    return !!(info && info.id && info.id !== "off");
+  }
   function playBoardStinger(pack, ev, pan) {
     var a = audio(); if (!a || !MASTER) return false;
-    unlockAudio();
+    var runStinger = function () {
     var p = Array.isArray(pan) ? (+pan[0] || 0) : (+pan || 0);
     var fam = pack === "bengali" ? "desi" : pack;
     var isHi = (ev === "win" || ev === "double_ko" || ev === "home" || ev === "double_six" || ev === "test");
@@ -3908,6 +3938,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       }
       return true;
     } catch (e) { return false; }
+    };
+    var stagger = (ev === "capture" || ev === "double_ko" || ev === "snake" || ev === "shield_block") ? 95 : 0;
+    return whenAudioReady(a, function () {
+      if (stagger) setTimeout(function () { if (!P.mute && !document.hidden) runStinger(); }, stagger);
+      else runStinger();
+    });
   }
 
   /* Opt-in Spoken TTS Lines (OFF by default — enabled only when user toggles Spoken TTS On) */
@@ -4095,7 +4131,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }
     return cachedTtsVoices[0] || null;
   }
+  var ENABLE_VOICE_CLIPS = false;
   function probeVoiceClip(folder, ev) {
+    if (!ENABLE_VOICE_CLIPS) { VOICE_CLIPS[folder + ":" + ev] = "miss"; return; }
     var key = folder + ":" + ev;
     if (VOICE_CLIPS[key]) return;
     VOICE_CLIPS[key] = "loading";
@@ -4258,8 +4296,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function playSfx(type, pan) {
     if (P.mute || document.hidden) return false;
     var a = audio(); if (!a) return false;
-    unlockAudio();
     var p = Array.isArray(pan) ? (+pan[0] || 0) : (+pan || 0);
+    return whenAudioReady(a, function () {
+    var stingerOn = hasActiveStinger();
     try {
       var i;
       if (type === "climb" && P.ladderSfx !== "classic" && LADDER_SND[P.ladderSfx]) { LADDER_SND[P.ladderSfx](pan != null ? pan : [-0.35, 0.35]); return true; }
@@ -4299,25 +4338,40 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
           tone(145, 175, "square", 0.10, 36, 68, p + 0.18, 0.24);
           break;
         case "home":
-          tone(523.25, 125, "triangle", 0.15, 0, 0, p - 0.34, 0.28);
-          tone(659.25, 125, "triangle", 0.15, 95, 0, p, 0.30);
-          tone(783.99, 210, "triangle", 0.17, 190, 0, p + 0.34, 0.36);
-          tone(1046.5, 220, "sine", 0.09, 200, 0, p, 0.38);
+          if (stingerOn) {
+            noise(90, 0.08, 0, 2400, 5600, 1.4, "bandpass", p, true, 0.26);
+            tone(880, 90, "triangle", 0.11, 0, 0, p, 0.24);
+          } else {
+            tone(523.25, 125, "triangle", 0.15, 0, 0, p - 0.34, 0.28);
+            tone(659.25, 125, "triangle", 0.15, 95, 0, p, 0.30);
+            tone(783.99, 210, "triangle", 0.17, 190, 0, p + 0.34, 0.36);
+            tone(1046.5, 220, "sine", 0.09, 200, 0, p, 0.38);
+          }
           break;
         case "six":
-          tone(523.25, 80, "triangle", 0.11, 0, 0, p - 0.36, 0.22);
-          tone(659.25, 80, "triangle", 0.11, 65, 0, p - 0.12, 0.24);
-          tone(783.99, 85, "triangle", 0.12, 130, 0, p + 0.12, 0.26);
-          tone(1046.5, 180, "sine", 0.13, 195, 0, p + 0.36, 0.34);
+          if (stingerOn) {
+            noise(65, 0.075, 0, 2600, 6200, 1.5, "bandpass", p, true, 0.22);
+            tone(784, 65, "triangle", 0.10, 0, 0, p, 0.20);
+          } else {
+            tone(523.25, 80, "triangle", 0.11, 0, 0, p - 0.36, 0.22);
+            tone(659.25, 80, "triangle", 0.11, 65, 0, p - 0.12, 0.24);
+            tone(783.99, 85, "triangle", 0.12, 130, 0, p + 0.12, 0.26);
+            tone(1046.5, 180, "sine", 0.13, 195, 0, p + 0.36, 0.34);
+          }
           break;
         case "win":
           duckMusic(1450);
-          tone(523.25, 150, "triangle", 0.16, 0, 0, -0.45, 0.34);
-          tone(659.25, 150, "triangle", 0.16, 125, 0, -0.15, 0.36);
-          tone(783.99, 155, "triangle", 0.17, 250, 0, 0.15, 0.38);
-          tone(1046.5, 440, "triangle", 0.19, 380, 0, 0.45, 0.44);
-          tone(783.99, 440, "sine", 0.11, 380, 0, -0.45, 0.44);
-          tone(523.25, 420, "sine", 0.10, 380, 0, 0, 0.40);
+          if (stingerOn) {
+            noise(180, 0.09, 0, 2200, 6400, 1.2, "bandpass", 0, true, 0.34);
+            tone(196, 160, "sine", 0.14, 0, 98, 0, 0.24);
+          } else {
+            tone(523.25, 150, "triangle", 0.16, 0, 0, -0.45, 0.34);
+            tone(659.25, 150, "triangle", 0.16, 125, 0, -0.15, 0.36);
+            tone(783.99, 155, "triangle", 0.17, 250, 0, 0.15, 0.38);
+            tone(1046.5, 440, "triangle", 0.19, 380, 0, 0.45, 0.44);
+            tone(783.99, 440, "sine", 0.11, 380, 0, -0.45, 0.44);
+            tone(523.25, 420, "sine", 0.10, 380, 0, 0, 0.40);
+          }
           break;
         case "lose":
           tone(392, 180, "sawtooth", 0.1, 0, 0, 0.24, 0.24);
@@ -4437,8 +4491,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         case "error": tone(160, 130, "sawtooth", 0.12, 0, 0, p, 0.14); break;
         default: tone(660, 50, "triangle", 0.12, 0, 0, p, 0.12);
       }
-    } catch (e) { return false; }
-    return true;
+    } catch (e) { }
+    });
   }
 
   /* ---------- state -> DOM sync & Live Studio Preview ---------- */
@@ -4727,11 +4781,21 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-pf,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-pf *,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-avcats,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-avcats *,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-strip,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-strip *{touch-action:pan-x pan-y!important}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz button,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz canvas{touch-action:manipulation}"+
       "html.ag-game-on #quiz-arena-root:has(.ag-playing.ag-peek-cz) .lx-tbar i.lx-trun,html.ag-game-on body:has(#ag-rules-modal) #quiz-arena-root .lx-tbar i.lx-trun{animation-play-state:paused!important}"+
-      "html.ag-game-on.ag-fps-on:not(.ag-fps-top) #quiz-arena-root{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px)!important}"+
-      "#ag-fps-pill{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 7px);transform:translateX(-50%);z-index:2147483050;pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;padding:4px 10px;border-radius:999px;background:linear-gradient(180deg,rgba(15,23,42,.82),rgba(2,6,23,.88));-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid rgba(148,163,184,.38);color:#f1f5f9;font:800 10.5px/1 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;box-shadow:0 8px 20px -6px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.16);display:none;transition:transform .14s ease,border-color .2s,background .2s}"+
-      "html.bright-mode #ag-fps-pill{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(241,245,249,.92));border-color:rgba(100,116,139,.38);color:#0f172a;box-shadow:0 8px 18px -6px rgba(15,23,42,.26),inset 0 1px 0 rgba(255,255,255,.95)}"+
-      "#ag-fps-pill:active{transform:translateX(-50%) scale(.95)}"+
-      "#ag-fps-pill.pos-top{left:auto;right:8px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 38px);transform:none;padding:3.5px 8px;font-size:10px}"+
+      "html.ag-game-on #quiz-arena-root{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)!important}"+
+      "html.ag-game-on.ag-fps-on:not(.ag-fps-top) #quiz-arena-root:has(.lx-util-online){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important}"+
+      "html.ag-game-on #quiz-arena-root #ld-race{height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:visible!important}"+
+      "html.ag-game-on #quiz-arena-root .lx-util:not(.lx-util-online){position:fixed!important;right:calc(env(safe-area-inset-right,0px) + 8px)!important;left:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)!important;width:fit-content!important;max-width:calc(100vw - 16px)!important;margin:0!important;padding:3px 6px!important;gap:4px!important;border-radius:999px!important;z-index:2147483045!important;opacity:.88;overflow-x:auto;scrollbar-width:none;box-sizing:border-box!important}"+
+      "html.ag-game-on #quiz-arena-root .lx-util:not(.lx-util-online)::-webkit-scrollbar{display:none}"+
+      "html.ag-game-on.ag-fps-on:not(.ag-fps-top) #quiz-arena-root .lx-util:not(.lx-util-online){max-width:calc(54vw - 10px)!important}"+
+      "html.ag-game-on #quiz-arena-root .lx-util.lx-util-online{position:fixed!important;left:calc(env(safe-area-inset-left,0px) + 8px)!important;right:calc(env(safe-area-inset-right,0px) + 8px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)!important;width:auto!important;max-width:min(520px,calc(100vw - 16px))!important;margin:0 auto!important;z-index:2147483045!important;box-sizing:border-box!important}"+
+      "html.ag-game-on.ag-fps-on:not(.ag-fps-top) #quiz-arena-root .lx-util.lx-util-online{bottom:calc(env(safe-area-inset-bottom,0px) + 34px)!important}"+
+      "@media(max-width:420px){html.ag-game-on #quiz-arena-root .lx-util:not(.lx-util-online){padding:2.5px 5px!important;gap:3px!important}html.ag-game-on #quiz-arena-root .lx-util:not(.lx-util-online) .lx-qbtn{height:22px;min-width:22px;padding:0 4px;font-size:9.5px;border-radius:7px}html.ag-game-on #quiz-arena-root .lx-util:not(.lx-util-online) .lx-undo{height:22px;padding:0 6px;font-size:9.5px;border-radius:7px}}"+
+      "#ag-fps-pill{position:fixed;left:calc(env(safe-area-inset-left,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:none;max-width:calc(46vw - 10px);overflow:hidden;box-sizing:border-box;z-index:2147483050;pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;padding:3.5px 8px;border-radius:999px;background:linear-gradient(180deg,rgba(15,23,42,.78),rgba(2,6,23,.84));-webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);border:1px solid rgba(148,163,184,.34);color:#f1f5f9;font:800 9.5px/1 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;box-shadow:0 6px 16px -6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);display:none;opacity:.86;transition:transform .14s ease,border-color .2s,background .2s,opacity .2s}"+
+      "html.bright-mode #ag-fps-pill{background:linear-gradient(180deg,rgba(255,255,255,.84),rgba(241,245,249,.88));border-color:rgba(100,116,139,.34);color:#0f172a;box-shadow:0 6px 14px -6px rgba(15,23,42,.24),inset 0 1px 0 rgba(255,255,255,.95)}"+
+      "#ag-fps-pill:active{transform:scale(.95)}"+
+      "#ag-fps-pill.expanded{max-width:calc(100vw - 16px);z-index:2147483065;opacity:1}"+
+      "@media(max-width:420px){#ag-fps-pill:not(.expanded) .fps-spk{display:none}#ag-fps-pill:not(.expanded){padding:3.5px 7px;gap:4px}}"+
+      "#ag-fps-pill.pos-top{left:auto;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:auto;top:calc(env(safe-area-inset-top,0px) + 38px);max-width:calc(100vw - 16px);transform:none;padding:3.5px 8px;font-size:9.5px}"+
       "#ag-fps-pill.pos-top:active{transform:scale(.95)}"+
       "html.ag-game-on #ag-fps-pill.on{display:inline-flex;align-items:center;gap:6px}"+
       "#ag-fps-pill .fps-g{display:inline-flex;align-items:center;gap:4px}"+
@@ -5440,7 +5504,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
 
   var api = window.ArenaGames = {
-    version: "5.11.22",
+    version: "5.11.25",
     getPrefs: copyPrefs,
     setPref: setPref,
     setVolume: setVolume,

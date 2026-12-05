@@ -271,6 +271,20 @@
     width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
     background: var(--card); border: 1px solid var(--bd); font-size: 13px; flex: none;
   }
+  .mic-bar {
+    padding: 8px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; line-height: 1.38;
+    display: flex; align-items: flex-start; gap: 7px;
+    background: rgba(239, 68, 68, 0.14); border: 1.2px solid rgba(239, 68, 68, 0.48); color: #fca5a5;
+  }
+  html.light .mic-bar { color: #991b1b; background: rgba(239, 68, 68, 0.1); }
+  .mic-bar.ok {
+    background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.42); color: #86efac;
+  }
+  html.light .mic-bar.ok { color: #166534; }
+  .mic-bar.warn {
+    background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fde68a;
+  }
+  html.light .mic-bar.warn { color: #92400e; }
   .off { display: none !important; }
 
   .toast {
@@ -331,6 +345,7 @@
       <input id="line-in" class="line-in" type="text" aria-label="Script line to read">
       <div id="line-hint" class="line-hint">Upbeat · ~1.5s · Tap text to edit your own line</div>
     </div>
+    <div id="mic-bar" class="mic-bar off" role="status"></div>
     <div id="wave-box" class="wave-box">
       <canvas id="wave-cv" class="wave-cv"></canvas>
       <div class="wave-meta">
@@ -478,6 +493,7 @@
   var customScripts = {};
   var store = {}; /* store[folderId][eventId] = { blob, ext, url, dur, size, peaks, pcm, sr } */
   var audioCtx = null, mediaStream = null, mediaRec = null, recChunks = [], isRec = false;
+  var pcmSrc = null, pcmNode = null, pcmMute = null, pcmChunks = [], pcmCapFolder = "", pcmCapEv = "", recMode = "";
   var analyser = null, meterRaf = 0, recStart = 0, curAudio = null, toastT = 0;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -645,30 +661,151 @@
     });
   }
 
+  function setMicBanner(kind, text) {
+    var el = $("mic-bar");
+    if (!el) return;
+    if (!text) { el.className = "mic-bar off"; el.textContent = ""; return; }
+    el.className = "mic-bar" + (kind === "ok" ? " ok" : (kind === "warn" ? " warn" : ""));
+    el.innerHTML = text;
+  }
+
+  function checkMicPermission() {
+    if (!window.isSecureContext) {
+      setMicBanner("err", "🔴 <span><b>Not HTTPS:</b> Open this page via <code>https://</code> so Chrome allows microphone access.</span>");
+      return;
+    }
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    try {
+      navigator.permissions.query({ name: "microphone" }).then(function (st) {
+        function sync() {
+          if (st.state === "granted") {
+            setMicBanner("ok", "🟢 <span><b>Microphone allowed</b> — ready to record.</span>");
+          } else if (st.state === "denied") {
+            setMicBanner("err", "🔴 <span><b>Microphone is blocked.</b> Tap <b>⋮</b> (top right) → <b>ⓘ</b> → <b>Permissions</b> → <b>Microphone → Allow</b>, and check <b>Android Settings → Apps → Chrome → Permissions → Microphone</b>.</span>");
+          } else {
+            setMicBanner("", "");
+          }
+        }
+        sync();
+        st.onchange = sync;
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function savePcmDirect(mono, sr, folderId, evId) {
+    var pcm = processPcm(mono, sr);
+    var outBlob, ext;
+    if (window.lamejs && window.lamejs.Mp3Encoder) {
+      outBlob = encodeMp3(pcm, sr);
+      ext = "mp3";
+    } else {
+      outBlob = encodeWav(pcm, sr);
+      ext = "wav";
+    }
+    var fm = folderMap(folderId);
+    if (fm[evId] && fm[evId].url) URL.revokeObjectURL(fm[evId].url);
+    fm[evId] = {
+      blob: outBlob, ext: ext, url: URL.createObjectURL(outBlob),
+      dur: pcm.length / sr, size: outBlob.size,
+      peaks: computePeaks(pcm, 64), pcm: mono, sr: sr
+    };
+    renderAll();
+    showToast("Saved " + evId + "." + ext + " (" + fm[evId].dur.toFixed(2) + "s)");
+  }
+
+  function acquireMicStream() {
+    if (mediaStream) {
+      var tracks = mediaStream.getAudioTracks ? mediaStream.getAudioTracks() : [];
+      if (tracks.length && tracks[0].readyState === "live") return Promise.resolve(mediaStream);
+      try { tracks.forEach(function (t) { t.stop(); }); } catch (e) {}
+      mediaStream = null;
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    }).catch(function (err) {
+      var nm = (err && err.name) || "";
+      if (nm === "OverconstrainedError" || nm === "TypeError" || nm === "NotFoundError") {
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      throw err;
+    });
+  }
+
+  function explainMicError(err) {
+    var nm = (err && err.name) || "Error";
+    var msg = (err && err.message) || "";
+    if (nm === "NotAllowedError" || nm === "PermissionDeniedError" || nm === "SecurityError") {
+      setMicBanner("err", "🔴 <span><b>" + nm + ":</b> Chrome or Android blocked the mic. Tap <b>⋮ → ⓘ → Permissions → Microphone → Allow</b>, then check <b>Android Settings → Apps → Chrome → Permissions → Microphone</b> (and Quick Settings <b>Mic Access</b>).</span>");
+      showToast("Mic blocked (" + nm + ") — see instructions above");
+    } else if (nm === "NotReadableError" || nm === "AbortError") {
+      setMicBanner("warn", "🟠 <span><b>" + nm + ":</b> Microphone is busy or locked by another app/Bluetooth headset. Disconnect Bluetooth, close other mic apps, and retry.</span>");
+      showToast("Mic busy (" + nm + ") — disconnect Bluetooth or retry");
+    } else if (nm === "NotFoundError" || nm === "DevicesNotFoundError") {
+      setMicBanner("err", "🔴 <span><b>" + nm + ":</b> No microphone detected on this device.</span>");
+      showToast("No microphone found (" + nm + ")");
+    } else {
+      setMicBanner("warn", "🟠 <span><b>" + nm + ":</b> " + (msg || "Recording could not start.") + " You can still use <b>📂 Import</b> with your phone's Voice Recorder.</span>");
+      showToast("Mic error: " + nm);
+    }
+  }
+
   function startRec() {
     if (isRec) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast("Mic API unavailable — open over HTTPS or Chrome");
+      setMicBanner("err", "🔴 <span><b>Mic API unavailable:</b> Open this page via <code>https://</code> in Chrome.</span>");
+      showToast("Mic API unavailable — open over HTTPS in Chrome");
       return;
     }
-    var p = mediaStream ? Promise.resolve(mediaStream) : navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    });
-    p.then(function (stream) {
+    var ctx = getCtx();
+    acquireMicStream().then(function (stream) {
       mediaStream = stream;
-      var ctx = getCtx();
-      var src = ctx.createMediaStreamSource(stream);
-      analyser = ctx.createAnalyser(); analyser.fftSize = 256;
-      src.connect(analyser);
+      setMicBanner("ok", "🟢 <span><b>Microphone allowed</b> — recording…</span>");
+      if (ctx.state === "suspended") ctx.resume().catch(function () {});
 
+      var capFolder = activeFolder(), capEv = EVENTS[curIdx].id;
+      pcmCapFolder = capFolder; pcmCapEv = capEv;
+
+      /* Primary path: Direct Web Audio PCM capture (no MediaRecorder codec issues, instant MP3 encode) */
+      try {
+        pcmSrc = ctx.createMediaStreamSource(stream);
+        analyser = ctx.createAnalyser(); analyser.fftSize = 256;
+        pcmSrc.connect(analyser);
+
+        var createProc = ctx.createScriptProcessor || ctx.createJavaScriptNode;
+        if (typeof createProc === "function") {
+          pcmChunks = [];
+          pcmNode = createProc.call(ctx, 4096, 1, 1);
+          pcmMute = ctx.createGain();
+          pcmMute.gain.value = 0;
+          pcmNode.onaudioprocess = function (ev) {
+            if (!isRec) return;
+            var ch = ev.inputBuffer.getChannelData(0);
+            pcmChunks.push(new Float32Array(ch));
+          };
+          pcmSrc.connect(pcmNode);
+          pcmNode.connect(pcmMute);
+          pcmMute.connect(ctx.destination);
+          recMode = "pcm";
+          isRec = true;
+          recStart = performance.now();
+          $("wave-box").classList.add("live");
+          updateRecBtn();
+          drawLiveMeter();
+          return;
+        }
+      } catch (pcmErr) {
+        try { if (pcmNode) pcmNode.disconnect(); if (pcmSrc) pcmSrc.disconnect(); if (pcmMute) pcmMute.disconnect(); } catch (e) {}
+        pcmNode = null; pcmSrc = null; pcmMute = null;
+      }
+
+      /* Fallback path: MediaRecorder */
       var mime = "";
-      ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/webm", "audio/mp4"].some(function (m) {
+      ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].some(function (m) {
         if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mime = m; return true; }
         return false;
       });
       recChunks = [];
       mediaRec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-      var capFolder = activeFolder(), capEv = EVENTS[curIdx].id;
       mediaRec.ondataavailable = function (e) { if (e.data && e.data.size > 0) recChunks.push(e.data); };
       mediaRec.onstop = function () {
         isRec = false;
@@ -683,19 +820,48 @@
         });
       };
       mediaRec.start();
+      recMode = "mr";
       isRec = true;
       recStart = performance.now();
       $("wave-box").classList.add("live");
       updateRecBtn();
       drawLiveMeter();
-    }).catch(function () {
-      showToast("Microphone permission denied");
+    }).catch(function (err) {
+      explainMicError(err);
     });
   }
 
   function stopRec() {
-    if (!isRec || !mediaRec) return;
-    try { mediaRec.stop(); } catch (e) {}
+    if (!isRec) return;
+    isRec = false;
+    cancelAnimationFrame(meterRaf);
+    $("wave-box").classList.remove("live");
+    if (recMode === "pcm") {
+      try {
+        if (pcmNode) { pcmNode.onaudioprocess = null; pcmNode.disconnect(); }
+        if (pcmMute) pcmMute.disconnect();
+        if (pcmSrc) pcmSrc.disconnect();
+      } catch (e) {}
+      pcmNode = null; pcmMute = null; pcmSrc = null; recMode = "";
+      var total = 0, i;
+      for (i = 0; i < pcmChunks.length; i++) total += pcmChunks[i].length;
+      if (total > 256 && audioCtx) {
+        var merged = new Float32Array(total), off = 0;
+        for (i = 0; i < pcmChunks.length; i++) { merged.set(pcmChunks[i], off); off += pcmChunks[i].length; }
+        pcmChunks = [];
+        savePcmDirect(merged, audioCtx.sampleRate, pcmCapFolder, pcmCapEv);
+      } else {
+        pcmChunks = [];
+        showToast("Recording too short — speak right after tapping Record");
+        renderAll();
+      }
+      setMicBanner("ok", "🟢 <span><b>Microphone allowed</b> — ready to record.</span>");
+      updateRecBtn();
+      return;
+    }
+    if (mediaRec) {
+      try { mediaRec.stop(); } catch (e) {}
+    }
     updateRecBtn();
   }
 
@@ -981,6 +1147,7 @@
   window.addEventListener("resize", drawCurrentWave);
 
   renderAll();
+  checkMicPermission();
 })();
 </script>
 </body>

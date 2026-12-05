@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.18 · Spatial Stereo)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.22 · Spatial Stereo)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */

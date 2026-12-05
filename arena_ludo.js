@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.18 · Spatial Stereo)
+/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.22 · Spatial Stereo)
  *  Ludo Arena (registers itself as the "ludo" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */

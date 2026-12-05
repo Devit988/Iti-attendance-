@@ -344,7 +344,7 @@
     if (!pr.cat) pr.cat = PR_CATS[pr.id] || "storybook";
   });
 
-  var SND = api.SND || { tracks: [["auto", "Auto"]], tracksLudo: [], tracksSnakes: [], sfx: [["arcade", "Arcade"]], sfxLudo: [], sfxSnakes: [], ladder: [["classic", "Classic"]], snake: [["classic", "Classic"]], voices: [["off", "Off"], ["desi", "Desi Commentary"], ["bengali", "Bengali Adda"], ["arcade", "Arcade Hype"]] };
+  var SND = api.SND || { tracks: [["auto", "Auto"]], tracksLudo: [], tracksSnakes: [], sfx: [["arcade", "Arcade"]], sfxLudo: [], sfxSnakes: [], ladder: [["classic", "Classic"]], snake: [["classic", "Classic"]], voices: [["auto", "Auto ★"], ["off", "Off"], ["royal", "Royal"], ["desi", "Desi"], ["bengali", "Bengali"], ["pirate", "Pirate"], ["egypt", "Pharaoh"], ["cyber", "Cyber"], ["arcade", "Pop"]] };
   var SFX_PACKS = SND.sfx, MUS_TRACKS = SND.tracks;
   function okSfx(v) { return v === "auto" || has(SFX_PACKS, v); }
 
@@ -352,7 +352,7 @@
     open: false, czTab: "presets",
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
-    speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "desi", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
+    speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "auto", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "normal", dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
   };
 
@@ -407,6 +407,7 @@
       if (has(SND.ladder, base.ladderSfx)) s.ladderSfx = base.ladderSfx;
       if (has(SND.snake, base.snakeSfx)) s.snakeSfx = base.snakeSfx;
       if (SND.voices && has(SND.voices, base.voice)) s.voice = base.voice;
+      if (typeof base.voiceTts === "boolean") s.voiceTts = base.voiceTts;
       if (typeof base.hints === "boolean") s.hints = base.hints;
     }
     try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { saved = null; }
@@ -470,6 +471,7 @@
       if (has(SND.ladder, saved.ladderSfx)) s.ladderSfx = saved.ladderSfx;
       if (has(SND.snake, saved.snakeSfx)) s.snakeSfx = saved.snakeSfx;
       if (SND.voices && has(SND.voices, saved.voice)) s.voice = saved.voice;
+      if (typeof saved.voiceTts === "boolean") s.voiceTts = saved.voiceTts;
       if (typeof saved.hints === "boolean") s.hints = saved.hints;
     }
     return s;
@@ -514,7 +516,7 @@
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "dpos", "hints", "sfx", "voice", "track", "trackL", "trackS", "sfxL", "sfxS", "ladderSfx", "snakeSfx", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "callouts", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "stereo", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "dpos", "hints", "sfx", "voice", "voiceTts", "track", "trackL", "trackS", "sfxL", "sfxS", "ladderSfx", "snakeSfx", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "callouts", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "stereo", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -3367,6 +3369,7 @@
     if (key === "music" || key === "all") api.setMusic(S.music);
     if (key === "sfx" || key === "all") push("sfx", S.sfx);
     if (key === "voice" || key === "all") push("voice", S.voice);
+    if (key === "voiceTts" || key === "all") push("voiceTts", S.voiceTts);
     if (key === "track" || key === "all") push("track", S.track);
     if (key === "trackL" || key === "all") push("trackL", S.trackL);
     if (key === "trackS" || key === "all") push("trackS", S.trackS);
@@ -4020,7 +4023,9 @@
       '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🐍 Snakes &amp; Ladders sound pack</span><button type="button" class="as-sb-btn" data-as="sfxpreview" data-k="snakes">▶ Preview 2s</button></div><div class="ag-seg as-strip">' + seg("sfxS", "auto", "Preset ★") + SND.sfxSnakes.map(function (sf) { return seg("sfxS", sf[0], sf[1]); }).join("") + '</div>' +
       '<div class="ag-lbl">🪜 Ladder climb sound</div><div class="ag-seg as-strip">' + SND.ladder.map(function (x) { return seg("ladderSfx", x[0], x[1]); }).join("") + '</div>' +
       '<div class="ag-lbl">🐍 Snake bite sound</div><div class="ag-seg as-strip">' + SND.snake.map(function (x) { return seg("snakeSfx", x[0], x[1]); }).join("") + '</div></div>' +
-      '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎙️ Voice pack <span style="opacity:.65;text-transform:none;letter-spacing:0">(swipe →)</span></span><button type="button" class="as-sb-btn" data-as="voicepreview">▶ Test</button></div><div class="ag-seg as-strip">' + (SND.voices || []).map(function (v) { return seg("voice", v[0], v[1]); }).join("") + '</div>' +
+      '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎺 Board stingers &amp; voice <span style="opacity:.65;text-transform:none;letter-spacing:0">(swipe →)</span></span><button type="button" class="as-sb-btn" data-as="voicepreview">▶ Test</button></div><div class="ag-seg as-strip">' + (SND.voices || []).map(function (v) { return seg("voice", v[0], v[1]); }).join("") + '</div>' +
+      '<div id="as-auto-V" class="as-auto-bar ag-off"><span class="as-auto-tx"></span><button type="button" class="as-sb-btn" data-as="voicepreview">▶ Hear</button></div>' +
+      '<div class="ag-lbl">🗣️ Spoken TTS voice <span style="opacity:.65;text-transform:none;letter-spacing:0">(optional · MP3 clips always auto-play)</span></div><div class="ag-seg">' + seg("voiceTts", "false", "Off · Stingers Only") + seg("voiceTts", "true", "On · TTS + Stingers") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Haptic buzz</div><div class="ag-seg">' + seg("haptic", "true", "On") + seg("haptic", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Move hints</div><div class="ag-seg">' + seg("hints", "true", "On") + seg("hints", "false", "Off") + '</div></div></div>' +
       '<div class="as-fold" data-fold="ctrladv"><button type="button" class="as-fold-h" data-as="fold" data-k="ctrladv"><span>⚙️ Advanced Audio &amp; Device Tweaks</span><span class="as-fold-pill">Edit ▾</span></button>' +
@@ -4038,7 +4043,7 @@
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:.8rem"><button type="button" class="ag-reset" style="margin:0" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + 'Reset Studio</button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.22 · SW v326</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.22 · SW v327</div></div>';
 
     h += '</div></div></div>';
     return h;
@@ -4085,6 +4090,17 @@
           if (tx) tx.innerHTML = 'Auto ★ → <b>' + esc(info.label) + '</b><small>· ' + esc(info.reason) + (info.climax ? '' : (' (' + (info.index + 1) + '/' + info.total + ')')) + '</small>';
         }
       });
+    }
+    if (api.getActiveVoiceInfo) {
+      var vBox = cz.querySelector("#as-auto-V");
+      if (vBox) {
+        var vInfo = api.getActiveVoiceInfo();
+        vBox.classList.toggle("ag-off", !vInfo.isAuto);
+        if (vInfo.isAuto) {
+          var vTx = vBox.querySelector(".as-auto-tx");
+          if (vTx) vTx.innerHTML = 'Auto ★ → <b>' + esc(vInfo.label) + '</b><small>· ' + esc(vInfo.reason) + ' stingers</small>';
+        }
+      }
     }
     var isSLtab = api.getTab() === "snakes";
     if (isSLtab && sum) sum.textContent += " · " + nameOf(SNAKE_SKINS, S.snake);
@@ -5332,7 +5348,7 @@
         else if (p === "ladderSfx" || p === "snakeSfx") setTimeout(function () { api.previewSfx(p); }, 140);
         else if (p === "sfxL" || p === "sfxS") setTimeout(function () { api.playSfx("home"); }, 140);
         else if (p === "stereo") setTimeout(function () { api.previewStereoTest(); }, 110);
-        else if (p === "voice" && v !== "off" && api.previewVoice) setTimeout(function () { api.previewVoice(v); }, 110);
+        else if ((p === "voice" && v !== "off") || (p === "voiceTts" && v === true)) { if (api.previewVoice) setTimeout(function () { api.previewVoice(S.voice); }, 110); }
       } else if (a === "tog") {
         var tp = b.getAttribute("data-p");
         if (tp === "uiAnim" || tp === "cinematicFx" || tp === "boardShake" || tp === "crowdAudio" || tp === "showFps" || tp === "eco" || tp === "powerCards") { S[tp] = !S[tp]; commit(tp); api.playSfx("click"); buzz(10); }

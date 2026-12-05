@@ -4,6 +4,7 @@
  */
 /* one-time: move users still on the old default "Lofi" to the new per-game music, and reset heavy monster/wild snakes to clean default */
 try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && j.track === "chill") { j.track = "auto"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_music_mig1", "1"); } } catch (e) { }
+try { if (!localStorage.getItem("iti_voice_mig2")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { if (j.voice !== "off") j.voice = "auto"; j.voiceTts = false; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_voice_mig2", "1"); } } catch (e) { }
 try { if (!localStorage.getItem("iti_voice_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object" && j.voice !== "off") { j.voice = "desi"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_voice_mig1", "1"); } } catch (e) { }
 try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { j.wildSnakes = true; j.monsterSnakes = true; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_snakes_danger_v1", "1"); } } catch (e) { }
 (function () {
@@ -92,12 +93,15 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   var MUS_SNAKE_IDS = ["royalsymphony", "midnightlofi", "bollywoodglow", "cyberdream", "celestialharp", "tropicalhouse", "oceanwaves", "bansuri", "stargaze", "neonpulse", "campfire", "bhangra", "kalimba", "marimba", "sakura", "aurora", "rainy", "velvet", "sunset", "sitarglow", "jungle", "serpent", "cobra", "swamp", "temple", "stealth", "monsoon"].concat(MUS_SHARED_IDS);
   function pairsOf(list, ids, withAuto) { var o = withAuto ? [list[0]] : []; ids.forEach(function (id) { for (var i = 0; i < list.length; i++) if (list[i][0] === id) o.push(list[i]); }); return o; }
   var VOICE_PACKS = [
+    ["auto", "✨ Auto ★ (Board)"],
     ["off", "🔇 Off"],
-    ["desi", "🏏 Desi Commentary"],
+    ["royal", "👑 Royal Palace"],
+    ["desi", "🏏 Desi Festive"],
     ["bengali", "🐯 Bengali Adda"],
-    ["arcade", "🎙️ Arcade Hype"],
-    ["royal", "👑 Royal Narrator"],
-    ["cyber", "🤖 Cyber Bot"]
+    ["pirate", "🏴‍☠️ Pirate Ocean"],
+    ["egypt", "🏺 Pharaoh Mystic"],
+    ["cyber", "🤖 Cyber Sci-Fi"],
+    ["arcade", "✨ Pop Arcade"]
   ];
   var SND = {
     tracks: MUS_TRACKS, tracksLudo: pairsOf(MUS_TRACKS, MUS_LUDO_IDS, true), tracksSnakes: pairsOf(MUS_TRACKS, MUS_SNAKE_IDS, true),
@@ -142,7 +146,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     speed: 1, mute: false, volume: 90, music: 0, dpos: "split", cam: "big", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true,
     diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal",
-    sfx: "arcade", voice: "desi", track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
+    sfx: "arcade", voice: "auto", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "normal", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
   var P = loadPrefs();
@@ -1284,6 +1288,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (has(LADDER_SFX, s.ladderSfx)) p.ladderSfx = s.ladderSfx;
       if (has(SNAKE_SFX, s.snakeSfx)) p.snakeSfx = s.snakeSfx;
       if (has(VOICE_PACKS, s.voice)) p.voice = s.voice;
+      if (typeof s.voiceTts === "boolean") p.voiceTts = s.voiceTts;
       if (s.hpow === "soft" || s.hpow === "normal" || s.hpow === "strong") p.hpow = s.hpow;
       if (s.speed === 1 || s.speed === 1.5 || s.speed === 2) p.speed = s.speed;
       if (typeof s.mute === "boolean") p.mute = s.mute;
@@ -3702,17 +3707,220 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     } catch (e) { return false; }
     return true;
   }
-  /* ---------- Hybrid Voice Pack Engine v326 (Custom MP3/OGG Stereo + Natural Short TTS Callouts) ---------- */
+  /* ---------- Per-Board Stereo Stinger & Auto Voice Pack Engine v327 (MP3 Override + Musical Stingers + Opt-in TTS) ---------- */
+  var BOARD_VOICE_MAP = {
+    kingdom: "royal", gold: "royal", marble: "royal", steampunk: "royal",
+    diwali: "desi", classic: "desi", wood: "desi", jade: "desi",
+    cyber: "cyber", disco: "cyber", retro: "cyber", matrix: "cyber", galaxy: "cyber", toxic: "cyber",
+    pirate: "pirate", reef: "pirate", raft: "pirate", ocean: "pirate", jungle: "pirate",
+    egypt: "egypt", desert: "egypt", lava: "egypt",
+    candy: "arcade", sweet: "arcade", sakura: "arcade", cloud: "arcade", autumn: "arcade",
+    grass: "arcade", aurora: "arcade", glacier: "arcade", felt: "arcade", auto: "arcade"
+  };
+  function getActiveVoiceInfo(packOverride) {
+    var sel = packOverride || P.voice || "auto";
+    if (!has(VOICE_PACKS, sel)) sel = "auto";
+    var b = (api && api.getBoard) ? api.getBoard() : getBoard();
+    var bid = String((b && b.id) || "auto").split("_")[0] || "auto";
+    var bName = (b && b.name && bid !== "auto") ? b.name : "Theme Match";
+    if (sel === "off") return { isAuto: false, id: "off", boardId: bid, label: "Off", reason: "Muted" };
+    if (sel === "auto") {
+      var mapped = BOARD_VOICE_MAP[bid] || "arcade";
+      return { isAuto: true, id: mapped, boardId: bid, label: nameOf(VOICE_PACKS, mapped) || mapped, reason: bName };
+    }
+    return { isAuto: false, id: sel, boardId: bid, label: nameOf(VOICE_PACKS, sel) || sel, reason: "Manual" };
+  }
+
+  /* Rich Per-Board 3D Stereo Musical Stingers (runs through WebAudio MASTER loudness & stereo reverb bus) */
+  function stBurst(notes, wave, vol, stepMs, durMs, pan0, pan1, rev) {
+    var n = notes.length;
+    for (var i = 0; i < n; i++) {
+      var u = n > 1 ? i / (n - 1) : 0.5;
+      var p = pan0 + (pan1 - pan0) * u;
+      R(notes[i], durMs, wave, vol, i * stepMs, 0, p, rev);
+    }
+  }
+  function stChord(notes, wave, vol, delayMs, durMs, centerPan, spread, rev) {
+    var n = notes.length;
+    for (var i = 0; i < n; i++) {
+      var u = n > 1 ? (i / (n - 1)) * 2 - 1 : 0;
+      R(notes[i], durMs, wave, vol, delayMs, 0, centerPan + u * spread, rev);
+    }
+  }
+  function playBoardStinger(pack, ev, pan) {
+    var a = audio(); if (!a || !MASTER) return false;
+    unlockAudio();
+    var p = Array.isArray(pan) ? (+pan[0] || 0) : (+pan || 0);
+    var fam = pack === "bengali" ? "desi" : pack;
+    var isHi = (ev === "win" || ev === "double_ko" || ev === "home" || ev === "double_six" || ev === "test");
+    if (isHi) duckMusic(ev === "win" ? 1500 : 850);
+    try {
+      if (fam === "royal") {
+        /* 👑 Royal Palace: brass horn fanfare + regal chimes + kettle drum */
+        if (ev === "six" || ev === "test") {
+          stBurst([293.66, 369.99, 440, 587.33], "sawtooth", 0.055, 58, 175, p - 0.35, p + 0.35, 0.34);
+          RP("royal", 1174.66, 340, "sine", 0.075, 185, 0, p + 0.25, 0.42);
+        } else if (ev === "double_six") {
+          stBurst([293.66, 369.99, 440, 587.33, 739.99], "sawtooth", 0.06, 50, 190, -0.45, 0.45, 0.36);
+          RP("royal", 1479.98, 420, "sine", 0.085, 220, 0, 0.35, 0.44);
+        } else if (ev === "capture" || ev === "double_ko") {
+          R(98, 210, "sine", 0.22, 0, 52, p - 0.2, 0.24);
+          stBurst(ev === "double_ko" ? [220, 293.66, 369.99, 440, 587.33] : [220, 329.63, 440], "sawtooth", 0.068, 52, 180, p - 0.35, p + 0.35, 0.34);
+          if (ev === "double_ko") RP("royal", 1174.66, 460, "sine", 0.09, 240, 0, 0, 0.44);
+        } else if (ev === "home" || ev === "win") {
+          var wN = ev === "win" ? [293.66, 369.99, 440, 587.33, 739.99, 880] : [293.66, 440, 587.33, 739.99];
+          stBurst(wN, "sawtooth", 0.058, 68, 210, -0.5, 0.5, 0.38);
+          stChord([587.33, 739.99, 880, 1174.66], "triangle", 0.068, wN.length * 68, ev === "win" ? 560 : 340, 0, 0.55, 0.44);
+        } else if (ev === "ladder" || ev === "flute") {
+          stBurst([587.33, 659.25, 739.99, 880, 1174.66], "triangle", 0.082, 55, 210, -0.45, 0.45, 0.38);
+        } else if (ev === "snake" || ev === "burn") {
+          stBurst([369.99, 329.63, 293.66, 220], "sawtooth", 0.058, 72, 175, p + 0.3, p - 0.3, 0.34);
+        } else if (ev === "shield_block") {
+          RP("royal", 659.25, 290, "sine", 0.09, 0, 0, p - 0.25, 0.40);
+          RP("royal", 987.77, 340, "sine", 0.085, 40, 0, p + 0.25, 0.42);
+        }
+      } else if (fam === "desi") {
+        /* 🏏 Desi Festive & 🐯 Bengali Adda: sitar/santoor glissando + dhol bounce + temple bell */
+        var bnBoost = pack === "bengali" ? 1.122 : 1;
+        if (ev === "six" || ev === "test") {
+          R(106, 150, "sine", 0.19, 0, 68, p - 0.26, 0.22);
+          [523.25, 587.33, 659.25, 783.99].forEach(function (f, i) { RP("sitar", f * bnBoost, 190, "sawtooth", 0.075, i * 48, 0, p - 0.32 + i * 0.22, 0.32); });
+          RP("royal", 1046.5 * bnBoost, 280, "sine", 0.065, 195, 0, p + 0.3, 0.40);
+        } else if (ev === "double_six") {
+          R(110, 140, "sine", 0.20, 0, 72, -0.35, 0.22); R(310, 95, "triangle", 0.11, 75, 275, 0.35, 0.24);
+          [523.25, 659.25, 783.99, 880, 1046.5].forEach(function (f, i) { RP("sitar", f * bnBoost, 200, "sawtooth", 0.078, i * 46, 0, -0.44 + i * 0.22, 0.34); });
+        } else if (ev === "capture" || ev === "double_ko") {
+          R(112, 160, "sine", 0.23, 0, 66, -0.34, 0.22);
+          R(315, 95, "triangle", 0.12, 65, 275, 0.36, 0.24);
+          if (ev === "double_ko") { R(112, 160, "sine", 0.22, 140, 64, -0.34, 0.22); R(335, 105, "triangle", 0.12, 200, 290, 0.38, 0.26); }
+          [659.25, 783.99, 1046.5].forEach(function (f, i) { RP("sitar", f * bnBoost, 220, "sawtooth", 0.075, 70 + i * 52, 0, -0.3 + i * 0.3, 0.34); });
+        } else if (ev === "home" || ev === "win") {
+          var dN = ev === "win" ? [523.25, 587.33, 659.25, 783.99, 880, 1046.5] : [523.25, 659.25, 783.99, 1046.5];
+          dN.forEach(function (f, i) { RP("harp", f * bnBoost, 260, "triangle", 0.088, i * 55, 0, -0.48 + (i / (dN.length - 1)) * 0.96, 0.38); });
+          R(108, 170, "sine", 0.20, 0, 70, -0.25, 0.22);
+          RP("royal", 1046.5 * bnBoost, ev === "win" ? 560 : 360, "sine", 0.095, dN.length * 55, 0, 0, 0.44);
+        } else if (ev === "ladder" || ev === "flute") {
+          [523.25, 587.33, 659.25, 783.99, 1046.5].forEach(function (f, i) { R(f * bnBoost, 155, "sine", 0.095, i * 52, f * bnBoost * 1.03, -0.4 + i * 0.2, 0.36); });
+        } else if (ev === "snake" || ev === "burn") {
+          [440, 392, 349.23, 293.66].forEach(function (f, i) { RP("sitar", f, 165, "sawtooth", 0.068, i * 62, f * 0.92, p + 0.28 - i * 0.18, 0.30); });
+        } else if (ev === "shield_block") {
+          RP("zenbell", 880 * bnBoost, 320, "sine", 0.09, 0, 0, p - 0.22, 0.42);
+          RP("royal", 1318.5 * bnBoost, 300, "sine", 0.075, 45, 0, p + 0.22, 0.42);
+        }
+      } else if (fam === "cyber") {
+        /* 🤖 Cyber Sci-Fi: wide stereo synth arps + laser sweep + retro-futuristic chords */
+        if (ev === "six" || ev === "test") {
+          [523.25, 622.25, 783.99, 1046.5].forEach(function (f, i) { RP("cyber", f, 115, "sawtooth", 0.078, i * 44, f * 1.08, i % 2 ? 0.48 : -0.48, 0.32); });
+        } else if (ev === "double_six") {
+          [523.25, 622.25, 783.99, 932.33, 1046.5, 1244.5].forEach(function (f, i) { RP("cyber", f, 105, "sawtooth", 0.076, i * 38, f * 1.1, i % 2 ? 0.56 : -0.56, 0.34); });
+        } else if (ev === "capture" || ev === "double_ko") {
+          R(1680, 145, "sawtooth", 0.075, 0, 210, p - 0.32, 0.28);
+          R(92, 190, "sine", 0.22, 35, 38, 0, 0.20);
+          RP("cyber", 622.25, 175, "triangle", 0.088, 95, 932.33, p + 0.34, 0.34);
+          if (ev === "double_ko") RP("cyber", 1046.5, 240, "sawtooth", 0.085, 175, 1567.98, 0, 0.38);
+        } else if (ev === "home" || ev === "win") {
+          var cN = ev === "win" ? [261.63, 311.13, 392, 523.25, 622.25, 783.99] : [392, 523.25, 622.25, 783.99];
+          cN.forEach(function (f, i) { RP("cyber", f, 130, "sawtooth", 0.072, i * 48, f * 1.04, i % 2 ? 0.52 : -0.52, 0.34); });
+          stChord([523.25, 783.99, 1046.5], "triangle", 0.072, cN.length * 48, ev === "win" ? 540 : 320, 0, 0.58, 0.42);
+        } else if (ev === "ladder" || ev === "flute") {
+          noise(240, 0.075, 0, 800, 5200, 1.4, "bandpass", 0, true, 0.32);
+          [440, 587.33, 783.99, 1174.66].forEach(function (f, i) { RP("cyber", f, 110, "triangle", 0.082, i * 44, f * 1.15, -0.42 + i * 0.28, 0.34); });
+        } else if (ev === "snake" || ev === "burn") {
+          R(680, 260, "sawtooth", 0.075, 0, 135, p - 0.25, 0.30);
+          R(520, 240, "square", 0.045, 75, 110, p + 0.25, 0.30);
+        } else if (ev === "shield_block") {
+          RP("glass", 783.99, 220, "sine", 0.095, 0, 1174.66, p - 0.28, 0.38);
+          RP("glass", 1174.66, 260, "sine", 0.085, 55, 1567.98, p + 0.28, 0.40);
+        }
+      } else if (fam === "pirate") {
+        /* 🏴‍☠️ Pirate Ocean: resonant brass ship bell + island steel-drum/marimba + cannon splash */
+        if (ev === "six" || ev === "test") {
+          [392, 493.88, 587.33, 783.99].forEach(function (f, i) { RP("marimba", f, 155, "sine", 0.12, i * 52, 0, p - 0.34 + i * 0.22, 0.28); });
+          RP("royal", 1174.66, 300, "sine", 0.078, 185, 0, p + 0.26, 0.40);
+        } else if (ev === "double_six") {
+          [392, 493.88, 587.33, 783.99, 987.77].forEach(function (f, i) { RP("marimba", f, 155, "sine", 0.125, i * 46, 0, -0.46 + i * 0.23, 0.30); });
+          RP("royal", 1567.98, 360, "sine", 0.085, 220, 0, 0.34, 0.42);
+        } else if (ev === "capture" || ev === "double_ko") {
+          R(94, 190, "sine", 0.24, 0, 42, p, 0.26);
+          noise(180, 0.14, 10, 1400, 420, 1.0, "bandpass", p, true, 0.30);
+          RP("royal", 880, 320, "sine", 0.09, 95, 0, p - 0.28, 0.40);
+          if (ev === "double_ko") RP("royal", 1174.66, 380, "sine", 0.095, 195, 0, p + 0.28, 0.42);
+        } else if (ev === "home" || ev === "win") {
+          var pN = ev === "win" ? [392, 493.88, 587.33, 783.99, 987.77, 1174.66] : [392, 587.33, 783.99, 987.77];
+          pN.forEach(function (f, i) { RP("marimba", f, 185, "sine", 0.12, i * 54, 0, -0.48 + (i / (pN.length - 1)) * 0.96, 0.32); });
+          RP("royal", 1174.66, ev === "win" ? 540 : 340, "sine", 0.095, pN.length * 54, 0, -0.22, 0.42);
+          RP("royal", 1567.98, ev === "win" ? 540 : 340, "sine", 0.085, pN.length * 54 + 45, 0, 0.22, 0.44);
+        } else if (ev === "ladder" || ev === "flute") {
+          [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { RP("raindrop", f, 150, "sine", 0.105, i * 52, f * 1.25, -0.4 + i * 0.26, 0.34); });
+        } else if (ev === "snake" || ev === "burn") {
+          noise(240, 0.11, 0, 1800, 480, 1.1, "bandpass", p, true, 0.28);
+          [392, 349.23, 293.66, 220].forEach(function (f, i) { RP("marimba", f, 145, "sine", 0.11, i * 58, 0, p + 0.25 - i * 0.16, 0.26); });
+        } else if (ev === "shield_block") {
+          RP("royal", 739.99, 320, "sine", 0.10, 0, 0, p - 0.25, 0.40);
+          RP("royal", 1108.73, 340, "sine", 0.08, 40, 0, p + 0.25, 0.42);
+        }
+      } else if (fam === "egypt") {
+        /* 🏺 Pharaoh Mystic: Phrygian oud/sitar run + resonant temple gong + desert brass */
+        if (ev === "six" || ev === "test") {
+          [293.66, 311.13, 369.99, 440, 587.33].forEach(function (f, i) { RP("sitar", f, 195, "sawtooth", 0.074, i * 50, 0, p - 0.36 + i * 0.18, 0.36); });
+        } else if (ev === "double_six") {
+          RP("zenbell", 293.66, 440, "sine", 0.095, 0, 0, 0, 0.44);
+          [369.99, 440, 466.16, 554.37, 587.33].forEach(function (f, i) { RP("sitar", f, 200, "sawtooth", 0.078, 40 + i * 48, 0, -0.44 + i * 0.22, 0.38); });
+        } else if (ev === "capture" || ev === "double_ko") {
+          RP("zenbell", 146.83, 520, "sine", 0.16, 0, 138, p, 0.44);
+          [440, 466.16, 369.99].forEach(function (f, i) { RP("sitar", f, 180, "sawtooth", 0.075, 55 + i * 58, 0, p - 0.28 + i * 0.28, 0.36); });
+          if (ev === "double_ko") RP("zenbell", 293.66, 560, "sine", 0.12, 200, 0, 0, 0.46);
+        } else if (ev === "home" || ev === "win") {
+          var eN = ev === "win" ? [293.66, 311.13, 369.99, 440, 587.33, 739.99] : [293.66, 369.99, 440, 587.33];
+          eN.forEach(function (f, i) { RP("harp", f, 280, "triangle", 0.088, i * 58, 0, -0.48 + (i / (eN.length - 1)) * 0.96, 0.40); });
+          RP("zenbell", 293.66, ev === "win" ? 680 : 440, "sine", 0.12, eN.length * 58, 0, 0, 0.46);
+        } else if (ev === "ladder" || ev === "flute") {
+          [293.66, 311.13, 369.99, 440, 587.33].forEach(function (f, i) { R(f * 2, 165, "sine", 0.088, i * 54, f * 2.04, -0.42 + i * 0.21, 0.38); });
+        } else if (ev === "snake" || ev === "burn") {
+          RP("zenbell", 196, 440, "sine", 0.12, 0, 146.83, p, 0.42);
+          stBurst([369.99, 311.13, 293.66], "sawtooth", 0.056, 80, 185, p + 0.25, p - 0.25, 0.36);
+        } else if (ev === "shield_block") {
+          RP("zenbell", 587.33, 380, "sine", 0.095, 0, 0, p - 0.2, 0.44);
+          RP("royal", 880, 320, "sine", 0.075, 50, 0, p + 0.2, 0.42);
+        }
+      } else {
+        /* ✨ Pop Arcade (Candy, Sakura, Cloud, Grass, Aurora, Glacier, Felt, Auto): celesta & harp chimes */
+        if (ev === "six" || ev === "test") {
+          [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { RP("glass", f, 200, "sine", 0.082, i * 44, 0, p - 0.34 + i * 0.22, 0.38); });
+        } else if (ev === "double_six") {
+          [523.25, 659.25, 783.99, 987.77, 1318.5].forEach(function (f, i) { RP("glass", f, 220, "sine", 0.084, i * 40, 0, -0.46 + i * 0.23, 0.40); });
+        } else if (ev === "capture" || ev === "double_ko") {
+          [587.33, 783.99, 1174.66].forEach(function (f, i) { RP("velvet", f, 190, "triangle", 0.092, i * 46, 0, p - 0.3 + i * 0.3, 0.34); });
+          if (ev === "double_ko") RP("glass", 1567.98, 360, "sine", 0.088, 155, 0, 0, 0.42);
+        } else if (ev === "home" || ev === "win") {
+          var aN = ev === "win" ? [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5];
+          aN.forEach(function (f, i) { RP("harp", f, 270, "triangle", 0.086, i * 50, 0, -0.46 + (i / (aN.length - 1)) * 0.92, 0.40); });
+          RP("glass", 1046.5, ev === "win" ? 500 : 320, "sine", 0.088, aN.length * 50, 0, -0.25, 0.44);
+          RP("glass", 1567.98, ev === "win" ? 500 : 320, "sine", 0.080, aN.length * 50 + 35, 0, 0.25, 0.44);
+        } else if (ev === "ladder" || ev === "flute") {
+          [523.25, 587.33, 659.25, 783.99, 1046.5].forEach(function (f, i) { RP("harp", f, 230, "triangle", 0.088, i * 46, 0, -0.44 + i * 0.22, 0.38); });
+        } else if (ev === "snake" || ev === "burn") {
+          [783.99, 659.25, 523.25, 392].forEach(function (f, i) { RP("marimba", f, 150, "sine", 0.11, i * 54, 0, p + 0.28 - i * 0.18, 0.30); });
+        } else if (ev === "shield_block") {
+          RP("glass", 1046.5, 240, "sine", 0.09, 0, 0, p - 0.22, 0.40);
+          RP("glass", 1567.98, 280, "sine", 0.08, 45, 0, p + 0.22, 0.42);
+        }
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* Opt-in Spoken TTS Lines (OFF by default — enabled only when user toggles Spoken TTS On) */
   var VOICE_LINES = {
     desi: {
-      six: ["छक्का!", "सिक्सर!", "वाह, छक्का!"],
+      six: ["छक्का!", "सिक्सर!"],
       double_six: ["डबल छक्का!", "दो बार सिक्स!"],
       burn: ["तीन छक्के, आउट!", "टर्न गया!"],
-      capture: ["आउट!", "पकड़ा गया!", "वापस घर!"],
+      capture: ["आउट!", "पकड़ा गया!"],
       double_ko: ["डबल आउट!", "धमाल कॉम्बो!"],
       home: ["घर पहुँचा!", "शानदार, होम!"],
       ladder: ["सीढ़ी मिली!", "ऊपर चलो!"],
-      snake: ["साँप ने काटा!", "अरे, नीचे गए!"],
+      snake: ["साँप ने काटा!", "नीचे गए!"],
       shield_block: ["शिल्ड से बचे!", "बच गए!"],
       flute: ["बीन का जादू!", "साँप पर सवारी!"],
       win: ["जीत गए!", "चैंपियन!"],
@@ -3720,95 +3928,125 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     },
     desi_en: {
       six: ["Sixer!", "Six!"],
-      double_six: ["Double six!", "Two sixes!"],
-      burn: ["Three sixes! Out!", "Turn lost!"],
+      double_six: ["Double six!"],
+      burn: ["Three sixes! Out!"],
       capture: ["Out!", "Captured!"],
-      double_ko: ["Double out!", "Mega combo!"],
+      double_ko: ["Double out!"],
       home: ["Home!", "Safe home!"],
-      ladder: ["Ladder up!", "Going up!"],
-      snake: ["Snake bite!", "Going down!"],
-      shield_block: ["Shield saved!", "Blocked!"],
-      flute: ["Flute magic!", "Riding up!"],
-      win: ["Champion!", "You win!"],
+      ladder: ["Ladder up!"],
+      snake: ["Snake bite!"],
+      shield_block: ["Shield saved!"],
+      flute: ["Flute magic!"],
+      win: ["Champion!"],
       test: ["Desi Commentary ready!"]
     },
     bengali: {
-      six: ["ছক্কা!", "ফাটাফাটি ছয়!", "দারুণ বস!"],
+      six: ["ছক্কা!", "ফাটাফাটি ছয়!"],
       double_six: ["ডাবল ছক্কা!", "আগুন লাগলো!"],
       burn: ["তিনটে ছয়, গেল!", "টার্ন কাটা!"],
-      capture: ["খেলা শেষ!", "বাড়ি যাও!", "আউট বস!"],
+      capture: ["খেলা শেষ!", "আউট বস!"],
       double_ko: ["ডাবল আউট!", "জব্বর শট!"],
       home: ["বাড়ি ঢুকলো!", "পাকা গুঁটি!"],
       ladder: ["মই পেয়েছি!", "সোজা ওপরে!"],
       snake: ["সাপে কাটলো!", "ওরে বাপরে!"],
       shield_block: ["শিল্ড বাঁচালো!", "দারুণ সেভ!"],
-      flute: ["বাঁশির জাদু!", "সাপে সওয়ারি!"],
+      flute: ["বাঁশির জাদু!"],
       win: ["জিতে গেছি!", "মিষ্টি মুখ হোক!"],
       test: ["কলকাতা আড্ডা রেডি বস!"]
     },
     bengali_en: {
-      six: ["Chhokka!", "Fatafati six!", "Darun boss!"],
-      double_six: ["Double chhokka!", "Two sixes!"],
-      burn: ["Three sixes! Out!", "Turn gone!"],
+      six: ["Chhokka!", "Darun boss!"],
+      double_six: ["Double chhokka!"],
+      burn: ["Three sixes! Out!"],
       capture: ["Khela shesh!", "Out boss!"],
-      double_ko: ["Double out!", "Jobbor shot!"],
+      double_ko: ["Double out!"],
       home: ["Bari dhuklo!", "Home safe!"],
-      ladder: ["Moi up!", "Going up!"],
-      snake: ["Snake bite!", "Ore bapre!"],
-      shield_block: ["Shield saved!", "Darun save!"],
-      flute: ["Flute magic!", "Charmed up!"],
+      ladder: ["Moi up!"],
+      snake: ["Snake bite!"],
+      shield_block: ["Shield saved!"],
+      flute: ["Flute magic!"],
       win: ["Jite gechhi!", "Champion boss!"],
       test: ["Kolkata Adda ready!"]
     },
+    pirate: {
+      six: ["Ahoy, six!", "Full sail!"],
+      double_six: ["Double six, matey!"],
+      burn: ["Overboard! Turn lost!"],
+      capture: ["Walk the plank!", "Sunk!"],
+      double_ko: ["Double plunder!"],
+      home: ["Treasure secured!", "Safe harbor!"],
+      ladder: ["Climb the mast!"],
+      snake: ["Sea serpent!", "Splash down!"],
+      shield_block: ["Hull holds!", "Blocked!"],
+      flute: ["Sea charm!"],
+      win: ["Captain wins!", "King of the seas!"],
+      test: ["Pirate crew ready!"]
+    },
+    egypt: {
+      six: ["Golden six!", "Pharaoh's luck!"],
+      double_six: ["Double six!"],
+      burn: ["Curse of three sixes!"],
+      capture: ["Banished!", "Sandstorm strike!"],
+      double_ko: ["Double strike!"],
+      home: ["Pyramid reached!"],
+      ladder: ["Ascend the temple!"],
+      snake: ["Cobra strike!"],
+      shield_block: ["Amulet protects!"],
+      flute: ["Serpent charmed!"],
+      win: ["Pharaoh triumphs!"],
+      test: ["Pharaoh voice ready."]
+    },
     arcade: {
-      six: ["Six!", "Boom, six!", "Lucky six!"],
-      double_six: ["Double six!", "On fire!"],
-      burn: ["Triple six! Burned!", "Turn skipped!"],
+      six: ["Six!", "Lucky six!"],
+      double_six: ["Double six!"],
+      burn: ["Triple six! Burned!"],
       capture: ["Captured!", "Knocked out!"],
-      double_ko: ["Double K.O.!", "Mega combo!"],
+      double_ko: ["Double K.O.!"],
       home: ["Home safe!", "Scored!"],
-      ladder: ["Ladder up!", "Boost!"],
-      snake: ["Snake bite!", "Sliding down!"],
-      shield_block: ["Blocked!", "Shield holds!"],
-      flute: ["Charmed up!", "Flute magic!"],
+      ladder: ["Ladder up!"],
+      snake: ["Snake bite!"],
+      shield_block: ["Blocked!"],
+      flute: ["Charmed up!"],
       win: ["Champion!", "Victory!"],
-      test: ["Arcade voice ready!"]
+      test: ["Pop Arcade ready!"]
     },
     royal: {
-      six: ["Royal six!", "Well rolled!"],
-      double_six: ["Double six!", "Bold move!"],
-      burn: ["Three sixes!", "Turn forfeited!"],
-      capture: ["Rival falls!", "Banished!"],
-      double_ko: ["Double strike!", "Glorious!"],
-      home: ["Palace safe!", "Home bound!"],
-      ladder: ["Ascend!", "Rising high!"],
-      snake: ["Serpent strike!", "A fall!"],
-      shield_block: ["Shield holds!", "Deflected!"],
-      flute: ["Charmed!", "Enchanted climb!"],
-      win: ["Victory!", "Hail the champion!"],
-      test: ["Royal narrator ready."]
+      six: ["Royal six!"],
+      double_six: ["Double six!"],
+      burn: ["Three sixes!"],
+      capture: ["Rival falls!"],
+      double_ko: ["Double strike!"],
+      home: ["Palace safe!"],
+      ladder: ["Ascend!"],
+      snake: ["Serpent strike!"],
+      shield_block: ["Shield holds!"],
+      flute: ["Enchanted climb!"],
+      win: ["Hail the champion!"],
+      test: ["Royal Palace ready."]
     },
     cyber: {
       six: ["Six.", "Max roll."],
-      double_six: ["Double six.", "Overheat."],
-      burn: ["Overload.", "Turn skipped."],
-      capture: ["Target out.", "Eliminated."],
-      double_ko: ["Double K.O.", "Overdrive."],
-      home: ["Unit docked.", "Secured."],
-      ladder: ["Warp up.", "Boosting."],
-      snake: ["Hazard hit.", "Dropping."],
-      shield_block: ["Shield active.", "Blocked."],
-      flute: ["Override.", "Reverse climb."],
-      win: ["Victory.", "Mission complete."],
-      test: ["Cyber voice online."]
+      double_six: ["Double six."],
+      burn: ["Overload."],
+      capture: ["Target out."],
+      double_ko: ["Double K.O."],
+      home: ["Unit docked."],
+      ladder: ["Warp up."],
+      snake: ["Hazard hit."],
+      shield_block: ["Shield active."],
+      flute: ["Override."],
+      win: ["Mission complete."],
+      test: ["Cyber audio online."]
     }
   };
   var VOICE_CFG = {
     desi:    { rate: 1.02, pitch: 1.0,  langs: ["hi-IN", "hi", "en-IN", "en-GB", "en"] },
     bengali: { rate: 1.02, pitch: 1.0,  langs: ["bn-IN", "bn-BD", "bn", "en-IN", "en-GB", "en"] },
-    arcade:  { rate: 1.06, pitch: 1.02, langs: ["en-US", "en-GB", "en-IN", "en"] },
+    pirate:  { rate: 1.0,  pitch: 0.96, langs: ["en-GB", "en-AU", "en-US", "en"] },
+    egypt:   { rate: 0.95, pitch: 0.94, langs: ["en-GB", "en-IN", "en-US", "en"] },
+    arcade:  { rate: 1.05, pitch: 1.02, langs: ["en-US", "en-GB", "en-IN", "en"] },
     royal:   { rate: 0.94, pitch: 0.94, langs: ["en-GB", "en-AU", "en-US", "en"] },
-    cyber:   { rate: 1.12, pitch: 1.05, langs: ["en-US", "en-GB", "en"] }
+    cyber:   { rate: 1.10, pitch: 1.04, langs: ["en-US", "en-GB", "en"] }
   };
   var VOICE_CLIPS = {}, VOICE_LAST = {}, lastVoiceAt = 0, cachedTtsVoices = [];
   function refreshTtsVoices() {
@@ -3840,7 +4078,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function pickTtsVoice(pack) {
     refreshTtsVoices();
     if (!cachedTtsVoices.length) return null;
-    var cfgV = VOICE_CFG[pack] || VOICE_CFG.desi, i, j, lv;
+    var cfgV = VOICE_CFG[pack] || VOICE_CFG.arcade, i, j, lv;
     for (i = 0; i < cfgV.langs.length; i++) {
       lv = cfgV.langs[i].toLowerCase();
       var best = null, bestSc = -999;
@@ -3857,14 +4095,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }
     return cachedTtsVoices[0] || null;
   }
-  function probeVoiceClip(pack, ev) {
-    var key = pack + ":" + ev;
+  function probeVoiceClip(folder, ev) {
+    var key = folder + ":" + ev;
     if (VOICE_CLIPS[key]) return;
     VOICE_CLIPS[key] = "loading";
     var exts = [".mp3", ".ogg"], idx = 0;
     function tryNext() {
       if (idx >= exts.length) { VOICE_CLIPS[key] = "miss"; return; }
-      var url = "./assets/voices/" + pack + "/" + ev + exts[idx++];
+      var url = "./assets/voices/" + folder + "/" + ev + exts[idx++];
       fetch(url, { cache: "default" }).then(function (res) {
         var ct = (res.headers && res.headers.get("content-type")) || "";
         if (!res.ok || /text\/html/i.test(ct)) throw new Error("no-clip");
@@ -3896,14 +4134,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     } catch (e) { return false; }
   }
   function speakVoiceLine(pack, ev) {
-    if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance === "undefined") return false;
-    var cfgV = VOICE_CFG[pack] || VOICE_CFG.desi;
+    if (!P.voiceTts || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance === "undefined") return false;
+    var cfgV = VOICE_CFG[pack] || VOICE_CFG.arcade;
     var vObj = pickTtsVoice(pack);
     var vLang = String((vObj && vObj.lang) || "").toLowerCase().replace("_", "-");
     var hasNativeHi = pack === "desi" && /^hi(?:-|$)/i.test(vLang);
     var hasNativeBn = pack === "bengali" && /^bn(?:-|$)/i.test(vLang);
     var bankKey = pack === "desi" ? (hasNativeHi ? "desi" : "desi_en") : (pack === "bengali" ? (hasNativeBn ? "bengali" : "bengali_en") : pack);
-    var bank = VOICE_LINES[bankKey] || VOICE_LINES.desi_en;
+    var bank = VOICE_LINES[bankKey] || VOICE_LINES.arcade;
     var arr = bank[ev] || bank.six;
     if (!arr || !arr.length) return false;
     var lk = bankKey + ":" + ev, prev = VOICE_LAST[lk];
@@ -3928,22 +4166,33 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
   function playVoice(ev, pan, opts) {
     if (P.mute || document.hidden || (+P.volume === 0)) return false;
-    var pk = (opts && opts.pack) || P.voice || "off";
-    if (!pk || pk === "off" || !VOICE_LINES[pk]) return false;
+    var info = getActiveVoiceInfo(opts && opts.pack);
+    if (!info || info.id === "off") return false;
+    var pk = info.id;
     var now = Date.now(), prio = !!(opts && opts.priority);
-    if (!prio && now - lastVoiceAt < 750) return false;
+    if (!prio && now - lastVoiceAt < 650) return false;
     lastVoiceAt = now;
+    /* 1. Check board-specific custom MP3 (when Auto), then pack-level custom MP3 */
+    if (info.isAuto && info.boardId && info.boardId !== "auto" && info.boardId !== pk) {
+      var bKey = info.boardId + ":" + ev, bClip = VOICE_CLIPS[bKey];
+      if (bClip && bClip !== "loading" && bClip !== "miss") return playVoiceBuffer(bClip, pan);
+      if (!bClip) probeVoiceClip(info.boardId, ev);
+    }
     var key = pk + ":" + ev, cached = VOICE_CLIPS[key];
     if (cached && cached !== "loading" && cached !== "miss") {
       return playVoiceBuffer(cached, pan);
     }
     if (!cached) probeVoiceClip(pk, ev);
-    return speakVoiceLine(pk, ev);
+    /* 2. Play rich per-board 3D stereo musical stinger (always clean, instant & pro!) */
+    var ok = playBoardStinger(pk, ev, pan);
+    /* 3. Optional spoken TTS fallback only if user explicitly enabled voiceTts */
+    if (P.voiceTts) speakVoiceLine(pk, ev);
+    return ok;
   }
   function previewVoice(packOverride) {
-    var pk = packOverride || P.voice || "off";
-    if (pk === "off") { stopVoice(); playSfx("click"); return false; }
-    return playVoice("test", 0, { pack: pk, priority: true });
+    var info = getActiveVoiceInfo(packOverride);
+    if (!info || info.id === "off") { stopVoice(); playSfx("click"); return false; }
+    return playVoice("test", 0, { pack: packOverride || P.voice, priority: true });
   }
   function previewSfx(kind) {
     while (prevSfxT.length) clearTimeout(prevSfxT.pop());
@@ -4423,12 +4672,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "callouts" && val !== "full" && val !== "minimal" && val !== "off") return false;
     if (key === "stereo" && val !== "mono" && val !== "normal" && val !== "wide") return false;
     if (key === "watermark") val = normWatermark(val);
-    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "crowdAudio" || key === "showFps" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard") val = !!val;
+    if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "crowdAudio" || key === "showFps" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard" || key === "voiceTts") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
     if (P[key] === val) return true;
-    P[key] = val; if (key === "volume" && MASTER) { try { MASTER.gain.setTargetAtTime(volGain(), AC.currentTime, 0.02); } catch (e) { MASTER.gain.value = volGain(); } } if (key === "stereo") syncStereoNodes(); commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if (key === "mute" || key === "audioDyn") { musicSync(); if (P.mute) stopVoice(); } if (key === "voice" && val === "off") stopVoice(); if ((key === "track" || key === "trackL" || key === "trackS") && musT) restartMusic(); if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
+    P[key] = val; if (key === "volume" && MASTER) { try { MASTER.gain.setTargetAtTime(volGain(), AC.currentTime, 0.02); } catch (e) { MASTER.gain.value = volGain(); } } if (key === "stereo") syncStereoNodes(); commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if (key === "mute" || key === "audioDyn") { musicSync(); if (P.mute) stopVoice(); } if ((key === "voice" && val === "off") || (key === "voiceTts" && !val)) stopVoice(); if ((key === "track" || key === "trackL" || key === "trackS") && musT) restartMusic(); if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
   }
   function applyPreset(id) {
     for (var i = 0; i < PRESETS.length; i++) {
@@ -5236,6 +5485,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     playCrowd: playCrowd,
     playVoice: playVoice,
     previewVoice: previewVoice,
+    getActiveVoiceInfo: getActiveVoiceInfo,
     drawWatermark: drawWatermark,
     diceThrowDur: diceThrowDur,
     makeSeedCode: makeSeedCode,
@@ -5499,6 +5749,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     playCrowd: playCrowd,
     playVoice: playVoice,
     previewVoice: previewVoice,
+    getActiveVoiceInfo: getActiveVoiceInfo,
     drawWatermark: drawWatermark,
     diceThrowDur: diceThrowDur,
     makeSeedCode: makeSeedCode,

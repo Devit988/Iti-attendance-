@@ -3301,7 +3301,8 @@
     document.documentElement.classList.toggle("ag-fps-on", !!S.showFps);
     if (!S.showFps) {
       if (fpsRaf) { window.cancelAnimationFrame(fpsRaf); fpsRaf = 0; }
-      document.documentElement.classList.remove("ag-fps-top");
+      var hc = document.documentElement.classList;
+      if (hc.contains("ag-fps-top")) hc.remove("ag-fps-top"); /* remove() always fires the class observer, even if absent */
       if (pill) pill.classList.remove("on");
       return;
     }

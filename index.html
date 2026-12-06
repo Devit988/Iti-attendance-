@@ -33,14 +33,15 @@
     try {
       var r = document.documentElement, o = JSON.parse(localStorage.getItem("iti_layout_v1") || "null"), g = o && o.bg;
       if (!o || (g && g.mode === "art")) {
-        var br = (localStorage.getItem("iti_chhotojagulia_theme_v4") || "bright") === "bright", dm = (g && [15, 35, 55].indexOf(+g.dim) >= 0 ? +g.dim : 35) / 100, ov0 = br ? "rgba(255,255,255," + dm + ")" : "rgba(0,0,0," + dm + ")", pic = new Image();
+        var br = (localStorage.getItem("iti_chhotojagulia_theme_v4") || "bright") === "bright", dm = (g && [15, 35, 55].indexOf(+g.dim) >= 0 ? +g.dim : 35) / 100, ov0 = br ? "rgba(255,255,255," + dm + ")" : "rgba(0,0,0," + dm + ")", pic = new Image(), bu = "assets/bg_default.png";
+        try { if ((localStorage.getItem("soboro_bg_art_style") || "default") !== "default") { var bsv = localStorage.getItem("soboro_bg_art_url"); if (bsv && /^assets\/[a-z0-9_-]+\.(png|jpe?g|webp)$/i.test(bsv)) bu = bsv; } } catch (e) {}
         pic.onload = function () {
           if (document.getElementById("lk-bg-style")) return;
           var s0 = document.createElement("style"); s0.id = "lk-bg-style";
-          s0.textContent = "html[data-lkbg]:not(#lk0){background-color:" + (br ? "#f1f5f9" : "#0b1220") + "}html[data-lkbg]:not(#lk0)::before{background-image:linear-gradient(" + ov0 + "," + ov0 + "),url(\"assets/bg_default.png\")}";
+          s0.textContent = "html[data-lkbg]:not(#lk0){background-color:" + (br ? "#f1f5f9" : "#0b1220") + "}html[data-lkbg]:not(#lk0)::before{background-image:linear-gradient(" + ov0 + "," + ov0 + "),url(\"" + bu + "\")}";
           document.head.appendChild(s0); r.setAttribute("data-lkbg", "art");
         };
-        pic.src = "assets/bg_default.png";
+        pic.src = bu;
         return;
       }
       if (!g || ["solid", "grad", "image"].indexOf(g.mode) < 0) return;
@@ -4688,11 +4689,14 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           <h3>Shared Image Background</h3>
           <div class="vl-sr"><div><b>Show artwork</b><small>Add the Soboro artwork banner to attendance images you share as PNG.</small></div><button type="button" class="vl-sw" id="sb-png-on" role="switch" aria-checked="true" aria-label="Show artwork"><i></i></button></div>
           <div class="vl-sr"><div><b>Show in app header</b><small>Show the artwork softly behind the top bar of the app. Has its own style below.</small></div><button type="button" class="vl-sw" id="sb-hdr-on" role="switch" aria-checked="true" aria-label="Show artwork in app header"><i></i></button></div>
-          <div class="vl-sr"><div><b>Show in Song of the Day</b><small>Soft artwork on the right of the Song of the Day card on Home. Uses the header picture, so it is off when header artwork is off.</small></div><button type="button" class="vl-sw" id="sb-art-sotd" role="switch" aria-checked="true" aria-label="Show artwork in Song of the Day"><i></i></button></div>
-          <div class="vl-sr"><div><b>Show in Thought of the Day</b><small>Soft artwork band across the top of the Thought of the Day card. Uses the header picture, so it is off when header artwork is off.</small></div><button type="button" class="vl-sw" id="sb-art-tod" role="switch" aria-checked="true" aria-label="Show artwork in Thought of the Day"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in Song of the Day</b><small>Soft artwork on the right of the Song of the Day card on Home. Has its own style below (follows the header picture by default).</small></div><button type="button" class="vl-sw" id="sb-art-sotd" role="switch" aria-checked="true" aria-label="Show artwork in Song of the Day"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in Thought of the Day</b><small>Soft artwork band across the top of the Thought of the Day card. Has its own style below (follows the header picture by default).</small></div><button type="button" class="vl-sw" id="sb-art-tod" role="switch" aria-checked="true" aria-label="Show artwork in Thought of the Day"><i></i></button></div>
           <div class="vl-sr"><div><b>Show in page background</b><small>The Soboro picture behind the whole app. Dim, colour and photo options are in Layout &amp; Background.</small></div><button type="button" class="vl-sw" id="sb-art-bg" role="switch" aria-checked="true" aria-label="Show artwork in page background"><i></i></button></div>
           <div class="vl-sr" style="flex-wrap:wrap"><div><b>Artwork style</b><small>Pick one picture, or let it change every share or every day. <span id="sb-png-now"></span></small></div><button type="button" class="vl-b" id="sb-png-tgl" aria-expanded="false" aria-controls="sb-png-style">Show</button><div class="vl-seg" id="sb-png-style" style="display:flex;flex-wrap:wrap;width:100%;margin:8px 0 0"><button type="button" data-s="auto" aria-pressed="true">Auto (daily)</button><button type="button" data-s="mountain" aria-pressed="false">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button><button type="button" data-s="sunset" aria-pressed="false">Sunset</button><button type="button" data-s="night" aria-pressed="false">Night</button><button type="button" data-s="desert" aria-pressed="false">Desert</button><button type="button" data-s="garden" aria-pressed="false">Garden</button></div></div>
           <div class="vl-sr" style="flex-wrap:wrap"><div><b>Header style</b><small>Pick the picture for the app header only. <span id="sb-hdr-now"></span></small></div><button type="button" class="vl-b" id="sb-hdr-tgl" aria-expanded="false" aria-controls="sb-hdr-style">Show</button><div class="vl-seg" id="sb-hdr-style" style="display:none;flex-wrap:wrap;width:100%;margin:8px 0 0"></div></div>
+          <div class="vl-sr" style="flex-wrap:wrap"><div><b>Song of the Day style</b><small>Pick the picture for the Song of the Day card. <span id="sb-sotd-now"></span></small></div><button type="button" class="vl-b" id="sb-sotd-tgl" aria-expanded="false" aria-controls="sb-sotd-style">Show</button><div class="vl-seg" id="sb-sotd-style" style="display:none;flex-wrap:wrap;width:100%;margin:8px 0 0"></div></div>
+          <div class="vl-sr" style="flex-wrap:wrap"><div><b>Thought of the Day style</b><small>Pick the picture for the Thought of the Day card. <span id="sb-tod-now"></span></small></div><button type="button" class="vl-b" id="sb-tod-tgl" aria-expanded="false" aria-controls="sb-tod-style">Show</button><div class="vl-seg" id="sb-tod-style" style="display:none;flex-wrap:wrap;width:100%;margin:8px 0 0"></div></div>
+          <div class="vl-sr" style="flex-wrap:wrap"><div><b>Page background style</b><small>Pick the picture behind the whole app. <span id="sb-bg-now"></span></small></div><button type="button" class="vl-b" id="sb-bg-tgl" aria-expanded="false" aria-controls="sb-bg-style">Show</button><div class="vl-seg" id="sb-bg-style" style="display:none;flex-wrap:wrap;width:100%;margin:8px 0 0"></div></div>
         </div>
       </section>
 
@@ -33139,7 +33143,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     else if (b.mode === "grad") { c1 = fitBg(b.c1, bright); c2 = fitBg(b.c2, bright); v = "linear-gradient(" + b.ang + "deg," + c1 + "," + c2 + ")"; base = c1; }
     else if (b.mode === "art") {
       artProbe();
-      if (artState === 1) { var a0 = (b.dim / 100).toFixed(2), ov0 = bright ? "rgba(255,255,255," + a0 + ")" : "rgba(0,0,0," + a0 + ")"; v = "linear-gradient(" + ov0 + "," + ov0 + "),url(\"" + ART_BG + "\")"; base = bright ? "#f1f5f9" : "#0b1220"; }
+      if (artState === 1 || window.sbBgUrl) { var a0 = (b.dim / 100).toFixed(2), ov0 = bright ? "rgba(255,255,255," + a0 + ")" : "rgba(0,0,0," + a0 + ")"; v = "linear-gradient(" + ov0 + "," + ov0 + "),url(\"" + (window.sbBgUrl || ART_BG) + "\")"; base = bright ? "#f1f5f9" : "#0b1220"; }
     }
     else if (b.mode === "image") {
       var im = bgImg();
@@ -33280,6 +33284,8 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   }
   function touch() { applyAll(); paint(); bar(); }
   /* used by the "Show in page background" switch in Shared Image Background */
+  var sbStarted = false;
+  window.sbBgRefresh = function () { if (sbStarted) applyBg(); };
   window.sbBgArt = function (on) {
     if (on === undefined) return S.bg.mode === "art";
     if (dirty()) { toast("Save or discard your layout changes first.", "info"); return S.bg.mode === "art"; }
@@ -33441,7 +33447,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
   function lockH() { var w = window.innerWidth, h = window.innerHeight; if (w !== fixW) { fixW = w; fixH = h; } else if (h > fixH) fixH = h; root.style.setProperty("--lkh", fixH + "px"); }
   function start() {
     lockH(); window.addEventListener("resize", lockH); window.addEventListener("orientationchange", function () { setTimeout(lockH, 150); });
-    load(); applyAll(); inject(); bar();
+    load(); applyAll(); sbStarted = true; inject(); bar();
     watch("vl-settings-root", inject);
     watch("view-home", applyHome);
     watch("dv-quick", applyQuick);
@@ -33875,12 +33881,12 @@ html:not(.no-glass) #today-att-strip{background-color:rgb(var(--c900b) / .52)!im
   -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
 html.bright-mode:not(.no-glass) #today-att-strip{background-color:rgba(255,255,255,.58)!important}
 /* Song of the Day: art strip on the right, faded out under the text (falls back to the hero image) */
-html[data-art-strip="on"] #dv-sotd .sd-card::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,34,.92) 0%,rgba(12,19,34,.8) 45%,rgba(12,19,34,.5) 100%),var(--art-strip) right center/cover no-repeat}
-html.bright-mode[data-art-strip="on"] #dv-sotd .sd-card::before{background:linear-gradient(90deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.82) 45%,rgba(255,255,255,.5) 100%),var(--art-strip) right center/cover no-repeat}
+html[data-sotd-img="on"] #dv-sotd .sd-card::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,34,.92) 0%,rgba(12,19,34,.8) 45%,rgba(12,19,34,.5) 100%),var(--sotd-img) right center/cover no-repeat}
+html.bright-mode[data-sotd-img="on"] #dv-sotd .sd-card::before{background:linear-gradient(90deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.82) 45%,rgba(255,255,255,.5) 100%),var(--sotd-img) right center/cover no-repeat}
 /* Thought of the Day: art band behind the title row, fading out before the quote */
-html[data-art-strip="on"] #msg-card{position:relative;isolation:isolate}
-html[data-art-strip="on"] #msg-card::before{content:"";position:absolute;top:0;left:0;right:0;height:5.5rem;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,34,.92) 0%,rgba(12,19,34,.78) 45%,rgba(12,19,34,.4) 100%),var(--art-strip) right center/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent 100%);mask-image:linear-gradient(180deg,#000 35%,transparent 100%)}
-html.bright-mode[data-art-strip="on"] #msg-card::before{background:linear-gradient(90deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.8) 45%,rgba(255,255,255,.4) 100%),var(--art-strip) right center/cover no-repeat}
+html[data-tod-img="on"] #msg-card{position:relative;isolation:isolate}
+html[data-tod-img="on"] #msg-card::before{content:"";position:absolute;top:0;left:0;right:0;height:5.5rem;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,34,.92) 0%,rgba(12,19,34,.78) 45%,rgba(12,19,34,.4) 100%),var(--tod-img) right center/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent 100%);mask-image:linear-gradient(180deg,#000 35%,transparent 100%)}
+html.bright-mode[data-tod-img="on"] #msg-card::before{background:linear-gradient(90deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.8) 45%,rgba(255,255,255,.4) 100%),var(--tod-img) right center/cover no-repeat}
 html[data-art-sotd="off"] #dv-sotd .sd-card::before,html[data-art-tod="off"] #msg-card::before{display:none!important}
 </style>
 <script id="sb-hdr-art-js">
@@ -33915,6 +33921,7 @@ html[data-art-sotd="off"] #dv-sotd .sd-card::before,html[data-art-tod="off"] #ms
     i.onerror=function(){on(fb)};
     i.src=u;
   }
+  window.sbHdrPick=pick;
   window.sbArtSized=function(kind){return getComputedStyle(root).getPropertyValue("--art-"+kind)};
   function apply(){
     if(get("soboro_hdr_art","1")==="0"||!names().length){root.removeAttribute("data-hdrart");root.removeAttribute("data-art-strip");return}
@@ -33969,13 +33976,18 @@ html[data-art-sotd="off"] #dv-sotd .sd-card::before,html[data-art-tod="off"] #ms
   }
 })();
 </script>
+<script id="sb-bg-list">
+/* ADD NEW PAGE BACKGROUNDS HERE ONLY: [file name inside assets/, label shown in Settings]. Tall phone pictures (about 9:19) work best. */
+window.SB_BG=[["bg_night_room.jpg","Night Room"],["bg_station_sunset.jpg","Station Sunset"],["bg_desk_dream.jpg","Dream Desk"],["bg_tree_sunset.jpg","Campus Tree"],["bg_room_wall.jpg","Sunny Wall"],["bg_room_desk.jpg","Sunny Desk"],["bg2_default.png","Study Break"]];
+</script>
 <script id="sb-art-preview-js">
 (function(){
   function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
   function art(){return window.SB_ART||[]}
   function names(){return art().map(function(a){return a[0]})}
-  function label(n){var l=n;art().forEach(function(a){if(a[0]===n)l=a[1]});return l}
-  function daily(){var n=names(),d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return n[day%n.length]}
+  function label(n){var l=n;art().forEach(function(a){if(a[0]===n)l=a[1]});(window.SB_BG||[]).forEach(function(a){if("bg:"+a[0]===n)l=a[1]});return l}
+  function bgPool(){return (window.SB_BG||[]).map(function(a){return "bg:"+a[0]})}
+  function daily(n){n=n||names();var d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return n[day%n.length]}
   /* Adds a live preview card above a style picker. cfg: box id, toggle id, storage key, default style */
   function attach(cfg){
     var box=document.getElementById(cfg.box),tgl=document.getElementById(cfg.tgl);
@@ -33994,26 +34006,28 @@ html[data-art-sotd="off"] #dv-sotd .sd-card::before,html[data-art-tod="off"] #ms
     bar.appendChild(cap);bar.appendChild(more);card.appendChild(img);card.appendChild(bar);
     box.parentNode.insertBefore(card,box);
     var sample=null;
+    function P(){var p=cfg.bgPool?bgPool():[];return p.length?p:names()}
     function style(){
       var st=get(cfg.key,cfg.def);
-      if(st==="same")st=get("soboro_png_bg_style","shuffle");
+      if(st==="same"){if(cfg.sameKey){st=get(cfg.sameKey,"chill");if(st==="same")st=get("soboro_png_bg_style","shuffle")}else st=get("soboro_png_bg_style","shuffle")}
       return st;
     }
-    function randomSample(){var n=names();if(!n.length)return null;var c=n.filter(function(x){return x!==sample});return c[Math.floor(Math.random()*c.length)]||n[0]}
+    function randomSample(){var n=P();if(!n.length)return null;var c=n.filter(function(x){return x!==sample});return c[Math.floor(Math.random()*c.length)]||n[0]}
     function render(){
       var open=box.style.display!=="none";
       card.style.display=open?"block":"none";
       if(!open)return;
-      var st=style(),n=names(),pic;
-      if(n.indexOf(st)>=0){pic=st;more.style.display="none";cap.textContent="Preview: "+label(pic)}
-      else if(st==="auto"){pic=daily();more.style.display="none";cap.textContent="Today: "+label(pic)+" (changes daily)"}
+      var st=style(),n=P(),pic;
+      if(n.indexOf(st)>=0||names().indexOf(st)>=0){pic=st;more.style.display="none";cap.textContent="Preview: "+label(pic)}
+      else if(st==="default"&&cfg.defImg){pic="__def";more.style.display="none";cap.textContent="Default picture"}
+      else if(st==="auto"){pic=daily(n);more.style.display="none";cap.textContent="Today: "+label(pic)+" (changes daily)"}
       else{
         if(!sample||n.indexOf(sample)<0)sample=randomSample();
         pic=sample;more.style.display="inline-block";
         cap.textContent="Sample: "+label(pic)+(st==="visit"?" (new one every visit)":" (new one every share)");
       }
       if(!pic){cap.textContent="No preview available";return}
-      var url="assets/"+pic+"-hero.png";
+      var url=pic==="__def"?cfg.defImg:pic.indexOf("bg:")===0?"assets/"+pic.slice(3):"assets/"+pic+"-hero.png";
       if(img.getAttribute("data-u")!==url){
         img.setAttribute("data-u",url);img.style.visibility="visible";
         img.onerror=function(){img.style.visibility="hidden";cap.textContent="Preview unavailable for "+label(pic)};
@@ -34030,34 +34044,146 @@ html[data-art-sotd="off"] #dv-sotd .sd-card::before,html[data-art-tod="off"] #ms
   }
   attach({box:"sb-png-style",tgl:"sb-png-tgl",key:"soboro_png_bg_style",def:"shuffle"});
   attach({box:"sb-hdr-style",tgl:"sb-hdr-tgl",key:"soboro_hdr_art_style",def:"chill"});
+  attach({box:"sb-sotd-style",tgl:"sb-sotd-tgl",key:"soboro_sotd_art_style",def:"same",sameKey:"soboro_hdr_art_style"});
+  attach({box:"sb-tod-style",tgl:"sb-tod-tgl",key:"soboro_tod_art_style",def:"same",sameKey:"soboro_hdr_art_style"});
+  attach({box:"sb-bg-style",tgl:"sb-bg-tgl",key:"soboro_bg_art_style",def:"default",defImg:"assets/bg_default.png",bgPool:true});
+})();
+</script>
+<script id="sb-art-more-js">
+/* Own picture style for Song of the Day, Thought of the Day and the page background.
+   Same options as the Header style picker: follow another style, change daily, change every visit, or pick a picture. */
+(function(){
+  var root=document.documentElement,memo={},tok={};
+  function get(k,d){try{var v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}}
+  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function del(k){try{localStorage.removeItem(k)}catch(e){}}
+  function ART(){return window.SB_ART||[]}
+  function names(){return ART().map(function(a){return a[0]})}
+  function daily(){var n=names();if(!n.length)return null;var d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return n[day%n.length]}
+  function rnd(lastKey,avoid){
+    var n=names();if(!n.length)return null;
+    var last=avoid||get(lastKey,""),c=n.filter(function(x){return x!==last});
+    if(!c.length)c=n;
+    var p=c[Math.floor(Math.random()*c.length)];set(lastKey,p);return p;
+  }
+  function probe(first,fb,cb){var i=new Image();i.onload=function(){cb(first)};i.onerror=function(){cb(fb)};i.src=first}
+  function nameOf(u){var m=/^assets\/(.+)-(tall|hero)\.png$/.exec(u||"");return m?m[1]:null}
+
+  /* ---------- picker UI (list, Show/Hide, highlight, "Now:") ---------- */
+  function build(c){
+    var box=document.getElementById("sb-"+c.id+"-style"),tgl=document.getElementById("sb-"+c.id+"-tgl"),now=document.getElementById("sb-"+c.id+"-now");
+    if(!box)return function(){};
+    var list=c.extra.concat((c.pics||[]).map(function(a){return["bg:"+a[0],a[1]]}),ART());
+    box.innerHTML=list.map(function(a){var b=document.createElement("button");b.type="button";b.setAttribute("data-s",a[0]);b.textContent=a[1];return b.outerHTML}).join("");
+    function cur(){var st=get(c.key,c.def);return list.some(function(a){return a[0]===st})?st:c.def}
+    function paint(){
+      var st=cur(),open=get(c.listKey,"0")==="1",lb=st;
+      box.style.display=open?"flex":"none";
+      box.style.opacity=c.isOn()?"1":".45";
+      if(tgl){tgl.textContent=open?"Hide":"Show";tgl.setAttribute("aria-expanded",open?"true":"false")}
+      list.forEach(function(a){if(a[0]===st)lb=a[1]});
+      if(now)now.textContent="Now: "+lb;
+      box.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-s")===st?"true":"false")});
+    }
+    if(tgl)tgl.addEventListener("click",function(){set(c.listKey,get(c.listKey,"0")==="1"?"0":"1");paint()});
+    box.addEventListener("click",function(e){var b=e.target.closest("button[data-s]");if(!b)return;set(c.key,b.getAttribute("data-s"));paint();c.apply(true)});
+    paint();
+    return paint;
+  }
+
+  /* ---------- Song of the Day / Thought of the Day ---------- */
+  function cardPick(c){
+    var st=get(c.key,"same"),n=names();
+    if(st==="same"){
+      if(get("soboro_hdr_art","1")==="0"||typeof window.sbHdrPick!=="function")return null;
+      return window.sbHdrPick();
+    }
+    if(n.indexOf(st)>=0)return st;
+    if(st==="visit"){
+      if(!memo[c.id]||n.indexOf(memo[c.id])<0)memo[c.id]=rnd("soboro_"+c.id+"_art_last");
+      return memo[c.id];
+    }
+    return daily();
+  }
+  function cardApply(c,fresh){
+    if(fresh)delete memo[c.id];
+    var nm=cardPick(c);
+    if(!nm){root.removeAttribute(c.attr);return}
+    var t=tok[c.id]=(tok[c.id]||0)+1;
+    probe("assets/"+nm+"-strip.png","assets/"+nm+"-hero.png",function(u){
+      if(t!==tok[c.id])return;
+      root.style.setProperty(c.cssVar,'url("'+u+'")');root.setAttribute(c.attr,"on");
+    });
+  }
+  var SOTD={id:"sotd",key:"soboro_sotd_art_style",attr:"data-sotd-img",cssVar:"--sotd-img"};
+  var TOD={id:"tod",key:"soboro_tod_art_style",attr:"data-tod-img",cssVar:"--tod-img"};
+  var HX=[["same","Same as header"],["auto","Auto (daily)"],["visit","Every visit"]];
+  var p1=build({id:"sotd",key:SOTD.key,def:"same",listKey:"soboro_sotd_list",extra:HX,isOn:function(){return get("soboro_art_sotd","1")!=="0"},apply:function(f){cardApply(SOTD,f)}});
+  var p2=build({id:"tod",key:TOD.key,def:"same",listKey:"soboro_tod_list",extra:HX,isOn:function(){return get("soboro_art_tod","1")!=="0"},apply:function(f){cardApply(TOD,f)}});
+  cardApply(SOTD);cardApply(TOD);
+
+  /* ---------- page background ---------- */
+  var BGK="soboro_bg_art_style",BGU="soboro_bg_art_url",bgTok=0;
+  function BG(){return window.SB_BG||[]}
+  function pool(){var p=BG().map(function(a){return"bg:"+a[0]});return p.length?p:names()}
+  function useBg(u){window.sbBgUrl=u;if(typeof window.sbBgRefresh==="function")window.sbBgRefresh()}
+  function tall(nm,cb){probe("assets/"+nm+"-tall.png","assets/"+nm+"-hero.png",cb)}
+  function resolve(key,cb){if(key.indexOf("bg:")===0)cb("assets/"+key.slice(3));else tall(key,cb)}
+  function keyOf(u){var m=/^assets\/(.+)-(tall|hero)\.png$/.exec(u||"");if(m)return m[1];m=/^assets\/([a-z0-9_-]+\.(?:png|jpe?g|webp))$/i.exec(u||"");return m?"bg:"+m[1]:null}
+  function rndPool(avoid){var p=pool(),last=avoid||get("soboro_bg_art_last",""),c=p.filter(function(x){return x!==last});if(!c.length)c=p;var k=c[Math.floor(Math.random()*c.length)];set("soboro_bg_art_last",k);return k}
+  function dailyPool(){var p=pool(),d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return p[day%p.length]}
+  function bgApply(fresh){
+    var st=get(BGK,"default"),t=++bgTok,p=pool();
+    if(st==="default"||!p.length){del(BGU);useBg("");return}
+    if(st==="visit"){
+      /* the picture saved last time is the one already painted at start-up; save a new one for the next open */
+      var saved=get(BGU,""),sk=keyOf(saved);
+      var prep=function(ck){var nx=rndPool(ck);resolve(nx,function(u){if(get(BGK,"default")==="visit")set(BGU,u)})};
+      if(!fresh&&sk&&p.indexOf(sk)>=0){useBg(saved);prep(sk)}
+      else{var ck=rndPool();resolve(ck,function(u){if(t!==bgTok)return;useBg(u);prep(ck)})}
+      return;
+    }
+    var known=BG().some(function(a){return"bg:"+a[0]===st})||names().indexOf(st)>=0;
+    resolve(known?st:dailyPool(),function(u){if(t!==bgTok)return;set(BGU,u);useBg(u)});
+  }
+  var p3=build({id:"bg",pics:BG(),key:BGK,def:"default",listKey:"soboro_bgart_list",extra:[["default","Default picture"],["auto","Auto (daily)"],["visit","Every visit"]],isOn:function(){return typeof window.sbBgArt==="function"?window.sbBgArt():true},apply:bgApply});
+  bgApply(false);
+
+  /* keep things in step with the other switches and pickers */
+  function after(id,fn){var el=document.getElementById(id);if(el)el.addEventListener("click",function(){setTimeout(fn,0)})}
+  function both(){cardApply(SOTD);cardApply(TOD)}
+  after("sb-hdr-style",both);after("sb-hdr-on",both);after("sb-png-style",both);
+  after("sb-art-sotd",p1);after("sb-art-tod",p2);
+  document.addEventListener("click",function(){setTimeout(p3,120)},true);
+  window.addEventListener("load",function(){setTimeout(p3,300)});
 })();
 </script>
 <style id="sb-art-pick-css">
 /* ===== Artwork / Header style pickers: thumbnail cards ===== */
-#sb-png-style,#sb-hdr-style{gap:8px;padding:10px;align-content:flex-start;max-height:min(58vh,460px);overflow-y:auto!important;overflow-x:hidden;border:1px solid var(--vl-bd)!important;border-radius:18px!important;background:var(--vl-bg);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin}
-#sb-png-style .sb-lab,#sb-hdr-style .sb-lab{flex:0 0 100%;margin:4px 2px 0;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--vl-ps)}
-#sb-png-style .sb-lab:first-child,#sb-hdr-style .sb-lab:first-child{margin-top:0}
-#sb-png-style button[data-s],#sb-hdr-style button[data-s]{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:flex-start;flex:0 0 calc(50% - 4px);aspect-ratio:16/10;padding:7px 10px;border-radius:13px;border:2px solid transparent;overflow:hidden;text-align:left;font-size:11.5px;line-height:1.15;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65);background-color:rgba(148,163,184,.22);background-size:cover;background-position:center 35%;background-repeat:no-repeat;transition:transform .15s ease,border-color .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
-#sb-png-style button[data-s]::before,#sb-hdr-style button[data-s]::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.62) 100%)}
-#sb-png-style button[data-s]:active,#sb-hdr-style button[data-s]:active{transform:scale(.97)}
-#sb-png-style button[data-s]:focus-visible,#sb-hdr-style button[data-s]:focus-visible{outline:2px solid var(--vl-on);outline-offset:2px}
-#sb-png-style button[data-s][aria-pressed=true],#sb-hdr-style button[data-s][aria-pressed=true]{border-color:var(--vl-on);box-shadow:0 0 0 3px var(--vl-onbg)}
-#sb-png-style button[data-s][aria-pressed=true]::after,#sb-hdr-style button[data-s][aria-pressed=true]::after{content:"\2713";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;text-shadow:none;background:var(--vl-on);color:#fff}
-html:not(.bright-mode) #sb-png-style button[data-s][aria-pressed=true]::after,html:not(.bright-mode) #sb-hdr-style button[data-s][aria-pressed=true]::after{color:#1f2937}
+#sb-png-style,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style){gap:8px;padding:10px;align-content:flex-start;max-height:min(58vh,460px);overflow-y:auto!important;overflow-x:hidden;border:1px solid var(--vl-bd)!important;border-radius:18px!important;background:var(--vl-bg);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin}
+#sb-png-style .sb-lab,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) .sb-lab{flex:0 0 100%;margin:4px 2px 0;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--vl-ps)}
+#sb-png-style .sb-lab:first-child,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) .sb-lab:first-child{margin-top:0}
+#sb-png-style button[data-s],:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s]{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:flex-start;flex:0 0 calc(50% - 4px);aspect-ratio:16/10;padding:7px 10px;border-radius:13px;border:2px solid transparent;overflow:hidden;text-align:left;font-size:11.5px;line-height:1.15;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65);background-color:rgba(148,163,184,.22);background-size:cover;background-position:center 35%;background-repeat:no-repeat;transition:transform .15s ease,border-color .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
+#sb-png-style button[data-s]::before,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s]::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.62) 100%)}
+#sb-png-style button[data-s]:active,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s]:active{transform:scale(.97)}
+#sb-png-style button[data-s]:focus-visible,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s]:focus-visible{outline:2px solid var(--vl-on);outline-offset:2px}
+#sb-png-style button[data-s][aria-pressed=true],:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s][aria-pressed=true]{border-color:var(--vl-on);box-shadow:0 0 0 3px var(--vl-onbg)}
+#sb-png-style button[data-s][aria-pressed=true]::after,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s][aria-pressed=true]::after{content:"\2713";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;text-shadow:none;background:var(--vl-on);color:#fff}
+html:not(.bright-mode) #sb-png-style button[data-s][aria-pressed=true]::after,html:not(.bright-mode) :is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s][aria-pressed=true]::after{color:#1f2937}
 /* automatic modes: compact text cards without a picture */
-#sb-png-style button.sb-mode,#sb-hdr-style button.sb-mode{flex:1 1 calc(33.33% - 8px);min-width:104px;aspect-ratio:auto;min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;color:var(--vl-tx);text-shadow:none;background-image:linear-gradient(135deg,var(--vl-onbg),rgba(148,163,184,.1))}
-#sb-png-style button.sb-mode::before,#sb-hdr-style button.sb-mode::before{display:none}
-#sb-png-style button.sb-mode .sb-t,#sb-hdr-style button.sb-mode .sb-t{font-size:12px;font-weight:800}
-#sb-png-style button.sb-mode .sb-s,#sb-hdr-style button.sb-mode .sb-s{font-size:10px;font-weight:600;color:var(--vl-ps)}
-#sb-png-style button.sb-mode[aria-pressed=true] .sb-t,#sb-hdr-style button.sb-mode[aria-pressed=true] .sb-t{color:var(--vl-on)}
-@media (min-width:560px){#sb-png-style button[data-s]:not(.sb-mode),#sb-hdr-style button[data-s]:not(.sb-mode){flex-basis:calc(33.33% - 6px)}}
-@media (prefers-reduced-motion:reduce){#sb-png-style button[data-s],#sb-hdr-style button[data-s]{transition:none}}
+#sb-png-style button.sb-mode,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button.sb-mode{flex:1 1 calc(33.33% - 8px);min-width:104px;aspect-ratio:auto;min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;color:var(--vl-tx);text-shadow:none;background-image:linear-gradient(135deg,var(--vl-onbg),rgba(148,163,184,.1))}
+#sb-png-style button.sb-mode::before,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button.sb-mode::before{display:none}
+#sb-png-style button.sb-mode .sb-t,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button.sb-mode .sb-t{font-size:12px;font-weight:800}
+#sb-png-style button.sb-mode .sb-s,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button.sb-mode .sb-s{font-size:10px;font-weight:600;color:var(--vl-ps)}
+#sb-png-style button.sb-mode[aria-pressed=true] .sb-t,:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button.sb-mode[aria-pressed=true] .sb-t{color:var(--vl-on)}
+@media (min-width:560px){#sb-png-style button[data-s]:not(.sb-mode),:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s]:not(.sb-mode){flex-basis:calc(33.33% - 6px)}}
+@media (prefers-reduced-motion:reduce){#sb-png-style button[data-s],:is(#sb-hdr-style,#sb-sotd-style,#sb-tod-style,#sb-bg-style) button[data-s]{transition:none}}
 /* preview card */
 [data-sb-preview]{box-shadow:0 8px 22px -12px rgba(0,0,0,.45);background:var(--vl-bg)}
 </style>
 <script id="sb-art-pick-js">
 (function(){
-  var SUB={shuffle:"New each share",auto:"Changes daily",same:"Follows share",visit:"New each open"};
+  var SUB={shuffle:"New each share",auto:"Changes daily",same:"Follows share",visit:"New each open","default":"Original picture"};
   function names(){return (window.SB_ART||[]).map(function(a){return a[0]})}
   function lab(t){var d=document.createElement("div");d.className="sb-lab";d.textContent=t;return d}
   function polish(id){
@@ -34066,26 +34192,27 @@ html:not(.bright-mode) #sb-png-style button[data-s][aria-pressed=true]::after,ht
     box.setAttribute("data-sb-pk","1");
     Array.prototype.forEach.call(box.querySelectorAll("button[data-s]"),function(b){
       var k=b.getAttribute("data-s");
-      if(n.indexOf(k)>=0){pics.push(b);return}
+      if(n.indexOf(k)>=0||k.indexOf("bg:")===0){pics.push(b);return}
       var t=b.textContent;b.classList.add("sb-mode");b.textContent="";
       var a=document.createElement("span");a.className="sb-t";a.textContent=t;
-      var s=document.createElement("span");s.className="sb-s";s.textContent=SUB[k]||"";
+      var s=document.createElement("span");s.className="sb-s";s.textContent=(k==="same"&&(id==="sb-sotd-style"||id==="sb-tod-style"))?"Follows header":(SUB[k]||"");
       b.appendChild(a);b.appendChild(s);modes.push(b);
     });
     if(modes.length)box.insertBefore(lab("Auto change"),box.firstChild);
-    if(pics.length)box.insertBefore(lab("Pictures"),pics[0]);
+    var bgp=pics.filter(function(b){return b.getAttribute("data-s").indexOf("bg:")===0}),ap=pics.filter(function(b){return bgp.indexOf(b)<0});
+    if(bgp.length){box.insertBefore(lab("Backgrounds"),bgp[0]);if(ap.length)box.insertBefore(lab("Artwork"),ap[0])}else if(pics.length)box.insertBefore(lab("Pictures"),pics[0]);
     /* load each thumbnail only when it scrolls into view (saves mobile data) */
-    function setPic(b){b.style.backgroundImage='url("assets/'+b.getAttribute("data-s")+'-hero.png")'}
+    function setPic(b){var k=b.getAttribute("data-s");b.style.backgroundImage='url("assets/'+(k.indexOf("bg:")===0?k.slice(3):k+"-hero.png")+'")'}
     if("IntersectionObserver" in window){
       var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){setPic(e.target);io.unobserve(e.target)}})},{root:box,rootMargin:"160px"});
       pics.forEach(function(b){io.observe(b)});
     }else{pics.forEach(setPic)}
     /* keep the chosen picture in view when the list opens */
     var go=function(){setTimeout(function(){var on=box.querySelector('button[aria-pressed="true"]');if(on&&box.style.display!=="none"){var top=on.offsetTop-box.offsetTop-12;if(top>0)box.scrollTop=top}},60)};
-    var tg=document.getElementById(id==="sb-png-style"?"sb-png-tgl":"sb-hdr-tgl");
+    var tg=document.getElementById(id.replace("-style","-tgl"));
     if(tg)tg.addEventListener("click",go);
   }
-  polish("sb-png-style");polish("sb-hdr-style");
+  polish("sb-png-style");polish("sb-hdr-style");polish("sb-sotd-style");polish("sb-tod-style");polish("sb-bg-style");
 })();
 </script>
 </body>

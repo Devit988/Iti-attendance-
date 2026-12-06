@@ -419,6 +419,28 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   window.addEventListener("popstate", function () {
     if (bgSelfPop) { bgSelfPop = false; return; }
     if (!bgActive || !document.documentElement.classList.contains("ag-game-on")) return;
+    var zmP = document.getElementById("as-pv-zoom");
+    if (zmP) {
+      if (window.ArenaStudio && window.ArenaStudio.closeZoom) window.ArenaStudio.closeZoom();
+      else zmP.remove();
+      try { history.pushState({ agGuard: 1 }, ""); } catch (e) { }
+      playSfx("click");
+      return;
+    }
+    var mdP = document.getElementById("ag-card-drawer") || document.getElementById("ag-qchat-drawer") || document.getElementById("ag-badge-modal") || document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal");
+    if (mdP) {
+      var wasModP = (mdP.id === "ag-card-drawer" || mdP.id === "ag-rules-modal" || mdP.id === "ag-badge-modal");
+      mdP.remove();
+      if (wasModP) emit("modal");
+      try { history.pushState({ agGuard: 1 }, ""); } catch (e) { }
+      playSfx("click");
+      return;
+    }
+    if (root && root.querySelector(".ag-wrap.ag-playing.ag-peek-cz") && window.ArenaStudio && window.ArenaStudio.toggle) {
+      window.ArenaStudio.toggle();
+      try { history.pushState({ agGuard: 1 }, ""); } catch (e) { }
+      return;
+    }
     if (root && root.classList.contains("as-fs") && window.ArenaStudio && window.ArenaStudio.exitFs) {
       window.ArenaStudio.exitFs();
       try { history.pushState({ agGuard: 1 }, ""); } catch (e) { }
@@ -754,6 +776,16 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     var prev = ft._cn, now = { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0, flute: c.flute | 0, trap: c.trap | 0, freeze: c.freeze | 0, sprint: c.sprint | 0 }, tNow = Date.now();
     ft._cn = now;
     if (!prev) return;
+    var pSum = (prev.gold | 0) + (prev.shield | 0) + (prev.nudge | 0) + (prev.flute | 0) + (prev.trap | 0) + (prev.freeze | 0) + (prev.sprint | 0);
+    var nSum = now.gold + now.shield + now.nudge + now.flute + now.trap + now.freeze + now.sprint;
+    if (nSum > pSum) {
+      var db = ft.querySelector(".lx-drw-btn");
+      if (db) {
+        db.classList.remove("lx-drw-pop"); void db.offsetWidth; db.classList.add("lx-drw-pop");
+        clearTimeout(db._dpt);
+        db._dpt = setTimeout(function () { if (db) db.classList.remove("lx-drw-pop"); }, 700);
+      }
+    }
     ft._cg = ft._cg || {};
     ["gold", "shield", "nudge", "flute", "trap", "freeze", "sprint"].forEach(function (k) {
       var gained = now[k] > prev[k];
@@ -1207,6 +1239,88 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   function closeQuickChatDrawer() {
     var old = document.getElementById("ag-qchat-drawer");
     if (old) old.remove();
+  }
+  function closeCardDrawer() {
+    var old = document.getElementById("ag-card-drawer");
+    if (old) { old.remove(); emit("modal"); }
+  }
+  function openCardDrawer(opts) {
+    closeCardDrawer();
+    if (!opts) return;
+    var parent = root || document.body;
+    var wrap = document.createElement("div");
+    wrap.id = "ag-card-drawer";
+    wrap.className = "ag-cd-bg" + (opts.flip180 ? " lx-cd-top" : "");
+    wrap.style.setProperty("--fc", opts.color || "#fbbf24");
+    var tot = opts.total | 0;
+    wrap.innerHTML = '<div class="ag-cd-sheet" role="dialog" aria-modal="true" aria-label="Power Cards">' +
+      '<div class="ag-cd-grab" aria-hidden="true"><i></i></div>' +
+      '<div class="ag-cd-hd"><span class="lx-fd-dot"></span><b>' + esc(opts.name || "Player") + '&#39;s Power Cards</b>' +
+      (tot > 0 ? '<span class="lx-fd-cnt">🎴 ' + tot + ' held</span>' : '') +
+      '<button type="button" class="ag-rules-x" data-cd-x="1" aria-label="Close">✕</button></div>' +
+      '<div class="lx-pfoot lx-drw-foot">' + (opts.cardsHTML || "") + '</div>' +
+      '<div class="ag-cd-tip">' + (opts.canCast ? 'Tap a glowing card to cast · Tap any dimmed card for details' : 'Viewing hand · Cards unlock on your roll') + '</div>' +
+      '</div>';
+    var sheetEl = wrap.querySelector(".ag-cd-sheet"), cdSwOn = false, cdSwY0 = 0, cdSwDy = 0, cdSwT0 = 0, cdSwBlock = 0;
+    if (sheetEl) {
+      var cdFlip = !!opts.flip180;
+      sheetEl.addEventListener("touchstart", function (ev) {
+        if (!ev.touches || ev.touches.length !== 1) return;
+        cdSwOn = true; cdSwY0 = ev.touches[0].clientY; cdSwDy = 0; cdSwT0 = Date.now();
+        sheetEl.style.transition = "none";
+      }, { passive: true });
+      sheetEl.addEventListener("touchmove", function (ev) {
+        if (!cdSwOn || !ev.touches || ev.touches.length !== 1) return;
+        var raw = ev.touches[0].clientY - cdSwY0;
+        cdSwDy = Math.max(0, cdFlip ? -raw : raw);
+        if (cdSwDy > 4) {
+          var shift = Math.min(220, cdSwDy);
+          sheetEl.style.transform = cdFlip ? ("rotate(180deg) translateY(" + shift + "px)") : ("translateY(" + shift + "px)");
+        }
+      }, { passive: true });
+      var endCdSwipe = function () {
+        if (!cdSwOn) return;
+        cdSwOn = false;
+        var dt = Math.max(1, Date.now() - cdSwT0), flick = cdSwDy > 24 && (cdSwDy / dt) > 0.35;
+        if (cdSwDy > 10) cdSwBlock = Date.now() + 340;
+        if (cdSwDy >= 52 || flick) {
+          closeCardDrawer(); playSfx("click");
+        } else {
+          sheetEl.style.transition = "transform .18s ease";
+          sheetEl.style.transform = "";
+          setTimeout(function () { if (sheetEl) sheetEl.style.transition = ""; }, 200);
+        }
+        cdSwDy = 0;
+      };
+      sheetEl.addEventListener("touchend", endCdSwipe, { passive: true });
+      sheetEl.addEventListener("touchcancel", endCdSwipe, { passive: true });
+    }
+    wrap.addEventListener("click", function (ev) {
+      if (Date.now() < cdSwBlock) { ev.preventDefault(); ev.stopPropagation(); return; }
+      if (ev.target === wrap || (ev.target.closest && ev.target.closest("[data-cd-x]"))) {
+        closeCardDrawer(); playSfx("click"); return;
+      }
+      var btn = ev.target.closest && ev.target.closest(".lx-pcd");
+      if (!btn || !wrap.contains(btn)) return;
+      var k = btn.getAttribute("data-k");
+      if (btn.getAttribute("aria-disabled") === "true" || btn.classList.contains("dis")) {
+        var tip = btn.getAttribute("data-tip");
+        if (tip) showHintPill(tip, 2200);
+        playSfx("tap"); vibrate("tap");
+        return;
+      }
+      if (typeof opts.onUse === "function") {
+        var used = opts.onUse(k, btn);
+        if (used) { closeCardDrawer(); }
+        else {
+          var tip2 = btn.getAttribute("data-tip");
+          if (tip2) showHintPill(tip2, 2200);
+        }
+      }
+    });
+    parent.appendChild(wrap);
+    emit("modal");
+    playSfx("tab");
   }
   function openQuickChatDrawer(onSend, onBell) {
     closeQuickChatDrawer();
@@ -2588,7 +2702,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       var t0 = Date.now();
       try {
         var pr = a.resume();
-        if (pr && pr.then) pr.then(function () { musicSync(); if (!document.hidden && !P.mute && (Date.now() - t0) < 260) fn(a); }).catch(function () { });
+        if (pr && pr.then) pr.then(function () { musicSync(); if (!document.hidden && !P.mute && (+P.volume !== 0) && (Date.now() - t0) < 1200) fn(a); }).catch(function () { });
       } catch (e) { }
     }
     return true;
@@ -3919,7 +4033,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   }
   var PENTA_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
   function playHopSfx(stepIdx, pan) {
-    if (P.mute || document.hidden) return false;
+    if (P.mute || document.hidden || (+P.volume === 0)) return false;
     var p = pan != null ? pan : 0, px = panX(p);
     if (!audioDynOn()) return playSfx("move", p);
     var a = audio(); if (!a) return false;
@@ -4207,7 +4321,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   };
   var prevSfxT = [], lastCrowdAt = 0;
   function playCrowd(kind, pan) {
-    if (P.mute || document.hidden || P.crowdAudio === false) return false;
+    if (P.mute || document.hidden || (+P.volume === 0) || P.crowdAudio === false) return false;
     var now = Date.now();
     if (now - lastCrowdAt < 650) return false;
     lastCrowdAt = now;
@@ -4659,21 +4773,22 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     try { tryNext(); } catch (e) { VOICE_CLIPS[key] = "miss"; }
   }
   function playVoiceBuffer(buf, pan) {
+    if (P.mute || document.hidden || (+P.volume === 0)) return false;
     var a = audio(); if (!a || !MASTER) return false;
-    unlockAudio();
-    try {
-      var src = a.createBufferSource(), g = a.createGain();
-      src.buffer = buf;
-      g.gain.value = 1.25;
-      src.connect(g);
-      sfxRoute(g, pos3(pan, 0, 0.4, 0), 0.14, src, a.currentTime, a.currentTime + (buf.duration || 1.2));
-      duckMusic(Math.max(700, Math.min(2200, Math.round(buf.duration * 1000) + 100)));
-      src.start(a.currentTime);
-      return true;
-    } catch (e) { return false; }
+    return whenAudioReady(a, function (ra) {
+      try {
+        var src = ra.createBufferSource(), g = ra.createGain();
+        src.buffer = buf;
+        g.gain.value = 1.25;
+        src.connect(g);
+        sfxRoute(g, pos3(pan, 0, 0.4, 0), 0.14, src, ra.currentTime, ra.currentTime + (buf.duration || 1.2));
+        duckMusic(Math.max(700, Math.min(2200, Math.round((buf.duration || 1.2) * 1000) + 100)));
+        src.start(ra.currentTime);
+      } catch (e) { }
+    });
   }
   function speakVoiceLine(pack, ev) {
-    if (!P.voiceTts || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance === "undefined") return false;
+    if (P.mute || document.hidden || (+P.volume === 0) || !P.voiceTts || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance === "undefined") return false;
     var cfgV = VOICE_CFG[pack] || VOICE_CFG.arcade;
     var vObj = pickTtsVoice(pack);
     var vLang = String((vObj && vObj.lang) || "").toLowerCase().replace("_", "-");
@@ -5332,8 +5447,8 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz *{touch-action:pan-y}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-pf,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-pf *,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-avcats,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-avcats *,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-strip,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-strip *{touch-action:pan-x pan-y!important}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz button,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz canvas{touch-action:manipulation}"+
-      "html.ag-game-on #quiz-arena-root:has(.ag-playing.ag-peek-cz) .lx-tbar i.lx-trun,html.ag-game-on body:has(#ag-rules-modal,#ag-badge-modal,#ag-qchat-drawer) #quiz-arena-root .lx-tbar i.lx-trun{animation-play-state:paused!important}"+
-      "html.ag-game-on #quiz-arena-root{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)!important}"+
+      "html.ag-game-on #quiz-arena-root:has(.ag-playing.ag-peek-cz,#ag-card-drawer) .lx-tbar i.lx-trun,html.ag-game-on body:has(#ag-rules-modal,#ag-badge-modal,#ag-qchat-drawer) #quiz-arena-root .lx-tbar i.lx-trun{animation-play-state:paused!important}"+
+      "html.ag-game-on #quiz-arena-root{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px)!important}"+
       "html.ag-game-on.ag-fps-on:not(.ag-fps-top) #quiz-arena-root:has(.lx-util-online){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important}"+
       "html.ag-game-on #quiz-arena-root #ld-race{height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:visible!important}"+
       "html.ag-game-on #quiz-arena-root .lx-util:not(.lx-util-online){position:fixed!important;right:calc(env(safe-area-inset-right,0px) + 8px)!important;left:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)!important;width:fit-content!important;max-width:calc(100vw - 16px)!important;margin:0!important;padding:3px 6px!important;gap:4px!important;border-radius:999px!important;z-index:2147483045!important;opacity:.88;overflow-x:auto;scrollbar-width:none;box-sizing:border-box!important}"+
@@ -5837,18 +5952,20 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
         "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap.sl-sprint{width:min(calc((100dvh - 114px) / 0.58),calc(100vw - 390px),620px)!important;max-width:620px!important}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl:has(.lx-rt.sl-three) .bg-cv-wrap.sl-sprint{width:min(calc((100dvh - 208px) / 0.58),calc(100vw - 390px),580px)!important}" +
         "html.ag-game-on " + R + ".lx.lx-pdl:has(.lx-rt.sl-three) > .lx-rb.sl-one > .lx-cell{grid-column:3;grid-row:3;align-self:center}" +
-        "html.ag-game-on " + R + "#ag-pane-ludo .lx-pdl > #ld-race{grid-column:2;grid-row:4;width:100%;max-width:540px;margin:0 auto!important}" +
-        "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl{grid-template-rows:auto auto 1fr 1fr auto}" +
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-pdl > #ld-focus-dock{grid-column:2;grid-row:4;max-width:520px;margin:0 auto!important}" +
+        "html.ag-game-on " + R + "#ag-pane-ludo .lx-pdl > #ld-race{grid-column:2;grid-row:5;width:100%;max-width:540px;margin:0 auto!important}" +
+        "html.ag-game-on " + R + "#ag-pane-snakes .lx-pdl > #sl-focus-dock{grid-column:2;grid-row:5;max-width:520px;margin:0 auto!important}" +
+        "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl{grid-template-rows:auto auto 1fr 1fr auto auto}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .sl-bar-row{grid-column:1 / -1;grid-row:2;max-width:540px}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .bg-cv-wrap{grid-row:3 / 5}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl > .lx-rt:not(.sl-three) > *:nth-child(1),html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl > .lx-rt:not(.sl-three) > *:nth-child(2){grid-row:3}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl > .lx-rb:not(.sl-three) > *:nth-child(1),html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl > .lx-rb:not(.sl-three) > *:nth-child(2){grid-row:4}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl.lx-few > .lx-rt.sl-one > .lx-cell{grid-row:3}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl.lx-few > .lx-rb.sl-one > .lx-cell{grid-row:4}" +
-        "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl:has(.lx-rt.sl-three){grid-template-rows:auto auto auto 1fr auto}" +
+        "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl:has(.lx-rt.sl-three){grid-template-rows:auto auto auto 1fr auto auto}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl > .lx-rt.sl-three{grid-row:3}" +
         "html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl:has(.lx-rt.sl-three) .bg-cv-wrap,html.ag-game-on " + R + "#ag-pane-snakes .lx.lx-pdl:has(.lx-rt.sl-three) > .lx-rb.sl-one > .lx-cell{grid-row:4}" +
-        "html.ag-game-on " + R + "#ag-pane-snakes .sl-util{grid-column:2;grid-row:5;max-width:540px}" +
+        "html.ag-game-on " + R + "#ag-pane-snakes .sl-util{grid-column:2;grid-row:6;max-width:540px}" +
       "}",
       ".ag-flash{position:fixed;inset:0;z-index:2147483550;pointer-events:none;background:var(--fc,#fff);opacity:0;will-change:opacity;animation:agFlash .5s ease-out forwards}",
       "@keyframes agFlash{0%{opacity:0}14%{opacity:.35}100%{opacity:0}}",
@@ -6057,8 +6174,8 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     window.addEventListener("keydown", keyGuard, true);
     window.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      var md = document.getElementById("ag-qchat-drawer") || document.getElementById("ag-badge-modal") || document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal");
-      if (md) { var wasMod = (md.id === "ag-rules-modal" || md.id === "ag-badge-modal"); md.remove(); if (wasMod) emit("modal"); e.preventDefault(); e.stopImmediatePropagation(); }
+      var md = document.getElementById("ag-card-drawer") || document.getElementById("ag-qchat-drawer") || document.getElementById("ag-badge-modal") || document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal");
+      if (md) { var wasMod = (md.id === "ag-card-drawer" || md.id === "ag-rules-modal" || md.id === "ag-badge-modal"); md.remove(); if (wasMod) emit("modal"); e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
     window.addEventListener("resize", function () {
       clearTimeout(resizeT);
@@ -6406,6 +6523,8 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     nextBracketMatch: nextBracketMatch,
     onlineReactHTML: onlineReactHTML,
     openQuickChatDrawer: openQuickChatDrawer,
+    openCardDrawer: openCardDrawer,
+    closeCardDrawer: closeCardDrawer,
     closeQuickChatDrawer: closeQuickChatDrawer,
     triggerHurryFx: triggerHurryFx,
     normTurnSec: normTurnSec,
@@ -7177,19 +7296,6 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
         R + ".lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd .lx-pemo{font-size:clamp(12px,1.9dvh,16px);margin-bottom:5px}",
         R + ".lx-few .lx-pfoot .lx-pcards{gap:6px}",
         R + ".lx-few .lx-pfoot .lx-pcards .lx-pcd," + R + ".lx-few .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," + R + ".lx-few .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 1 auto;width:auto;max-width:calc((100% - 24px) / 5);height:clamp(62px,9.4dvh,84px);max-height:84px;border-radius:10px}",
-        /* Selectable card tray styles (data-as-ctray: "row" | "fan" | "grid") */
-        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards{gap:0}",
-        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd:has(.lx-pcd:nth-child(4)),#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd{flex:0 1 auto;width:auto;max-width:52px;height:clamp(54px,8dvh,72px);max-height:72px;margin-left:-8px;border-radius:9px}",
-        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd:first-child{margin-left:0}",
-        "#quiz-arena-root[data-as-ctray='fan'] .lx-few .lx-pfoot .lx-pcards .lx-pcd{max-width:60px;height:clamp(64px,9.6dvh,86px);max-height:86px;margin-left:-7px}",
-        "#quiz-arena-root[data-as-ctray='fan'] .lx-few .lx-pfoot .lx-pcards .lx-pcd:first-child{margin-left:0}",
-        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd.live{z-index:4}",
-        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd.on{z-index:3}",
-        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards{flex-wrap:wrap;gap:3px 4px}",
-        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards .lx-pcd," +
-        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
-        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 1 auto;width:auto;max-width:48px;height:clamp(50px,7.5dvh,68px);max-height:68px;border-radius:9px}",
-        "#quiz-arena-root[data-as-ctray='grid'] .lx-few .lx-pfoot .lx-pcards .lx-pcd{max-width:56px;height:clamp(58px,8.8dvh,78px);max-height:78px}",
         R + ".lx-tcell .lx-pfoot .lx-pcards .lx-pcd{--fy:74px}",
         R + ".lx-pfoot .lx-pcards .lx-pcd .lx-pci{width:56%;height:auto;aspect-ratio:1;margin-bottom:10px}",
         R + ".lx-pfoot .lx-pcards .lx-pcd .lx-pcb{position:absolute;top:2.5px;left:2.5px;min-width:18px;height:14px;padding:0 3.5px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:rgba(10,14,28,.9);border:1px solid rgba(255,255,255,.55);color:#fff;font-size:8.5px;font-weight:900;line-height:1;letter-spacing:-.01em;text-shadow:0 1px 1px #000;box-shadow:0 2px 4px rgba(0,0,0,.55);z-index:2}",
@@ -7240,17 +7346,130 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
           R + ".lx-few .lx-pfoot .lx-pcards .lx-pcd{height:clamp(46px,7.4dvh,62px)}" +
         "}",
         "@media (max-width:719px),(orientation:portrait){" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 342px),calc(100vw - 2px));width:min(100%,calc(100dvh - 342px),calc(100vw - 2px));min-width:200px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 376px),calc(100vw - 2px));width:min(100%,calc(100dvh - 376px),calc(100vw - 2px));min-width:200px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 434px),calc(100vw - 2px));width:min(100%,calc(100dvh - 434px),calc(100vw - 2px));min-width:190px}" +
-          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 322px));width:min(100vw,calc(100dvh - 322px));min-width:200px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 328px),calc(100vw - 2px));width:min(100%,calc(100dvh - 328px),calc(100vw - 2px));min-width:200px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 362px),calc(100vw - 2px));width:min(100%,calc(100dvh - 362px),calc(100vw - 2px));min-width:200px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw{width:min(100%,calc(100vh - 418px),calc(100vw - 2px));width:min(100%,calc(100dvh - 418px),calc(100vw - 2px));min-width:190px}" +
-          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 308px));width:min(100vw,calc(100dvh - 308px));min-width:200px}" +
+          /* Smart single-row vs dual-row board sizing so boards stay edge-to-edge */
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 296px),calc(100vw - 2px));width:min(100%,calc(100dvh - 296px),calc(100vw - 2px));min-width:220px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 330px),calc(100vw - 2px));width:min(100%,calc(100dvh - 330px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 352px),calc(100vw - 2px));width:min(100%,calc(100dvh - 352px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 410px),calc(100vw - 2px));width:min(100%,calc(100dvh - 410px),calc(100vw - 2px));min-width:200px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 282px));width:min(100vw,calc(100dvh - 282px));min-width:220px}" +
+          "html.ag-game-on " + R + "#ag-pane-snakes .bg-box:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 314px));width:min(100vw,calc(100dvh - 314px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 278px),calc(100vw - 2px));width:min(100%,calc(100dvh - 278px),calc(100vw - 2px));min-width:220px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw{width:min(100%,calc(100vh - 312px),calc(100vw - 2px));width:min(100%,calc(100dvh - 312px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 336px),calc(100vw - 2px));width:min(100%,calc(100dvh - 336px),calc(100vw - 2px));min-width:210px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw{width:min(100%,calc(100vh - 392px),calc(100vw - 2px));width:min(100%,calc(100dvh - 392px),calc(100vw - 2px));min-width:200px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 264px));width:min(100vw,calc(100dvh - 264px));min-width:220px}" +
+          "html.ag-game-on " + R + "#ag-pane-ludo .lx:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 296px));width:min(100vw,calc(100dvh - 296px));min-width:210px}" +
+          /* Focus mode: single bottom dock keeps full-width board on tall phones */
+          "html.ag-game-on #quiz-arena-root[data-as-ctray='focus'] #ag-pane-ludo .lx:has(.lx-focus-dock:not(.empty)) .lx-bw{width:min(100%,calc(100dvh - 294px),calc(100vw - 2px))}" +
+          "html.ag-game-on #quiz-arena-root[data-as-ctray='focus'] #ag-pane-ludo .lx:has(.lx-focus-dock:not(.empty)) .lx-bw.has-scroll{width:min(100vw,calc(100dvh - 278px))}" +
+          "html.ag-game-on #quiz-arena-root[data-as-ctray='focus'] #ag-pane-snakes .bg-box:has(.lx-focus-dock:not(.empty)) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100dvh - 312px),calc(100vw - 2px))}" +
+          "html.ag-game-on #quiz-arena-root[data-as-ctray='focus'][data-as-csize='large'] #ag-pane-ludo .lx:has(.lx-focus-dock:not(.empty)) .lx-bw{width:min(100%,calc(100dvh - 308px),calc(100vw - 2px))}" +
+          "html.ag-game-on #quiz-arena-root[data-as-ctray='focus'][data-as-csize='large'] #ag-pane-snakes .bg-box:has(.lx-focus-dock:not(.empty)) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100dvh - 326px),calc(100vw - 2px))}" +
+          /* 2-Row Grid: tighter height budget only when BOTH rows show cards */
+          "html.ag-game-on #quiz-arena-root[data-as-ctray='grid'] #ag-pane-ludo .lx:not(.lx-few):has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw{width:min(100%,calc(100dvh - 348px),calc(100vw - 2px))}" +
+          "html.ag-game-on #quiz-arena-root[data-as-ctray='grid'] #ag-pane-snakes .bg-box:not(.lx-few):has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100dvh - 366px),calc(100vw - 2px))}" +
         "}",
-        "#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd.live,#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd::after{animation:none!important}",
-        "@media (prefers-reduced-motion:reduce){" + R + ".lx-pfoot .lx-pcards .lx-pcd," + R + ".lx-pfoot .lx-pcards .lx-pcd::after," + R + ".lx-mshake," + R + ".lx-dw-hit{animation:none!important}}",
+        /* ===== v363 Full-Width Active Focus Dock + True Fan / 2-Row / Owned / Row + Normal/Large Sizing ===== */
+        R + ".lx-focus-dock{width:calc(100% - 8px);max-width:500px;margin:2px auto 0;padding:4px 7px 5px;border-radius:15px;background:rgba(10,15,32,.48);border:1.2px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 20px -10px rgba(0,0,0,.65);transition:border-color .22s,box-shadow .22s}",
+        "html.bright-mode " + R + ".lx-focus-dock{background:rgba(255,255,255,.64);border-color:rgba(15,23,42,.15);box-shadow:0 8px 18px -10px rgba(15,23,42,.22)}",
+        R + ".lx-focus-dock.is-turn{border-color:color-mix(in srgb,var(--fc,#fbbf24) 72%,rgba(255,255,255,.45));box-shadow:0 0 18px -6px var(--fc,#fbbf24),0 8px 20px -10px rgba(0,0,0,.65)}",
+        R + ".lx-focus-dock.idle-hand{opacity:.82}",
+        R + ".lx-fd-hd{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:3px;font-size:9.5px;font-weight:900;letter-spacing:.03em;color:#f8fafc;text-shadow:0 1px 2px rgba(0,0,0,.7)}",
+        "html.bright-mode " + R + ".lx-fd-hd{color:#0f172a;text-shadow:none}",
+        R + ".lx-fd-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--fc,#fbbf24);box-shadow:0 0 8px var(--fc,#fbbf24),inset 0 0 0 1.5px rgba(255,255,255,.7)}",
+        R + ".lx-fd-cnt{padding:1px 6px;border-radius:999px;background:rgba(251,191,36,.2);border:1px solid rgba(251,191,36,.5);color:#fef08a;font-size:8.5px;font-weight:900}",
+        "html.bright-mode " + R + ".lx-fd-cnt{background:rgba(245,158,11,.16);border-color:rgba(217,119,6,.45);color:#92400e}",
+        R + ".lx-cmini{display:inline-flex;align-items:center;gap:3px;padding:1.5px 6px;border-radius:999px;background:rgba(15,23,42,.74);border:1px solid rgba(253,224,71,.45);color:#fef08a;font-size:8.5px;font-weight:900;line-height:1.15;box-shadow:0 2px 6px rgba(0,0,0,.45)}",
+        "html.bright-mode " + R + ".lx-cmini{background:rgba(255,255,255,.86);border-color:rgba(217,119,6,.42);color:#92400e}",
+        /* Focus Dock full-width cards (overrides 4/5-card narrow shrink AND max-height:720px rule!) */
+        R + ".lx-focus-dock .lx-pcards{gap:6px!important;justify-content:center;flex-wrap:nowrap}",
+        R + ".lx-focus-dock .lx-pcards .lx-pcd," +
+        R + ".lx-focus-dock .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        R + ".lx-focus-dock .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 1 auto!important;width:auto!important;max-width:calc((100% - 24px) / 5)!important;height:clamp(64px,9.6dvh,88px)!important;max-height:88px!important;border-radius:10px!important}",
+        "#quiz-arena-root[data-as-csize='large'] .lx-focus-dock .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-csize='large'] .lx-focus-dock .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-csize='large'] .lx-focus-dock .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{height:clamp(74px,11.2dvh,102px)!important;max-height:102px!important;border-radius:11px!important}",
+        /* 2-player .lx-few Large boost */
+        "#quiz-arena-root[data-as-csize='large'] .lx-few .lx-pfoot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-csize='large'] .lx-few .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-csize='large'] .lx-few .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{height:clamp(72px,10.8dvh,98px)!important;max-height:98px!important;border-radius:11px!important}",
+        /* Mode 2: True Playing-Card Fan (proper specificity over :has(nth-child(4/5)) + angled overlap) */
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards{gap:0!important;padding:2px 4px}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 0 auto!important;width:auto!important;max-width:none!important;height:clamp(54px,8.2dvh,74px)!important;max-height:74px!important;margin-left:-11px;border-radius:9px!important;transform-origin:bottom center}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd:first-child{margin-left:0!important}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd:nth-child(1){transform:rotate(-5deg) translateY(2px)}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd:nth-child(2){transform:rotate(-2.5deg) translateY(.5px)}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd:nth-child(4){transform:rotate(2.5deg) translateY(.5px)}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd:nth-child(5){transform:rotate(5deg) translateY(2px)}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd.has{z-index:2}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd.on{z-index:4;transform:translateY(-4px) scale(1.06)}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-pfoot .lx-pcards .lx-pcd.live{z-index:5;transform:translateY(-4px) scale(1.07)}",
+        "#quiz-arena-root[data-as-ctray='fan'] .lx-few .lx-pfoot .lx-pcards .lx-pcd{height:clamp(66px,10dvh,90px)!important;max-height:90px!important;margin-left:-8px}",
+        "#quiz-arena-root[data-as-ctray='fan'][data-as-csize='large'] .lx-pfoot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='fan'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='fan'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{height:clamp(64px,9.6dvh,86px)!important;max-height:86px!important;margin-left:-14px}",
+        /* Mode 3: Compact 2-Row Grid (3 on top + 2 below per player — balanced to preserve board width) */
+        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards{flex-wrap:wrap!important;gap:2.5px 3.5px!important}",
+        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='grid'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 0 auto!important;width:auto!important;max-width:calc((100% - 7px) / 3)!important;height:clamp(44px,6.2dvh,58px)!important;max-height:58px!important;border-radius:8px!important}",
+        "#quiz-arena-root[data-as-ctray='grid'][data-as-csize='large'] .lx-pfoot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='grid'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='grid'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{height:clamp(50px,7.2dvh,66px)!important;max-height:66px!important}",
+        /* Mode 0 (NEW): Pop-Up Card Drawer — 100% full-width board + giant overlay cards */
+        R + ".lx-pfoot:has(.lx-drw-btn){align-items:center}",
+        R + ".lx-pfoot .lx-pstat:has(.lx-drw-btn){flex-wrap:wrap;gap:3px 4px;justify-content:center}",
+        R + ".lx-drw-btn{flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.32);background:rgba(15,23,42,.76);color:#e2e8f0!important;font-size:10px;font-weight:900;line-height:1.15;white-space:nowrap;cursor:pointer;box-shadow:0 3px 10px -3px rgba(0,0,0,.65);transition:transform .12s,box-shadow .2s,border-color .2s}",
+        R + ".lx-drw-btn:active{transform:scale(.92)}",
+        R + ".lx-drw-btn.idle{padding:2px 8px;font-size:9px;opacity:.82}",
+        R + ".lx-drw-btn.has{border-color:#fde047;background:linear-gradient(135deg,rgba(30,41,59,.92),rgba(15,23,42,.95));color:#fef08a!important;box-shadow:0 0 10px -2px rgba(251,191,36,.65)}",
+        R + ".lx-drw-btn.live{border-color:#fef08a;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff!important;box-shadow:0 0 14px -1px rgba(251,191,36,.92);animation:lxHot6 1.35s ease-in-out infinite}",
+        R + ".lx-drw-btn.armed{border-color:#86efac;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff!important;box-shadow:0 0 12px -1px rgba(74,222,128,.85)}",
+        R + ".lx-drw-btn.armed.live{border-color:#fef08a;box-shadow:0 0 14px -1px rgba(74,222,128,.95),0 0 10px -2px rgba(251,191,36,.85);animation:lxHot6 1.35s ease-in-out infinite}",
+        R + ".lx-drw-btn.lx-drw-pop{animation:lxDwHit .55s cubic-bezier(.2,1.5,.4,1)!important}",
+        "html.bright-mode " + R + ".lx-drw-btn:not(.live):not(.armed){background:rgba(255,255,255,.9);border-color:rgba(15,23,42,.22);color:#0f172a!important}",
+        "html.bright-mode " + R + ".lx-drw-btn.has:not(.live):not(.armed){background:#fef3c7;border-color:#d97706;color:#92400e!important}",
+        "#ag-card-drawer{position:fixed;inset:0;z-index:2147483515;display:flex;align-items:flex-end;justify-content:center;padding:12px 10px calc(env(safe-area-inset-bottom,0px) + 12px);background:rgba(2,6,23,.58);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:agFadeIn .16s ease-out}",
+        "#ag-card-drawer .ag-cd-sheet{width:100%;max-width:460px;border-radius:22px;padding:12px 12px 13px;color:#f8fafc;background:linear-gradient(165deg,rgba(30,27,75,.96),rgba(15,23,42,.97));border:1.8px solid color-mix(in srgb,var(--fc,#fbbf24) 70%,rgba(255,255,255,.4));box-shadow:0 22px 54px -12px rgba(0,0,0,.85),0 0 28px -8px var(--fc,#fbbf24);animation:lxPodRise .22s cubic-bezier(.2,1.25,.35,1)}",
+        "@keyframes lxCdTopIn{0%{opacity:0;transform:rotate(180deg) translateY(34px) scale(.86)}100%{opacity:1;transform:rotate(180deg)}}",
+        "#ag-card-drawer.lx-cd-top{align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 12px) 10px 12px}",
+        "#ag-card-drawer.lx-cd-top .ag-cd-sheet{transform:rotate(180deg);animation:lxCdTopIn .22s cubic-bezier(.2,1.25,.35,1)}",
+        "html.bright-mode #ag-card-drawer .ag-cd-sheet{color:#0f172a;background:linear-gradient(165deg,rgba(255,255,255,.97),rgba(241,245,249,.97));border-color:rgba(217,119,6,.55);box-shadow:0 22px 50px -14px rgba(15,23,42,.34)}",
+        "#ag-card-drawer .ag-cd-grab{display:flex;justify-content:center;padding:0 0 7px;cursor:grab}",
+        "#ag-card-drawer .ag-cd-grab i{display:block;width:38px;height:4px;border-radius:999px;background:rgba(255,255,255,.32)}",
+        "html.bright-mode #ag-card-drawer .ag-cd-grab i{background:rgba(15,23,42,.22)}",
+        "#ag-card-drawer .ag-cd-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}",
+        "#ag-card-drawer .ag-cd-hd b{flex:1;min-width:0;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        "#ag-card-drawer .ag-cd-tip{margin-top:9px;text-align:center;font-size:10.5px;font-weight:700;opacity:.76}",
+        /* Giant crisp cards inside the Pop-Up Drawer */
+        "#quiz-arena-root .lx-drw-foot{padding:4px 0!important}",
+        "#quiz-arena-root .lx-drw-foot .lx-pcards{gap:8px!important;flex-wrap:wrap!important;justify-content:center!important}",
+        "#quiz-arena-root .lx-drw-foot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root .lx-drw-foot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root .lx-drw-foot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 0 auto!important;width:min(88px,calc((100% - 16px) / 3),11dvh)!important;max-width:calc((100% - 16px) / 3)!important;height:auto!important;max-height:118px!important;margin-left:0!important;transform:none!important;border-radius:12px!important}",
+        "#quiz-arena-root[data-as-csize='large'] .lx-drw-foot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-csize='large'] .lx-drw-foot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-csize='large'] .lx-drw-foot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{width:min(100px,calc((100% - 16px) / 3),12.5dvh)!important;max-width:calc((100% - 16px) / 3)!important;height:auto!important;max-height:134px!important;border-radius:13px!important}",
+        "#quiz-arena-root .lx-drw-foot .lx-pcards .lx-pcd.live{transform:translateY(-3px) scale(1.04)!important}",
+        "#quiz-arena-root .lx-drw-foot .lx-pcards .lx-pcd:active:not(:disabled):not(.dis){transform:scale(.94)!important}",
+        /* Mode 4: Owned Only (hides x0 cards so held cards grow big in each corner) */
+        "#quiz-arena-root[data-as-ctray='owned'] .lx-pfoot .lx-pcards .lx-pcd.zero:not(.on){display:none!important}",
+        "#quiz-arena-root[data-as-ctray='owned'] .lx-pfoot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='owned'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='owned'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{flex:0 1 auto!important;width:auto!important;max-width:62px!important;height:clamp(60px,9dvh,82px)!important;max-height:82px!important;border-radius:10px!important}",
+        "#quiz-arena-root[data-as-ctray='owned'][data-as-csize='large'] .lx-pfoot .lx-pcards .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='owned'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='owned'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{max-width:72px!important;height:clamp(68px,10.4dvh,94px)!important;max-height:94px!important}",
+        /* Mode 5: Row Large boost */
+        "#quiz-arena-root[data-as-ctray='row'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd," +
+        "#quiz-arena-root[data-as-ctray='row'][data-as-csize='large'] .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd{max-width:52px;max-height:clamp(56px,8.4dvh,72px)}",
+        /* Active-turn gentle lift for non-fan per-corner modes */
+        "#quiz-arena-root:not([data-as-ctray='fan']) .lx-cell:has(.lx-pc.turn) .lx-pfoot .lx-pcards .lx-pcd{transform:scale(1.05);transform-origin:center center}",
+        "#quiz-arena-root:not([data-as-ctray='fan']) .lx-cell:has(.lx-pc.turn) .lx-pfoot .lx-pcards .lx-pcd.live{transform:translateY(-2.5px) scale(1.09);z-index:5}",
+        "#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd.live,#quiz-arena-root[data-ag-eco='1'] .lx-pfoot .lx-pcards .lx-pcd::after,#quiz-arena-root[data-ag-eco='1'] .lx-drw-btn.live,#quiz-arena-root[data-ag-eco='1'] .lx-drw-btn.lx-drw-pop{animation:none!important}",
+        "@media (prefers-reduced-motion:reduce){" + R + ".lx-pfoot .lx-pcards .lx-pcd," + R + ".lx-pfoot .lx-pcards .lx-pcd::after," + R + ".lx-drw-btn.live," + R + ".lx-drw-btn.lx-drw-pop," + R + ".lx-mshake," + R + ".lx-dw-hit{animation:none!important}}",
         "@keyframes lxPcd{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}",
         R + ".lx-util{flex-wrap:nowrap;padding:4px 8px;gap:6px}",
         "@media(max-width:430px){" + R + ".lx-util{padding:3px 5px;gap:4px}" + R + ".lx-uemos{gap:2.5px}" + R + ".lx-uemo{width:24px;height:24px;font-size:13px;border-radius:7px}" + R + ".lx-qchat{height:24px;padding:0 5px;font-size:9.5px;border-radius:7px}" + R + ".lx-qtools{gap:2.5px}" + R + ".lx-qbtn{height:24px;min-width:24px;padding:0 4px;font-size:10px;border-radius:7px}}",

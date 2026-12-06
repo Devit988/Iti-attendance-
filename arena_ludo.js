@@ -21,7 +21,7 @@
   var loadSeatPieces = C.loadSeatPieces, lookEnd = C.lookEnd, ls = C.ls, lsSet = C.lsSet;
   var makeBracket = C.makeBracket, makeNudger = C.makeNudger, makeTurnTimer = C.makeTurnTimer, microShakeEl = C.microShakeEl;
   var mixUniqueAvatars = C.mixUniqueAvatars, mixUniquePieces = C.mixUniquePieces, nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML;
-  var openQuickChatDrawer = C.openQuickChatDrawer, closeQuickChatDrawer = C.closeQuickChatDrawer, triggerHurryFx = C.triggerHurryFx;
+  var openQuickChatDrawer = C.openQuickChatDrawer, closeQuickChatDrawer = C.closeQuickChatDrawer, openCardDrawer = C.openCardDrawer, closeCardDrawer = C.closeCardDrawer, triggerHurryFx = C.triggerHurryFx;
   var normTurnSec = C.normTurnSec, turnClockMs = C.turnClockMs, turnClockTag = C.turnClockTag;
   var normRoomTitle = C.normRoomTitle, savedRoomTitle = C.savedRoomTitle, saveRoomTitle = C.saveRoomTitle;
   var getEquippedBadge = C.getEquippedBadge, badgeLabelOf = C.badgeLabelOf, badgePillHTML = C.badgePillHTML, showBadgeModal = C.showBadgeModal;
@@ -2687,7 +2687,7 @@ function ldTriggerCardCast(k, pl, tgtPl) {
   var sx = size * cc[0], sy = size * cc[1], dx = sx, dy = sy < size * 0.5 ? (0.04 * size - padY) : (size * 0.96 + padY), isTop = sy < size * 0.5;
   try {
     var cvRect = cv && cv.getBoundingClientRect();
-    var btnEl = pIdx >= 0 ? q('#ld-pfoot-' + pIdx + ' .lx-pcd[data-k="' + k + '"]', host) : null;
+    var btnEl = (ldUseFocusDock() ? q('#ld-focus-dock .lx-pcd[data-k="' + k + '"]', host) : null) || (pIdx >= 0 ? (q('#ld-pfoot-' + pIdx + ' .lx-pcd[data-k="' + k + '"]', host) || q('#ld-pfoot-' + pIdx + ' .lx-drw-btn', host)) : null);
     var cardEl = btnEl || (pIdx >= 0 ? q("#ld-chip-" + pIdx, host) : null);
     var sideMode = "";
     if (cardEl && cvRect && cvRect.width > 10) {
@@ -2787,13 +2787,14 @@ function ldShowFreezePicker(pIdx, rivalIdxs) {
     }).join("") +
     '<button type="button" class="lx-nb-b keep" data-ld="freezepick" data-k="cancel">Cancel</button></div>';
   wrap.appendChild(el);
+  updateHUD();
   playSfx("tap");
 }
 function ldResolveFreeze(choice) {
   if (!st || st.paused || !st.pendingFreeze) return;
   var pf = st.pendingFreeze; st.pendingFreeze = null;
   var old = host && q(".lx-nudge-bar", host); if (old) old.remove();
-  if (choice === "cancel") { playSfx("click"); return; }
+  if (choice === "cancel") { updateHUD(); playSfx("click"); return; }
   var ti = +choice;
   if (pf.targets.indexOf(ti) >= 0) useCard("freeze", st.players[pf.by], false, ti);
 }
@@ -2859,7 +2860,7 @@ function useCard(k, pl, deferHud, targetIdx) {
   }
   ldSaveGame();
   if (!deferHud) updateHUD();
-  if (!pl.bot && pIdx >= 0) cardCastDomFx(host, "ld-pfoot-" + pIdx, k);
+  if (!pl.bot && pIdx >= 0) cardCastDomFx(host, ldUseFocusDock() ? "ld-focus-dock" : ("ld-pfoot-" + pIdx), k);
   kickLoop(); return true;
 }
 function botCards(pl) {
@@ -3010,29 +3011,118 @@ function ldPlayerFootHTML(idx) {
   }
   var cardsH = "";
   if (ldCardsOn() && !p.bot && !p.done && !p.left && !fogHid && (!rm || idx === meIdx)) {
-    var c = p.cards || { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 };
-    var live = idx === st.turn && !st.busy && !st.paused && !st.awaitMove && !st.winner && !st.pendingNudge && !st.pendingFreeze && (!rm || canActNow());
-    var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed, spOn = idx === st.turn && !!st.sprintArmed;
-    var hasOnBoard = p.tokens.some(function (v) { return v >= 0 && v < 56; });
-    var hasRivalFrz = ldFreezeRivals(p).length > 0;
-    var chip = function (k, ic, tag, n, on, tip, rawN, blockWhy) {
-      var act = n > 0 && live && !on, dispN = rawN != null ? rawN : n;
-      var waitMsg = (idx === st.turn && st.awaitMove) ? "Move a glowing piece first" : (st.paused ? "Resume match first" : "Wait for your roll");
-      var hint = on ? ("✓ " + tag + " already active") : (dispN < 1 ? (tip + " · Earn via Capture or Home") : (blockWhy ? blockWhy : (!live ? (waitMsg + " · " + tip) : tip)));
-      return '<button type="button" data-ld="card" data-k="' + k + '" data-p="' + idx + '" data-tip="' + esc(hint) + '" title="' + esc(hint) + '"' + (act ? "" : ' aria-disabled="true"') + ' class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (dispN > 0 && !on ? " has dis" : " dis")) + (dispN < 1 && !on ? " zero" : "") + '"><span class="lx-pcb">' + (on ? "✓" : "×" + dispN) + '</span>' + ic + '<b>' + tag + '</b></button>';
-    };
-    var gBlk = (idx === st.turn && (st.sixes || 0) >= 2) ? "⚠️ Double Six — 3rd 6 burns turn!" : (idx === st.turn && spOn ? "⚡ Can't stack Lucky 6 with 2× Sprint" : "");
-    var fBlk = !hasRivalFrz ? "❄️ No rival available to freeze right now" : "";
-    var spBlk = !hasOnBoard ? "⚡ Deploy a piece first to use 2× Sprint" : (gOn ? "⚡ Can't stack 2× Sprint with Lucky 6" : "");
-    cardsH = '<div class="lx-pcards">' +
-      chip("gold", pcIco("pc_gold", "✨"), "6", gBlk && !gOn ? 0 : (c.gold | 0), gOn, "✨ Lucky 6: next roll is a 6", c.gold | 0, gBlk) +
-      chip("shield", pcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "🛡️ Shield: blocks captures until your next turn") +
-      chip("nudge", pcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "🧲 ±1 Nudge: shift your roll by +1 or -1") +
-      chip("freeze", pcIco("pc_freeze", "❄️"), "FREEZE", hasRivalFrz ? (c.freeze | 0) : 0, false, "❄️ Freeze: skip a chosen rival's next turn", c.freeze | 0, fBlk) +
-      chip("sprint", pcIco("pc_sprint", "⚡"), "2×", (hasOnBoard && !gOn) ? (c.sprint | 0) : 0, spOn, "⚡ 2× Sprint: double your next non-6 roll", c.sprint | 0, spBlk) +
-      '</div>';
+    if (ldUseDrawer()) {
+      statH += ldDrawerBtnHTML(idx);
+    } else if (ldUseFocusDock()) {
+      if (idx !== ldFocusPlayerIdx()) {
+        var mcL = ldMiniCardsHTML(p);
+        if (mcL) statH += mcL;
+      }
+    } else {
+      cardsH = ldCardsMarkup(idx, false);
+    }
   }
   return (statH ? '<div class="lx-pstat">' + statH + '</div>' : '') + cardsH;
+}
+function ldCardTrayMode() {
+  return (C.root && C.root.getAttribute("data-as-ctray")) || "drawer";
+}
+function ldUseDrawer() {
+  if (!st || st.winner || !ldCardsOn()) return false;
+  return ldCardTrayMode() === "drawer";
+}
+function ldUseFocusDock() {
+  if (!st || st.winner || !ldCardsOn() || st.players.length < 3) return false;
+  return ldCardTrayMode() === "focus";
+}
+function ldOpenCardDrawer(dpi, flipD) {
+  if (!st || st.paused || st.winner || !ldCardsOn()) return;
+  var dPl = st.players[dpi]; if (!dPl || dPl.bot || dPl.done || dPl.left || isFogHidden(dpi)) return;
+  var dc = dPl.cards || {};
+  var dTot = (dc.gold | 0) + (dc.shield | 0) + (dc.nudge | 0) + (dc.freeze | 0) + (dc.sprint | 0);
+  var canC = dpi === st.turn && canActNow() && !st.paused && !st.busy && !st.awaitMove && !st.pendingNudge && !st.pendingFreeze;
+  openCardDrawer({
+    name: dPl.name, color: dPl.color, total: dTot, canCast: canC, flip180: !!flipD,
+    cardsHTML: ldCardsMarkup(dpi, true),
+    onUse: function (ck) { return (dpi === st.turn && canActNow()) ? useCard(ck) : false; }
+  });
+}
+function ldDrawerBtnHTML(idx) {
+  var p = st && st.players[idx]; if (!p) return "";
+  var c = p.cards || {}, tot = (c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.freeze | 0) + (c.sprint | 0);
+  var isTurn = idx === st.turn && !st.winner;
+  var live = isTurn && !st.busy && !st.paused && !st.awaitMove && !st.pendingNudge && !st.pendingFreeze && (!rm || canActNow());
+  var gOn = isTurn && !!st.force, sOn = p.shield > 0, nOn = isTurn && !!st.nudgeArmed, spOn = isTurn && !!st.sprintArmed;
+  var hasOnBoard = p.tokens.some(function (v) { return v >= 0 && v < 56; });
+  var canPlayAny = ((c.gold | 0) > 0 && !gOn && !spOn && (st.sixes || 0) < 2) ||
+    ((c.shield | 0) > 0 && !sOn) ||
+    ((c.nudge | 0) > 0 && !nOn) ||
+    ((c.freeze | 0) > 0 && ldFreezeRivals(p).length > 0) ||
+    ((c.sprint | 0) > 0 && !spOn && !gOn && hasOnBoard);
+  var armed = gOn ? "✨6" : (sOn ? "🛡️ON" : (nOn ? "🧲±1" : (spOn ? "⚡2×" : "")));
+  var idleCls = (!isTurn && st.players.length >= 3) ? " idle" : "";
+  var lbl = idleCls ? ("🎴 " + (tot > 0 ? ("×" + tot) : "0")) : ("🎴 " + (tot > 0 ? ("Cards ×" + tot) : "Cards"));
+  return '<button type="button" class="lx-drw-btn' + idleCls + (tot > 0 ? ' has' : '') + (live && canPlayAny ? ' live' : '') + (armed ? ' armed' : '') + '" data-ld="card_drawer" data-p="' + idx + '" title="Open Power Cards Drawer">' + lbl + (armed ? (' · ' + armed) : '') + '</button>';
+}
+function ldFocusPlayerIdx() {
+  if (!st || st.winner || !ldCardsOn()) return -1;
+  var meIdx = ldHumanIdx();
+  if (rm) return (meIdx >= 0 && st.players[meIdx] && !st.players[meIdx].done && !st.players[meIdx].left && !isFogHidden(meIdx)) ? meIdx : -1;
+  var singleH = ldSingleHumanIdx();
+  if (singleH >= 0) return (!st.players[singleH].done && !st.players[singleH].left && !isFogHidden(singleH)) ? singleH : -1;
+  var curP = st.players[st.turn];
+  if (curP && !curP.bot && !curP.done && !curP.left && !isFogHidden(st.turn)) return st.turn;
+  for (var k = 1; k < st.players.length; k++) {
+    var ni = (st.turn + k) % st.players.length, np = st.players[ni];
+    if (np && !np.bot && !np.done && !np.left && !isFogHidden(ni)) return ni;
+  }
+  return -1;
+}
+function ldMiniCardsHTML(p) {
+  var c = p && p.cards; if (!c) return "";
+  var bits = [];
+  if (c.gold > 0) bits.push("✨" + c.gold);
+  if (c.shield > 0) bits.push("🛡️" + c.shield);
+  if (c.nudge > 0) bits.push("🧲" + c.nudge);
+  if (c.freeze > 0) bits.push("❄️" + c.freeze);
+  if (c.sprint > 0) bits.push("⚡" + c.sprint);
+  return bits.length ? '<span class="lx-cmini" title="Owned power cards (expands on their turn)">' + bits.slice(0, 3).join(" ") + '</span>' : '';
+}
+function ldCardsMarkup(idx, forFocus) {
+  var p = st && st.players[idx]; if (!p) return "";
+  var c = p.cards || { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 };
+  var live = idx === st.turn && !st.busy && !st.paused && !st.awaitMove && !st.winner && !st.pendingNudge && !st.pendingFreeze && (!rm || canActNow());
+  var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed, spOn = idx === st.turn && !!st.sprintArmed;
+  var hasOnBoard = p.tokens.some(function (v) { return v >= 0 && v < 56; });
+  var hasRivalFrz = ldFreezeRivals(p).length > 0;
+  var chip = function (k, ic, tag, n, on, tip, rawN, blockWhy) {
+    var act = n > 0 && live && !on, dispN = rawN != null ? rawN : n;
+    var waitMsg = (idx === st.turn && st.awaitMove) ? "Move a glowing piece first" : (st.paused ? "Resume match first" : "Wait for your roll");
+    var hint = on ? ("✓ " + tag + " already active") : (dispN < 1 ? (tip + " · Earn via Capture or Home") : (blockWhy ? blockWhy : (!live ? (waitMsg + " · " + tip) : tip)));
+    return '<button type="button" data-ld="card" data-k="' + k + '" data-p="' + idx + '" data-tip="' + esc(hint) + '" title="' + esc(hint) + '"' + (act ? "" : ' aria-disabled="true"') + ' class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (dispN > 0 && !on ? " has dis" : " dis")) + (dispN < 1 && !on ? " zero" : "") + '"><span class="lx-pcb">' + (on ? "✓" : "×" + dispN) + '</span>' + ic + '<b>' + tag + '</b></button>';
+  };
+  var gBlk = (idx === st.turn && (st.sixes || 0) >= 2) ? "⚠️ Double Six — 3rd 6 burns turn!" : (idx === st.turn && spOn ? "⚡ Can't stack Lucky 6 with 2× Sprint" : "");
+  var fBlk = !hasRivalFrz ? "❄️ No rival available to freeze right now" : "";
+  var spBlk = !hasOnBoard ? "⚡ Deploy a piece first to use 2× Sprint" : (gOn ? "⚡ Can't stack 2× Sprint with Lucky 6" : "");
+  var out = '<div class="lx-pcards">' +
+    chip("gold", pcIco("pc_gold", "✨"), "6", gBlk && !gOn ? 0 : (c.gold | 0), gOn, "✨ Lucky 6: next roll is a 6", c.gold | 0, gBlk) +
+    chip("shield", pcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "🛡️ Shield: blocks captures until your next turn") +
+    chip("nudge", pcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "🧲 ±1 Nudge: shift your roll by +1 or -1") +
+    chip("freeze", pcIco("pc_freeze", "❄️"), "FREEZE", hasRivalFrz ? (c.freeze | 0) : 0, false, "❄️ Freeze: skip a chosen rival's next turn", c.freeze | 0, fBlk) +
+    chip("sprint", pcIco("pc_sprint", "⚡"), "2×", (hasOnBoard && !gOn) ? (c.sprint | 0) : 0, spOn, "⚡ 2× Sprint: double your next non-6 roll", c.sprint | 0, spBlk) +
+    '</div>';
+  var totCardsL = (c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.freeze | 0) + (c.sprint | 0);
+  if (!forFocus && C.root && C.root.getAttribute("data-as-ctray") === "owned" && totCardsL === 0 && !gOn && !sOn && !nOn && !spOn) {
+    return '<span class="lx-buff" title="No power cards yet · Switch tray in Arena Studio">🎴 ×0</span>';
+  }
+  return out;
+}
+function ldFocusDockHTML(idx) {
+  var p = st && st.players[idx]; if (!p) return "";
+  var c = p.cards || {}, tot = (c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.freeze | 0) + (c.sprint | 0);
+  var hd = '<div class="lx-fd-hd"><span class="lx-fd-dot"></span><span>' + esc(p.name) + '&#39;s Power Cards</span>' +
+    (tot > 0 ? '<span class="lx-fd-cnt">🎴 ' + tot + ' held</span>' : '') + '</div>';
+  return hd + ldCardsMarkup(idx, true);
 }
 
 /* ---- v3.4 animations: themed ambient motion, shield bubbles, golden aura, danger rings, shortcuts ---- */
@@ -3144,6 +3234,7 @@ function bindKeys() {
   if (keysBound) return; keysBound = true;
   document.addEventListener("keydown", function (e) {
     if (!st || view !== "game" || !host || !host.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.getElementById("ag-card-drawer")) { if (e.code === "Escape" || e.code === "KeyC") { e.preventDefault(); closeCardDrawer(); } return; }
     if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer")) return;
     var tg = (e.target && e.target.tagName) || ""; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "BUTTON") return;
     if (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) { if (e.code === "Escape") { e.preventDefault(); toggleInGameStudio(); } return; }
@@ -3151,6 +3242,15 @@ function bindKeys() {
     if ((e.code === "KeyP" || e.code === "Escape") && !rm && !st.winner) { e.preventDefault(); ldSetPaused(!st.paused); return; }
     if (st.paused) return;
     if (e.code === "Space" && canActNow() && !st.busy && !st.awaitMove && !st.pendingNudge && !st.pendingFreeze) { e.preventDefault(); rollDice(); }
+    else if (e.code === "KeyC" && ldCardsOn() && !st.winner) {
+      var ciL = rm ? ldHumanIdx() : (ldSingleHumanIdx() >= 0 ? ldSingleHumanIdx() : st.turn);
+      var cpL = st.players[ciL];
+      if (cpL && !cpL.bot && !cpL.done && !cpL.left && !isFogHidden(ciL)) {
+        e.preventDefault();
+        var chipElL = host && q("#ld-chip-" + ciL, host);
+        ldOpenCardDrawer(ciL, !!(st.faceToFace && chipElL && chipElL.closest && chipElL.closest(".lx-tcell")));
+      }
+    }
     else if (e.code === "KeyG" && canActNow()) useCard("gold");
     else if (e.code === "KeyS" && canActNow()) useCard("shield");
     else if (e.code === "KeyN" && canActNow()) useCard("nudge");
@@ -3451,7 +3551,7 @@ function preview(c, cw, t) {
     var ldTimer = makeTurnTimer({
       getCard: function (i) { return host ? q("#ld-chip-" + i, host) : null; },
       isPaused: function () {
-        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer"))) return true;
+        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer") || document.getElementById("ag-card-drawer"))) return true;
         return !st || st.busy || !!st.winner || !!st.finPanel || !!st.pendingNudge || (!rm && !!st.pendingFreeze);
       },
       onWarn: function () { playSfx("tick"); vibrate("tap"); },
@@ -3659,7 +3759,7 @@ function preview(c, cw, t) {
       var wrap = host && q(".lx-bw", host);
       var old = wrap && wrap.querySelector(".lx-paused");
       if (st.paused) {
-        clearTimeout(botT); clearTimeout(ldPilotT); ldTimer.stop(); ldNudge(-1);
+        closeCardDrawer(); clearTimeout(botT); clearTimeout(ldPilotT); ldTimer.stop(); ldNudge(-1);
         if (wrap && !old) wrap.insertAdjacentHTML("beforeend", pauseOverlayHTML("ld"));
       } else {
         if (old) old.remove();
@@ -3744,7 +3844,7 @@ function preview(c, cw, t) {
     }
     function leaveOnline() {
       if (!rm) return;
-      closeQuickChatDrawer();
+      closeQuickChatDrawer(); closeCardDrawer();
       clearOnlineRoom("ludo");
       var r = rm, prevSt = st; rm = null; lookEnd(); st = null; gen++; hiddenAnims = []; ldTimer.stop(); clearTimeout(ldPilotT); ldPilotKey = "";
       clearTimeout(r.wd); clearTimeout(r.syncT); clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearTimeout(ldNudgeT); ldNudgeT = 0;
@@ -4292,6 +4392,8 @@ function preview(c, cw, t) {
     var ldNudge = makeNudger(function (i) { return q("#ld-dw-" + i, host); });
     function updateHUD() { try { paintRace(); } catch (e) { }
       if (!st || !host) return;
+      if (st.winner || (st._drwTurn != null && st._drwTurn !== st.turn)) closeCardDrawer();
+      st._drwTurn = st.turn;
       var pl = st.players[st.turn], can = canActNow(), rdy = can && !st.busy && !st.awaitMove && !st.winner;
       if (st.finPanel && !q(".lx-fin", host)) ldFinShow();
       ldNudge(rdy && !st.paused && !rm ? st.turn : -1);
@@ -4338,6 +4440,25 @@ function preview(c, cw, t) {
           ft.classList.toggle("lx-idle-tray", !!(ldIsLocal() && st.players.length >= 3 && !st.winner && idx !== st.turn));
         }
       });
+      var fdL = q("#ld-focus-dock", host);
+      if (fdL) {
+        var fIdxL = ldUseFocusDock() ? ldFocusPlayerIdx() : -1;
+        if (fIdxL >= 0 && st.players[fIdxL]) {
+          var fpL = st.players[fIdxL], fdhL = ldFocusDockHTML(fIdxL);
+          fdL.style.setProperty("--fc", fpL.color);
+          if (fdL._fi !== fIdxL) { fdL._fi = fIdxL; fdL._cn = null; }
+          if (fdL.getAttribute("data-h") !== fdhL) { fdL.setAttribute("data-h", fdhL); fdL.innerHTML = fdhL; }
+          cardGainFx(fdL, fpL.cards);
+          fdL.classList.remove("empty");
+          fdL.classList.toggle("is-turn", fIdxL === st.turn && !st.winner);
+          fdL.classList.toggle("idle-hand", fIdxL !== st.turn && !st.winner);
+        } else {
+          if (fdL.getAttribute("data-h") !== "") { fdL.setAttribute("data-h", ""); fdL.innerHTML = ""; }
+          fdL._fi = -1; fdL._cn = null;
+          fdL.classList.add("empty");
+          fdL.classList.remove("is-turn", "idle-hand");
+        }
+      }
       var die = dieEl(st.turn), dw = dwEl(st.turn), isGold = !!(st.force && rdy), isHot = !!(st.sixes === 2 && rdy);
       if (perDie) {
         st.players.forEach(function (p, i) {
@@ -4677,6 +4798,7 @@ function preview(c, cw, t) {
       h += '<div class="lx-row lx-rt lx-enter" style="animation-delay:.04s">' + ldCell((0 - rq0 + 4) % 4, true) + ldCell((1 - rq0 + 4) % 4, true) + '</div>';
       h += '<div class="lx-bw"><canvas id="ld-canvas" class="lx-cv"></canvas><div id="ld-toast" class="lx-toast"></div></div>';
       h += '<div class="lx-row lx-rb lx-enter" style="animation-delay:.12s">' + ldCell((3 - rq0 + 4) % 4) + ldCell((2 - rq0 + 4) % 4) + '</div>';
+      h += '<div id="ld-focus-dock" class="lx-pfoot lx-focus-dock empty"></div>';
       h += raceHTML();
       h += '</div>';
       host.innerHTML = h; icons();
@@ -4804,7 +4926,7 @@ function preview(c, cw, t) {
       if (!host) return;
       if (view !== "setup") host.classList.remove("ag-no-enter");
       setPlaying(view === "game" && !!st, ldExitToSetup);
-      if (view !== "game") { closeQuickChatDrawer(); if (raf) { window.cancelAnimationFrame(raf); raf = 0; } if (ldRo) { try { ldRo.disconnect(); } catch (e) { } ldRo = null; } }
+      if (view !== "game") { closeQuickChatDrawer(); closeCardDrawer(); if (raf) { window.cancelAnimationFrame(raf); raf = 0; } if (ldRo) { try { ldRo.disconnect(); } catch (e) { } ldRo = null; } }
       if (view === "lobby" && rm) renderLobby();
       else if (view === "bracket" && ldBr) renderBracket();
       else if (view === "game" && st) renderGame();
@@ -5077,6 +5199,9 @@ function preview(c, cw, t) {
           else if (a === "rules") { api.showRules("ludo"); }
           else if (a === "fincont") { playSfx("click"); ldFinContinue(); }
           else if (a === "finend") { playSfx("click"); ldFinEnd(); }
+          else if (a === "card_drawer" && st) {
+            ldOpenCardDrawer(+(b.getAttribute("data-p") || st.turn), !!(st.faceToFace && b.closest && b.closest(".lx-tcell")));
+          }
           else if (a === "card") {
             if (b.getAttribute("aria-disabled") === "true" || b.classList.contains("dis")) {
               var tipT = b.getAttribute("data-tip"); if (tipT) showHintPill(tipT, 2200);
@@ -5216,11 +5341,12 @@ function preview(c, cw, t) {
           if ((key === "eco" || key === "all") && cv && view === "game") { offKey = ""; resizeBoard(); }
           if (key === "badge" && view === "setup") { renderSetup(); }
           if (key === "turnSec" && view === "setup" && cfg.mode === "online") { renderSetup(); }
-          if (key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "turnSec" || key === "all") {
+          if (key === "cardTray" || key === "powerCards" || key === "open" || key === "perGameTab") closeCardDrawer();
+          if (key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "cardTray" || key === "cardSize" || key === "perGameTab" || key === "turnSec" || key === "all") {
             syncAutoBtn(q("#ld-auto-btn", host), ldIsLocal(), !!(st && st.afkPilot));
             if (st && view === "game") updateHUD();
           }
-          if (view === "game" && (key === "board" || key === "frameArt" || key === "watermark" || key === "density" || key === "perGameTab" || key === "all")) {
+          if (view === "game" && (key === "board" || key === "frameArt" || key === "watermark" || key === "density" || key === "cardTray" || key === "cardSize" || key === "perGameTab" || key === "all")) {
             offKey = ""; resizeBoard();
           } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "center" || key === "pieceArt" || key === "centerArt" || key === "diceArt" || key === "hints" || key === "theme")) {
             offKey = ""; drawFrame();

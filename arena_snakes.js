@@ -22,7 +22,7 @@
   var ls = C.ls, lsSet = C.lsSet, makeBracket = C.makeBracket, makeNudger = C.makeNudger;
   var makeTurnTimer = C.makeTurnTimer, microShakeEl = C.microShakeEl, mixUniqueAvatars = C.mixUniqueAvatars, mixUniquePieces = C.mixUniquePieces;
   var nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML, paintAvatarPickers = C.paintAvatarPickers, paintPiecePickers = C.paintPiecePickers;
-  var openQuickChatDrawer = C.openQuickChatDrawer, closeQuickChatDrawer = C.closeQuickChatDrawer, triggerHurryFx = C.triggerHurryFx;
+  var openQuickChatDrawer = C.openQuickChatDrawer, closeQuickChatDrawer = C.closeQuickChatDrawer, openCardDrawer = C.openCardDrawer, closeCardDrawer = C.closeCardDrawer, triggerHurryFx = C.triggerHurryFx;
   var normTurnSec = C.normTurnSec, turnClockMs = C.turnClockMs, turnClockTag = C.turnClockTag;
   var normRoomTitle = C.normRoomTitle, savedRoomTitle = C.savedRoomTitle, saveRoomTitle = C.saveRoomTitle;
   var getEquippedBadge = C.getEquippedBadge, badgeLabelOf = C.badgeLabelOf, badgePillHTML = C.badgePillHTML, showBadgeModal = C.showBadgeModal;
@@ -2813,7 +2813,7 @@
     var slTimer = makeTurnTimer({
       getCard: function (i) { return host ? q("#sl-chip-" + i, host) : null; },
       isPaused: function () {
-        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer"))) return true;
+        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer") || document.getElementById("ag-card-drawer"))) return true;
         return !st || st.busy || !!st.winner || !!st.finPanel || !!st.pendingNudge || !!st.awaitTok || !!st.pendingSwap;
       },
       onWarn: function () { playSfx("tick"); vibrate("tap"); },
@@ -3325,7 +3325,7 @@
       var sx = size * 0.5, sy = sh0 * 1.04, dx = sx, dy = sh0 * 0.96, isTop = false;
       try {
         var cvRect = cv && cv.getBoundingClientRect();
-        var btnEl = pIdx >= 0 ? q('#sl-pfoot-' + pIdx + ' .lx-pcd[data-k="' + k + '"]', host) : null;
+        var btnEl = (slUseFocusDock() ? q('#sl-focus-dock .lx-pcd[data-k="' + k + '"]', host) : null) || (pIdx >= 0 ? (q('#sl-pfoot-' + pIdx + ' .lx-pcd[data-k="' + k + '"]', host) || q('#sl-pfoot-' + pIdx + ' .lx-drw-btn', host)) : null);
         var cardEl = btnEl || (pIdx >= 0 ? q("#sl-chip-" + pIdx, host) : null);
         var sideMode = "";
         if (cardEl && cvRect && cvRect.width > 10) {
@@ -3452,7 +3452,7 @@
         }, 2, "card");
       }
       slSaveGame(); updateHUD();
-      if (!pl.bot && pIdx >= 0) cardCastDomFx(host, "sl-pfoot-" + pIdx, k);
+      if (!pl.bot && pIdx >= 0) cardCastDomFx(host, slUseFocusDock() ? "sl-focus-dock" : ("sl-pfoot-" + pIdx), k);
       kickLoop();
       return true;
     }
@@ -3616,23 +3616,122 @@
       }
       var cardsH = "";
       if (slCardsOn() && !p.bot && !p.done && !p.left && (!rm || idx === meIdx)) {
-        var c = p.cards || { gold: 0, shield: 0, nudge: 0, flute: 0, trap: 0 };
-        var live = idx === st.turn && !st.busy && !st.paused && !st.winner && !st.pendingNudge && !st.pendingSwap && (!rm || canRollNow());
-        var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed, fOn = p.flute > 0;
-        var chip = function (k, ic, tag, n, on, tip) {
-          var act = n > 0 && live && !on;
-          var hint = on ? ("✓ " + tag + " already active") : (n < 1 ? (tip + " · Earn via Ladders, Crates or Coins") : (!live ? ("Wait for your roll · " + tip) : tip));
-          return '<button type="button" data-sl="card" data-k="' + k + '" data-p="' + idx + '" data-tip="' + esc(hint) + '" title="' + esc(hint) + '"' + (act ? "" : ' aria-disabled="true"') + ' class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (n > 0 && !on ? " has dis" : " dis")) + (n < 1 && !on ? " zero" : "") + '"><span class="lx-pcb">' + (on ? "✓" : "×" + n) + '</span>' + ic + '<b>' + tag + '</b></button>';
-        };
-        cardsH = '<div class="lx-pcards">' +
-          chip("gold", slPcIco("pc_gold", "✨"), "6", c.gold | 0, gOn, "✨ Lucky 6: next roll is a 6") +
-          chip("shield", slPcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "🛡️ Snake Shield: blocks your next snake bite") +
-          chip("nudge", slPcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "🧲 ±1 Nudge: shift your roll by +1 or -1") +
-          ((c.flute | 0) > 0 || fOn ? chip("flute", '<span class="lx-pemo">🪈</span>', "FLUTE", c.flute | 0, fOn, "🪈 Snake Flute: ride UP a snake from tail to head!") : '') +
-          ((c.trap | 0) > 0 ? chip("trap", '<span class="lx-pemo">🟤</span>', "TRAP", c.trap | 0, false, "🟤 Mud Trap: drop a 2-turn trap behind you") : '') +
-          '</div>';
+        if (slUseDrawer()) {
+          statH += slDrawerBtnHTML(idx);
+        } else if (slUseFocusDock()) {
+          if (idx !== slFocusPlayerIdx()) {
+            var mcS = slMiniCardsHTML(p);
+            if (mcS) statH += mcS;
+          }
+        } else {
+          cardsH = slCardsMarkup(idx, false);
+        }
       }
       return (statH ? '<div class="lx-pstat">' + statH + '</div>' : '') + cardsH;
+    }
+    function slCardTrayMode() {
+      return (C.root && C.root.getAttribute("data-as-ctray")) || "drawer";
+    }
+    function slUseDrawer() {
+      if (!st || st.winner || !slCardsOn()) return false;
+      return slCardTrayMode() === "drawer";
+    }
+    function slUseFocusDock() {
+      if (!st || st.winner || !slCardsOn() || st.players.length < 3) return false;
+      return slCardTrayMode() === "focus";
+    }
+    function slHasTrapSpot(p) {
+      if (!st || !p) return false;
+      var occ = slOccupiedSet(st.players, []), base = primaryActivePos(p);
+      for (var bk = 1; bk <= 5; bk++) {
+        var sq = base - bk;
+        if (sq >= 2 && !occ[sq]) return true;
+      }
+      return false;
+    }
+    function slOpenCardDrawer(dpiS, flipDS) {
+      if (!st || st.paused || st.winner || !slCardsOn()) return;
+      var dPlS = st.players[dpiS]; if (!dPlS || dPlS.bot || dPlS.done || dPlS.left) return;
+      var dcS = dPlS.cards || {};
+      var dTotS = (dcS.gold | 0) + (dcS.shield | 0) + (dcS.nudge | 0) + (dcS.flute | 0) + (dcS.trap | 0);
+      var canCS = dpiS === st.turn && canRollNow() && !st.paused && !st.busy && !st.pendingNudge && !st.pendingSwap;
+      openCardDrawer({
+        name: dPlS.name, color: dPlS.color, total: dTotS, canCast: canCS, flip180: !!flipDS,
+        cardsHTML: slCardsMarkup(dpiS, true),
+        onUse: function (ck) { return (dpiS === st.turn && canRollNow()) ? slUseCard(ck) : false; }
+      });
+    }
+    function slDrawerBtnHTML(idx) {
+      var p = st && st.players[idx]; if (!p) return "";
+      var c = p.cards || {}, tot = (c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.flute | 0) + (c.trap | 0);
+      var isTurn = idx === st.turn && !st.winner;
+      var live = isTurn && !st.busy && !st.paused && !st.pendingNudge && !st.pendingSwap && (!rm || canRollNow());
+      var gOn = isTurn && !!st.force, sOn = p.shield > 0, nOn = isTurn && !!st.nudgeArmed, fOn = p.flute > 0;
+      var canPlayAny = ((c.gold | 0) > 0 && !gOn) ||
+        ((c.shield | 0) > 0 && !sOn) ||
+        ((c.nudge | 0) > 0 && !nOn) ||
+        ((c.flute | 0) > 0 && !fOn) ||
+        ((c.trap | 0) > 0 && slHasTrapSpot(p));
+      var armed = gOn ? "✨6" : (sOn ? "🛡️ON" : (nOn ? "🧲±1" : (fOn ? "🪈UP" : "")));
+      var idleCls = (!isTurn && st.players.length >= 3) ? " idle" : "";
+      var lbl = idleCls ? ("🎴 " + (tot > 0 ? ("×" + tot) : "0")) : ("🎴 " + (tot > 0 ? ("Cards ×" + tot) : "Cards"));
+      return '<button type="button" class="lx-drw-btn' + idleCls + (tot > 0 ? ' has' : '') + (live && canPlayAny ? ' live' : '') + (armed ? ' armed' : '') + '" data-sl="card_drawer" data-p="' + idx + '" title="Open Power Cards Drawer">' + lbl + (armed ? (' · ' + armed) : '') + '</button>';
+    }
+    function slFocusPlayerIdx() {
+      if (!st || st.winner || !slCardsOn()) return -1;
+      var meIdx = slHumanIdx();
+      if (rm) return (meIdx >= 0 && st.players[meIdx] && !st.players[meIdx].done && !st.players[meIdx].left) ? meIdx : -1;
+      var singleH = slSingleHumanIdx();
+      if (singleH >= 0) return (!st.players[singleH].done && !st.players[singleH].left) ? singleH : -1;
+      var curP = st.players[st.turn];
+      if (curP && !curP.bot && !curP.done && !curP.left) return st.turn;
+      for (var k = 1; k < st.players.length; k++) {
+        var ni = (st.turn + k) % st.players.length, np = st.players[ni];
+        if (np && !np.bot && !np.done && !np.left) return ni;
+      }
+      return -1;
+    }
+    function slMiniCardsHTML(p) {
+      var c = p && p.cards; if (!c) return "";
+      var bits = [];
+      if (c.gold > 0) bits.push("✨" + c.gold);
+      if (c.shield > 0) bits.push("🛡️" + c.shield);
+      if (c.nudge > 0) bits.push("🧲" + c.nudge);
+      if (c.flute > 0) bits.push("🪈" + c.flute);
+      if (c.trap > 0) bits.push("🟤" + c.trap);
+      return bits.length ? '<span class="lx-cmini" title="Owned power cards (expands on their turn)">' + bits.slice(0, 3).join(" ") + '</span>' : '';
+    }
+    function slCardsMarkup(idx, forFocus) {
+      var p = st && st.players[idx]; if (!p) return "";
+      var c = p.cards || { gold: 0, shield: 0, nudge: 0, flute: 0, trap: 0 };
+      var live = idx === st.turn && !st.busy && !st.paused && !st.winner && !st.pendingNudge && !st.pendingSwap && (!rm || canRollNow());
+      var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed, fOn = p.flute > 0;
+      var hasTrapSpot = (c.trap | 0) > 0 && slHasTrapSpot(p);
+      var chip = function (k, ic, tag, n, on, tip, rawN, blockWhy) {
+        var act = n > 0 && live && !on, dispN = rawN != null ? rawN : n;
+        var hint = on ? ("✓ " + tag + " already active") : (dispN < 1 ? (tip + " · Earn via Ladders, Crates or Coins") : (blockWhy ? blockWhy : (!live ? ("Wait for your roll · " + tip) : tip)));
+        return '<button type="button" data-sl="card" data-k="' + k + '" data-p="' + idx + '" data-tip="' + esc(hint) + '" title="' + esc(hint) + '"' + (act ? "" : ' aria-disabled="true"') + ' class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (dispN > 0 && !on ? " has dis" : " dis")) + (dispN < 1 && !on ? " zero" : "") + '"><span class="lx-pcb">' + (on ? "✓" : "×" + dispN) + '</span>' + ic + '<b>' + tag + '</b></button>';
+      };
+      var trapBlk = !hasTrapSpot ? "🟤 Need an empty tile 1–5 squares behind you" : "";
+      var out = '<div class="lx-pcards">' +
+        chip("gold", slPcIco("pc_gold", "✨"), "6", c.gold | 0, gOn, "✨ Lucky 6: next roll is a 6") +
+        chip("shield", slPcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "🛡️ Snake Shield: blocks your next snake bite") +
+        chip("nudge", slPcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "🧲 ±1 Nudge: shift your roll by +1 or -1") +
+        ((c.flute | 0) > 0 || fOn ? chip("flute", '<span class="lx-pemo">🪈</span>', "FLUTE", c.flute | 0, fOn, "🪈 Snake Flute: ride UP a snake from tail to head!") : '') +
+        ((c.trap | 0) > 0 ? chip("trap", '<span class="lx-pemo">🟤</span>', "TRAP", hasTrapSpot ? (c.trap | 0) : 0, false, "🟤 Mud Trap: drop a 2-turn trap behind you", c.trap | 0, trapBlk) : '') +
+        '</div>';
+      var totCardsS = (c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.flute | 0) + (c.trap | 0);
+      if (!forFocus && C.root && C.root.getAttribute("data-as-ctray") === "owned" && totCardsS === 0 && !gOn && !sOn && !nOn && !fOn) {
+        return '<span class="lx-buff" title="No power cards yet · Switch tray in Arena Studio">🎴 ×0</span>';
+      }
+      return out;
+    }
+    function slFocusDockHTML(idx) {
+      var p = st && st.players[idx]; if (!p) return "";
+      var c = p.cards || {}, tot = (c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.flute | 0) + (c.trap | 0);
+      var hd = '<div class="lx-fd-hd"><span class="lx-fd-dot"></span><span>' + esc(p.name) + '&#39;s Power Cards</span>' +
+        (tot > 0 ? '<span class="lx-fd-cnt">🎴 ' + tot + ' held</span>' : '') + '</div>';
+      return hd + slCardsMarkup(idx, true);
     }
 
     function slScoreTwinTok(pl, tokIdx, effVal) {
@@ -4116,7 +4215,7 @@
       var wrap = host && q(".bg-cv-wrap", host);
       var old = wrap && wrap.querySelector(".lx-paused");
       if (st.paused) {
-        clearTimeout(botT); clearTimeout(slPilotT); clearTimeout(slBusyWatchT); slBusyWatchT = 0; slTimer.stop(); slNudge(-1);
+        closeCardDrawer(); clearTimeout(botT); clearTimeout(slPilotT); clearTimeout(slBusyWatchT); slBusyWatchT = 0; slTimer.stop(); slNudge(-1);
         if (wrap && !old) wrap.insertAdjacentHTML("beforeend", pauseOverlayHTML("sl"));
       } else {
         if (old) old.remove();
@@ -4192,7 +4291,7 @@
     }
     function leaveOnline() {
       if (!rm) return;
-      closeQuickChatDrawer();
+      closeQuickChatDrawer(); closeCardDrawer();
       clearOnlineRoom("snakes");
       var r = rm, prevSt = st; rm = null; lookEnd(); st = null; gen++; hiddenAnims = []; slTimer.stop(); clearTimeout(slPilotT); slPilotKey = ""; clearTimeout(slNudgeT); slNudgeT = 0;
       clearTimeout(r.wd); clearTimeout(r.syncT); clearTimeout(slBusyWatchT); slBusyWatchT = 0;
@@ -4611,6 +4710,8 @@
     var slNudge = makeNudger(function (i) { return q("#sl-dw-" + i, host); });
     function updateHUD() {
       if (!st || !host) return;
+      if (st.winner || (st._drwTurn != null && st._drwTurn !== st.turn)) closeCardDrawer();
+      st._drwTurn = st.turn;
       var pl = st.players[st.turn], can = canRollNow();
       if (st.finPanel && !q(".lx-fin", host)) slFinShow();
       slNudge(can && !st.paused && !pl.bot && !rm ? st.turn : -1);
@@ -4659,6 +4760,25 @@
           ft.classList.toggle("lx-idle-tray", !!(slIsLocal() && st.players.length >= 3 && !st.winner && idx !== st.turn));
         }
       });
+      var fdS = q("#sl-focus-dock", host);
+      if (fdS) {
+        var fIdxS = slUseFocusDock() ? slFocusPlayerIdx() : -1;
+        if (fIdxS >= 0 && st.players[fIdxS]) {
+          var fpS = st.players[fIdxS], fdhS = slFocusDockHTML(fIdxS);
+          fdS.style.setProperty("--fc", fpS.color);
+          if (fdS._fi !== fIdxS) { fdS._fi = fIdxS; fdS._cn = null; }
+          if (fdS.getAttribute("data-h") !== fdhS) { fdS.setAttribute("data-h", fdhS); fdS.innerHTML = fdhS; }
+          cardGainFx(fdS, fpS.cards);
+          fdS.classList.remove("empty");
+          fdS.classList.toggle("is-turn", fIdxS === st.turn && !st.winner);
+          fdS.classList.toggle("idle-hand", fIdxS !== st.turn && !st.winner);
+        } else {
+          if (fdS.getAttribute("data-h") !== "") { fdS.setAttribute("data-h", ""); fdS.innerHTML = ""; }
+          fdS._fi = -1; fdS._cn = null;
+          fdS.classList.add("empty");
+          fdS.classList.remove("is-turn", "idle-hand");
+        }
+      }
       var dbEl = q("#sl-dbadge", host);
       if (dbEl) {
         var rem = Math.max(0, (st.maxShifts || 0) - (st.shiftsDone || 0));
@@ -5034,6 +5154,7 @@
       h += rowH(topRow, true);
       h += '<div class="bg-cv-wrap ag-glass' + (curRows === 5 ? " sl-sprint" : "") + '"><canvas id="sl-canvas" class="bg-cv"></canvas></div>';
       h += rowH(botRow, false);
+      h += '<div id="sl-focus-dock" class="lx-pfoot lx-focus-dock empty"></div>';
       h += '<div class="lx-util sl-util' + (rm ? ' lx-util-online' : ' lx-util-c') + ' lx-enter" style="animation-delay:.18s">' +
         (rm ? onlineReactHTML("sl") : '') +
         quickToolsHTML("sl") + '</div>';
@@ -5319,7 +5440,7 @@
     function render() {
       if (!host) return;
       if (view !== "setup") host.classList.remove("ag-no-enter");
-      if (view !== "game") { closeQuickChatDrawer(); if (slRo) { try { slRo.disconnect(); } catch (e) { } slRo = null; } }
+      if (view !== "game") { closeQuickChatDrawer(); closeCardDrawer(); if (slRo) { try { slRo.disconnect(); } catch (e) { } slRo = null; } }
       setPlaying(view === "game" && !!st, slExitToSetup);
       if (view === "editor") renderEditor();
       else if (view === "lobby" && rm) renderLobby();
@@ -5419,6 +5540,7 @@
           window._slKeysBound = true;
           document.addEventListener("keydown", function (e) {
             if (!st || view !== "game" || !host || !host.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (document.getElementById("ag-card-drawer")) { if (e.code === "Escape" || e.code === "KeyC") { e.preventDefault(); closeCardDrawer(); } return; }
             if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer")) return;
             var tg = (e.target && e.target.tagName) || ""; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "BUTTON") return;
             if (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) { if (e.code === "Escape") { e.preventDefault(); toggleInGameStudio(); } return; }
@@ -5426,6 +5548,15 @@
             if ((e.code === "KeyP" || e.code === "Escape") && !rm && !st.winner) { e.preventDefault(); slSetPaused(!st.paused); return; }
             if (st.paused) return;
             if (e.code === "Space" && canRollNow() && !st.pendingNudge) { e.preventDefault(); rollDice(); }
+            else if (e.code === "KeyC" && slCardsOn() && !st.winner) {
+              var ciS = rm ? slHumanIdx() : (slSingleHumanIdx() >= 0 ? slSingleHumanIdx() : st.turn);
+              var cpS = st.players[ciS];
+              if (cpS && !cpS.bot && !cpS.done && !cpS.left) {
+                e.preventDefault();
+                var chipElS = host && q("#sl-chip-" + ciS, host);
+                slOpenCardDrawer(ciS, !!(st.faceToFace && chipElS && chipElS.closest && chipElS.closest(".lx-tcell")));
+              }
+            }
             else if (e.code === "KeyG" && canRollNow()) slUseCard("gold");
             else if (e.code === "KeyS" && canRollNow()) slUseCard("shield");
             else if (e.code === "KeyN" && canRollNow()) slUseCard("nudge");
@@ -5698,6 +5829,9 @@
           else if (a === "setup") { playSfx("click"); showcaseSpeedOff(); st = null; view = "setup"; render(); }
           else if (a === "studio") { toggleInGameStudio(); }
           else if (a === "rules") { api.showRules("snakes"); }
+          else if (a === "card_drawer" && st) {
+            slOpenCardDrawer(+(b.getAttribute("data-p") || st.turn), !!(st.faceToFace && b.closest && b.closest(".lx-tcell")));
+          }
           else if (a === "card") {
             if (b.getAttribute("aria-disabled") === "true" || b.classList.contains("dis")) {
               var tipT = b.getAttribute("data-tip"); if (tipT) showHintPill(tipT, 2200);
@@ -5828,9 +5962,10 @@
           if ((key === "eco" || key === "all") && cv && view === "game") { offKey = ""; geoT = -1; resizeBoard(); }
           if (key === "badge" && view === "setup") { renderSetup(); }
           if (key === "turnSec" && view === "setup" && cfg.mode === "online") { renderSetup(); }
-          if ((key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "turnSec" || key === "all") && st && view === "game") { updateHUD(); }
+          if (key === "cardTray" || key === "powerCards" || key === "open" || key === "perGameTab") closeCardDrawer();
+          if ((key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "cardTray" || key === "cardSize" || key === "perGameTab" || key === "turnSec" || key === "all") && st && view === "game") { updateHUD(); }
           if (key === "dpos" && st && view === "game" && !st.busy && !st.winner) { renderGame(); }
-          if (view === "game" && (key === "board" || key === "frameArt" || key === "watermark" || key === "density" || key === "perGameTab" || key === "all")) {
+          if (view === "game" && (key === "board" || key === "frameArt" || key === "watermark" || key === "density" || key === "cardTray" || key === "cardSize" || key === "perGameTab" || key === "all")) {
             offKey = ""; resizeBoard();
           } else if (view === "game" && (key === "style" || key === "piece" || key === "palette" || key === "theme" || key === "snake" || key === "ladder" || key === "monsterSnakes" || key === "wildSnakes" || key === "slHeadArt" || key === "slLadderArt" || key === "pieceArt" || key === "centerArt" || key === "diceArt")) {
             offKey = ""; snKey = ""; snOffT = 0; geoT = -1; drawFrame(); kickLoop();

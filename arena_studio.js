@@ -353,7 +353,7 @@
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "soft", dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", cardTray: "row", density: "cozy", watermark: "", callouts: "minimal", turnSec: 18, perGameMode: false, perGame: null, favPresets: [], myLooks: [], boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", cardTray: "drawer", cardSize: "normal", density: "cozy", watermark: "", callouts: "minimal", turnSec: 18, perGameMode: false, perGame: null, favPresets: [], myLooks: [], boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -447,13 +447,30 @@
       if (typeof saved.crowdAudio === "boolean") s.crowdAudio = saved.crowdAudio;
       if (typeof saved.showFps === "boolean") s.showFps = saved.showFps;
       if (["classic", "high", "slam", "flick"].indexOf(saved.diceThrow) >= 0) s.diceThrow = saved.diceThrow;
-      if (["row", "fan", "grid"].indexOf(saved.cardTray) >= 0) s.cardTray = saved.cardTray;
+      if (["drawer", "focus", "fan", "grid", "owned", "row"].indexOf(saved.cardTray) >= 0) s.cardTray = saved.cardTray;
+      if (saved.cardSize === "normal" || saved.cardSize === "large") s.cardSize = saved.cardSize;
       if (saved.density === "cozy" || saved.density === "compact") s.density = saved.density;
       if (saved.callouts === "full" || saved.callouts === "minimal" || saved.callouts === "off") s.callouts = saved.callouts;
       if (typeof saved.watermark === "string") s.watermark = saved.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
       if ([0, 10, 18, 30].indexOf(+saved.turnSec) >= 0) s.turnSec = +saved.turnSec;
       if (typeof saved.perGameMode === "boolean") s.perGameMode = saved.perGameMode;
       if (saved.perGame && typeof saved.perGame === "object") s.perGame = saved.perGame;
+      try {
+        if (!localStorage.getItem("iti_ctray_mig2")) {
+          s.cardTray = "drawer";
+          if (s.perGame && typeof s.perGame === "object") {
+            ["ludo", "snakes"].forEach(function (gk) { if (s.perGame[gk] && typeof s.perGame[gk] === "object") s.perGame[gk].cardTray = "drawer"; });
+          }
+          localStorage.setItem("iti_ctray_mig1", "1");
+          localStorage.setItem("iti_ctray_mig2", "1");
+          localStorage.setItem("iti_ctray_mig3", "1");
+        } else if (!localStorage.getItem("iti_ctray_mig3")) {
+          if (s.perGame && typeof s.perGame === "object") {
+            ["ludo", "snakes"].forEach(function (gk) { if (s.perGame[gk] && s.perGame[gk].cardTray === "row") s.perGame[gk].cardTray = "drawer"; });
+          }
+          localStorage.setItem("iti_ctray_mig3", "1");
+        }
+      } catch (eM) { }
       if (Array.isArray(saved.favPresets)) s.favPresets = saved.favPresets.filter(function (id) { return PRESETS.some(function (pr) { return pr.id === id; }); }).slice(0, 4);
       if (Array.isArray(saved.myLooks)) s.myLooks = saved.myLooks.filter(function (lk) { return lk && typeof lk === "object" && lk.id && lk.set && typeof lk.set === "object"; }).slice(0, 4);
       if (typeof saved.uiAnim === "boolean") s.uiAnim = saved.uiAnim;
@@ -796,12 +813,21 @@
       rules.push(P + ".on b," + S3 + ".on b{background:linear-gradient(180deg,#22c55e,#15803d)!important;color:#ffffff!important;box-shadow:0 0 6px rgba(74,222,128,.65)!important}");
       rules.push(S3 + " .lx-pcb{min-width:14px;height:12px;padding:0 3px;font-size:6.8px}");
       rules.push(S3 + " b{font-size:6.2px}");
-      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd .lx-pcb{min-width:14px;height:12px;padding:0 3px;font-size:7px}");
-      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd b{left:6%;right:6%;font-size:6.4px;letter-spacing:0}");
-      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd .lx-pcb{top:3%;left:3%;min-width:12px;height:11px;padding:0 2px;font-size:6.2px}");
-      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd b{left:4%;right:4%;bottom:7%;font-size:5.6px;letter-spacing:-.02em}");
+      rules.push("#quiz-arena-root[data-as-ctray='row'] .lx:not(.lx-few) .lx-pfoot:not(.lx-focus-dock) .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd .lx-pcb{min-width:14px;height:12px;padding:0 3px;font-size:7px}");
+      rules.push("#quiz-arena-root[data-as-ctray='row'] .lx:not(.lx-few) .lx-pfoot:not(.lx-focus-dock) .lx-pcards:has(.lx-pcd:nth-child(4)) .lx-pcd b{left:6%;right:6%;font-size:6.6px;letter-spacing:0}");
+      rules.push("#quiz-arena-root[data-as-ctray='row'] .lx:not(.lx-few) .lx-pfoot:not(.lx-focus-dock) .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd .lx-pcb{top:3%;left:3%;min-width:13px;height:11.5px;padding:0 2.5px;font-size:6.4px}");
+      rules.push("#quiz-arena-root[data-as-ctray='row'] .lx:not(.lx-few) .lx-pfoot:not(.lx-focus-dock) .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd b{left:4%;right:4%;bottom:7.5%;font-size:6px;letter-spacing:-.02em}");
+      rules.push("#quiz-arena-root .lx-focus-dock .lx-pcards .lx-pcd .lx-pcb,#quiz-arena-root .lx-few .lx-pfoot .lx-pcards .lx-pcd .lx-pcb{min-width:19px;height:15px;padding:0 4.5px;font-size:clamp(8.5px,1.35dvh,10px)}");
+      rules.push("#quiz-arena-root .lx-focus-dock .lx-pcards .lx-pcd b,#quiz-arena-root .lx-few .lx-pfoot .lx-pcards .lx-pcd b{left:8%;right:8%;bottom:8.5%;font-size:clamp(8px,1.25dvh,9.4px);letter-spacing:.03em}");
+      rules.push("#quiz-arena-root[data-as-csize='large'] .lx-pfoot .lx-pcards .lx-pcd .lx-pcb{min-width:20px;height:16px;font-size:clamp(9px,1.45dvh,10.8px)}");
+      rules.push("#quiz-arena-root[data-as-csize='large'] .lx-pfoot .lx-pcards .lx-pcd b{font-size:clamp(8.4px,1.35dvh,10px)}");
+      rules.push("#quiz-arena-root #ag-card-drawer .lx-drw-foot .lx-pcards .lx-pcd .lx-pcb{top:4.5%;left:4.5%;min-width:24px;height:18px;padding:0 5px;font-size:11px}");
+      rules.push("#quiz-arena-root #ag-card-drawer .lx-drw-foot .lx-pcards .lx-pcd b{left:8%;right:8%;bottom:8.5%;font-size:10.5px;letter-spacing:.03em}");
+      rules.push("#quiz-arena-root[data-as-csize='large'] #ag-card-drawer .lx-drw-foot .lx-pcards .lx-pcd .lx-pcb{min-width:26px;height:20px;padding:0 5.5px;font-size:11.5px}");
+      rules.push("#quiz-arena-root[data-as-csize='large'] #ag-card-drawer .lx-drw-foot .lx-pcards .lx-pcd b{font-size:11px}");
+      rules.push("#quiz-arena-root #ag-card-drawer .lx-drw-foot .lx-pcards .lx-pcd.freeze b,#quiz-arena-root #ag-card-drawer .lx-drw-foot .lx-pcards .lx-pcd.sprint b{bottom:13.5%;height:12.5%}");
       rules.push(P + ".freeze b," + P + ".sprint b," + S3 + ".freeze b," + S3 + ".sprint b{bottom:13.5%;height:12.5%}");
-      rules.push("#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd.freeze b,#quiz-arena-root .lx:not(.lx-few) .lx-pfoot .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd.sprint b{bottom:13%;height:13%}");
+      rules.push("#quiz-arena-root[data-as-ctray='row'] .lx:not(.lx-few) .lx-pfoot:not(.lx-focus-dock) .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd.freeze b,#quiz-arena-root[data-as-ctray='row'] .lx:not(.lx-few) .lx-pfoot:not(.lx-focus-dock) .lx-pcards:has(.lx-pcd:nth-child(5)) .lx-pcd.sprint b{bottom:13%;height:13%}");
       var txt = rules.join("\n");
       if (txt === artLastPcCss && document.getElementById("as-pc-art-css")) return;
       artLastPcCss = txt;
@@ -3244,7 +3270,8 @@
     root.setAttribute("data-ag-piece", S.piece);
     root.setAttribute("data-as-dice", S.dice);
     root.setAttribute("data-as-dthrow", S.diceThrow || "classic");
-    root.setAttribute("data-as-ctray", S.cardTray || "row");
+    root.setAttribute("data-as-ctray", S.cardTray || "drawer");
+    root.setAttribute("data-as-csize", S.cardSize || "normal");
     root.setAttribute("data-as-dmode", DICE_NUM_IDS.indexOf(S.dice) >= 0 ? "num" : (S.dice === "heart" ? "heart" : (S.dice === "superking" ? "king" : "pip")));
     root.removeAttribute("data-ag-dice");
     syncFpsMonitor();
@@ -3450,7 +3477,7 @@
     return emitted;
   }
 
-  var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "cardTray", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "callouts", "watermark"];
+  var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "cardTray", "cardSize", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "callouts", "watermark"];
   function snapPerGame(tabId) {
     if (!S.perGameMode || (tabId !== "ludo" && tabId !== "snakes") || savedLook) return;
     if (!S.perGame || typeof S.perGame !== "object") S.perGame = {};
@@ -3696,9 +3723,9 @@
       "@keyframes asGlow{0%,100%{box-shadow:0 0 0 2px #ffe14d,0 0 14px rgba(255,225,77,.5)}50%{box-shadow:0 0 0 2px #ffe14d,0 0 26px rgba(255,225,77,.9)}}",
       /* cabinet shell */
       X + ".ag-cz{--ag-tx:#f5f3ff;--ag-t2:#c9b8ff;--ag-bg:rgba(21,10,51,.92);--ag-bg2:#1d0f47;--ag-bd:#3b1f86;--ag-ac:#ffd400;--ag-actx:#ffe680;--ag-on:rgba(255,212,0,.18);--ag-onb:#ffd400;color:#f5f3ff;border:2px solid transparent!important;background:" + SHELL_BG + "!important;background-size:100% 100%,300% 300%!important;animation:asBorder 9s linear infinite;box-shadow:0 14px 34px -12px rgba(255,61,242,.5),0 0 0 1px rgba(0,0,0,.45)!important}",
-      G + ".ag-playing.ag-peek-cz .ag-cz{background:" + SHELL_BG + "!important;background-size:100% 100%,300% 300%!important;color:#f5f3ff}",
+      "html.ag-game-on:not(.bright-mode) #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{background:" + SHELL_BG + "!important;background-size:100% 100%,300% 300%!important;color:#f5f3ff}",
       X + ".ag-cz-h{background:linear-gradient(90deg,rgba(255,61,242,.3),rgba(34,231,255,.16) 62%,transparent)!important;padding:.8rem .9rem!important}",
-      G + ".ag-playing.ag-peek-cz .ag-cz #ag-cz-h{background:linear-gradient(90deg,#4a1163,#10223f)!important;border-bottom:2px solid rgba(34,231,255,.35)}",
+      "html.ag-game-on:not(.bright-mode) #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h{background:linear-gradient(90deg,#4a1163,#10223f)!important;border-bottom:2px solid rgba(34,231,255,.35)}",
       X + ".ag-cz-ic{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#ffe14d,#ff7a1a)!important;color:#2b1200!important;box-shadow:0 3px 0 #a14a00,0 0 18px rgba(255,180,0,.65);animation:asFloat 2.6s ease-in-out infinite}",
       X + ".ag-cz-t{font-weight:900!important;letter-spacing:.07em;text-transform:uppercase;color:#fff!important;text-shadow:0 0 12px rgba(255,61,242,.95),0 2px 0 rgba(0,0,0,.45)}",
       X + ".as-badge{display:inline-block;margin-left:7px;padding:2px 7px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.08em;background:linear-gradient(135deg,#b6ff3b,#22e7ff)!important;color:#0b1030!important;box-shadow:0 2px 0 #0a7d8f;animation:asWob 2.6s ease-in-out infinite}",
@@ -3850,6 +3877,8 @@
       /* Bright-mode frosted translucent glassmorphism theme for Arena Studio */
       "html.bright-mode #quiz-arena-root .ag-cz{--ag-tx:#0f172a;--ag-t2:#475569;--ag-bg:rgba(255,255,255,.88);--ag-bg2:rgba(241,245,249,.92);--ag-bd:#cbd5e1;--ag-ac:#d97706;--ag-actx:#92400e;--ag-on:rgba(245,158,11,.16);--ag-onb:#f59e0b;color:#0f172a;background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(241,245,249,.92)) padding-box,linear-gradient(120deg,#f59e0b,#ec4899,#6366f1,#06b6d4,#f59e0b) border-box!important;background-size:100% 100%,300% 300%!important;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 14px 30px -14px rgba(15,23,42,.22),0 1px 0 rgba(255,255,255,.9) inset!important}",
       "html.bright-mode #quiz-arena-root .ag-cz-h{background:linear-gradient(90deg,rgba(251,191,36,.18),rgba(56,189,248,.12) 62%,transparent)!important}",
+      "html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(241,245,249,.95)) padding-box,linear-gradient(120deg,#f59e0b,#ec4899,#6366f1,#06b6d4,#f59e0b) border-box!important;color:#0f172a!important}",
+      "html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h{background:linear-gradient(90deg,rgba(254,243,199,.96),rgba(224,242,254,.96))!important;border-bottom:1.5px solid #cbd5e1!important}",
       "html.bright-mode #quiz-arena-root .ag-cz-t{color:#0f172a!important;text-shadow:none!important}",
       "html.bright-mode #quiz-arena-root .ag-cz-s{color:#475569!important}",
       "html.bright-mode #quiz-arena-root .ag-chev{color:#0284c7!important}",
@@ -4056,14 +4085,20 @@
       "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx.lx-few .lx-bw.has-scroll{width:min(100vw,calc(100vh - 276px));width:min(100vw,calc(100dvh - 276px));min-width:220px;max-width:660px}",
       R + ".lx-ib.as-fsbtn.on{border-color:var(--ag-onb);color:var(--ag-ac)}",
       "@media (max-width:719px),(orientation:portrait){" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 342px),calc(100vw - 2px));width:min(100%,calc(100dvh - 342px),calc(100vw - 2px));min-width:200px}" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 376px),calc(100vw - 2px));width:min(100%,calc(100dvh - 376px),calc(100vw - 2px));min-width:200px}" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 434px),calc(100vw - 2px));width:min(100%,calc(100dvh - 434px),calc(100vw - 2px));min-width:190px}" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 322px));width:min(100vw,calc(100dvh - 322px));min-width:200px}" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 328px),calc(100vw - 2px));width:min(100%,calc(100dvh - 328px),calc(100vw - 2px));min-width:200px}" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 362px),calc(100vw - 2px));width:min(100%,calc(100dvh - 362px),calc(100vw - 2px));min-width:200px}" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw{width:min(100%,calc(100vh - 418px),calc(100vw - 2px));width:min(100%,calc(100dvh - 418px),calc(100vw - 2px));min-width:190px}" +
-        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 308px));width:min(100vw,calc(100dvh - 308px));min-width:200px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 296px),calc(100vw - 2px));width:min(100%,calc(100dvh - 296px),calc(100vw - 2px));min-width:220px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 330px),calc(100vw - 2px));width:min(100%,calc(100dvh - 330px),calc(100vw - 2px));min-width:210px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few:has(.lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 352px),calc(100vw - 2px));width:min(100%,calc(100dvh - 352px),calc(100vw - 2px));min-width:210px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100vh - 410px),calc(100vw - 2px));width:min(100%,calc(100dvh - 410px),calc(100vw - 2px));min-width:200px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-snakes .bg-box:has(.lx-pcards) .bg-cv-wrap.has-scroll:not(.sl-sprint){width:min(100vw,calc(100vh - 282px));width:min(100vw,calc(100dvh - 282px));min-width:220px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 278px),calc(100vw - 2px));width:min(100%,calc(100dvh - 278px),calc(100vw - 2px));min-width:220px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw{width:min(100%,calc(100vh - 312px),calc(100vw - 2px));width:min(100%,calc(100dvh - 312px),calc(100vw - 2px));min-width:210px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx.lx-few:has(.lx-pcards) .lx-bw{width:min(100%,calc(100vh - 336px),calc(100vw - 2px));width:min(100%,calc(100dvh - 336px),calc(100vw - 2px));min-width:210px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx.lx-few:has(.lx-rt .lx-pcards):has(.lx-rb .lx-pcards) .lx-bw{width:min(100%,calc(100vh - 392px),calc(100vw - 2px));width:min(100%,calc(100dvh - 392px),calc(100vw - 2px));min-width:200px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs #ag-pane-ludo .lx:has(.lx-pcards) .lx-bw.has-scroll{width:min(100vw,calc(100vh - 264px));width:min(100vw,calc(100dvh - 264px));min-width:220px}" +
+        "html.ag-game-on #quiz-arena-root.as-fs[data-as-ctray='focus'] #ag-pane-ludo .lx:has(.lx-focus-dock:not(.empty)) .lx-bw{width:min(100%,calc(100dvh - 294px),calc(100vw - 2px))}" +
+        "html.ag-game-on #quiz-arena-root.as-fs[data-as-ctray='focus'] #ag-pane-snakes .bg-box:has(.lx-focus-dock:not(.empty)) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100dvh - 312px),calc(100vw - 2px))}" +
+        "html.ag-game-on #quiz-arena-root.as-fs[data-as-ctray='focus'][data-as-csize='large'] #ag-pane-ludo .lx:has(.lx-focus-dock:not(.empty)) .lx-bw{width:min(100%,calc(100dvh - 308px),calc(100vw - 2px))}" +
+        "html.ag-game-on #quiz-arena-root.as-fs[data-as-ctray='focus'][data-as-csize='large'] #ag-pane-snakes .bg-box:has(.lx-focus-dock:not(.empty)) .bg-cv-wrap:not(.sl-sprint){width:min(100%,calc(100dvh - 326px),calc(100vw - 2px))}" +
       "}",
 
       "#quiz-arena-root[data-as-dice='jade'] .lx-f{background:linear-gradient(145deg,#d1fae5,#34d399 55%,#047857);border-color:#a7f3d0;box-shadow:inset 0 0 calc(var(--s)*.2) rgba(255,255,255,.55),inset 0 0 0 calc(var(--s)*.035) #065f46}",
@@ -4385,7 +4420,8 @@
       '<div id="as-auto-V" class="as-auto-bar ag-off"><span class="as-auto-tx"></span><button type="button" class="as-sb-btn" data-as="voicepreview">▶ Hear</button></div>' +
       '<div class="ag-lbl">🗣️ Spoken TTS voice <span style="opacity:.65;text-transform:none;letter-spacing:0">(optional)</span></div><div class="ag-seg">' + seg("voiceTts", "false", "Off · Stingers Only") + seg("voiceTts", "true", "On · TTS + Stingers") + '</div>' +
       '<div class="ag-lbl">⏱️ Turn clock (auto-roll timer)</div><div class="ag-seg">' + seg("turnSec", "10", "⚡ 10s") + seg("turnSec", "18", "18s") + seg("turnSec", "30", "30s") + seg("turnSec", "0", "Off") + '</div>' +
-      '<div class="ag-lbl">🎴 Power card tray</div><div class="ag-seg">' + seg("cardTray", "row", "📏 Row") + seg("cardTray", "fan", "🃏 Fan") + seg("cardTray", "grid", "⊞ 2-Row") + '</div>' +
+      '<div class="ag-lbl">🎴 Power card tray</div><div class="ag-seg as-wrap">' + seg("cardTray", "drawer", "🎴 Drawer") + seg("cardTray", "focus", "🎯 Active") + seg("cardTray", "fan", "🃏 Fan") + seg("cardTray", "grid", "⊞ 2-Row") + seg("cardTray", "owned", "✨ Owned") + seg("cardTray", "row", "📏 Row") + '</div>' +
+      '<div class="ag-lbl">🔍 Power card size</div><div class="ag-seg">' + seg("cardSize", "normal", "Normal") + seg("cardSize", "large", "🔍 Large") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Haptic buzz</div><div class="ag-seg">' + seg("haptic", "true", "On") + seg("haptic", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Move hints</div><div class="ag-seg">' + seg("hints", "true", "On") + seg("hints", "false", "Off") + '</div></div></div></div>' +
 
@@ -4403,7 +4439,7 @@
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:.85rem"><button type="button" class="as-ft-btn gold" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="as-ft-btn" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + '<span class="as-rst-tx">Reset Studio</span></button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.5 · SW v361</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.5 · SW v369</div></div>';
 
     h += '</div></div></div>';
     return h;
@@ -5511,7 +5547,7 @@
         S.style = pick(STYLES)[0]; S.board = pick(BOARD_IDS.slice(1)); S.piece = pick(PIECES)[0];
         S.palette = pick(PALETTE_IDS); S.dice = pick(DICE_SKINS)[0]; S.trail = pick(TRAILS.slice(0, TRAILS.length - 1))[0]; S.center = pick(CENTERS.filter(function (x) { return x[0] !== "none"; }))[0];
         S.snake = pick(SNAKE_SKINS)[0]; S.ladder = pick(LADDER_STYLES)[0]; S.boardColors = null;
-        commit("all"); api.playSfx("home"); buzz(18);
+        commit("all"); showStudioFeedback("🎲 Random mix applied!"); api.playSfx("home"); buzz(18);
       }
     });
     document.body.appendChild(m);
@@ -5695,7 +5731,7 @@
   ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
     document.addEventListener(ev, function () { if (fsApiEl()) fsUsedApi = true; onFsChange(); });
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !document.getElementById("ag-rules-modal") && !document.getElementById("ag-hist-modal") && !document.getElementById("ag-lb-modal") && !document.getElementById("ag-badge-modal") && !document.getElementById("ag-qchat-drawer") && fsOn() && !fsApiEl()) exitFs(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pvZoomEl && !(root && root.querySelector(".ag-wrap.ag-peek-cz")) && !document.getElementById("ag-card-drawer") && !document.getElementById("ag-rules-modal") && !document.getElementById("ag-hist-modal") && !document.getElementById("ag-lb-modal") && !document.getElementById("ag-badge-modal") && !document.getElementById("ag-qchat-drawer") && fsOn() && !fsApiEl()) exitFs(); });
   function fsWatchPlaying() {
     var w = root && root.querySelector(".ag-wrap");
     if (!w || w._asFs) return;
@@ -5750,12 +5786,13 @@
       if (ev.key === "Escape" && pvZoomEl) { closePvZoom(); ev.preventDefault(); ev.stopImmediatePropagation(); }
     }, true);
 
-    var bcDragRaf = 0;
+    var bcDragRaf = 0, bcUndoArmed = false;
     root.addEventListener("input", function (e) {
       var t = e.target;
       if (!t) return;
       var bck = t.getAttribute && t.getAttribute("data-as-bc");
       if (bck) {
+        if (!bcUndoArmed) { pushStudioUndo(); bcUndoArmed = true; }
         if (!S.boardColors) S.boardColors = {};
         S.boardColors[bck] = String(t.value || "").toLowerCase();
         if (!bcDragRaf) {
@@ -5788,7 +5825,7 @@
     });
     root.addEventListener("change", function (e) {
       var t = e.target; if (!t) return;
-      if (t.getAttribute && t.getAttribute("data-as-bc")) { commit("board"); return; }
+      if (t.getAttribute && t.getAttribute("data-as-bc")) { bcUndoArmed = false; commit("board"); return; }
       if (t.id === "ag-mus") { saveStudio(); if (S.music > 0) api.previewTrack(); }
     });
     root.addEventListener("input", function (e) {
@@ -6005,6 +6042,7 @@
         commit("all"); showStudioFeedback("🎲 Random mix applied!"); api.playSfx("home"); buzz(18);
       } else if (a === "set") {
         var p = b.getAttribute("data-p"), v = k === "true" ? true : k === "false" ? false : ((p === "speed" || p === "turnSec") ? +k : k);
+        if (UNDO_KEYS.indexOf(p) >= 0 && (S[p] !== v || (p === "board" && S.boardColors))) pushStudioUndo();
         S[p] = v; if (p === "board") S.boardColors = null;
         var commitKey = p;
         if (p === "perGameMode" && v) {
@@ -6108,7 +6146,7 @@
     loadPerGame(api.getTab()); syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.12.5", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.12.8", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, closeZoom: closePvZoom, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();
 

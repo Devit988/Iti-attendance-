@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.25 (True Stereo Spatial Audio Engine + 6 New Stereo Music Tracks, 6 Stereo Sound Packs, 3 Stereo Ladder & 3 Stereo Snake SFX + Spatial Panning for Ludo & Snakes & Ladders)
+/*! ITI CONNECT — Arena Games v5.11.31 (3D Atmos HRTF + iOS Playback Session + Polished Arena Studio + Hardened Online Sync)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -6,6 +6,7 @@
 try { if (!localStorage.getItem("iti_music_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && j.track === "chill") { j.track = "auto"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_music_mig1", "1"); } } catch (e) { }
 try { if (!localStorage.getItem("iti_voice_mig4")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { j.voice = "off"; j.voiceTts = false; j.hpow = "soft"; j.cam = "off"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_voice_mig1", "1"); localStorage.setItem("iti_voice_mig2", "1"); localStorage.setItem("iti_voice_mig3", "1"); localStorage.setItem("iti_voice_mig4", "1"); } } catch (e) { }
 try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object") { j.wildSnakes = true; j.monsterSnakes = true; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_snakes_danger_v1", "1"); } } catch (e) { }
+try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as_studio_v1"].forEach(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"); if (j && typeof j === "object" && (!j.stereo || j.stereo === "wide")) { j.stereo = "atmos"; localStorage.setItem(k, JSON.stringify(j)); } }); localStorage.setItem("iti_atmos_mig1", "1"); } } catch (e) { }
 (function () {
   "use strict";
 
@@ -143,7 +144,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     style: "modern", board: "auto", piece: "pawn", palette: "classic",
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 90, music: 0, dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true,
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true,
     diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal",
     sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "soft", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
@@ -1310,7 +1311,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
       if (typeof s.monsterSnakes === "boolean") p.monsterSnakes = s.monsterSnakes;
       if (typeof s.audioDyn === "boolean") p.audioDyn = s.audioDyn;
-      if (s.stereo === "mono" || s.stereo === "normal" || s.stereo === "wide") p.stereo = s.stereo;
+      if (s.stereo === "mono" || s.stereo === "normal" || s.stereo === "wide" || s.stereo === "atmos") p.stereo = s.stereo;
       if (typeof s.autoRotate === "boolean") p.autoRotate = s.autoRotate;
       if (typeof s.wakeLock === "boolean") p.wakeLock = s.wakeLock;
       if (typeof s.backGuard === "boolean") p.backGuard = s.backGuard;
@@ -1432,6 +1433,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       R + ".cp-pcv{display:block;width:32px;height:32px;pointer-events:none}",
       R + ".cp-mix{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:999px;border:1px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10px;line-height:1.15;font-weight:800;text-transform:none;letter-spacing:0;white-space:nowrap;flex:none}",
       R + ".cp-mix:active{transform:scale(.93)}",
+      R + ".cp-lob-acts{display:inline-flex;align-items:center;gap:4px;flex:none;flex-wrap:wrap;justify-content:flex-end}",
       R + ".cp-lob-btn{flex:none;display:inline-flex;align-items:center;gap:3px;padding:4px 7px;border-radius:999px;border:1px solid var(--ag-onb);background:var(--ag-on);color:var(--ag-actx);font-size:10px;font-weight:800;white-space:nowrap}",
       R + ".cp-lob-btn.on{background:linear-gradient(135deg,#fde047,#f59e0b);color:#1f1300!important;border-color:#fef08a}",
       R + ".cp-lob-btn:active{transform:scale(.93)}",
@@ -2030,11 +2032,36 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       "</svg>";
   }
 
-  /* ---------- stereo studio sound & music engine (v5.11.22) ---------- */
+  /* ---------- 3D Atmos HRTF & stereo studio sound engine (v5.11.31) ---------- */
   var AC = null, MASTER = null, MUSIC = null, SFX_REV = null, SFX_REV_GAIN = null, SFX_IR = null;
+  var SFX_DOME = null, SFX_DOME_GAIN = null, DOME_IR = null;
+  var MASTER_WARM = null, MASTER_AIR = null, MASTER_SIDE_GAIN = null;
+  var SFX_HRTF_POOL = [], MUS_HRTF_POOL = [], LEAD_HRTF_POOL = [], stingerElev = 0;
+  function isAtmos() { return P.stereo === "atmos"; }
+  function atmosHrtfOn() { return P.stereo === "atmos" && !ecoNow(); }
   function stereoWidth() { return P.stereo === "mono" ? 0 : (P.stereo === "normal" ? 0.68 : 1); }
+  function sideWidthTarget() { return P.stereo === "mono" ? 0 : (P.stereo === "normal" ? 0.86 : (P.stereo === "atmos" ? 1.24 : 1.12)); }
+  function panX(p) {
+    if (p == null) return 0;
+    if (Array.isArray(p)) return panX(p[0]);
+    if (typeof p === "object") return +p.x || 0;
+    return +p || 0;
+  }
+  function panY(p) {
+    if (p == null) return 0;
+    if (Array.isArray(p)) return panY(p[0]);
+    return (typeof p === "object" && p.y != null) ? (+p.y || 0) : 0;
+  }
+  function panZ(p) {
+    if (p == null) return -1.1;
+    if (Array.isArray(p)) return panZ(p[0]);
+    return (typeof p === "object" && p.z != null) ? (+p.z || 0) : -1.1;
+  }
+  function pos3(p, dx, dy, dz) {
+    return { x: panX(p) + (dx || 0), y: panY(p) + (dy || 0), z: panZ(p) + (dz || 0) };
+  }
   function clampPan(p) {
-    var v = (+p || 0) * stereoWidth();
+    var v = panX(p) * stereoWidth();
     return v > 0.92 ? 0.92 : (v < -0.92 ? -0.92 : v);
   }
   function panFromX(x, w) {
@@ -2042,6 +2069,100 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var u = ((+x || 0) / w) * 2 - 1;
     if (u > 1) u = 1; else if (u < -1) u = -1;
     return u * 0.82;
+  }
+  function panFromXY(x, y, w, h, elev) {
+    var px = panFromX(x, w);
+    var uy = (h > 0 && y != null) ? Math.max(0, Math.min(1, (+y || 0) / h)) : 0.5;
+    var pz = -1.62 + uy * 1.0; /* top of board = deeper forward (-1.62), bottom = closer (-0.62) */
+    return { x: px, y: elev || 0, z: pz };
+  }
+  function bindCleanup(endSrc, nodes) {
+    if (!endSrc || !nodes || !nodes.length) return;
+    var prev = endSrc.onended;
+    endSrc.onended = function () {
+      if (prev) { try { prev.call(this); } catch (e) { } }
+      for (var i = 0; i < nodes.length; i++) { try { nodes[i].disconnect(); } catch (e) { } }
+      endSrc.onended = null;
+    };
+  }
+  function setPan3D(pn, x, y, z, t) {
+    var rx = Math.max(-2.6, Math.min(2.6, (+x || 0) * 1.85));
+    var ry = Math.max(-2.2, Math.min(2.8, (+y || 0) * 1.45));
+    var rz = Math.max(-2.4, Math.min(2.2, z == null ? -1.1 : (+z || 0)));
+    var dist = Math.hypot(rx, ry, rz);
+    if (dist < 0.78) { rz = rz >= 0 ? 0.78 : -0.78; }
+    try {
+      if (pn.positionX && pn.positionX.setValueAtTime) {
+        var atT = t != null ? t : (AC ? AC.currentTime : 0);
+        if (pn.positionX.cancelScheduledValues) {
+          pn.positionX.cancelScheduledValues(atT);
+          pn.positionY.cancelScheduledValues(atT);
+          pn.positionZ.cancelScheduledValues(atT);
+        }
+        pn.positionX.setValueAtTime(rx, atT);
+        pn.positionY.setValueAtTime(ry, atT);
+        pn.positionZ.setValueAtTime(rz, atT);
+      } else if (pn.setPosition) {
+        pn.setPosition(rx, ry, rz);
+      }
+    } catch (e) { }
+  }
+  function rampPan3D(pn, x, y, z, t) {
+    var rx = Math.max(-2.6, Math.min(2.6, (+x || 0) * 1.85));
+    var ry = Math.max(-2.2, Math.min(2.8, (+y || 0) * 1.45));
+    var rz = Math.max(-2.4, Math.min(2.2, z == null ? -1.1 : (+z || 0)));
+    var dist = Math.hypot(rx, ry, rz);
+    if (dist < 0.78) { rz = rz >= 0 ? 0.78 : -0.78; }
+    try {
+      if (pn.positionX && pn.positionX.linearRampToValueAtTime) {
+        pn.positionX.linearRampToValueAtTime(rx, t);
+        pn.positionY.linearRampToValueAtTime(ry, t);
+        pn.positionZ.linearRampToValueAtTime(rz, t);
+      } else if (pn.setPosition) {
+        pn.setPosition(rx, ry, rz);
+      }
+    } catch (e) { }
+  }
+  function acquireHrtf(a, pool, maxSlots, dest, revDest, revVal, tStart, tEnd) {
+    if (!a || !a.createPanner || !dest) return null;
+    var cur = a.currentTime;
+    var now = tStart != null ? Math.max(cur, tStart) : cur;
+    var endT = Math.max(now + 0.08, tEnd != null ? tEnd : (now + 0.45)) + 0.05;
+    var slot = null, i;
+    for (i = 0; i < pool.length; i++) {
+      var sl = pool[i];
+      var hasParam = !!(sl.pn && sl.pn.positionX && sl.pn.positionX.setValueAtTime);
+      if (hasParam) {
+        if (sl.freeAt <= now) { slot = sl; break; }
+      } else {
+        /* Legacy WebKit setPosition() mutates immediately: only reuse if already idle right now */
+        if (sl.freeAt <= cur && now <= cur + 0.06) { slot = sl; break; }
+      }
+    }
+    if (!slot && pool.length < maxSlots) {
+      try {
+        var pn = a.createPanner();
+        pn.panningModel = "HRTF";
+        pn.distanceModel = "inverse";
+        pn.refDistance = 1;
+        pn.maxDistance = 12;
+        pn.rolloffFactor = 0.42;
+        pn.coneInnerAngle = 360;
+        pn.coneOuterAngle = 360;
+        if (!(pn.positionX && pn.positionX.setValueAtTime) && now > cur + 0.06) return null;
+        pn.connect(dest);
+        var revG = null;
+        if (revDest && revVal > 0) {
+          revG = a.createGain(); revG.gain.value = revVal;
+          pn.connect(revG); revG.connect(revDest);
+        }
+        slot = { pn: pn, revG: revG, freeAt: 0 };
+        pool.push(slot);
+      } catch (e) { return null; }
+    }
+    if (!slot) return null;
+    slot.freeAt = endT;
+    return slot.pn;
   }
   function createPannerNode(a, pan) {
     var ep = clampPan(pan);
@@ -2079,7 +2200,27 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }
     return (SFX_IR = buf);
   }
-  function volGain() { var v = +P.volume; if (!(v >= 0)) v = 90; v = Math.max(0, Math.min(100, v)); return v ? 2.25 * Math.pow(v / 100, 0.85) : 0; }
+  function getDomeIR(a) {
+    if (DOME_IR && DOME_IR.sampleRate === a.sampleRate) return DOME_IR;
+    var sr = a.sampleRate, len = Math.floor(sr * 0.90), buf = a.createBuffer(2, len, sr);
+    var tapsL = [Math.floor(sr * 0.023), Math.floor(sr * 0.047), Math.floor(sr * 0.079)];
+    var tapsR = [Math.floor(sr * 0.031), Math.floor(sr * 0.059), Math.floor(sr * 0.093)];
+    for (var ch0 = 0; ch0 < 2; ch0++) {
+      var dat = buf.getChannelData(ch0), lp = 0, tps = ch0 ? tapsR : tapsL;
+      for (var i = 0; i < len; i++) {
+        var u = i / len, env = Math.pow(1 - u, 2.75) * (i < 160 ? i / 160 : 1);
+        var w = Math.random() * 2 - 1;
+        lp = lp * (ch0 ? 0.38 : 0.42) + w * (ch0 ? 0.62 : 0.58);
+        var val = lp * env * 0.36;
+        if (i === tps[0]) val += 0.28;
+        else if (i === tps[1]) val -= 0.20;
+        else if (i === tps[2]) val += 0.14;
+        dat[i] = val;
+      }
+    }
+    return (DOME_IR = buf);
+  }
+  function volGain() { if (P.mute) return 0; var v = +P.volume; if (!(v >= 0)) v = 90; v = Math.max(0, Math.min(100, v)); return v ? 2.25 * Math.pow(v / 100, 0.85) : 0; }
   function setVolume(v) {
     v = Math.max(0, Math.min(100, Math.round(+v) || 0));
     P.volume = v; savePrefs();
@@ -2091,18 +2232,60 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var C = window.AudioContext || window.webkitAudioContext;
     if (!C) return null;
     try {
+      try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) { }
       AC = new C();
-      /* Master loudness bus: sub-rumble HP -> warmth/presence/air EQ -> glue compressor -> makeup gain -> brickwall limiter */
+      /* Orient 3D HRTF AudioListener: centered at origin, facing board (-Z), up (+Y) */
+      try {
+        var lst = AC.listener;
+        if (lst) {
+          if (lst.positionX) { lst.positionX.value = 0; lst.positionY.value = 0; lst.positionZ.value = 0; }
+          else if (lst.setPosition) lst.setPosition(0, 0, 0);
+          if (lst.forwardX) {
+            lst.forwardX.value = 0; lst.forwardY.value = 0; lst.forwardZ.value = -1;
+            lst.upX.value = 0; lst.upY.value = 1; lst.upZ.value = 0;
+          } else if (lst.setOrientation) lst.setOrientation(0, 0, -1, 0, 1, 0);
+        }
+      } catch (e) { }
+
+      /* Master loudness bus: sub-rumble HP -> warmth/presence/air EQ -> M/S Spatial Matrix (mono bass bed + Atmos widener / true Mono fold-down) -> glue compressor -> makeup gain -> brickwall limiter */
       var HP = AC.createBiquadFilter(); HP.type = "highpass"; HP.frequency.value = 38;
-      var WARM = AC.createBiquadFilter(); WARM.type = "lowshelf"; WARM.frequency.value = 165; WARM.gain.value = 2.0;
+      try { HP.channelCount = 2; HP.channelCountMode = "explicit"; HP.channelInterpretation = "speakers"; } catch (e) { }
+      var WARM = AC.createBiquadFilter(); WARM.type = "lowshelf"; WARM.frequency.value = 165; WARM.gain.value = isAtmos() ? 2.8 : 2.0;
       var PRES = AC.createBiquadFilter(); PRES.type = "peaking"; PRES.frequency.value = 2400; PRES.Q.value = 0.85; PRES.gain.value = 1.6;
-      var AIR = AC.createBiquadFilter(); AIR.type = "highshelf"; AIR.frequency.value = 6200; AIR.gain.value = 1.8;
+      var AIR = AC.createBiquadFilter(); AIR.type = "highshelf"; AIR.frequency.value = 6200; AIR.gain.value = isAtmos() ? 3.0 : 1.8;
+      try { AIR.channelCount = 2; AIR.channelCountMode = "explicit"; AIR.channelInterpretation = "speakers"; } catch (e) { }
+      MASTER_WARM = WARM; MASTER_AIR = AIR;
       var COMP = AC.createDynamicsCompressor();
       COMP.threshold.value = -11; COMP.knee.value = 14; COMP.ratio.value = 2.6; COMP.attack.value = 0.01; COMP.release.value = 0.18;
       var MAKEUP = AC.createGain(); MAKEUP.gain.value = 1.22;
       var LIM = AC.createDynamicsCompressor();
       LIM.threshold.value = -1.0; LIM.knee.value = 2; LIM.ratio.value = 20; LIM.attack.value = 0.001; LIM.release.value = 0.08;
-      HP.connect(WARM); WARM.connect(PRES); PRES.connect(AIR); AIR.connect(COMP); COMP.connect(MAKEUP); MAKEUP.connect(LIM); LIM.connect(AC.destination);
+      HP.connect(WARM); WARM.connect(PRES); PRES.connect(AIR);
+      try {
+        var spM = AC.createChannelSplitter(2), mgM = AC.createChannelMerger(2);
+        var mL = AC.createGain(); mL.gain.value = 0.5;
+        var mR = AC.createGain(); mR.gain.value = 0.5;
+        var midBus = AC.createGain(); midBus.gain.value = 1;
+        var sL = AC.createGain(); sL.gain.value = 0.5;
+        var sR = AC.createGain(); sR.gain.value = -0.5;
+        var sideHP = AC.createBiquadFilter(); sideHP.type = "highpass"; sideHP.frequency.value = 180;
+        var sideGain = AC.createGain(); sideGain.gain.value = sideWidthTarget();
+        var sideInv = AC.createGain(); sideInv.gain.value = -1;
+        var outLM = AC.createGain(); outLM.gain.value = 1;
+        var outRM = AC.createGain(); outRM.gain.value = 1;
+        AIR.connect(spM);
+        spM.connect(mL, 0); spM.connect(mR, 1); mL.connect(midBus); mR.connect(midBus);
+        spM.connect(sL, 0); spM.connect(sR, 1); sL.connect(sideHP); sR.connect(sideHP);
+        sideHP.connect(sideGain);
+        midBus.connect(outLM); sideGain.connect(outLM); outLM.connect(mgM, 0, 0);
+        midBus.connect(outRM); sideGain.connect(sideInv); sideInv.connect(outRM); outRM.connect(mgM, 0, 1);
+        mgM.connect(COMP);
+        MASTER_SIDE_GAIN = sideGain;
+      } catch (e) {
+        AIR.connect(COMP);
+        MASTER_SIDE_GAIN = null;
+      }
+      COMP.connect(MAKEUP); MAKEUP.connect(LIM); LIM.connect(AC.destination);
 
       MASTER = AC.createGain(); MASTER.gain.value = volGain();
       MASTER.connect(HP);
@@ -2116,6 +2299,16 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         SFX_REV.connect(sConv); sConv.connect(sLP); sLP.connect(SFX_REV_GAIN); SFX_REV_GAIN.connect(MASTER);
       } catch (e) { SFX_REV = null; SFX_REV_GAIN = null; }
 
+      /* Dedicated 3D Atmos Overhead Height Dome bus (airy ceiling reflections for elevated SFX) */
+      try {
+        SFX_DOME = AC.createGain(); SFX_DOME.gain.value = 1;
+        var dHP = AC.createBiquadFilter(); dHP.type = "highpass"; dHP.frequency.value = 380;
+        var dConv = AC.createConvolver(); dConv.buffer = getDomeIR(AC);
+        var dLP = AC.createBiquadFilter(); dLP.type = "lowpass"; dLP.frequency.value = 6800;
+        SFX_DOME_GAIN = AC.createGain(); SFX_DOME_GAIN.gain.value = isAtmos() ? 0.30 : (P.stereo === "wide" ? 0.09 : 0);
+        SFX_DOME.connect(dHP); dHP.connect(dConv); dConv.connect(dLP); dLP.connect(SFX_DOME_GAIN); SFX_DOME_GAIN.connect(MASTER);
+      } catch (e) { SFX_DOME = null; SFX_DOME_GAIN = null; }
+
       MUSIC = AC.createGain(); MUSIC.gain.value = 0;
       MUSIC.connect(HP);
     } catch (e) { AC = null; }
@@ -2123,9 +2316,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
   function syncStereoNodes() {
     if (!AC) return;
-    var sw = stereoWidth(), now = AC.currentTime;
+    var sw = stereoWidth(), now = AC.currentTime, atm = isAtmos();
     try {
+      if (MASTER_SIDE_GAIN) MASTER_SIDE_GAIN.gain.setTargetAtTime(sideWidthTarget(), now, 0.05);
+      if (MASTER_WARM) MASTER_WARM.gain.setTargetAtTime(atm ? 2.8 : (P.stereo === "wide" ? 2.2 : 2.0), now, 0.06);
+      if (MASTER_AIR) MASTER_AIR.gain.setTargetAtTime(atm ? 3.0 : (P.stereo === "wide" ? 2.0 : 1.8), now, 0.06);
       if (SFX_REV_GAIN) SFX_REV_GAIN.gain.setTargetAtTime(0.22 * (0.35 + 0.65 * sw), now, 0.05);
+      if (SFX_DOME_GAIN) SFX_DOME_GAIN.gain.setTargetAtTime(atm ? 0.30 : (P.stereo === "wide" ? 0.09 : 0), now, 0.06);
       if (musDelOutL && musDelOutR) {
         var delWet = sw > 0 ? (0.28 + 0.08 * sw) : 0;
         musDelOutL.gain.setTargetAtTime(delWet, now, 0.05);
@@ -2333,13 +2530,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
   function clearMusBus(fadeS) {
     if (!musBus) return;
-    var oldBus = musBus, oldNodes = musBusNodes || [];
+    var oldBus = musBus, oldNodes = musBusNodes || [], oldHrtf = MUS_HRTF_POOL.splice(0).concat(LEAD_HRTF_POOL.splice(0));
     musBus = null; musRevSend = null; musDelSend = null; musBusNodes = null;
     musDelL = null; musDelR = null; musDelOutL = null; musDelOutR = null; musDelMono = null; musDelCross = null;
     try {
       if (AC) (oldBus._master || oldBus).gain.setTargetAtTime(0.0001, AC.currentTime, fadeS || 0.05);
       setTimeout(function () {
         oldNodes.forEach(function (nd) { try { nd.disconnect(); } catch (e) { } });
+        oldHrtf.forEach(function (sl) { try { sl.pn.disconnect(); if (sl.revG) sl.revG.disconnect(); } catch (e) { } });
       }, Math.round(((fadeS || 0.05) * 6 + 0.14) * 1000));
     } catch (e) { }
   }
@@ -2409,14 +2607,28 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }
     return musBus;
   }
-  function musRoute(src, pan, revAmt, delAmt) {
+  function musRoute(src, pan, revAmt, delAmt, endSrc, tStart, tEnd, elev) {
     var a = AC, bus = ensureMusBus(); if (!a || !bus) return;
-    var tap = src;
-    var pn = createPannerNode(a, pan);
-    if (pn) { src.connect(pn); tap = pn; }
-    tap.connect(bus);
-    if (revAmt && musRevSend) { var rg = a.createGain(); rg.gain.value = revAmt; tap.connect(rg); rg.connect(musRevSend); }
-    if (delAmt && musDelSend) { var dg = a.createGain(); dg.gain.value = delAmt; tap.connect(dg); dg.connect(musDelSend); }
+    var clean = [src], el = elev || 0, px = panX(pan);
+    var usedHrtf = false;
+    if (atmosHrtfOn() && el > 0.25 && Math.abs(px) > 0.02) {
+      var hpn = acquireHrtf(a, MUS_HRTF_POOL, 6, bus, musRevSend, 0.55, tStart, tEnd);
+      if (hpn) {
+        setPan3D(hpn, px, el, -1.05, tStart);
+        src.connect(hpn);
+        if (delAmt && musDelSend) { var dgh = a.createGain(); dgh.gain.value = delAmt; src.connect(dgh); dgh.connect(musDelSend); clean.push(dgh); }
+        usedHrtf = true;
+      }
+    }
+    if (!usedHrtf) {
+      var tap = src;
+      var pn = createPannerNode(a, px);
+      if (pn) { src.connect(pn); tap = pn; clean.push(pn); }
+      tap.connect(bus);
+      if (revAmt && musRevSend) { var rg = a.createGain(); rg.gain.value = revAmt; tap.connect(rg); rg.connect(musRevSend); clean.push(rg); }
+      if (delAmt && musDelSend) { var dg = a.createGain(); dg.gain.value = delAmt; tap.connect(dg); dg.connect(musDelSend); clean.push(dg); }
+    }
+    if (endSrc) bindCleanup(endSrc, clean);
   }
   function restartMusic() {
     var a = audio(); if (!a || !MUSIC) return;
@@ -2446,7 +2658,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     } else {
       o.connect(g);
     }
-    musRoute(out, pan || 0, revAmt != null ? revAmt : 0.24, delAmt || 0);
+    musRoute(out, pan || 0, revAmt != null ? revAmt : 0.24, delAmt || 0, o, t, t + sd + 0.06, 0);
     o.start(t); o.stop(t + sd + 0.06);
   }
   /* Warm stereo studio voices for satisfying melodic & organic tracks */
@@ -2469,7 +2681,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         g.gain.linearRampToValueAtTime(Math.max(0.0002, sideGain * 0.82), t + sd * 0.72);
         g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
         o.connect(fl); fl.connect(g);
-        musRoute(g, sdCfg[1], rev != null ? rev : 0.72, 0.16);
+        musRoute(g, sdCfg[1], rev != null ? rev : 0.72, 0.16, o, t, t + sd + 0.08, 0);
         o.start(t); o.stop(t + sd + 0.08);
       });
     });
@@ -2486,10 +2698,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.011); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * 0.36), t + Math.min(0.42, sd * 0.45)); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     gT.gain.setValueAtTime(0.0001, t); gT.gain.linearRampToValueAtTime(v * 0.15, t + 0.005); gT.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.18, sd * 0.38));
     o1.connect(fl); o2.connect(fl); fl.connect(g);
-    musRoute(g, p0, 0.48, 0.28);
+    musRoute(g, p0, 0.48, 0.28, o1, t, t + sd + 0.06, 0);
     /* opposing stereo tine shimmer gives classic Rhodes stereo chorus feel */
     oT.connect(gT);
-    musRoute(gT, p0 * 0.5 + (p0 >= 0 ? -0.26 : 0.26), 0.55, 0.32);
+    musRoute(gT, p0 * 0.5 + (p0 >= 0 ? -0.26 : 0.26), 0.55, 0.32, oT, t, t + Math.min(0.24, sd + 0.05), 0.7);
     o1.start(t); o2.start(t); oT.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd + 0.06); oT.stop(t + Math.min(0.24, sd + 0.05));
   }
   function mKalimbaVoice(f, t, d, v, pan) {
@@ -2502,7 +2714,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.25, t + 0.003); g2.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.085, sd * 0.35));
     o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
-    musRoute(g, p0, 0.44, 0.40);
+    musRoute(g, p0, 0.44, 0.40, o1, t, t + sd + 0.05, 0.4);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.05); o2.stop(t + Math.min(0.14, sd + 0.04));
   }
   function mHarpVoice(f, t, d, v, pan) {
@@ -2515,7 +2727,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.007); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     g2.gain.setValueAtTime(v * 0.28, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.48);
     o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
-    musRoute(g, p0, 0.64, 0.42);
+    musRoute(g, p0, 0.64, 0.42, o1, t, t + sd + 0.06, 0.85);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd * 0.55 + 0.05);
   }
   function mBellVoice(f, t, d, v, pan) {
@@ -2527,7 +2739,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g1.gain.setValueAtTime(0.0001, t); g1.gain.linearRampToValueAtTime(v, t + 0.006); g1.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.24, t + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.45);
     o1.connect(g1); o2.connect(g2); g2.connect(g1);
-    musRoute(g1, p0, 0.78, 0.50);
+    musRoute(g1, p0, 0.78, 0.50, o1, t, t + sd + 0.06, 1.35);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd * 0.52 + 0.05);
   }
   function mSitarVoice(f, t, d, v, pan, slideFrom) {
@@ -2540,7 +2752,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     fl.type = "bandpass"; fl.Q.value = 1.6; fl.frequency.setValueAtTime(Math.min(3400, f * 3.1), t); fl.frequency.exponentialRampToValueAtTime(Math.max(420, f * 1.45), t + sd * 0.85);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.009); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(fl); o2.connect(fl); fl.connect(g);
-    musRoute(g, p0, 0.58, 0.38);
+    musRoute(g, p0, 0.58, 0.38, o1, t, t + sd + 0.06, 0.3);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd + 0.06);
   }
   function mBassVoice(f, t, d, v) {
@@ -2552,7 +2764,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     fl.type = "lowpass"; fl.frequency.setValueAtTime(340, t);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(g); o2.connect(fl); fl.connect(g);
-    musRoute(g, 0, 0.06, 0);
+    musRoute(g, 0, 0.06, 0, o1, t, t + sd + 0.05, 0);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.05); o2.stop(t + sd + 0.05);
   }
   function mKickVoice(t, v) {
@@ -2560,7 +2772,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var o = a.createOscillator(), g = a.createGain();
     o.type = "sine"; o.frequency.setValueAtTime(124, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.09);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    o.connect(g); musRoute(g, 0, 0.04, 0);
+    o.connect(g); musRoute(g, 0, 0.04, 0, o, t, t + 0.25, 0);
     o.start(t); o.stop(t + 0.25);
   }
   function mRimVoice(t, v, pan) {
@@ -2568,7 +2780,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var o = a.createOscillator(), g = a.createGain();
     o.type = "triangle"; o.frequency.setValueAtTime(690, t); o.frequency.exponentialRampToValueAtTime(340, t + 0.032);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
-    o.connect(g); musRoute(g, (pan || 0.22) * 1.4, 0.24, 0.14);
+    o.connect(g); musRoute(g, (pan || 0.22) * 1.4, 0.24, 0.14, o, t, t + 0.07, 0);
     o.start(t); o.stop(t + 0.07);
   }
   function mHatVoice(t, v, open, pan) {
@@ -2577,7 +2789,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     s.buffer = getMusNoise(a); s.loop = true;
     bp.type = "bandpass"; bp.frequency.setValueAtTime(open ? 6800 : 7800, t); bp.Q.value = open ? 0.9 : 1.5;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-    s.connect(bp); bp.connect(g); musRoute(g, (pan || -0.24) * 1.45, 0.16, 0);
+    s.connect(bp); bp.connect(g); musRoute(g, (pan || -0.24) * 1.45, 0.16, 0, s, t, t + sd + 0.03, 0);
     s.start(t, Math.random() * 0.5); s.stop(t + sd + 0.03);
   }
   function mTablaVoice(t, f0, f1, v, pan) {
@@ -2586,7 +2798,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     o.type = "sine"; o.frequency.setValueAtTime(f0, t);
     if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + sd * 0.72);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-    o.connect(g); musRoute(g, (pan || 0) * 1.5, 0.24, 0);
+    o.connect(g); musRoute(g, (pan || 0) * 1.5, 0.24, 0, o, t, t + sd + 0.04, 0);
     o.start(t); o.stop(t + sd + 0.04);
   }
   function mRainBed(t, d, v) {
@@ -2597,7 +2809,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     hp.type = "highpass"; hp.frequency.value = 620;
     lp.type = "lowpass"; lp.frequency.value = 2800;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.35); g.gain.setValueAtTime(v, t + Math.max(0.4, d - 0.35)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    s.connect(hp); hp.connect(lp); lp.connect(g); musRoute(g, 0, 0.28, 0);
+    s.connect(hp); hp.connect(lp); lp.connect(g); musRoute(g, 0, 0.28, 0, s, t, t + d + 0.05, 0);
     s.start(t, Math.random() * 0.6); s.stop(t + d + 0.05);
   }
   function mOceanBed(t, d, v) {
@@ -2613,7 +2825,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(v, t + sd * 0.45);
     g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
-    s.connect(hp); hp.connect(lp); lp.connect(g); musRoute(g, 0, 0.42, 0);
+    s.connect(hp); hp.connect(lp); lp.connect(g); musRoute(g, 0, 0.42, 0, s, t, t + sd + 0.08, 0);
     s.start(t, Math.random() * 0.7); s.stop(t + sd + 0.08);
   }
   function mFluteVoice(f, t, d, v, pan, slideFrom) {
@@ -2635,7 +2847,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.16, t + att * 1.1);
     g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.88);
     o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
-    musRoute(g, p0, 0.68, 0.42);
+    musRoute(g, p0, 0.68, 0.42, o1, t, t + sd + 0.06, 0.65);
     /* subtle stereo breath air on the opposite side */
     try {
       var nb = a.createBufferSource(), bp = a.createBiquadFilter(), ng = a.createGain();
@@ -2643,7 +2855,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       bp.type = "bandpass"; bp.frequency.setValueAtTime(Math.min(4200, f * 2.8), t); bp.Q.value = 3.2;
       ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(v * 0.18, t + att); ng.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(sd * 0.85, 0.45));
       nb.connect(bp); bp.connect(ng);
-      musRoute(ng, p0 * 0.6 + (p0 >= 0 ? -0.18 : 0.18), 0.52, 0.2);
+      musRoute(ng, p0 * 0.6 + (p0 >= 0 ? -0.18 : 0.18), 0.52, 0.2, nb, t, t + Math.min(sd, 0.5) + 0.04, 0.85);
       nb.start(t, Math.random() * 0.5); nb.stop(t + Math.min(sd, 0.5) + 0.04);
     } catch (e) { }
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd + 0.06);
@@ -2660,9 +2872,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.24, t + 0.004); g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.45);
     o1.connect(fl); fl.connect(g);
-    musRoute(g, p0, 0.46, 0.34);
+    musRoute(g, p0, 0.46, 0.34, o1, t, t + sd + 0.06, 0.35);
     o2.connect(g2);
-    musRoute(g2, p0 * 0.5 + (p0 >= 0 ? -0.24 : 0.24), 0.52, 0.38);
+    musRoute(g2, p0 * 0.5 + (p0 >= 0 ? -0.24 : 0.24), 0.52, 0.38, o2, t, t + sd * 0.52 + 0.05, 0.75);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.06); o2.stop(t + sd * 0.52 + 0.05);
   }
   function mSynthLeadVoice(f, t, d, v, pan, bright) {
@@ -2680,7 +2892,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       g.gain.linearRampToValueAtTime(Math.max(0.0002, gv * 0.72), t + sd * 0.6);
       g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
       o.connect(fl); fl.connect(g);
-      musRoute(g, cfg[1], 0.52, 0.46);
+      musRoute(g, cfg[1], 0.52, 0.46, o, t, t + sd + 0.06, 0.4);
       o.start(t); o.stop(t + sd + 0.06);
     });
   }
@@ -2702,10 +2914,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g2.gain.setValueAtTime(0.0001, t); g2.gain.linearRampToValueAtTime(v * 0.28, t + 0.005); g2.gain.exponentialRampToValueAtTime(0.0001, t + sd * 0.65);
     g3.gain.setValueAtTime(0.0001, t); g3.gain.linearRampToValueAtTime(v * 0.11, t + 0.004); g3.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.24, sd * 0.35));
     o1.connect(fl); o3.connect(g3); g3.connect(fl); fl.connect(g);
-    musRoute(g, p0, 0.54, 0.24);
+    musRoute(g, p0, 0.54, 0.24, o1, t, t + sd + 0.06, 0.2);
     /* sympathetic stereo overtone shimmer on opposing ear */
     o2.connect(g2);
-    musRoute(g2, p0 * 0.45 + (p0 >= 0 ? -0.28 : 0.28), 0.62, 0.30);
+    musRoute(g2, p0 * 0.45 + (p0 >= 0 ? -0.28 : 0.28), 0.62, 0.30, o2, t, t + sd * 0.7 + 0.05, 0.75);
     o1.start(t); o2.start(t); o3.start(t);
     o1.stop(t + sd + 0.06); o2.stop(t + sd * 0.7 + 0.05); o3.stop(t + Math.min(0.28, sd) + 0.05);
   }
@@ -2726,7 +2938,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gv, t + sa);
         g.gain.linearRampToValueAtTime(Math.max(0.0002, gv * 0.88), t + sd * 0.74); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
         o.connect(fl); fl.connect(g);
-        musRoute(g, ly[1], rev != null ? rev : 0.84, 0.18);
+        musRoute(g, ly[1], rev != null ? rev : 0.84, 0.18, o, t, t + sd + 0.09, 0);
         o.start(t); o.stop(t + sd + 0.09);
       });
     });
@@ -2754,18 +2966,29 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att);
     g.gain.linearRampToValueAtTime(Math.max(0.0002, v * 0.82), t + sd * 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(fl); o2.connect(g2); g2.connect(fl); fl.connect(g);
-    /* real 8D spatial pan sweep across headphones */
+    /* 3D Atmos overhead/surround orbit in Atmos mode, smooth 8D L->R pan sweep in Stereo */
     var pStart = clampPan(pan0 || 0), pEnd = clampPan(pan1 != null ? pan1 : -(pan0 || 0));
-    var tap = g;
-    if (a.createStereoPanner && (Math.abs(pStart) > 0.01 || Math.abs(pEnd) > 0.01)) {
-      var sp = a.createStereoPanner();
-      sp.pan.setValueAtTime(pStart, t);
-      sp.pan.linearRampToValueAtTime(pEnd, t + sd);
-      g.connect(sp); tap = sp;
+    var gClean = [g];
+    var hpnG = atmosHrtfOn() ? acquireHrtf(a, LEAD_HRTF_POOL, 2, bus, musRevSend, 0.68, t, t + sd + 0.08) : null;
+    if (hpnG) {
+      setPan3D(hpnG, pStart, 0.45, -1.05, t);
+      rampPan3D(hpnG, (pStart + pEnd) * 0.5, 1.35, 0.65, t + sd * 0.5);
+      rampPan3D(hpnG, pEnd, 0.45, -1.05, t + sd);
+      g.connect(hpnG);
+      if (musDelSend) { var dgH = a.createGain(); dgH.gain.value = 0.46; g.connect(dgH); dgH.connect(musDelSend); gClean.push(dgH); }
+    } else {
+      var tap = g;
+      if (a.createStereoPanner && (Math.abs(pStart) > 0.01 || Math.abs(pEnd) > 0.01)) {
+        var sp = a.createStereoPanner();
+        sp.pan.setValueAtTime(pStart, t);
+        sp.pan.linearRampToValueAtTime(pEnd, t + sd);
+        g.connect(sp); tap = sp; gClean.push(sp);
+      }
+      tap.connect(bus);
+      if (musRevSend) { var rg = a.createGain(); rg.gain.value = 0.68; tap.connect(rg); rg.connect(musRevSend); gClean.push(rg); }
+      if (musDelSend) { var dg = a.createGain(); dg.gain.value = 0.46; tap.connect(dg); dg.connect(musDelSend); gClean.push(dg); }
     }
-    tap.connect(bus);
-    if (musRevSend) { var rg = a.createGain(); rg.gain.value = 0.68; tap.connect(rg); rg.connect(musRevSend); }
-    if (musDelSend) { var dg = a.createGain(); dg.gain.value = 0.46; tap.connect(dg); dg.connect(musDelSend); }
+    bindCleanup(o1, gClean);
     o1.start(t); o2.start(t); vib.start(t);
     o1.stop(t + sd + 0.08); o2.stop(t + sd + 0.08); vib.stop(t + sd + 0.08);
   }
@@ -2775,12 +2998,12 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var o = a.createOscillator(), og = a.createGain();
     o.type = "triangle"; o.frequency.setValueAtTime(215, t); o.frequency.exponentialRampToValueAtTime(118, t + 0.065);
     og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(v * 0.72, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
-    o.connect(og); musRoute(og, p0, 0.22, 0);
+    o.connect(og); musRoute(og, p0, 0.22, 0, o, t, t + 0.11, 0);
     var s = a.createBufferSource(), hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), ng = a.createGain();
     s.buffer = stereoWidth() > 0 ? getStereoNoise(a) : getMusNoise(a); s.loop = true;
     hp.type = "highpass"; hp.frequency.value = 1400; lp.type = "lowpass"; lp.frequency.value = 5600;
     ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(v, t + 0.003); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.135);
-    s.connect(hp); hp.connect(lp); lp.connect(ng); musRoute(ng, p0, 0.34, 0.12);
+    s.connect(hp); hp.connect(lp); lp.connect(ng); musRoute(ng, p0, 0.34, 0.12, s, t, t + 0.16, 0);
     o.start(t); o.stop(t + 0.11); s.start(t, Math.random() * 0.4); s.stop(t + 0.16);
   }
   function mSub808Voice(f, t, d, v, slideTo) {
@@ -2798,7 +3021,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.009);
     g.gain.linearRampToValueAtTime(Math.max(0.0002, v * 0.85), t + sd * 0.65); g.gain.exponentialRampToValueAtTime(0.0001, t + sd);
     o1.connect(g); o2.connect(fl); fl.connect(g);
-    musRoute(g, 0, 0.05, 0);
+    musRoute(g, 0, 0.05, 0, o1, t, t + sd + 0.05, 0);
     o1.start(t); o2.start(t); o1.stop(t + sd + 0.05); o2.stop(t + sd + 0.05);
   }
   function musicBar(startAt) {
@@ -3457,20 +3680,22 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   var PENTA_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
   function playHopSfx(stepIdx, pan) {
     if (P.mute || document.hidden) return false;
-    var p = +pan || 0;
+    var p = pan != null ? pan : 0, px = panX(p);
     if (!audioDynOn()) return playSfx("move", p);
     var a = audio(); if (!a) return false;
     return whenAudioReady(a, function () {
       try {
         var f = PENTA_HZ[Math.max(0, stepIdx | 0) % PENTA_HZ.length];
-        tone(f, 78, "triangle", 0.145, 0, 0, p, 0.16);
-        tone(f * 1.5, 58, "sine", 0.06, 26, 0, p + (p >= 0 ? -0.1 : 0.1), 0.22);
+        var hopElev = Math.min(0.65, (stepIdx | 0) * 0.08);
+        tone(f, 78, "triangle", 0.145, 0, 0, pos3(p, 0, hopElev, 0), 0.16);
+        tone(f * 1.5, 58, "sine", 0.06, 26, 0, pos3(p, px >= 0 ? -0.1 : 0.1, hopElev + 0.35, 0), 0.22);
       } catch (e) { }
     });
   }
   function hbPulse() {
     if (!agEndgame || !audioDynOn() || P.mute || agPaused || document.hidden || !document.documentElement.classList.contains("ag-game-on")) return;
-    try { tone(92, 95, "sine", 0.09, 0, 62, -0.06, 0.12); tone(78, 120, "sine", 0.075, 195, 52, 0.06, 0.12); } catch (e) { }
+    var a = AC; if (!a || a.state !== "running") return;
+    try { tone(92, 95, "sine", 0.09, 0, 62, 0, 0.10); tone(78, 120, "sine", 0.075, 195, 52, 0, 0.10); } catch (e) { }
   }
   function syncEndgameHeartbeat() {
     var want = !!(agEndgame && audioDynOn() && !P.mute && !agPaused && !document.hidden && document.documentElement.classList.contains("ag-game-on"));
@@ -3526,17 +3751,42 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   setInterval(function () { if (AC) musicSync(); }, 1000);
   var forcePack = null, NOISE = null;
   var PARTIAL_PK = { velvet: 1, glass: 1, cyber: 1, zenbell: 1, sitar: 1, raindrop: 1, harp: 1, toy: 1, royal: 1, marimba: 1, tabla: 1, jungle: 1, bubble: 1, cartoon: 1, spooky: 1 };
-  function sfxRoute(src, pan, revAmt) {
+  function sfxRoute(src, pan, revAmt, endSrc, tStart, tEnd, opts) {
     var a = AC; if (!a || !MASTER) return;
-    var tap = src;
-    var pn = createPannerNode(a, pan);
-    if (pn) { src.connect(pn); tap = pn; }
-    tap.connect(MASTER);
+    var clean = [src], o = opts || {};
+    var px = panX(pan), py = panY(pan) || stingerElev || 0, pz = panZ(pan);
     var ra = revAmt == null ? 0.16 : revAmt;
-    if (ra > 0 && SFX_REV) {
-      var rg = a.createGain(); rg.gain.value = ra;
-      tap.connect(rg); rg.connect(SFX_REV);
+    var useHrtf = atmosHrtfOn() && !o.noHrtf && !o.wideStereo && (Math.abs(px) > 0.02 || Math.abs(py) > 0.08 || Math.abs(pz + 1.1) > 0.14);
+    var routedHrtf = false;
+    if (useHrtf) {
+      var hpn = acquireHrtf(a, SFX_HRTF_POOL, 12, MASTER, null, 0, tStart, tEnd);
+      if (hpn) {
+        setPan3D(hpn, px, py, pz, tStart);
+        src.connect(hpn);
+        if (ra > 0 && SFX_REV) {
+          var rgh = a.createGain(); rgh.gain.value = ra;
+          src.connect(rgh); rgh.connect(SFX_REV); clean.push(rgh);
+        }
+        routedHrtf = true;
+      }
     }
+    if (!routedHrtf) {
+      var tap = src;
+      var pn = createPannerNode(a, px);
+      if (pn) { src.connect(pn); tap = pn; clean.push(pn); }
+      tap.connect(MASTER);
+      if (ra > 0 && SFX_REV) {
+        var rg = a.createGain(); rg.gain.value = ra;
+        tap.connect(rg); rg.connect(SFX_REV); clean.push(rg);
+      }
+    }
+    /* Atmos Height Dome send for elevated objects */
+    if (isAtmos() && SFX_DOME && py > 0.18) {
+      var dg = a.createGain();
+      dg.gain.value = Math.min(0.65, 0.14 + py * 0.24);
+      src.connect(dg); dg.connect(SFX_DOME); clean.push(dg);
+    }
+    if (endSrc) bindCleanup(endSrc, clean);
   }
   /* layered-partial voices for the extra sound packs: [freq ratio, wave, gain, decay multiplier] */
   function toneP(pk, f, ms, type, vol, delay, to, pan, revAmt) {
@@ -3560,7 +3810,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     }
     var isPerc = (ms || 0) <= 45;
     if (isPerc) d = Math.min(d, 0.085);
-    var basePan = +pan || 0, maxF = Math.min(18000, (a.sampleRate || 44100) * 0.45);
+    var maxF = Math.min(18000, (a.sampleRate || 44100) * 0.45);
     for (i = 0; i < parts.length; i++) {
       p = parts[i]; dd = isPerc ? Math.min(d * p[3], 0.105) : (d * p[3]);
       var f0p = Math.max(20, Math.min(maxF, f * p[0]));
@@ -3572,8 +3822,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       o.connect(g);
       var widePk = (pk === "velvet" || pk === "glass" || pk === "cyber" || pk === "zenbell" || pk === "sitar" || pk === "raindrop");
       var spreadAmt = widePk ? 0.28 : 0.14;
-      var pSpread = parts.length > 1 ? (i === 0 ? basePan : basePan + (i % 2 ? spreadAmt : -spreadAmt)) : basePan;
-      sfxRoute(g, pSpread, revAmt != null ? revAmt : (pk === "zenbell" || pk === "glass" || pk === "velvet" || pk === "royal" || pk === "harp" || pk === "spooky" ? 0.36 : 0.20));
+      var dxP = parts.length > 1 && i > 0 ? (i % 2 ? spreadAmt : -spreadAmt) : 0;
+      var dyP = (i > 0 && widePk) ? 0.28 : 0;
+      var pSpread = pos3(pan, dxP, dyP, 0);
+      sfxRoute(g, pSpread, revAmt != null ? revAmt : (pk === "zenbell" || pk === "glass" || pk === "velvet" || pk === "royal" || pk === "harp" || pk === "spooky" ? 0.36 : 0.20), o, t, t + dd + 0.04, { noHrtf: f0p < 145 });
       o.start(t); o.stop(t + dd + 0.04);
     }
   }
@@ -3587,127 +3839,130 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     bp.type = ftype || "bandpass"; bp.Q.value = q || 1; bp.frequency.setValueAtTime(f0, t); if (f1) bp.frequency.exponentialRampToValueAtTime(f1, t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t + Math.min(0.03, d / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s0.connect(bp); bp.connect(g);
-    sfxRoute(g, pan || 0, revAmt != null ? revAmt : 0.20);
+    sfxRoute(g, pan || 0, revAmt != null ? revAmt : 0.20, s0, t, t + d + 0.05, { wideStereo: !!(wideStereo && stereoWidth() > 0) });
     s0.start(t, Math.random() * 0.4); s0.stop(t + d + 0.05);
   }
   function RP(pk, f, ms, type, vol, delay, to, pan, revAmt) { forcePack = pk; try { tone(f, ms, type, vol, delay, to, pan, revAmt); } finally { forcePack = null; } }
   function R(f, ms, type, vol, delay, to, pan, revAmt) { RP("arcade", f, ms, type, vol, delay, to, pan, revAmt); }   /* raw voice: ignores the chosen sound pack */
-  function panInterp(pArg, u) {
-    if (Array.isArray(pArg)) return (+pArg[0] || 0) + ((+pArg[1] || 0) - (+pArg[0] || 0)) * u;
-    return (+pArg || 0) + (u - 0.5) * 0.36;
+  function panInterp(pArg, u, y0, y1) {
+    var a0 = Array.isArray(pArg) ? pArg[0] : pArg, a1 = Array.isArray(pArg) ? pArg[1] : pArg;
+    var x0 = panX(a0), x1 = Array.isArray(pArg) ? panX(a1) : (x0 + 0.36), xStart = Array.isArray(pArg) ? x0 : (x0 - 0.18);
+    var z0 = panZ(a0), z1 = Array.isArray(pArg) ? panZ(a1) : z0;
+    var py0 = y0 != null ? y0 : panY(a0), py1 = y1 != null ? y1 : panY(a1);
+    return { x: xStart + (x1 - xStart) * u, y: py0 + (py1 - py0) * u, z: z0 + (z1 - z0) * u };
   }
   var PENT5 = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1568, 1760];
   var LADDER_SND = {
     crystal: function (p) {
       var C0 = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98, 1975.53, 2093];
-      for (var i = 0; i < C0.length; i++) RP("glass", C0[i], 280, "sine", 0.11, i * 105, 0, panInterp(p, i / 8), 0.40);
-      RP("glass", 1046.5, 480, "sine", 0.10, 980, 0, panInterp(p, 1) - 0.32, 0.44);
-      RP("glass", 1567.98, 480, "sine", 0.10, 980, 0, panInterp(p, 1) + 0.32, 0.44);
+      for (var i = 0; i < C0.length; i++) RP("glass", C0[i], 280, "sine", 0.11, i * 105, 0, panInterp(p, i / 8, -0.25, 1.85), 0.40);
+      RP("glass", 1046.5, 480, "sine", 0.10, 980, 0, pos3(panInterp(p, 1, -0.25, 1.95), -0.32, 0.15, 0), 0.44);
+      RP("glass", 1567.98, 480, "sine", 0.10, 980, 0, pos3(panInterp(p, 1, -0.25, 1.95), 0.32, 0.15, 0), 0.44);
     },
     flute: function (p) {
       var F0 = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
       for (var i = 0; i < F0.length; i++) {
-        var pi = panInterp(p, i / 7);
+        var pi = panInterp(p, i / 7, -0.2, 1.75);
         R(F0[i], 190, "sine", 0.14, i * 130, F0[i] * 1.03, pi, 0.36);
-        R(F0[i] * 2, 130, "triangle", 0.035, i * 130 + 12, 0, pi + (i % 2 ? -0.18 : 0.18), 0.38);
+        R(F0[i] * 2, 130, "triangle", 0.035, i * 130 + 12, 0, pos3(pi, i % 2 ? -0.18 : 0.18, 0.25, 0), 0.38);
       }
-      noise(420, 0.04, 100, 2200, 4200, 2.2, "bandpass", panInterp(p, 0.5), true, 0.32);
-      R(1046.5, 420, "sine", 0.14, 1060, 0, panInterp(p, 1), 0.44);
+      noise(420, 0.04, 100, 2200, 4200, 2.2, "bandpass", panInterp(p, 0.5, 0.4, 1.5), true, 0.32);
+      R(1046.5, 420, "sine", 0.14, 1060, 0, panInterp(p, 1, -0.2, 1.95), 0.44);
     },
     cyber: function (p) {
-      for (var i = 0; i < 8; i++) RP("cyber", 260 * Math.pow(1.18, i), 130, "sawtooth", 0.095, i * 110, 260 * Math.pow(1.18, i + 1), panInterp(p, i / 7), 0.30);
-      noise(850, 0.11, 80, 650, 5800, 1.3, "bandpass", panInterp(p, 0.55), true, 0.34);
-      RP("cyber", 1046.5, 360, "triangle", 0.11, 900, 1568, panInterp(p, 1) - 0.25, 0.38);
-      RP("cyber", 1054, 360, "sine", 0.11, 900, 1576, panInterp(p, 1) + 0.25, 0.38);
+      for (var i = 0; i < 8; i++) RP("cyber", 260 * Math.pow(1.18, i), 130, "sawtooth", 0.095, i * 110, 260 * Math.pow(1.18, i + 1), panInterp(p, i / 7, -0.25, 1.85), 0.30);
+      noise(850, 0.11, 80, 650, 5800, 1.3, "bandpass", panInterp(p, 0.55, 0.3, 1.6), true, 0.34);
+      RP("cyber", 1046.5, 360, "triangle", 0.11, 900, 1568, pos3(panInterp(p, 1, -0.25, 1.95), -0.25, 0.1, 0), 0.38);
+      RP("cyber", 1054, 360, "sine", 0.11, 900, 1576, pos3(panInterp(p, 1, -0.25, 1.95), 0.25, 0.1, 0), 0.38);
     },
-    harp: function (p) { for (var i = 0; i < 10; i++) RP("harp", PENT5[i], 320, "triangle", 0.13, i * 115, 0, panInterp(p, i / 9), 0.34); RP("harp", 3136, 520, "sine", 0.08, 1230, 0, panInterp(p, 1), 0.42); },
-    xylo: function (p) { var X = [392, 440, 493.88, 523.25, 587.33, 659.25, 739.99, 783.99]; for (var i = 0; i < 8; i++) RP("marimba", X[i], 200, "sine", 0.16, i * 150, 0, panInterp(p, i / 7), 0.24); RP("marimba", 1046.5, 400, "sine", 0.16, 1250, 0, panInterp(p, 1) - 0.16, 0.3); RP("marimba", 1318.5, 400, "sine", 0.12, 1250, 0, panInterp(p, 1) + 0.16, 0.3); },
-    bamboo: function (p) { for (var i = 0; i < 7; i++) { var pi = panInterp(p, i / 6); RP("wood", 260 + i * 55, 70, "triangle", 0.17, i * 170, 0, pi, 0.2); noise(40, 0.1, i * 170, 1800, 900, 3, "bandpass", pi, false, 0.16); } RP("wood", 700, 160, "triangle", 0.18, 1250, 0, panInterp(p, 1), 0.28); },
-    magic: function (p) { var S0 = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36]; for (var i = 0; i < S0.length; i++) RP("royal", 523.25 * Math.pow(2, S0[i] / 12), 260, "sine", 0.07, i * 105, 0, panInterp(p, i / 9), 0.42); noise(700, 0.05, 900, 6000, 10000, 1, "highpass", panInterp(p, 1), true, 0.36); },
-    boing: function (p) { R(220, 420, "triangle", 0.2, 0, 880, panInterp(p, 0), 0.2); R(440, 320, "sine", 0.12, 380, 1320, panInterp(p, 0.5), 0.25); R(1760, 160, "sine", 0.1, 760, 2200, panInterp(p, 1), 0.32); },
-    whoosh: function (p) { noise(1100, 0.22, 0, 400, 5000, 0.8, "bandpass", panInterp(p, 0.5), true, 0.3); R(300, 1000, "sine", 0.07, 0, 1600, panInterp(p, 0.7), 0.28); },
-    fanfare: function (p) { [392, 523.25, 659.25].forEach(function (f, k) { var pk0 = panInterp(p, k / 2); R(f, 140, "sawtooth", 0.07, k * 150, 0, pk0, 0.24); R(f * 2, 140, "square", 0.025, k * 150, 0, pk0, 0.2); }); R(784, 520, "sawtooth", 0.09, 450, 0, panInterp(p, 1) - 0.22, 0.35); R(1568, 520, "square", 0.03, 450, 0, panInterp(p, 1) + 0.22, 0.35); R(523.25, 520, "sawtooth", 0.05, 450, 0, panInterp(p, 1), 0.35); }
+    harp: function (p) { for (var i = 0; i < 10; i++) RP("harp", PENT5[i], 320, "triangle", 0.13, i * 115, 0, panInterp(p, i / 9, -0.25, 1.85), 0.34); RP("harp", 3136, 520, "sine", 0.08, 1230, 0, panInterp(p, 1, -0.25, 2.05), 0.42); },
+    xylo: function (p) { var X = [392, 440, 493.88, 523.25, 587.33, 659.25, 739.99, 783.99]; for (var i = 0; i < 8; i++) RP("marimba", X[i], 200, "sine", 0.16, i * 150, 0, panInterp(p, i / 7, -0.2, 1.75), 0.24); RP("marimba", 1046.5, 400, "sine", 0.16, 1250, 0, pos3(panInterp(p, 1, -0.2, 1.9), -0.16, 0.1, 0), 0.3); RP("marimba", 1318.5, 400, "sine", 0.12, 1250, 0, pos3(panInterp(p, 1, -0.2, 1.9), 0.16, 0.1, 0), 0.3); },
+    bamboo: function (p) { for (var i = 0; i < 7; i++) { var pi = panInterp(p, i / 6, -0.2, 1.65); RP("wood", 260 + i * 55, 70, "triangle", 0.17, i * 170, 0, pi, 0.2); noise(40, 0.1, i * 170, 1800, 900, 3, "bandpass", pi, false, 0.16); } RP("wood", 700, 160, "triangle", 0.18, 1250, 0, panInterp(p, 1, -0.2, 1.85), 0.28); },
+    magic: function (p) { var S0 = [0, 4, 7, 12, 16, 19, 24, 28, 31, 36]; for (var i = 0; i < S0.length; i++) RP("royal", 523.25 * Math.pow(2, S0[i] / 12), 260, "sine", 0.07, i * 105, 0, panInterp(p, i / 9, -0.2, 1.95), 0.42); noise(700, 0.05, 900, 6000, 10000, 1, "highpass", panInterp(p, 1, 0.5, 2.0), true, 0.36); },
+    boing: function (p) { R(220, 420, "triangle", 0.2, 0, 880, panInterp(p, 0, -0.25, 1.7), 0.2); R(440, 320, "sine", 0.12, 380, 1320, panInterp(p, 0.5, -0.25, 1.7), 0.25); R(1760, 160, "sine", 0.1, 760, 2200, panInterp(p, 1, -0.25, 1.9), 0.32); },
+    whoosh: function (p) { noise(1100, 0.22, 0, 400, 5000, 0.8, "bandpass", panInterp(p, 0.5, 0, 1.8), true, 0.3); R(300, 1000, "sine", 0.07, 0, 1600, panInterp(p, 0.7, 0, 1.9), 0.28); },
+    fanfare: function (p) { [392, 523.25, 659.25].forEach(function (f, k) { var pk0 = panInterp(p, k / 2, 0, 1.65); R(f, 140, "sawtooth", 0.07, k * 150, 0, pk0, 0.24); R(f * 2, 140, "square", 0.025, k * 150, 0, pk0, 0.2); }); R(784, 520, "sawtooth", 0.09, 450, 0, pos3(panInterp(p, 1, 0, 1.85), -0.22, 0.15, 0), 0.35); R(1568, 520, "square", 0.03, 450, 0, pos3(panInterp(p, 1, 0, 1.85), 0.22, 0.15, 0), 0.35); R(523.25, 520, "sawtooth", 0.05, 450, 0, panInterp(p, 1, 0, 1.9), 0.35); }
   };
-  /* snake attack = strike (bite) -> crunch (chomp) -> gulp as the piece slides down (swallow) */
+  /* snake attack = strike (bite) -> crunch (chomp) -> gulp descending below tabletop (swallow) */
   var SNAKE_SND = {
     thunder: {
       bite: function (p) {
-        noise(260, 0.28, 0, 4800, 900, 0.7, "bandpass", (+p || 0) - 0.30, true, 0.38);
-        R(1850, 110, "sawtooth", 0.09, 0, 180, (+p || 0) + 0.30, 0.32);
+        noise(260, 0.28, 0, 4800, 900, 0.7, "bandpass", pos3(p, -0.30, 0.65, 0.2), true, 0.38);
+        R(1850, 110, "sawtooth", 0.09, 0, 180, pos3(p, 0.30, 0.75, 0.25), 0.32);
       },
       chomp: function (p) {
-        R(96, 360, "triangle", 0.24, 0, 38, p, 0.34);
-        noise(420, 0.22, 20, 420, 110, 0.9, "lowpass", p, true, 0.40);
+        R(96, 360, "triangle", 0.24, 0, 38, pos3(p, 0, 0.1, 0.35), 0.34);
+        noise(420, 0.22, 20, 420, 110, 0.9, "lowpass", pos3(p, 0, 0.1, 0.3), true, 0.40);
       },
       swallow: function (p) {
-        noise(680, 0.14, 0, 380, 95, 0.8, "lowpass", panInterp(p, 0.4), true, 0.42);
-        R(140, 480, "sine", 0.18, 0, 46, panInterp(p, 0.25), 0.34);
-        R(110, 420, "triangle", 0.12, 260, 42, panInterp(p, 0.85), 0.36);
+        noise(680, 0.14, 0, 380, 95, 0.8, "lowpass", panInterp(p, 0.4, 0.55, -1.3), true, 0.42);
+        R(140, 480, "sine", 0.18, 0, 46, panInterp(p, 0.25, 0.55, -1.3), 0.34);
+        R(110, 420, "triangle", 0.12, 260, 42, panInterp(p, 0.85, 0.55, -1.3), 0.36);
       }
     },
     venom: {
       bite: function (p) {
-        noise(360, 0.22, 0, 3200, 7400, 1.4, "bandpass", (+p || 0) - 0.24, true, 0.30);
-        R(1320, 180, "sawtooth", 0.08, 20, 380, (+p || 0) + 0.24, 0.26);
+        noise(360, 0.22, 0, 3200, 7400, 1.4, "bandpass", pos3(p, -0.24, 0.45, 0.3), true, 0.30);
+        R(1320, 180, "sawtooth", 0.08, 20, 380, pos3(p, 0.24, 0.45, 0.3), 0.26);
       },
       chomp: function (p) {
-        noise(280, 0.20, 0, 2600, 6200, 1.8, "bandpass", p, true, 0.28);
-        for (var i = 0; i < 3; i++) RP("raindrop", 320 + i * 90, 90, "sine", 0.13, i * 65, 580 + i * 110, (+p || 0) + (i - 1) * 0.22, 0.24);
+        noise(280, 0.20, 0, 2600, 6200, 1.8, "bandpass", pos3(p, 0, 0.2, 0.35), true, 0.28);
+        for (var i = 0; i < 3; i++) RP("raindrop", 320 + i * 90, 90, "sine", 0.13, i * 65, 580 + i * 110, pos3(p, (i - 1) * 0.22, 0.25, 0.3), 0.24);
       },
       swallow: function (p) {
-        for (var i = 0; i < 5; i++) RP("raindrop", 540 - i * 75, 115, "sine", 0.13, i * 125, 220 - i * 25, panInterp(p, i / 4), 0.28);
-        noise(540, 0.10, 40, 2400, 700, 1.5, "bandpass", panInterp(p, 0.6), true, 0.28);
+        for (var i = 0; i < 5; i++) RP("raindrop", 540 - i * 75, 115, "sine", 0.13, i * 125, 220 - i * 25, panInterp(p, i / 4, 0.55, -1.35), 0.28);
+        noise(540, 0.10, 40, 2400, 700, 1.5, "bandpass", panInterp(p, 0.6, 0.55, -1.35), true, 0.28);
       }
     },
     shadow: {
       bite: function (p) {
-        noise(380, 0.16, 0, 1600, 4200, 1.6, "bandpass", (+p || 0) - 0.34, true, 0.40);
-        RP("zenbell", 466.16, 360, "sine", 0.10, 0, 311.13, (+p || 0) + 0.34, 0.42);
+        noise(380, 0.16, 0, 1600, 4200, 1.6, "bandpass", pos3(p, -0.34, 0.6, 0.4), true, 0.40);
+        RP("zenbell", 466.16, 360, "sine", 0.10, 0, 311.13, pos3(p, 0.34, 0.6, 0.4), 0.42);
       },
       chomp: function (p) {
-        RP("zenbell", 155.56, 320, "triangle", 0.18, 0, 82.41, (+p || 0) - 0.22, 0.36);
-        RP("zenbell", 164.81, 320, "sine", 0.15, 30, 77.78, (+p || 0) + 0.22, 0.36);
+        RP("zenbell", 155.56, 320, "triangle", 0.18, 0, 82.41, pos3(p, -0.22, 0.1, 0.35), 0.36);
+        RP("zenbell", 164.81, 320, "sine", 0.15, 30, 77.78, pos3(p, 0.22, 0.1, 0.35), 0.36);
       },
       swallow: function (p) {
         [311.13, 277.18, 233.08, 155.56].forEach(function (f, i) {
-          RP("zenbell", f, 260, "sine", 0.12, i * 145, f * 0.86, panInterp(p, i / 3), 0.40);
+          RP("zenbell", f, 260, "sine", 0.12, i * 145, f * 0.86, panInterp(p, i / 3, 0.6, -1.4), 0.40);
         });
       }
     },
     hiss: {
-      bite: function (p) { noise(520, 0.24, 0, 3500, 7500, 0.6, "bandpass", p, true, 0.24); R(1800, 60, "square", 0.05, 0, 900, p, 0.16); },
-      chomp: function (p) { R(260, 90, "square", 0.18, 0, 80, p, 0.18); noise(130, 0.2, 0, 1800, 400, 1.2, "bandpass", p, false, 0.2); },
-      swallow: function (p) { R(300, 420, "sine", 0.14, 0, 110, panInterp(p, 0.2), 0.22); R(210, 300, "sine", 0.12, 320, 90, panInterp(p, 0.8), 0.22); noise(500, 0.08, 0, 1500, 600, 0.8, "bandpass", panInterp(p, 0.5), true, 0.2); }
+      bite: function (p) { noise(520, 0.24, 0, 3500, 7500, 0.6, "bandpass", pos3(p, 0, 0.35, 0.35), true, 0.24); R(1800, 60, "square", 0.05, 0, 900, pos3(p, 0, 0.35, 0.35), 0.16); },
+      chomp: function (p) { R(260, 90, "square", 0.18, 0, 80, pos3(p, 0, 0.1, 0.35), 0.18); noise(130, 0.2, 0, 1800, 400, 1.2, "bandpass", pos3(p, 0, 0.1, 0.35), false, 0.2); },
+      swallow: function (p) { R(300, 420, "sine", 0.14, 0, 110, panInterp(p, 0.2, 0.55, -1.3), 0.22); R(210, 300, "sine", 0.12, 320, 90, panInterp(p, 0.8, 0.55, -1.3), 0.22); noise(500, 0.08, 0, 1500, 600, 0.8, "bandpass", panInterp(p, 0.5, 0.55, -1.3), true, 0.2); }
     },
     cartoon: {
-      bite: function (p) { R(900, 260, "sine", 0.14, 0, 200, p, 0.2); R(1200, 120, "triangle", 0.08, 0, 300, p, 0.2); },
-      chomp: function (p) { R(130, 110, "square", 0.2, 0, 70, p, 0.16); R(520, 80, "triangle", 0.14, 40, 260, p, 0.2); },
-      swallow: function (p) { R(500, 500, "triangle", 0.14, 0, 1100, panInterp(p, 0.4), 0.22); R(300, 90, "square", 0.1, 520, 200, panInterp(p, 0.9), 0.2); }
+      bite: function (p) { R(900, 260, "sine", 0.14, 0, 200, pos3(p, 0, 0.4, 0.25), 0.2); R(1200, 120, "triangle", 0.08, 0, 300, pos3(p, 0, 0.5, 0.25), 0.2); },
+      chomp: function (p) { R(130, 110, "square", 0.2, 0, 70, pos3(p, 0, 0.1, 0.3), 0.16); R(520, 80, "triangle", 0.14, 40, 260, pos3(p, 0, 0.2, 0.3), 0.2); },
+      swallow: function (p) { R(500, 500, "triangle", 0.14, 0, 1100, panInterp(p, 0.4, 0.5, -1.3), 0.22); R(300, 90, "square", 0.1, 520, 200, panInterp(p, 0.9, 0.5, -1.3), 0.2); }
     },
     horror: {
-      bite: function (p) { R(1500, 500, "sawtooth", 0.07, 0, 380, (+p || 0) - 0.22, 0.36); R(1507, 500, "sawtooth", 0.06, 0, 380, (+p || 0) + 0.22, 0.36); },
-      chomp: function (p) { R(80, 260, "sawtooth", 0.2, 0, 40, p, 0.24); noise(300, 0.2, 0, 500, 150, 1.5, "bandpass", p, true, 0.3); },
-      swallow: function (p) { R(70, 120, "sine", 0.2, 0, 50, panInterp(p, 0.2), 0.28); R(70, 120, "sine", 0.16, 220, 50, panInterp(p, 0.6), 0.28); R(60, 600, "sawtooth", 0.06, 500, 40, panInterp(p, 0.9), 0.36); }
+      bite: function (p) { R(1500, 500, "sawtooth", 0.07, 0, 380, pos3(p, -0.22, 0.5, 0.3), 0.36); R(1507, 500, "sawtooth", 0.06, 0, 380, pos3(p, 0.22, 0.5, 0.3), 0.36); },
+      chomp: function (p) { R(80, 260, "sawtooth", 0.2, 0, 40, pos3(p, 0, 0.1, 0.35), 0.24); noise(300, 0.2, 0, 500, 150, 1.5, "bandpass", pos3(p, 0, 0.1, 0.35), true, 0.3); },
+      swallow: function (p) { R(70, 120, "sine", 0.2, 0, 50, panInterp(p, 0.2, 0.5, -1.35), 0.28); R(70, 120, "sine", 0.16, 220, 50, panInterp(p, 0.6, 0.5, -1.35), 0.28); R(60, 600, "sawtooth", 0.06, 500, 40, panInterp(p, 0.9, 0.5, -1.35), 0.36); }
     },
     growl: {
-      bite: function (p) { R(95, 600, "sawtooth", 0.14, 0, 70, (+p || 0) - 0.18, 0.26); R(98.5, 600, "sawtooth", 0.12, 0, 72, (+p || 0) + 0.18, 0.26); },
-      chomp: function (p) { R(150, 120, "square", 0.2, 0, 60, p, 0.2); noise(140, 0.16, 0, 900, 300, 1, "bandpass", p, false, 0.22); },
-      swallow: function (p) { R(110, 700, "sawtooth", 0.1, 0, 55, panInterp(p, 0.3), 0.24); R(113, 700, "sawtooth", 0.08, 0, 56, panInterp(p, 0.7), 0.24); }
+      bite: function (p) { R(95, 600, "sawtooth", 0.14, 0, 70, pos3(p, -0.18, 0.2, 0.3), 0.26); R(98.5, 600, "sawtooth", 0.12, 0, 72, pos3(p, 0.18, 0.2, 0.3), 0.26); },
+      chomp: function (p) { R(150, 120, "square", 0.2, 0, 60, pos3(p, 0, 0.1, 0.35), 0.2); noise(140, 0.16, 0, 900, 300, 1, "bandpass", pos3(p, 0, 0.1, 0.35), false, 0.22); },
+      swallow: function (p) { R(110, 700, "sawtooth", 0.1, 0, 55, panInterp(p, 0.3, 0.45, -1.3), 0.24); R(113, 700, "sawtooth", 0.08, 0, 56, panInterp(p, 0.7, 0.45, -1.3), 0.24); }
     },
     gulp: {
-      bite: function (p) { R(600, 70, "sine", 0.15, 0, 900, p, 0.2); R(900, 70, "sine", 0.1, 90, 1300, p, 0.2); },
-      chomp: function (p) { for (var i = 0; i < 3; i++) R(300, 60, "sine", 0.18, i * 80, 600, (+p || 0) + (i - 1) * 0.14, 0.18); },
-      swallow: function (p) { for (var i = 0; i < 4; i++) R(420 - i * 60, 110, "sine", 0.16, i * 150, 160 - i * 20, panInterp(p, i / 3), 0.22); }
+      bite: function (p) { R(600, 70, "sine", 0.15, 0, 900, pos3(p, 0, 0.35, 0.3), 0.2); R(900, 70, "sine", 0.1, 90, 1300, pos3(p, 0, 0.45, 0.3), 0.2); },
+      chomp: function (p) { for (var i = 0; i < 3; i++) R(300, 60, "sine", 0.18, i * 80, 600, pos3(p, (i - 1) * 0.14, 0.1, 0.3), 0.18); },
+      swallow: function (p) { for (var i = 0; i < 4; i++) R(420 - i * 60, 110, "sine", 0.16, i * 150, 160 - i * 20, panInterp(p, i / 3, 0.5, -1.35), 0.22); }
     },
     sting: {
-      bite: function (p) { R(311, 380, "sawtooth", 0.09, 0, 300, (+p || 0) - 0.28, 0.32); R(330, 380, "sawtooth", 0.09, 0, 320, (+p || 0) + 0.28, 0.32); R(466, 380, "sawtooth", 0.07, 0, 440, p, 0.32); },
-      chomp: function (p) { R(110, 300, "sawtooth", 0.18, 0, 90, p, 0.24); R(220, 300, "square", 0.1, 0, 170, p, 0.24); },
-      swallow: function (p) { R(330, 700, "sawtooth", 0.1, 0, 80, panInterp(p, 0.4), 0.28); R(165, 700, "square", 0.05, 0, 60, panInterp(p, 0.8), 0.28); }
+      bite: function (p) { R(311, 380, "sawtooth", 0.09, 0, 300, pos3(p, -0.28, 0.45, 0.3), 0.32); R(330, 380, "sawtooth", 0.09, 0, 320, pos3(p, 0.28, 0.45, 0.3), 0.32); R(466, 380, "sawtooth", 0.07, 0, 440, pos3(p, 0, 0.55, 0.3), 0.32); },
+      chomp: function (p) { R(110, 300, "sawtooth", 0.18, 0, 90, pos3(p, 0, 0.1, 0.35), 0.24); R(220, 300, "square", 0.1, 0, 170, pos3(p, 0, 0.15, 0.35), 0.24); },
+      swallow: function (p) { R(330, 700, "sawtooth", 0.1, 0, 80, panInterp(p, 0.4, 0.5, -1.3), 0.28); R(165, 700, "square", 0.05, 0, 60, panInterp(p, 0.8, 0.5, -1.3), 0.28); }
     },
     zap: {
-      bite: function (p) { R(2400, 160, "sawtooth", 0.08, 0, 300, p, 0.22); noise(160, 0.2, 0, 5000, 1200, 2, "bandpass", p, true, 0.22); },
-      chomp: function (p) { R(1200, 120, "square", 0.12, 0, 150, p, 0.2); R(90, 200, "sawtooth", 0.18, 0, 50, p, 0.2); },
-      swallow: function (p) { R(900, 600, "sawtooth", 0.09, 0, 100, panInterp(p, 0.3), 0.24); R(450, 600, "square", 0.05, 0, 60, panInterp(p, 0.8), 0.24); }
+      bite: function (p) { R(2400, 160, "sawtooth", 0.08, 0, 300, pos3(p, 0, 0.55, 0.25), 0.22); noise(160, 0.2, 0, 5000, 1200, 2, "bandpass", pos3(p, 0, 0.55, 0.25), true, 0.22); },
+      chomp: function (p) { R(1200, 120, "square", 0.12, 0, 150, pos3(p, 0, 0.2, 0.35), 0.2); R(90, 200, "sawtooth", 0.18, 0, 50, pos3(p, 0, 0.1, 0.35), 0.2); },
+      swallow: function (p) { R(900, 600, "sawtooth", 0.09, 0, 100, panInterp(p, 0.3, 0.5, -1.3), 0.24); R(450, 600, "square", 0.05, 0, 60, panInterp(p, 0.8, 0.5, -1.3), 0.24); }
     }
   };
   var prevSfxT = [], lastCrowdAt = 0;
@@ -3717,18 +3972,19 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (now - lastCrowdAt < 650) return false;
     lastCrowdAt = now;
     var a = audio(); if (!a) return false;
-    var p = (+pan || 0) * 0.4;
+    var p = panX(pan) * 0.4;
     return whenAudioReady(a, function () {
       try {
         if (kind === "gasp") {
-          noise(310, 0.14, 0, 950, 2600, 2.0, "bandpass", p - 0.32, true, 0.30);
-          noise(240, 0.11, 55, 1800, 720, 1.8, "bandpass", p + 0.32, true, 0.30);
-          R(290, 240, "sine", 0.055, 20, 195, p, 0.24);
+          noise(310, 0.14, 0, 950, 2600, 2.0, "bandpass", { x: p - 0.55, y: 0.45, z: 0.75 }, true, 0.32);
+          noise(240, 0.11, 55, 1800, 720, 1.8, "bandpass", { x: p + 0.55, y: 0.45, z: 0.75 }, true, 0.32);
+          R(290, 240, "sine", 0.055, 20, 195, { x: p, y: 0.3, z: 0.9 }, 0.26);
         } else {
-          noise(720, 0.12, 0, 750, 1950, 0.85, "bandpass", p - 0.38, true, 0.36);
-          noise(600, 0.10, 140, 1200, 2900, 1.0, "bandpass", p + 0.38, true, 0.36);
-          R(523.25, 160, "triangle", 0.052, 40, 659.25, p - 0.34, 0.3);
-          R(659.25, 220, "sine", 0.052, 150, 1046.5, p + 0.34, 0.32);
+          /* Arena crowd surrounds the listener from rear-left, rear-right & overhead */
+          noise(720, 0.12, 0, 750, 1950, 0.85, "bandpass", { x: p - 0.72, y: 0.65, z: 0.85 }, true, 0.38);
+          noise(600, 0.10, 140, 1200, 2900, 1.0, "bandpass", { x: p + 0.72, y: 0.65, z: 0.85 }, true, 0.38);
+          R(523.25, 160, "triangle", 0.052, 40, 659.25, { x: p - 0.65, y: 0.95, z: 0.65 }, 0.32);
+          R(659.25, 220, "sine", 0.052, 150, 1046.5, { x: p + 0.65, y: 1.15, z: 0.65 }, 0.36);
         }
       } catch (e) { }
     });
@@ -3757,20 +4013,21 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     return { isAuto: false, id: sel, boardId: bid, label: nameOf(VOICE_PACKS, sel) || sel, reason: "Manual" };
   }
 
-  /* Rich Per-Board 3D Stereo Musical Stingers (runs through WebAudio MASTER loudness & stereo reverb bus) */
+  /* Rich Per-Board 3D Atmos Musical Stingers (runs through WebAudio MASTER loudness, HRTF & Height Dome) */
   function stBurst(notes, wave, vol, stepMs, durMs, pan0, pan1, rev) {
-    var n = notes.length;
+    var n = notes.length, baseY = stingerElev || 0.7;
     for (var i = 0; i < n; i++) {
       var u = n > 1 ? i / (n - 1) : 0.5;
-      var p = pan0 + (pan1 - pan0) * u;
-      R(notes[i], durMs, wave, vol, i * stepMs, 0, p, rev);
+      var px = pan0 + (pan1 - pan0) * u;
+      var py = baseY >= 0 ? (baseY * (0.45 + 0.7 * u)) : (baseY * (0.3 + 0.9 * u));
+      R(notes[i], durMs, wave, vol, i * stepMs, 0, { x: px, y: py, z: -0.95 }, rev);
     }
   }
   function stChord(notes, wave, vol, delayMs, durMs, centerPan, spread, rev) {
-    var n = notes.length;
+    var n = notes.length, baseY = Math.max(1.35, stingerElev || 1.45);
     for (var i = 0; i < n; i++) {
       var u = n > 1 ? (i / (n - 1)) * 2 - 1 : 0;
-      R(notes[i], durMs, wave, vol, delayMs, 0, centerPan + u * spread, rev);
+      R(notes[i], durMs, wave, vol, delayMs, 0, { x: centerPan + u * spread, y: baseY + (1 - Math.abs(u)) * 0.45, z: -0.55 }, rev);
     }
   }
   function hasActiveStinger() {
@@ -3780,10 +4037,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function playBoardStinger(pack, ev, pan) {
     var a = audio(); if (!a || !MASTER) return false;
     var runStinger = function () {
-    var p = Array.isArray(pan) ? (+pan[0] || 0) : (+pan || 0);
+    var p = panX(pan);
     var fam = pack === "bengali" ? "desi" : pack;
     var isHi = (ev === "win" || ev === "double_ko" || ev === "home" || ev === "double_six" || ev === "test");
     if (isHi) duckMusic(ev === "win" ? 1500 : 850);
+    stingerElev = (ev === "win" || ev === "home" || ev === "double_ko" || ev === "double_six") ? 1.55 :
+      ((ev === "six" || ev === "ladder" || ev === "flute" || ev === "test") ? 1.05 :
+      (ev === "shield_block" ? 0.8 : ((ev === "snake" || ev === "burn") ? -0.6 : 0.4)));
     try {
       if (fam === "royal") {
         /* 👑 Royal Palace: brass horn fanfare + regal chimes + kettle drum */
@@ -3938,6 +4198,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       }
       return true;
     } catch (e) { return false; }
+    finally { stingerElev = 0; }
     };
     var stagger = (ev === "capture" || ev === "double_ko" || ev === "snake" || ev === "shield_block") ? 95 : 0;
     return whenAudioReady(a, function () {
@@ -4165,7 +4426,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       src.buffer = buf;
       g.gain.value = 1.25;
       src.connect(g);
-      sfxRoute(g, (+pan || 0) * 0.55, 0.14);
+      sfxRoute(g, pos3(pan, 0, 0.4, 0), 0.14, src, a.currentTime, a.currentTime + (buf.duration || 1.2));
       duckMusic(Math.max(700, Math.min(2200, Math.round(buf.duration * 1000) + 100)));
       src.start(a.currentTime);
       return true;
@@ -4242,22 +4503,53 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function previewStereoTest() {
     if (P.mute || document.hidden) return false;
     var a = audio(); if (!a) return false;
-    unlockAudio();
     while (prevSfxT.length) clearTimeout(prevSfxT.pop());
-    /* Left ear chime -> Right ear chime -> Wide Stereo Triad */
-    R(523.25, 220, "triangle", 0.18, 0, 0, -0.92, 0.28);
-    R(659.25, 180, "sine", 0.10, 60, 0, -0.92, 0.32);
-    prevSfxT.push(setTimeout(function () {
-      R(659.25, 220, "triangle", 0.18, 0, 0, 0.92, 0.28);
-      R(783.99, 180, "sine", 0.10, 60, 0, 0.92, 0.32);
-    }, 420));
-    prevSfxT.push(setTimeout(function () {
-      R(523.25, 340, "triangle", 0.14, 0, 0, -0.62, 0.36);
-      R(659.25, 340, "triangle", 0.14, 0, 0, 0, 0.36);
-      R(783.99, 340, "triangle", 0.14, 0, 0, 0.62, 0.36);
-      R(1046.5, 420, "sine", 0.11, 50, 0, 0, 0.42);
-    }, 860));
-    return true;
+    return whenAudioReady(a, function () {
+      if (isAtmos()) {
+        /* 360° Cinema Atmos Demo: Left -> Front -> Right -> Behind -> High Overhead Dome Chord */
+        R(523.25, 200, "triangle", 0.18, 0, 0, { x: -1.1, y: 0.0, z: -0.25 }, 0.26);
+        R(659.25, 170, "sine", 0.10, 45, 0, { x: -1.1, y: 0.1, z: -0.25 }, 0.30);
+        prevSfxT.push(setTimeout(function () {
+          if (P.mute || document.hidden) return;
+          R(587.33, 200, "triangle", 0.18, 0, 0, { x: 0, y: 0.2, z: -1.65 }, 0.28);
+          R(783.99, 170, "sine", 0.10, 45, 0, { x: 0, y: 0.3, z: -1.65 }, 0.30);
+        }, 320));
+        prevSfxT.push(setTimeout(function () {
+          if (P.mute || document.hidden) return;
+          R(659.25, 200, "triangle", 0.18, 0, 0, { x: 1.1, y: 0.0, z: -0.25 }, 0.26);
+          R(880.0, 170, "sine", 0.10, 45, 0, { x: 1.1, y: 0.1, z: -0.25 }, 0.30);
+        }, 640));
+        prevSfxT.push(setTimeout(function () {
+          if (P.mute || document.hidden) return;
+          R(587.33, 210, "triangle", 0.17, 0, 0, { x: 0, y: 0.15, z: 1.45 }, 0.34);
+          R(783.99, 180, "sine", 0.10, 45, 0, { x: 0, y: 0.25, z: 1.45 }, 0.36);
+        }, 960));
+        prevSfxT.push(setTimeout(function () {
+          if (P.mute || document.hidden) return;
+          /* High Overhead Atmos Dome Triad + Shimmering Ceiling Bell */
+          R(523.25, 420, "triangle", 0.14, 0, 0, { x: -0.75, y: 1.85, z: -0.35 }, 0.42);
+          R(659.25, 420, "triangle", 0.14, 25, 0, { x: 0, y: 2.15, z: 0.1 }, 0.44);
+          R(783.99, 420, "triangle", 0.14, 50, 0, { x: 0.75, y: 1.85, z: -0.35 }, 0.42);
+          RP("glass", 1046.5, 520, "sine", 0.12, 85, 0, { x: 0, y: 2.25, z: 0 }, 0.48);
+        }, 1300));
+        return;
+      }
+      /* Left ear chime -> Right ear chime -> Wide Stereo Triad */
+      R(523.25, 220, "triangle", 0.18, 0, 0, -0.92, 0.28);
+      R(659.25, 180, "sine", 0.10, 60, 0, -0.92, 0.32);
+      prevSfxT.push(setTimeout(function () {
+        if (P.mute || document.hidden) return;
+        R(659.25, 220, "triangle", 0.18, 0, 0, 0.92, 0.28);
+        R(783.99, 180, "sine", 0.10, 60, 0, 0.92, 0.32);
+      }, 420));
+      prevSfxT.push(setTimeout(function () {
+        if (P.mute || document.hidden) return;
+        R(523.25, 340, "triangle", 0.14, 0, 0, -0.62, 0.36);
+        R(659.25, 340, "triangle", 0.14, 0, 0, 0, 0.36);
+        R(783.99, 340, "triangle", 0.14, 0, 0, 0.62, 0.36);
+        R(1046.5, 420, "sine", 0.11, 50, 0, 0, 0.42);
+      }, 860));
+    });
   }
   function previewSoundboard(game) {
     while (prevSfxT.length) clearTimeout(prevSfxT.pop());
@@ -4290,13 +4582,13 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     var attT = Math.min(0.012, d * 0.35);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0002), t + attT); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g);
-    sfxRoute(g, pan || 0, revAmt != null ? revAmt : (pk === "crystal" || pk === "soft" ? 0.26 : 0.16));
+    sfxRoute(g, pan || 0, revAmt != null ? revAmt : (pk === "crystal" || pk === "soft" ? 0.26 : 0.16), o, t, t + d + 0.04, { noHrtf: f < 145 });
     o.start(t); o.stop(t + d + 0.04);
   }
   function playSfx(type, pan) {
     if (P.mute || document.hidden) return false;
     var a = audio(); if (!a) return false;
-    var p = Array.isArray(pan) ? (+pan[0] || 0) : (+pan || 0);
+    var p3 = pos3(pan, 0, 0, 0);
     return whenAudioReady(a, function () {
     var stingerOn = hasActiveStinger();
     try {
@@ -4304,192 +4596,194 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
       if (type === "climb" && P.ladderSfx !== "classic" && LADDER_SND[P.ladderSfx]) { LADDER_SND[P.ladderSfx](pan != null ? pan : [-0.35, 0.35]); return true; }
       if ((type === "bite" || type === "chomp" || type === "swallow") && P.snakeSfx !== "classic" && SNAKE_SND[P.snakeSfx]) { if (type === "chomp") duckMusic(950); SNAKE_SND[P.snakeSfx][type](pan != null ? pan : 0); return true; }
       switch (type) {
-        case "tab": tone(520, 60, "sine", 0.1, 0, 0, p, 0.12); break;
-        case "tap": tone(740, 32, "sine", 0.085, 0, 0, p, 0.10); break;
+        case "tab": tone(520, 60, "sine", 0.1, 0, 0, p3, 0.12); break;
+        case "tap": tone(740, 32, "sine", 0.085, 0, 0, p3, 0.10); break;
         case "preset":
-          tone(523, 85, "triangle", 0.14, 0, 0, -0.36, 0.24);
-          tone(659, 85, "triangle", 0.14, 65, 0, 0, 0.26);
-          tone(880, 150, "triangle", 0.16, 130, 0, 0.36, 0.32);
+          tone(523, 85, "triangle", 0.14, 0, 0, { x: -0.36, y: 0.4, z: -1.1 }, 0.24);
+          tone(659, 85, "triangle", 0.14, 65, 0, { x: 0, y: 0.85, z: -1.1 }, 0.26);
+          tone(880, 150, "triangle", 0.16, 130, 0, { x: 0.36, y: 1.35, z: -1.1 }, 0.32);
           break;
         case "dice":
+          var dPeak = (P.diceThrow === "high") ? 1.35 : (P.diceThrow === "slam" ? 1.05 : 0.65);
           if (sfxNow() === "retro") {
-            for (i = 0; i < 6; i++) tone(320 + Math.random() * 380, 42, "square", 0.055, i * 68, 0, p + (i % 2 ? 0.22 : -0.22), 0.12);
-            tone(185, 115, "triangle", 0.16, 440, 120, p, 0.16);
+            for (i = 0; i < 6; i++) tone(320 + Math.random() * 380, 42, "square", 0.055, i * 68, 0, pos3(p3, i % 2 ? 0.22 : -0.22, Math.sin((i / 5) * Math.PI) * dPeak, 0), 0.12);
+            tone(185, 115, "triangle", 0.16, 440, 120, pos3(p3, 0, -0.15, 0), 0.16);
           } else {
-            /* tactile bouncing die tumbles bouncing gently left/right around the player's well */
+            /* tactile bouncing die arcs upward in 3D space and lands down on the tabletop */
             for (i = 0; i < 6; i++) {
-              var dp = p + (i % 2 ? 0.24 : -0.24) * (1 - i * 0.11);
+              var dArc = Math.sin((i / 5) * Math.PI) * dPeak;
+              var dp = pos3(p3, (i % 2 ? 0.24 : -0.24) * (1 - i * 0.11), dArc, 0);
               var dt = i * (62 + i * 4);
               noise(26, 0.075 * (1 - i * 0.06), dt, 1900 + Math.random() * 1400, 950, 2.4, "bandpass", dp, false, 0.16);
               tone(310 + Math.random() * 320, 34, "triangle", 0.075, dt, 210, dp, 0.14);
             }
-            noise(42, 0.10, 445, 1100, 420, 1.4, "bandpass", p, false, 0.18);
-            tone(175, 125, "triangle", 0.18, 445, 92, p, 0.16);
+            noise(42, 0.10, 445, 1100, 420, 1.4, "bandpass", pos3(p3, 0, -0.18, 0), false, 0.18);
+            tone(175, 125, "triangle", 0.18, 445, 92, pos3(p3, 0, -0.18, 0), 0.16);
           }
           break;
         case "move":
-          tone(440, 70, "triangle", 0.14, 0, 0, p, 0.15);
-          tone(560, 70, "triangle", 0.1, 60, 0, p + 0.08, 0.18);
+          tone(440, 70, "triangle", 0.14, 0, 0, p3, 0.15);
+          tone(560, 70, "triangle", 0.1, 60, 0, pos3(p3, 0.08, 0.22, 0), 0.18);
           break;
         case "capture":
           duckMusic(850);
-          noise(140, 0.14, 0, 1600, 420, 1.3, "bandpass", p, true, 0.26);
-          tone(330, 220, "sawtooth", 0.12, 0, 88, p - 0.18, 0.24);
-          tone(145, 175, "square", 0.10, 36, 68, p + 0.18, 0.24);
+          noise(140, 0.14, 0, 1600, 420, 1.3, "bandpass", pos3(p3, 0, 0.75, 0.15), true, 0.28);
+          tone(330, 220, "sawtooth", 0.12, 0, 88, pos3(p3, -0.22, 0.55, 0.1), 0.26);
+          tone(145, 175, "square", 0.10, 36, 68, pos3(p3, 0.22, 0.15, 0.15), 0.24);
           break;
         case "home":
           if (stingerOn) {
-            noise(90, 0.08, 0, 2400, 5600, 1.4, "bandpass", p, true, 0.26);
-            tone(880, 90, "triangle", 0.11, 0, 0, p, 0.24);
+            noise(90, 0.08, 0, 2400, 5600, 1.4, "bandpass", pos3(p3, 0, 1.45, 0), true, 0.30);
+            tone(880, 90, "triangle", 0.11, 0, 0, pos3(p3, 0, 1.65, 0), 0.28);
           } else {
-            tone(523.25, 125, "triangle", 0.15, 0, 0, p - 0.34, 0.28);
-            tone(659.25, 125, "triangle", 0.15, 95, 0, p, 0.30);
-            tone(783.99, 210, "triangle", 0.17, 190, 0, p + 0.34, 0.36);
-            tone(1046.5, 220, "sine", 0.09, 200, 0, p, 0.38);
+            tone(523.25, 125, "triangle", 0.15, 0, 0, pos3(p3, -0.36, 0.75, 0), 0.28);
+            tone(659.25, 125, "triangle", 0.15, 95, 0, pos3(p3, 0, 1.25, 0), 0.32);
+            tone(783.99, 210, "triangle", 0.17, 190, 0, pos3(p3, 0.36, 1.65, 0), 0.38);
+            tone(1046.5, 220, "sine", 0.09, 200, 0, pos3(p3, 0, 2.05, 0.2), 0.42);
           }
           break;
         case "six":
           if (stingerOn) {
-            noise(65, 0.075, 0, 2600, 6200, 1.5, "bandpass", p, true, 0.22);
-            tone(784, 65, "triangle", 0.10, 0, 0, p, 0.20);
+            noise(65, 0.075, 0, 2600, 6200, 1.5, "bandpass", pos3(p3, 0, 0.9, 0), true, 0.24);
+            tone(784, 65, "triangle", 0.10, 0, 0, pos3(p3, 0, 1.0, 0), 0.22);
           } else {
-            tone(523.25, 80, "triangle", 0.11, 0, 0, p - 0.36, 0.22);
-            tone(659.25, 80, "triangle", 0.11, 65, 0, p - 0.12, 0.24);
-            tone(783.99, 85, "triangle", 0.12, 130, 0, p + 0.12, 0.26);
-            tone(1046.5, 180, "sine", 0.13, 195, 0, p + 0.36, 0.34);
+            tone(523.25, 80, "triangle", 0.11, 0, 0, pos3(p3, -0.36, 0.35, 0), 0.22);
+            tone(659.25, 80, "triangle", 0.11, 65, 0, pos3(p3, -0.12, 0.75, 0), 0.24);
+            tone(783.99, 85, "triangle", 0.12, 130, 0, pos3(p3, 0.12, 1.15, 0), 0.28);
+            tone(1046.5, 180, "sine", 0.13, 195, 0, pos3(p3, 0.36, 1.55, 0), 0.36);
           }
           break;
         case "win":
           duckMusic(1450);
           if (stingerOn) {
-            noise(180, 0.09, 0, 2200, 6400, 1.2, "bandpass", 0, true, 0.34);
+            noise(180, 0.09, 0, 2200, 6400, 1.2, "bandpass", { x: 0, y: 1.8, z: 0 }, true, 0.38);
             tone(196, 160, "sine", 0.14, 0, 98, 0, 0.24);
           } else {
-            tone(523.25, 150, "triangle", 0.16, 0, 0, -0.45, 0.34);
-            tone(659.25, 150, "triangle", 0.16, 125, 0, -0.15, 0.36);
-            tone(783.99, 155, "triangle", 0.17, 250, 0, 0.15, 0.38);
-            tone(1046.5, 440, "triangle", 0.19, 380, 0, 0.45, 0.44);
-            tone(783.99, 440, "sine", 0.11, 380, 0, -0.45, 0.44);
-            tone(523.25, 420, "sine", 0.10, 380, 0, 0, 0.40);
+            tone(523.25, 150, "triangle", 0.16, 0, 0, { x: -0.65, y: 0.75, z: -0.9 }, 0.34);
+            tone(659.25, 150, "triangle", 0.16, 125, 0, { x: -0.2, y: 1.2, z: -0.5 }, 0.36);
+            tone(783.99, 155, "triangle", 0.17, 250, 0, { x: 0.2, y: 1.6, z: -0.5 }, 0.38);
+            tone(1046.5, 440, "triangle", 0.19, 380, 0, { x: 0.65, y: 2.05, z: 0.1 }, 0.46);
+            tone(783.99, 440, "sine", 0.11, 380, 0, { x: -0.65, y: 2.05, z: 0.1 }, 0.46);
+            tone(523.25, 420, "sine", 0.10, 380, 0, { x: 0, y: 1.6, z: 0.65 }, 0.42);
           }
           break;
         case "lose":
-          tone(392, 180, "sawtooth", 0.1, 0, 0, 0.24, 0.24);
-          tone(330, 180, "sawtooth", 0.1, 170, 0, 0, 0.24);
-          tone(262, 320, "sawtooth", 0.1, 340, 0, -0.24, 0.30);
+          tone(392, 180, "sawtooth", 0.1, 0, 0, { x: 0.28, y: 0.3, z: -1.0 }, 0.24);
+          tone(330, 180, "sawtooth", 0.1, 170, 0, { x: 0, y: -0.25, z: -1.0 }, 0.24);
+          tone(262, 320, "sawtooth", 0.1, 340, 0, { x: -0.28, y: -0.95, z: -1.0 }, 0.30);
           break;
         case "ladder":
-          tone(300, 320, "sine", 0.16, 0, 900, p, 0.28);
+          tone(300, 320, "sine", 0.16, 0, 900, pos3(p3, 0, 1.15, 0), 0.28);
           break;
         case "snake":
-          noise(340, 0.08, 0, 2400, 900, 1.2, "bandpass", p, true, 0.24);
-          tone(700, 420, "sawtooth", 0.10, 0, 120, p, 0.26);
+          noise(340, 0.08, 0, 2400, 900, 1.2, "bandpass", pos3(p3, 0, -0.35, 0.2), true, 0.24);
+          tone(700, 420, "sawtooth", 0.10, 0, 120, pos3(p3, 0, -0.45, 0.2), 0.26);
           break;
         case "bite":
-          noise(180, 0.10, 0, 3400, 1400, 1.1, "bandpass", p, true, 0.22);
-          tone(2400, 260, "sawtooth", 0.05, 0, 700, p - 0.15, 0.22);
-          tone(1800, 200, "sawtooth", 0.04, 120, 500, p + 0.15, 0.22);
+          noise(180, 0.10, 0, 3400, 1400, 1.1, "bandpass", pos3(p3, 0, 0.45, 0.35), true, 0.24);
+          tone(2400, 260, "sawtooth", 0.05, 0, 700, pos3(p3, -0.18, 0.5, 0.35), 0.22);
+          tone(1800, 200, "sawtooth", 0.04, 120, 500, pos3(p3, 0.18, 0.45, 0.35), 0.22);
           break;
         case "chomp":
           duckMusic(950);
-          tone(220, 110, "square", 0.22, 0, 60, p, 0.22);
-          tone(1000, 70, "sawtooth", 0.12, 0, 260, p + 0.18, 0.20);
-          tone(140, 160, "square", 0.14, 70, 70, p - 0.18, 0.22);
+          tone(220, 110, "square", 0.22, 0, 60, pos3(p3, 0, 0.1, 0.4), 0.22);
+          tone(1000, 70, "sawtooth", 0.12, 0, 260, pos3(p3, 0.2, 0.25, 0.4), 0.20);
+          tone(140, 160, "square", 0.14, 70, 70, pos3(p3, -0.2, 0.05, 0.4), 0.22);
           break;
         case "swallow":
-          tone(300, 520, "sine", 0.16, 0, 90, panInterp(pan, 0.2), 0.24);
-          tone(220, 520, "triangle", 0.1, 380, 70, panInterp(pan, 0.65), 0.24);
-          tone(180, 120, "square", 0.1, 940, 90, panInterp(pan, 0.95), 0.22);
+          tone(300, 520, "sine", 0.16, 0, 90, panInterp(pan, 0.2, 0.55, -1.35), 0.24);
+          tone(220, 520, "triangle", 0.1, 380, 70, panInterp(pan, 0.65, 0.55, -1.35), 0.24);
+          tone(180, 120, "square", 0.1, 940, 90, panInterp(pan, 0.95, 0.55, -1.35), 0.22);
           break;
         case "climb":
-          for (i = 0; i < 8; i++) tone(330 + i * 70, 85, "triangle", 0.13, i * 140, 0, panInterp(pan, i / 7), 0.22);
-          tone(1318, 280, "triangle", 0.16, 1150, 0, panInterp(pan, 1), 0.36);
+          for (i = 0; i < 8; i++) tone(330 + i * 70, 85, "triangle", 0.13, i * 140, 0, panInterp(pan, i / 7, -0.25, 1.75), 0.24);
+          tone(1318, 280, "triangle", 0.16, 1150, 0, panInterp(pan, 1, -0.25, 1.95), 0.40);
           break;
-        case "tick": tone(900, 25, "triangle", 0.07, 0, 0, p, 0.08); break;
+        case "tick": tone(900, 25, "triangle", 0.07, 0, 0, p3, 0.08); break;
         case "turn":
-          tone(660, 70, "sine", 0.1, 0, 0, p - 0.18, 0.20);
-          tone(880, 115, "sine", 0.1, 80, 0, p + 0.18, 0.26);
+          tone(660, 70, "sine", 0.1, 0, 0, pos3(p3, -0.18, 0.3, 0), 0.20);
+          tone(880, 115, "sine", 0.1, 80, 0, pos3(p3, 0.18, 0.65, 0), 0.26);
           break;
         case "card":
-          noise(65, 0.075, 0, 1800, 4200, 1.4, "bandpass", p, true, 0.24);
-          tone(784, 70, "triangle", 0.12, 18, 0, p - 0.24, 0.24);
-          tone(1175, 130, "sine", 0.12, 85, 0, p, 0.28);
-          tone(1568, 165, "sine", 0.09, 155, 0, p + 0.24, 0.34);
+          noise(65, 0.075, 0, 1800, 4200, 1.4, "bandpass", pos3(p3, 0, 1.15, 0), true, 0.26);
+          tone(784, 70, "triangle", 0.12, 18, 0, pos3(p3, -0.24, 0.9, 0), 0.26);
+          tone(1175, 130, "sine", 0.12, 85, 0, pos3(p3, 0, 1.35, 0), 0.30);
+          tone(1568, 165, "sine", 0.09, 155, 0, pos3(p3, 0.24, 1.75, 0), 0.38);
           break;
         case "gold":
-          noise(42, 0.06, 0, 2200, 5000, 1.5, "bandpass", p, true, 0.26);
-          for (i = 0; i < 6; i++) tone(880 * Math.pow(1.122, i * 2), 95, "triangle", 0.1, 12 + i * 55, 0, p + (i / 5 - 0.5) * 0.72, 0.30);
-          tone(2093, 320, "sine", 0.09, 352, 0, p, 0.40);
+          noise(42, 0.06, 0, 2200, 5000, 1.5, "bandpass", pos3(p3, 0, 1.25, 0), true, 0.28);
+          for (i = 0; i < 6; i++) tone(880 * Math.pow(1.122, i * 2), 95, "triangle", 0.1, 12 + i * 55, 0, pos3(p3, (i / 5 - 0.5) * 0.85, 0.6 + i * 0.26, 0), 0.34);
+          tone(2093, 320, "sine", 0.09, 352, 0, pos3(p3, 0, 2.05, 0.2), 0.44);
           break;
         case "shield":
-          tone(200, 400, "sine", 0.14, 0, 800, p - 0.28, 0.32);
-          tone(400, 400, "triangle", 0.08, 0, 1200, p + 0.28, 0.32);
-          tone(1500, 140, "sine", 0.08, 380, 0, p, 0.36);
+          tone(200, 400, "sine", 0.14, 0, 800, pos3(p3, -0.45, 0.8, 0.2), 0.34);
+          tone(400, 400, "triangle", 0.08, 0, 1200, pos3(p3, 0.45, 0.8, 0.2), 0.34);
+          tone(1500, 140, "sine", 0.08, 380, 0, pos3(p3, 0, 1.75, 0.1), 0.40);
           break;
         case "nudge":
-          tone(330, 180, "triangle", 0.12, 0, 660, p - 0.25, 0.26);
-          tone(336, 180, "sine", 0.08, 0, 672, p + 0.25, 0.26);
-          tone(990, 140, "sine", 0.09, 130, 0, p, 0.30);
+          tone(330, 180, "triangle", 0.12, 0, 660, pos3(p3, -0.35, 0.65, 0), 0.26);
+          tone(336, 180, "sine", 0.08, 0, 672, pos3(p3, 0.35, 0.65, 0), 0.26);
+          tone(990, 140, "sine", 0.09, 130, 0, pos3(p3, 0, 1.35, 0), 0.32);
           break;
         case "nudge_up":
-          tone(520, 120, "triangle", 0.14, 0, 880, p - 0.18, 0.24);
-          tone(1046, 110, "sine", 0.09, 90, 0, p + 0.18, 0.28);
+          tone(520, 120, "triangle", 0.14, 0, 880, pos3(p3, -0.18, 0.55, 0), 0.24);
+          tone(1046, 110, "sine", 0.09, 90, 0, pos3(p3, 0.18, 1.35, 0), 0.30);
           break;
         case "nudge_dn":
-          tone(660, 120, "triangle", 0.14, 0, 440, p + 0.18, 0.24);
-          tone(523, 110, "sine", 0.09, 90, 0, p - 0.18, 0.28);
+          tone(660, 120, "triangle", 0.14, 0, 440, pos3(p3, 0.18, 0.45, 0), 0.24);
+          tone(523, 110, "sine", 0.09, 90, 0, pos3(p3, -0.18, -0.45, 0), 0.28);
           break;
         case "block":
-          noise(110, 0.11, 0, 3200, 7200, 1.2, "bandpass", p, true, 0.28);
-          tone(1400, 140, "triangle", 0.14, 0, 2100, p - 0.22, 0.30);
-          tone(980, 180, "sine", 0.1, 45, 1560, p + 0.22, 0.30);
+          noise(110, 0.11, 0, 3200, 7200, 1.2, "bandpass", pos3(p3, 0, 0.85, 0.25), true, 0.30);
+          tone(1400, 140, "triangle", 0.14, 0, 2100, pos3(p3, -0.25, 0.95, 0.2), 0.32);
+          tone(980, 180, "sine", 0.1, 45, 1560, pos3(p3, 0.25, 1.15, 0.2), 0.32);
           break;
         case "refund":
-          tone(880, 75, "sine", 0.1, 0, 660, p + 0.14, 0.2);
-          tone(660, 110, "triangle", 0.08, 65, 523, p - 0.14, 0.22);
+          tone(880, 75, "sine", 0.1, 0, 660, pos3(p3, 0.14, 0.4, 0), 0.2);
+          tone(660, 110, "triangle", 0.08, 65, 523, pos3(p3, -0.14, 0.1, 0), 0.22);
           break;
         case "pop":
-          tone(120 + Math.random() * 80, 90, "square", 0.1, 0, 40, p, 0.28);
-          for (i = 0; i < 4; i++) tone(1500 + Math.random() * 2500, 40, "sawtooth", 0.035, 30 + i * 25, 400, p + (Math.random() - 0.5) * 0.45, 0.34);
+          tone(120 + Math.random() * 80, 90, "square", 0.1, 0, 40, pos3(p3, 0, 1.65, 0.2), 0.30);
+          for (i = 0; i < 4; i++) tone(1500 + Math.random() * 2500, 40, "sawtooth", 0.035, 30 + i * 25, 400, pos3(p3, (Math.random() - 0.5) * 0.75, 1.85 + Math.random() * 0.4, (Math.random() - 0.5) * 0.8), 0.40);
           break;
         case "levelup":
           duckMusic(1300);
-          [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone(f, 155, "triangle", 0.15, k * 110, 0, (k / 4 - 0.5) * 0.84, 0.34); });
-          tone(1568, 520, "sine", 0.14, 600, 0, 0.36, 0.44);
-          tone(784, 520, "triangle", 0.1, 600, 0, -0.36, 0.44);
+          [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone(f, 155, "triangle", 0.15, k * 110, 0, { x: (k / 4 - 0.5) * 0.95, y: 0.4 + k * 0.38, z: -0.6 + k * 0.15 }, 0.36); });
+          tone(1568, 520, "sine", 0.14, 600, 0, { x: 0.45, y: 2.05, z: 0.15 }, 0.46);
+          tone(784, 520, "triangle", 0.1, 600, 0, { x: -0.45, y: 2.05, z: 0.15 }, 0.46);
           break;
         case "coin":
-          R(987.77, 65, "sine", 0.16, 0, 0, p - 0.12, 0.22);
-          R(1318.51, 145, "triangle", 0.18, 58, 0, p + 0.12, 0.28);
-          R(1975.5, 90, "sine", 0.07, 65, 0, p, 0.32);
+          R(987.77, 65, "sine", 0.16, 0, 0, pos3(p3, -0.12, 0.6, 0), 0.24);
+          R(1318.51, 145, "triangle", 0.18, 58, 0, pos3(p3, 0.12, 1.1, 0), 0.30);
+          R(1975.5, 90, "sine", 0.07, 65, 0, pos3(p3, 0, 1.5, 0), 0.34);
           break;
         case "flute":
-          R(587.33, 140, "sine", 0.14, 0, 622.25, p - 0.26, 0.32);
-          R(739.99, 150, "triangle", 0.13, 115, 783.99, p - 0.08, 0.34);
-          R(880, 210, "sine", 0.14, 240, 932.33, p + 0.12, 0.36);
-          R(783.99, 260, "sine", 0.12, 420, 1046.5, p + 0.28, 0.40);
+          R(587.33, 140, "sine", 0.14, 0, 622.25, pos3(p3, -0.26, 0.5, 0), 0.34);
+          R(739.99, 150, "triangle", 0.13, 115, 783.99, pos3(p3, -0.08, 0.95, 0), 0.36);
+          R(880, 210, "sine", 0.14, 240, 932.33, pos3(p3, 0.12, 1.4, 0), 0.38);
+          R(783.99, 260, "sine", 0.12, 420, 1046.5, pos3(p3, 0.28, 1.8, 0), 0.42);
           break;
         case "mud":
-          noise(130, 0.16, 0, 680, 190, 2.2, "bandpass", p, false, 0.18);
-          R(190, 155, "sine", 0.2, 0, 72, p, 0.16);
-          R(120, 110, "triangle", 0.12, 65, 58, p, 0.16);
+          noise(130, 0.16, 0, 680, 190, 2.2, "bandpass", pos3(p3, 0, -0.65, 0), false, 0.18);
+          R(190, 155, "sine", 0.2, 0, 72, pos3(p3, 0, -0.75, 0), 0.16);
+          R(120, 110, "triangle", 0.12, 65, 58, pos3(p3, 0, -0.85, 0), 0.16);
           break;
         case "warp":
-          noise(200, 0.1, 0, 900, 4800, 1.4, "bandpass", p, true, 0.32);
-          R(360, 220, "sine", 0.14, 0, 1180, p - 0.3, 0.34);
-          R(540, 240, "triangle", 0.1, 45, 1620, p + 0.3, 0.34);
+          noise(200, 0.1, 0, 900, 4800, 1.4, "bandpass", pos3(p3, 0, 1.25, 0), true, 0.36);
+          R(360, 220, "sine", 0.14, 0, 1180, pos3(p3, -0.45, 0.85, 0.35), 0.36);
+          R(540, 240, "triangle", 0.1, 45, 1620, pos3(p3, 0.45, 1.65, -0.35), 0.38);
           break;
         case "venom":
-          noise(220, 0.13, 0, 2800, 6200, 1.6, "bandpass", p, true, 0.26);
-          R(420, 140, "sawtooth", 0.09, 20, 180, p - 0.16, 0.22);
-          R(620, 95, "sine", 0.08, 120, 980, p + 0.16, 0.24);
+          noise(220, 0.13, 0, 2800, 6200, 1.6, "bandpass", pos3(p3, 0, -0.25, 0.2), true, 0.26);
+          R(420, 140, "sawtooth", 0.09, 20, 180, pos3(p3, -0.16, -0.35, 0.2), 0.22);
+          R(620, 95, "sine", 0.08, 120, 980, pos3(p3, 0.16, -0.2, 0.2), 0.24);
           break;
         case "danger":
           tone(220, 110, "sawtooth", 0.09, 0, 0, -0.34, 0.24);
           tone(220, 110, "sawtooth", 0.09, 160, 0, 0.34, 0.24);
           break;
-        case "error": tone(160, 130, "sawtooth", 0.12, 0, 0, p, 0.14); break;
-        default: tone(660, 50, "triangle", 0.12, 0, 0, p, 0.12);
+        case "error": tone(160, 130, "sawtooth", 0.12, 0, 0, p3, 0.14); break;
+        default: tone(660, 50, "triangle", 0.12, 0, 0, p3, 0.12);
       }
     } catch (e) { }
     });
@@ -4724,14 +5018,14 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     if (key === "diceThrow" && ["classic", "high", "slam", "flick"].indexOf(val) < 0) return false;
     if (key === "density" && val !== "cozy" && val !== "compact") return false;
     if (key === "callouts" && val !== "full" && val !== "minimal" && val !== "off") return false;
-    if (key === "stereo" && val !== "mono" && val !== "normal" && val !== "wide") return false;
+    if (key === "stereo" && val !== "mono" && val !== "normal" && val !== "wide" && val !== "atmos") return false;
     if (key === "watermark") val = normWatermark(val);
     if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "crowdAudio" || key === "showFps" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard" || key === "voiceTts") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
     if (!(key in DEFAULTS) || key === "tab") return false;
     if (P[key] === val) return true;
-    P[key] = val; if (key === "volume" && MASTER) { try { MASTER.gain.setTargetAtTime(volGain(), AC.currentTime, 0.02); } catch (e) { MASTER.gain.value = volGain(); } } if (key === "stereo") syncStereoNodes(); commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if (key === "mute" || key === "audioDyn") { musicSync(); if (P.mute) stopVoice(); } if ((key === "voice" && val === "off") || (key === "voiceTts" && !val)) stopVoice(); if ((key === "track" || key === "trackL" || key === "trackS") && musT) restartMusic(); if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
+    P[key] = val; if ((key === "volume" || key === "mute") && MASTER) { try { MASTER.gain.setTargetAtTime(volGain(), AC.currentTime, 0.02); } catch (e) { MASTER.gain.value = volGain(); } } if (key === "mute" && P.mute) { while (prevSfxT.length) clearTimeout(prevSfxT.pop()); } if (key === "stereo" || key === "eco") syncStereoNodes(); commit(key); if (key === "wakeLock") syncWakeLock(); if (key === "backGuard") syncBackGuard(); if (key === "mute" || key === "audioDyn") { musicSync(); if (P.mute) stopVoice(); } if ((key === "voice" && val === "off") || (key === "voiceTts" && !val)) stopVoice(); if ((key === "track" || key === "trackL" || key === "trackS") && musT) restartMusic(); if (key === "hpow") vibrate("capture"); if (key === "sfx") playSfx("home"); return true;
   }
   function applyPreset(id) {
     for (var i = 0; i < PRESETS.length; i++) {
@@ -4758,7 +5052,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   function resetPrefs() {
     var t = P.tab, o = P.open, ct = P.czTab;
     P = loadDefaults(); P.tab = t; P.open = o; P.czTab = ct;
-    if (MASTER) { try { MASTER.gain.value = volGain(); } catch (e) { } }
+    if (MASTER && AC) { try { MASTER.gain.setTargetAtTime(volGain(), AC.currentTime, 0.02); } catch (e) { MASTER.gain.value = volGain(); } } syncStereoNodes();
     musicSync();
     commit("all");
   }
@@ -4849,7 +5143,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
           musicSync(); stopVoice();
           if (AC && AC.state === "running" && AC.suspend) { try { AC.suspend().catch(function () { }); } catch (e) { } }
         } else {
-          if (AC && AC.state === "suspended" && AC.resume && !P.mute && !agPaused) { try { AC.resume().then(musicSync).catch(function () { }); } catch (e) { } }
+          if (AC && AC.state !== "running" && AC.resume && !P.mute && !agPaused) { try { AC.resume().then(musicSync).catch(function () { }); } catch (e) { } }
           else musicSync();
         }
       }
@@ -5454,6 +5748,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     window.addEventListener("qa:invite", function () { if (!pendingInvite) setTab("quiz"); });
     root.addEventListener("click", onClick);
     root.addEventListener("pointerdown", unlockAudio, { passive: true });
+    root.addEventListener("touchend", unlockAudio, { passive: true });
+    root.addEventListener("click", unlockAudio, { passive: true });
     root.addEventListener("animationend", function (ev) {
       if (ev.animationName === "lxEnter" && ev.target && ev.target.classList) {
         ev.target.classList.remove("lx-enter");
@@ -5504,7 +5800,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
   }
 
   var api = window.ArenaGames = {
-    version: "5.11.25",
+    version: "5.11.31",
     getPrefs: copyPrefs,
     setPref: setPref,
     setVolume: setVolume,
@@ -5545,7 +5841,8 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     previewSoundboard: previewSoundboard,
     previewStereoTest: previewStereoTest,
     panFromX: panFromX,
-    getStereo: function () { return P.stereo || "wide"; },
+    panFromXY: panFromXY,
+    getStereo: function () { return P.stereo || "atmos"; },
     playCrowd: playCrowd,
     playVoice: playVoice,
     previewVoice: previewVoice,
@@ -5808,6 +6105,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
     pieceLabelOf: pieceLabelOf,
     piecePickerInnerHTML: piecePickerInnerHTML,
     panFromX: panFromX,
+    panFromXY: panFromXY,
     playHopSfx: playHopSfx,
     playSfx: playSfx,
     playCrowd: playCrowd,
@@ -5915,7 +6213,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-cta:disabled::after{display:none}",
         R + ".lx-code{display:flex;justify-content:center;gap:8px}",
         R + ".lx-dg{width:50px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:34px;font-weight:900;color:var(--ag-ac);background:var(--ag-bg2);border:1.5px solid var(--ag-onb);box-shadow:0 0 22px -6px var(--ag-onb),inset 0 1px 0 rgba(255,255,255,.2);animation:lxEnter .5s both}",
-        R + ".lx-slot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--ag-bg2);border:1.5px solid var(--ag-bd);font-size:13px;font-weight:800;min-width:0}",
+        R + ".lx-slot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-radius:14px;background:var(--ag-bg2);border:1.5px solid var(--ag-bd);font-size:13px;font-weight:800;min-width:0}",
+        "@media(max-width:410px){" + R + ".lx-slot .cp-lob-acts{width:100%;justify-content:flex-end;margin-top:-2px}}",
+        R + ".lx-lob-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}",
+        R + ".lx-lob-acts .bg-sec{padding:.58rem .35rem;font-size:11px;border-radius:13px;white-space:nowrap}",
         R + ".lx-slot.me{border-color:var(--ag-onb);background:var(--ag-on)}",
         /* ==============================================================
          * v5.11.0 ARCADE LOBBY UI REDESIGN (Bright + Dark Mode WOW)
@@ -5938,7 +6239,9 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         /* Clear Step Number Badges */
         R + ".arc-step{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:999px;flex:none;background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-size:10px;font-weight:900;box-shadow:0 2px 6px -1px rgba(99,102,241,.65)}",
         /* Sticky Bottom Launch Dock (Always Thumb-Reachable) */
+        "@keyframes arcDockPulse{0%{transform:scale(1);box-shadow:0 16px 34px -10px rgba(0,0,0,.78),0 0 0 0 rgba(74,222,128,.75)}45%{transform:scale(1.022);box-shadow:0 18px 36px -8px rgba(0,0,0,.8),0 0 0 6px rgba(74,222,128,0)}100%{transform:scale(1);box-shadow:0 16px 34px -10px rgba(0,0,0,.78),0 0 0 0 rgba(74,222,128,0)}}",
         R + ".arc-dock{position:sticky;bottom:calc(var(--as-bot,72px) + 8px);z-index:14;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 13px;border-radius:18px;background:rgba(11,16,38,.90);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1.5px solid rgba(74,222,128,.48);box-shadow:0 16px 34px -10px rgba(0,0,0,.78),0 0 0 1px rgba(255,255,255,.08)}",
+        R + ".arc-dock.arc-dock-pulse{animation:arcDockPulse .52s cubic-bezier(.22,1.25,.38,1)}",
         "html.bright-mode " + R + ".arc-dock{background:rgba(255,255,255,.94);border-color:rgba(22,163,74,.42);box-shadow:0 14px 30px -10px rgba(15,23,42,.24),0 0 0 1px rgba(15,23,42,.06)}",
         R + ".arc-dock-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.5px}",
         R + ".arc-dock-t{font-size:12px;font-weight:900;color:var(--ag-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -6156,7 +6459,7 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-nb-b.keep{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45)}",
         R + ".lx-pcd.nudge.live{opacity:1;background:linear-gradient(135deg,#a855f7,#7c3aed);border-color:#e9d5ff;box-shadow:0 0 12px -2px #a855f7}",
         R + ".lx-tbadge{display:inline-block;padding:1px 5px;margin-top:2px;border-radius:999px;font-size:8.5px;font-weight:900;letter-spacing:.04em;background:rgba(15,23,42,.55);color:#fde68a;border:1px solid rgba(255,255,255,.45)}",
-        "@media(max-width:410px){" + R + "#ag-pane-snakes .lx-top{gap:2px}" + R + "#ag-pane-snakes .lx-ib{width:25px;height:25px;border-radius:8px}" + R + "#ag-pane-snakes .lx-ib .ag-i{width:12.5px;height:12.5px}" + R + "#ag-pane-snakes .lx-pill{height:25px;padding:0 .38rem;font-size:9.5px}" + R + "#ag-pane-snakes .sl-dbadge{font-size:8.5px;padding:2.5px 5px}" + R + "#ag-pane-snakes .lx-msg{padding:.26rem .4rem;font-size:10.5px}}",
+        "@media(max-width:410px){" + R + ".lx-top{gap:2px}" + R + ".lx-top .lx-ib{width:25px;height:25px;border-radius:8px}" + R + ".lx-top .lx-ib .ag-i{width:12.5px;height:12.5px}" + R + ".lx-top .lx-pill{height:25px;padding:0 .38rem;font-size:9.5px}" + R + ".lx-top .sl-dbadge," + R + ".lx-top .lx-mbadge," + R + ".lx-top .lx-spec-pill," + R + ".lx-top .lx-show-pill{font-size:8.5px;padding:2.5px 5px}" + R + ".lx-top .lx-msg{padding:.26rem .38rem;font-size:10.5px}}",
         R + ".lx-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}",
         R + ".lx-row.lx-rt{align-items:end}",
         R + ".lx-pc{position:relative;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 6px;border-radius:18px;min-width:0;background:linear-gradient(135deg,var(--c),var(--cd));border:2px solid rgba(255,255,255,.3);box-shadow:0 6px 14px -8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.35);opacity:.7;transform:scale(.96);transition:transform .3s cubic-bezier(.2,1.4,.4,1),opacity .25s,box-shadow .25s}",
@@ -6230,7 +6533,10 @@ try { if (!localStorage.getItem("iti_snakes_danger_v1")) { ["iti_ag_prefs_v2", "
         R + ".lx-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;flex:1}",
         R + ".lx-dwrap.lx-well," + R + ".lx-well{position:relative;flex:none;width:44px;height:44px;padding:0!important;display:flex;align-items:center;justify-content:center;border-radius:11px;overflow:visible;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.55);box-shadow:inset 0 2px 6px rgba(0,0,0,.22);transition:box-shadow .22s,border-color .22s}",
         R + ".lx-dwrap.lx-well::before," + R + ".lx-well::before{display:none!important}",
+        "@keyframes lxTapCue{0%,100%{opacity:.95;transform:translateX(-50%) translateY(0)}50%{opacity:.6;transform:translateX(-50%) translateY(-1.5px)}}",
         R + ".lx-well.ready{border-color:#fff;box-shadow:inset 0 0 12px rgba(255,255,255,.45),0 0 12px -1px var(--dc,#fde047);animation:lxWellGlow 1.35s ease-in-out infinite}",
+        R + ".lx-well.ready:not(.rolling):not(.idle)::after{content:'TAP';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:1px 5px;border-radius:999px;background:linear-gradient(180deg,#fef08a,#f59e0b);color:#2b1200;font:900 7.5px/1.15 system-ui,-apple-system,sans-serif;letter-spacing:.08em;border:1px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.55);pointer-events:none;z-index:5;animation:lxTapCue 1.35s ease-in-out infinite}",
+        R + ".lx-pc.is-pilot .lx-well.ready::after{display:none}",
         R + ".lx-well.dice-gold{border-color:#fde047!important;box-shadow:inset 0 0 14px rgba(253,224,71,.55),0 0 16px #fbbf24!important}",
         R + ".lx-well.dice-nudge{border-color:#d8b4fe!important;box-shadow:inset 0 0 14px rgba(192,132,252,.55),0 0 16px #a855f7!important}",
         R + ".lx-well.dice-hot{border-color:#fb923c!important;box-shadow:inset 0 0 14px rgba(249,115,22,.55),0 0 16px #ef4444!important}",

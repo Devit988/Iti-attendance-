@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.11.25)
+/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.11.31)
  *  Arena Studio PRO + the Studio scroll & layout fix.
  *  Load AFTER ./arena_games.js (the core) and BEFORE ./arena_ludo.js and ./arena_snakes.js.
  */
@@ -353,7 +353,7 @@
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "soft", dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "wide", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -389,7 +389,7 @@
       if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
       if (typeof base.monsterSnakes === "boolean") s.monsterSnakes = base.monsterSnakes;
       if (typeof base.audioDyn === "boolean") s.audioDyn = base.audioDyn;
-      if (base.stereo === "mono" || base.stereo === "normal" || base.stereo === "wide") s.stereo = base.stereo;
+      if (base.stereo === "mono" || base.stereo === "normal" || base.stereo === "wide" || base.stereo === "atmos") s.stereo = base.stereo;
       if (typeof base.autoRotate === "boolean") s.autoRotate = base.autoRotate;
       if (typeof base.wakeLock === "boolean") s.wakeLock = base.wakeLock;
       if (typeof base.backGuard === "boolean") s.backGuard = base.backGuard;
@@ -456,7 +456,7 @@
       if (typeof saved.wildSnakes === "boolean") s.wildSnakes = saved.wildSnakes;
       if (typeof saved.monsterSnakes === "boolean") s.monsterSnakes = saved.monsterSnakes;
       if (typeof saved.audioDyn === "boolean") s.audioDyn = saved.audioDyn;
-      if (saved.stereo === "mono" || saved.stereo === "normal" || saved.stereo === "wide") s.stereo = saved.stereo;
+      if (saved.stereo === "mono" || saved.stereo === "normal" || saved.stereo === "wide" || saved.stereo === "atmos") s.stereo = saved.stereo;
       if (typeof saved.autoRotate === "boolean") s.autoRotate = saved.autoRotate;
       if (typeof saved.wakeLock === "boolean") s.wakeLock = saved.wakeLock;
       if (typeof saved.backGuard === "boolean") s.backGuard = saved.backGuard;
@@ -3578,7 +3578,15 @@
       X + ".as-pf button:active{transform:scale(.94)}",
       X + ".as-pf button.on{background:linear-gradient(180deg,#5cf0ff,#0fb5d6)!important;border-color:#22e7ff!important;color:#05243a!important}",
       X + ".ag-reset{background:linear-gradient(180deg,#ff6a6a,#d62a4a)!important;color:#fff!important;border:0!important;border-bottom:4px solid #7d0f27!important;border-radius:12px!important;font-weight:900;transition:transform .15s cubic-bezier(.3,1.5,.5,1)}",
-      X + ".ag-reset:active{transform:translateY(2px);border-bottom-width:2px!important}",
+      X + ".ag-reset.confirm{background:linear-gradient(180deg,#f59e0b,#dc2626)!important;box-shadow:0 0 0 2px #fde047,0 6px 16px -4px rgba(239,68,68,.75)}",
+      X + ".ag-reset:active," + X + ".as-ft-btn:active{transform:translateY(2px);border-bottom-width:2px!important}",
+      X + ".as-ft-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:.46rem .9rem;border-radius:12px;border:0;border-bottom:4px solid #312e81;background:linear-gradient(180deg,#6366f1,#4338ca);color:#fff!important;font-size:11.5px;font-weight:900;transition:transform .15s cubic-bezier(.3,1.5,.5,1)}",
+      X + ".as-ft-btn.gold{background:linear-gradient(180deg,#ffe14d,#f59e0b);color:#2b1200!important;border-bottom-color:#b45309}",
+      X + ".as-ft-btn .ag-i{width:14px;height:14px}",
+      X + ".as-done-pill{display:none;flex:none;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:linear-gradient(180deg,#ffe14d,#ff9f1a);color:#2b1200!important;border:1.5px solid #fef08a;font-size:11px;font-weight:900;box-shadow:0 3px 10px -2px rgba(251,191,36,.65)}",
+      G + ".ag-playing.ag-peek-cz .ag-cz #ag-cz-h .as-done-pill{display:inline-flex}",
+      G + ".ag-playing.ag-peek-cz .ag-cz #ag-cz-h .ag-chev{display:none}",
+      G + ".ag-playing.ag-peek-cz::before{content:'';position:fixed;inset:0;background:rgba(2,6,23,.52);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:2147483090;pointer-events:none}",
       X + ".ag-cz input[type=range]{accent-color:#ff3df2}",
       X + ".as-pane:not(.ag-off){animation:asPaneIn .3s ease-out both}",
       /* Motion Lab pane */
@@ -3612,6 +3620,7 @@
       /* master motion switch + reduced motion: calm everything */
       "html #quiz-arena-root[data-as-anim='off'] *:not(.lx-die):not(.lx-cube):not(.lx-trun):not(.lx-toast),html #quiz-arena-root[data-as-anim='off'] *::before,html #quiz-arena-root[data-as-anim='off'] *::after{animation:none!important}",
       "html #quiz-arena-root[data-as-anim='off'] .ag-cz *{transition-duration:.01s!important}",
+      "html #quiz-arena-root .ag-cz:not(.open),html #quiz-arena-root .ag-cz:not(.open) .ag-cz-ic,html #quiz-arena-root .ag-cz:not(.open) .as-badge,html #quiz-arena-root[data-ag-eco='1'] .ag-cz,html #quiz-arena-root[data-ag-eco='1'] .ag-cz *{animation:none!important}",
       "@media (prefers-reduced-motion:reduce){html #quiz-arena-root .ag-cz,html #quiz-arena-root .ag-cz *{animation:none!important}}"
     );
     var st = document.createElement("style"); st.id = "as-arcade-style"; st.textContent = c.join("\n");
@@ -3647,10 +3656,12 @@
       R + ".as-pr:active{transform:scale(.97)}",
       R + ".as-pr.on{border-color:#fde047;box-shadow:0 0 0 2px #fde047,0 10px 22px -8px rgba(251,191,36,.65)}",
       R + ".as-pr[data-k='kingdom']{grid-column:1/-1}",
-      R + ".as-pin{position:absolute;top:6px;right:6px;z-index:3;width:24px;height:24px;border-radius:999px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.38);background:rgba(15,23,42,.55);color:rgba(255,255,255,.78);font-size:12px;line-height:1;transition:transform .12s,background .18s,color .18s}",
+      R + ".as-pin{position:absolute;top:5px;right:5px;z-index:3;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.42);background:rgba(15,23,42,.62);color:rgba(255,255,255,.85);font-size:13px;line-height:1;transition:transform .12s,background .18s,color .18s}",
+      R + ".as-pin::after{content:'';position:absolute;inset:-6px}",
       R + ".as-pin:active{transform:scale(.86)}",
+      R + ".as-pin:focus-visible{outline:2px solid #fde047;outline-offset:2px}",
       R + ".as-pin.on{background:linear-gradient(135deg,#fde047,#f59e0b);color:#2b1200!important;border-color:#fffbeb;box-shadow:0 2px 8px rgba(251,191,36,.75)}",
-      R + ".as-pr:has(.as-new) .as-pin{right:42px}",
+      R + ".as-pr:has(.as-new) .as-pin{right:44px}",
       R + ".as-fav-box{margin-bottom:8px;padding:7px 8px;border-radius:14px;background:rgba(251,191,36,.12);border:1.2px solid rgba(251,191,36,.38)}",
       R + ".as-fav-hd{font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ag-actx);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}",
       R + ".as-fav-row{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}",
@@ -3668,6 +3679,8 @@
       R + ".as-pr-qwrap{display:flex;align-items:center;gap:6px;margin-bottom:7px}",
       R + ".as-pr-q{flex:1;min-width:0;padding:6px 10px;border-radius:11px;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);color:var(--ag-tx);font-size:12px;font-weight:700;outline:none}",
       R + ".as-pr-q:focus{border-color:var(--ag-onb)}",
+      R + ".as-pr-qclr{flex:none;width:28px;height:28px;border-radius:9px;border:1.5px solid var(--ag-bd);background:var(--ag-bg2);color:var(--ag-tx);font-size:12px;font-weight:900;display:grid;place-items:center}",
+      R + ".as-pr-empty{grid-column:1/-1;text-align:center;padding:16px 10px;border-radius:14px;background:rgba(14,7,38,.65);border:1.5px dashed rgba(148,163,184,.35);color:#cbd5e1;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:8px}",
       R + ".as-strip{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:4px;padding:4px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y!important}",
       R + ".as-strip::-webkit-scrollbar{display:none}",
       R + ".as-strip button{flex:0 0 auto!important;padding:.44rem .62rem!important;white-space:nowrap}",
@@ -3877,6 +3890,7 @@
     var h = '<button type="button" id="ag-cz-h" class="ag-cz-h" data-as="open" aria-expanded="false" aria-controls="ag-cz-b">' +
       '<span class="ag-cz-ic">' + ico("sparkles") + '</span>' +
       '<span class="min-w-0 flex-1"><span class="ag-cz-t">Arena Studio<span class="as-badge">PRO</span></span><span id="ag-cz-sum" class="ag-cz-s truncate"></span></span>' +
+      '<span class="as-done-pill" aria-hidden="true">✕ Done</span>' +
       ico("chevron-down", "ag-chev") + '</button>' +
       '<div class="ag-cz-b" id="ag-cz-b"><div class="ag-cz-in"><div class="ag-cz-pad">';
 
@@ -3898,7 +3912,7 @@
       '<div class="ag-seg" style="margin-bottom:8px">' + seg("perGameMode", "false", "🔗 Shared") + seg("perGameMode", "true", "🎮 Per-Game") + '</div>' +
       '<div id="as-fav-wrap" class="as-fav-box ag-off"></div>' +
       '<div class="ag-lbl">' + PRESETS.length + ' one-tap themes <span style="opacity:.7;text-transform:none;letter-spacing:0">(tap ★ to pin)</span></div>' +
-      '<div class="as-pr-qwrap"><input id="as-pr-q" class="as-pr-q" type="search" placeholder="🔍 Search themes (Egypt, Pirate, Cyber…)" aria-label="Search themes"></div>' +
+      '<div class="as-pr-qwrap"><input id="as-pr-q" class="as-pr-q" type="search" placeholder="🔍 Search themes (Egypt, Pirate, Cyber…)" aria-label="Search themes"><button type="button" id="as-pr-qclr" class="as-pr-qclr ag-off" data-as="qclr" aria-label="Clear search">✕</button></div>' +
       '<div class="as-pf">' + PR_FILTERS.map(function (f) { return '<button type="button" data-as="pcat" data-k="' + f[0] + '"' + (f[0] === "all" ? ' class="on"' : '') + '>' + f[1] + '</button>'; }).join("") + '</div>' +
       '<div class="as-presets">' +
       PRESETS.map(function (pr) {
@@ -3906,7 +3920,7 @@
           (pr.isNew ? '<span class="as-new">NEW</span>' : '') +
           '<span class="as-pin" role="button" tabindex="0" data-as="favpreset" data-k="' + pr.id + '" title="Pin favorite theme" aria-label="Pin ' + pr.name + '">★</span>' +
           '<span class="as-pr-e">' + pr.emoji + '</span><span class="as-pr-n">' + pr.name + '</span><span class="as-pr-s">' + pr.sub + '</span></button>';
-      }).join("") + '</div></div>';
+      }).join("") + '<div id="as-pr-empty" class="as-pr-empty ag-off"><span>No matching themes found</span><button type="button" class="as-sb-btn" data-as="qclr">Show All Themes</button></div></div></div>';
 
     var NEW_BOARDS = ["reef", "egypt", "sweet", "marble", "pirate", "raft", "diwali", "disco", "jade", "cloud", "steampunk", "autumn"];
     h += '<div class="as-pane ag-off" data-asp="board"><div class="ag-lbl" style="margin-top:.1rem">Board frame art</div><div class="ag-seg">' + seg("frameArt", "false", "Classic") + seg("frameArt", "true", "Painted") + '</div><div class="ag-lbl">Board finish</div><div class="ag-seg">' +
@@ -4019,6 +4033,7 @@
       '<div class="ag-vol">' + ico("volume-1") + '<input type="range" id="ag-vol" data-as-vol="1" min="0" max="100" step="5" value="' + S.volume + '" aria-label="Sound volume">' + ico("volume-2") + '</div>' +
       '<div class="ag-lbl ag-vol-l"><span>Music volume</span><span style="display:inline-flex;align-items:center;gap:6px"><button type="button" class="as-sb-btn" data-as="muspreview">▶ Test</button><b id="ag-mus-n">' + (S.music ? S.music + '%' : 'Off') + '</b></span></div>' +
       '<div class="ag-vol">' + ico("music") + '<input type="range" id="ag-mus" min="0" max="100" step="5" value="' + S.music + '" aria-label="Music volume">' + ico("music-2") + '</div>' +
+      '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎧 Spatial Audio</span><button type="button" class="as-sb-btn" data-as="stereotest">🌌 3D Test</button></div><div class="ag-seg">' + seg("stereo", "mono", "Mono") + seg("stereo", "normal", "Balanced") + seg("stereo", "wide", "Wide") + seg("stereo", "atmos", "🌌 Atmos") + '</div>' +
       '<div data-g="ludo"><div class="ag-lbl">🎲 Ludo music <span style="opacity:.65;text-transform:none;letter-spacing:0">(swipe →)</span></div><div class="ag-seg as-strip">' + SND.tracksLudo.map(function (m0) { return seg("trackL", m0[0], m0[1]); }).join("") + '</div><div id="as-auto-L" class="as-auto-bar ag-off"><span class="as-auto-tx"></span><button type="button" class="as-sb-btn" data-as="autonext">↻ Next</button></div>' +
       '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎲 Ludo sound pack</span><button type="button" class="as-sb-btn" data-as="sfxpreview" data-k="ludo">▶ Preview 2s</button></div><div class="ag-seg as-strip">' + seg("sfxL", "auto", "Preset ★") + SND.sfxLudo.map(function (sf) { return seg("sfxL", sf[0], sf[1]); }).join("") + '</div></div>' +
       '<div data-g="snakes" class="ag-off"><div class="ag-lbl">🐍 Snakes &amp; Ladders music <span style="opacity:.65;text-transform:none;letter-spacing:0">(swipe →)</span></div><div class="ag-seg as-strip">' + SND.tracksSnakes.map(function (m0) { return seg("trackS", m0[0], m0[1]); }).join("") + '</div><div id="as-auto-S" class="as-auto-bar ag-off"><span class="as-auto-tx"></span><button type="button" class="as-sb-btn" data-as="autonext">↻ Next</button></div>' +
@@ -4036,16 +4051,15 @@
       '<div class="ag-lbl">🐍 Snake bite style</div><div class="ag-seg as-wrap">' + seg("biteStyle", "classic", "Classic") + seg("biteStyle", "dramatic", "Dramatic") + seg("biteStyle", "cartoon", "Cartoon") + seg("biteStyle", "horror", "Horror") + seg("biteStyle", "quick", "Quick") + seg("biteStyle", "venom", "☣️ Venom") + seg("biteStyle", "inferno", "🔥 Inferno") + seg("biteStyle", "electric", "⚡ Electric") + seg("biteStyle", "frost", "❄️ Frost") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Monster snakes</div><div class="ag-seg">' + seg("monsterSnakes", "true", "On") + seg("monsterSnakes", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Snake species</div><div class="ag-seg">' + seg("wildSnakes", "true", "On") + seg("wildSnakes", "false", "Off") + '</div></div></div></div>' +
-      '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎧 Stereo Stage</span><button type="button" class="as-sb-btn" data-as="stereotest">L ↔ R Test</button></div><div class="ag-seg">' + seg("stereo", "mono", "Mono") + seg("stereo", "normal", "Balanced") + seg("stereo", "wide", "Wide 🎧") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Audio Dynamics</div><div class="ag-seg">' + seg("audioDyn", "true", "On") + seg("audioDyn", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Crowd Audio</div><div class="ag-seg">' + seg("crowdAudio", "true", "On") + seg("crowdAudio", "false", "Off") + '</div></div></div>' +
       '<div data-g="ludo"><div class="ag-lbl">Auto-Rotate Yard</div><div class="ag-seg">' + seg("autoRotate", "true", "On") + seg("autoRotate", "false", "Off") + '</div></div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Screen Wake Lock</div><div class="ag-seg">' + seg("wakeLock", "true", "On") + seg("wakeLock", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Back-Swipe Guard</div><div class="ag-seg">' + seg("backGuard", "true", "On") + seg("backGuard", "false", "Off") + '</div></div></div></div></div>' +
-      '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:.8rem"><button type="button" class="ag-reset" style="margin:0" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
-      '<button type="button" class="ag-reset" style="margin:0" data-as="history">' + ico("history") + 'History</button>' +
-      '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + 'Reset Studio</button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.25 · SW v331</div></div>';
+      '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:.85rem"><button type="button" class="as-ft-btn gold" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
+      '<button type="button" class="as-ft-btn" data-as="history">' + ico("history") + 'History</button>' +
+      '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + '<span class="as-rst-tx">Reset Studio</span></button></div>' +
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.31 · SW v337</div></div>';
 
     h += '</div></div></div>';
     return h;
@@ -4747,7 +4761,7 @@
   var Z_START = [0, 13, 26, 39], Z_SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 
   function drawFullLudoBoard(c, s, t, now, b, pal) {
-    var pad = s * 0.04, inner = s - pad * 2, cw = inner / 15, i, j;
+    var pad = s * (api.hasScrollArt() ? 0.085 : 0.04), inner = s - pad * 2, cw = inner / 15, i, j;
     var isOcean = !b.customColors && (b.tex === "pirate" || b.tex === "reef");
     var tTop = isOcean ? "rgba(186,230,253,.34)" : (b.modern ? alpha(b.cellA, 0.94) : shade(b.track, 0.1));
     var tBot = isOcean ? "rgba(14,165,233,.22)" : (b.modern ? alpha(b.cellB, 0.94) : shade(b.track, -0.09));
@@ -4833,7 +4847,7 @@
   }
 
   function drawFullSlBoard(c, s, t, now, b, pal) {
-    var pad = s * 0.04, inner = s - pad * 2, cw = inner / 10, n, i, k, r, u;
+    var pad = s * (api.hasScrollArt() ? 0.085 : 0.04), inner = s - pad * 2, cw = inner / 10, n, i, k, r, u;
     var LS = ladderNow(), SC = snakeColsNow();
     function cellPt(num) {
       var idx = Math.max(0, Math.min(99, num - 1)), row = Math.floor(idx / 10), col = idx % 10;
@@ -4963,6 +4977,7 @@
     if (pvZoomRaf) { window.cancelAnimationFrame(pvZoomRaf); pvZoomRaf = 0; }
     if (pvZoomEl && pvZoomEl.parentNode) pvZoomEl.parentNode.removeChild(pvZoomEl);
     pvZoomEl = null;
+    if (S.open && api.getTab() !== "quiz") startPreview();
   }
   function openPvZoom() {
     closePvZoom();
@@ -5006,7 +5021,7 @@
   function startPreview() { if (!pvRaf && root) { pvT0 = performance.now(); pvRaf = window.requestAnimationFrame(drawPreview); } }
   function drawPreview(now) {
     pvRaf = 0;
-    if (!root || !S.open || document.hidden || api.getTab() === "quiz") return;
+    if (!root || !S.open || pvZoomEl || document.hidden || api.getTab() === "quiz") return;
     var vq0 = document.getElementById("view-quiz");
     if (vq0 && vq0.classList.contains("hidden")) return;
     var w0 = root.querySelector(".ag-wrap");
@@ -5198,12 +5213,16 @@
       }
       if (t.id === "as-pr-q") {
         var qStr = String(t.value || "").trim().toLowerCase();
-        var actCatEl = root.querySelector("[data-as='pcat'].on"), actCat = (actCatEl && actCatEl.getAttribute("data-k")) || "all";
+        var qClr = root.querySelector("#as-pr-qclr"); if (qClr) qClr.classList.toggle("ag-off", !qStr);
+        var actCatEl = root.querySelector("[data-as='pcat'].on"), actCat = (actCatEl && actCatEl.getAttribute("data-k")) || "all", shownN = 0;
         root.querySelectorAll(".as-presets .as-pr").forEach(function (el) {
           var txt = (el.textContent || "").toLowerCase() + " " + (el.getAttribute("data-cat") || "");
           var catOk = qStr ? true : (actCat === "all" || (actCat === "new" ? el.getAttribute("data-new") === "1" : el.getAttribute("data-cat") === actCat));
-          el.classList.toggle("ag-off", !(catOk && (!qStr || txt.indexOf(qStr) >= 0)));
+          var vis = !!(catOk && (!qStr || txt.indexOf(qStr) >= 0));
+          el.classList.toggle("ag-off", !vis);
+          if (vis) shownN++;
         });
+        var em = root.querySelector("#as-pr-empty"); if (em) em.classList.toggle("ag-off", shownN > 0);
         return;
       }
       if (t.id === "as-wm-in") {
@@ -5242,8 +5261,17 @@
         toggleFs();
       } else if (a === "mid") {
         toggleInGameStudio();
+      } else if (a === "qclr") {
+        var pq0 = root.querySelector("#as-pr-q"); if (pq0) pq0.value = "";
+        var qClr0 = root.querySelector("#as-pr-qclr"); if (qClr0) qClr0.classList.add("ag-off");
+        var em0 = root.querySelector("#as-pr-empty"); if (em0) em0.classList.add("ag-off");
+        root.querySelectorAll("[data-as='pcat']").forEach(function (el) { el.classList.toggle("on", el.getAttribute("data-k") === "all"); });
+        root.querySelectorAll(".as-presets .as-pr").forEach(function (el) { el.classList.remove("ag-off"); });
+        api.playSfx("tab");
       } else if (a === "pcat") {
         var pq = root.querySelector("#as-pr-q"); if (pq) pq.value = "";
+        var qClrP = root.querySelector("#as-pr-qclr"); if (qClrP) qClrP.classList.add("ag-off");
+        var emP = root.querySelector("#as-pr-empty"); if (emP) emP.classList.add("ag-off");
         root.querySelectorAll("[data-as='pcat']").forEach(function (el) { el.classList.toggle("on", el.getAttribute("data-k") === k); });
         root.querySelectorAll(".as-presets .as-pr").forEach(function (el) {
           var show = k === "all" || (k === "new" ? el.getAttribute("data-new") === "1" : el.getAttribute("data-cat") === k);
@@ -5364,8 +5392,28 @@
       } else if (a === "history") {
         api.showHistory(api.getTab());
       } else if (a === "reset") {
+        var nowR = Date.now(), rTx = b.querySelector(".as-rst-tx");
+        if (!b._arm || nowR - b._arm > 3000) {
+          b._arm = nowR;
+          b.classList.add("confirm");
+          if (rTx) rTx.textContent = "Tap again to reset";
+          api.playSfx("tap"); buzz(12);
+          clearTimeout(b._armT);
+          b._armT = setTimeout(function () {
+            b._arm = 0; b.classList.remove("confirm");
+            if (rTx) rTx.textContent = "Reset Studio";
+          }, 3000);
+          return;
+        }
+        clearTimeout(b._armT); b._arm = 0; b.classList.remove("confirm");
+        if (rTx) rTx.textContent = "Reset Studio";
         var o = S.open, ct = S.czTab; for (var dk in DEFAULTS) S[dk] = Array.isArray(DEFAULTS[dk]) ? DEFAULTS[dk].slice() : (DEFAULTS[dk] && typeof DEFAULTS[dk] === "object" ? Object.assign({}, DEFAULTS[dk]) : DEFAULTS[dk]); S.open = o; S.czTab = ct;
-        commit("all"); api.playSfx("click");
+        commit("all"); api.playSfx("home"); buzz(18);
+      }
+    });
+    root.addEventListener("keydown", function (ev) {
+      if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.getAttribute && ev.target.getAttribute("data-as") === "favpreset") {
+        ev.preventDefault(); ev.stopPropagation(); ev.target.click();
       }
     });
 
@@ -5405,7 +5453,7 @@
     syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.11.22", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.11.31", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();
 
@@ -5425,10 +5473,8 @@
     "  html #quiz-arena-root .ag-cz-pad .as-tabs{position:sticky;top:0;z-index:5;margin:0 0 8px;background:#1c1a3d;box-shadow:0 8px 10px -8px rgba(0,0,0,.55)}",
     "  html.bright-mode #quiz-arena-root .ag-cz-pad .as-tabs{background:#e2e8f0}",
     "}",
-    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{background:linear-gradient(180deg,#1e1b4b,#0f172a)!important;color:#f8fafc;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}",
-    "html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{background:linear-gradient(180deg,#ffffff,#f1f5f9)!important;color:#0f172a}",
-    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h{position:sticky;top:0;z-index:8;background:#171433!important;border-bottom:1px solid rgba(148,163,184,.25)}",
-    "html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h{background:#f8fafc!important;border-bottom:1px solid rgba(148,163,184,.35)}",
+    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz,html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{background:linear-gradient(180deg,#19103c,#0c0f2e)!important;color:#f5f3ff!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}",
+    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h,html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h{position:sticky;top:0;z-index:8;background:linear-gradient(90deg,#3d1157,#10223f)!important;border-bottom:1.5px solid rgba(34,231,255,.35)}",
     "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .ag-cz-pad .as-tabs{top:var(--as-hdr-h,60px);z-index:7}",
     "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .ag-cz-in{overflow:visible;visibility:visible!important}",
     "@media (orientation:landscape) and (max-height:520px){html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{left:auto;right:8px;width:min(430px,62vw);max-height:88vh;max-height:88dvh}}"

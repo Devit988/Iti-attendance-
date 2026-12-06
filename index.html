@@ -4689,8 +4689,8 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           <h3>Shared Image Background</h3>
           <div class="vl-sr"><div><b>Show artwork</b><small>Add the Soboro artwork banner to attendance images you share as PNG.</small></div><button type="button" class="vl-sw" id="sb-png-on" role="switch" aria-checked="true" aria-label="Show artwork"><i></i></button></div>
           <div class="vl-sr"><div><b>Show in app header</b><small>Show the artwork softly behind the top bar of the app. Has its own style below.</small></div><button type="button" class="vl-sw" id="sb-hdr-on" role="switch" aria-checked="true" aria-label="Show artwork in app header"><i></i></button></div>
-          <div class="vl-sr"><div><b>Show in Song of the Day</b><small>Soft artwork on the right of the Song of the Day card on Home. Has its own style below (follows the header picture by default).</small></div><button type="button" class="vl-sw" id="sb-art-sotd" role="switch" aria-checked="true" aria-label="Show artwork in Song of the Day"><i></i></button></div>
-          <div class="vl-sr"><div><b>Show in Thought of the Day</b><small>Soft artwork band across the top of the Thought of the Day card. Has its own style below (follows the header picture by default).</small></div><button type="button" class="vl-sw" id="sb-art-tod" role="switch" aria-checked="true" aria-label="Show artwork in Thought of the Day"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in Song of the Day</b><small>Soft artwork on the right of the Song of the Day card on Home. Has its own style below (a new picture each visit by default).</small></div><button type="button" class="vl-sw" id="sb-art-sotd" role="switch" aria-checked="true" aria-label="Show artwork in Song of the Day"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in Thought of the Day</b><small>Soft artwork band across the top of the Thought of the Day card. Has its own style below (a new picture each visit by default).</small></div><button type="button" class="vl-sw" id="sb-art-tod" role="switch" aria-checked="true" aria-label="Show artwork in Thought of the Day"><i></i></button></div>
           <div class="vl-sr"><div><b>Show in page background</b><small>The Soboro picture behind the whole app. Dim, colour and photo options are in Layout &amp; Background.</small></div><button type="button" class="vl-sw" id="sb-art-bg" role="switch" aria-checked="true" aria-label="Show artwork in page background"><i></i></button></div>
           <div class="vl-sr" style="flex-wrap:wrap"><div><b>Artwork style</b><small>Pick one picture, or let it change every share or every day. <span id="sb-png-now"></span></small></div><button type="button" class="vl-b" id="sb-png-tgl" aria-expanded="false" aria-controls="sb-png-style">Show</button><div class="vl-seg" id="sb-png-style" style="display:flex;flex-wrap:wrap;width:100%;margin:8px 0 0"><button type="button" data-s="auto" aria-pressed="true">Auto (daily)</button><button type="button" data-s="mountain" aria-pressed="false">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button><button type="button" data-s="sunset" aria-pressed="false">Sunset</button><button type="button" data-s="night" aria-pressed="false">Night</button><button type="button" data-s="desert" aria-pressed="false">Desert</button><button type="button" data-s="garden" aria-pressed="false">Garden</button></div></div>
           <div class="vl-sr" style="flex-wrap:wrap"><div><b>Header style</b><small>Pick the picture for the app header only. <span id="sb-hdr-now"></span></small></div><button type="button" class="vl-b" id="sb-hdr-tgl" aria-expanded="false" aria-controls="sb-hdr-style">Show</button><div class="vl-seg" id="sb-hdr-style" style="display:none;flex-wrap:wrap;width:100%;margin:8px 0 0"></div></div>
@@ -32810,7 +32810,8 @@ html.no-glass.bright-mode .lb-ctrl-btn{background-color:#fff!important}
 html.no-glass.bright-mode .lb-caption-card{background-color:#fff!important}
 html.no-glass.bright-mode .lb-download-btn{background-color:rgb(209,250,229)!important}
 html.no-glass.bright-mode .vid-glass-loader{background-color:color-mix(in srgb, rgb(255 255 255) 28%, var(--ng-surf))!important}
-html.no-glass.bright-mode .nv-backdrop{background:rgb(var(--c900))!important}
+html.no-glass .nv-backdrop{background:rgb(var(--c900) / .38)!important}
+html.no-glass:not(.bright-mode) .nv-backdrop{background:rgba(2,6,15,.62)!important}
 html.no-glass.bright-mode .nv-panel{background:linear-gradient(160deg, #fff, rgb(241,245,249))!important}
 html.no-glass.bright-mode #feedback-card{background-color:#fff!important}
 html.no-glass.bright-mode #dv-quick > button{background-color:#fff!important}
@@ -34044,8 +34045,8 @@ window.SB_BG=[["bg_night_room.jpg","Night Room"],["bg_station_sunset.jpg","Stati
   }
   attach({box:"sb-png-style",tgl:"sb-png-tgl",key:"soboro_png_bg_style",def:"shuffle"});
   attach({box:"sb-hdr-style",tgl:"sb-hdr-tgl",key:"soboro_hdr_art_style",def:"chill"});
-  attach({box:"sb-sotd-style",tgl:"sb-sotd-tgl",key:"soboro_sotd_art_style",def:"same",sameKey:"soboro_hdr_art_style"});
-  attach({box:"sb-tod-style",tgl:"sb-tod-tgl",key:"soboro_tod_art_style",def:"same",sameKey:"soboro_hdr_art_style"});
+  attach({box:"sb-sotd-style",tgl:"sb-sotd-tgl",key:"soboro_sotd_art_style",def:"visit",sameKey:"soboro_hdr_art_style"});
+  attach({box:"sb-tod-style",tgl:"sb-tod-tgl",key:"soboro_tod_art_style",def:"visit",sameKey:"soboro_hdr_art_style"});
   attach({box:"sb-bg-style",tgl:"sb-bg-tgl",key:"soboro_bg_art_style",def:"default",defImg:"assets/bg_default.png",bgPool:true});
 })();
 </script>
@@ -34093,7 +34094,7 @@ window.SB_BG=[["bg_night_room.jpg","Night Room"],["bg_station_sunset.jpg","Stati
 
   /* ---------- Song of the Day / Thought of the Day ---------- */
   function cardPick(c){
-    var st=get(c.key,"same"),n=names();
+    var st=get(c.key,"visit"),n=names();
     if(st==="same"){
       if(get("soboro_hdr_art","1")==="0"||typeof window.sbHdrPick!=="function")return null;
       return window.sbHdrPick();
@@ -34118,8 +34119,8 @@ window.SB_BG=[["bg_night_room.jpg","Night Room"],["bg_station_sunset.jpg","Stati
   var SOTD={id:"sotd",key:"soboro_sotd_art_style",attr:"data-sotd-img",cssVar:"--sotd-img"};
   var TOD={id:"tod",key:"soboro_tod_art_style",attr:"data-tod-img",cssVar:"--tod-img"};
   var HX=[["same","Same as header"],["auto","Auto (daily)"],["visit","Every visit"]];
-  var p1=build({id:"sotd",key:SOTD.key,def:"same",listKey:"soboro_sotd_list",extra:HX,isOn:function(){return get("soboro_art_sotd","1")!=="0"},apply:function(f){cardApply(SOTD,f)}});
-  var p2=build({id:"tod",key:TOD.key,def:"same",listKey:"soboro_tod_list",extra:HX,isOn:function(){return get("soboro_art_tod","1")!=="0"},apply:function(f){cardApply(TOD,f)}});
+  var p1=build({id:"sotd",key:SOTD.key,def:"visit",listKey:"soboro_sotd_list",extra:HX,isOn:function(){return get("soboro_art_sotd","1")!=="0"},apply:function(f){cardApply(SOTD,f)}});
+  var p2=build({id:"tod",key:TOD.key,def:"visit",listKey:"soboro_tod_list",extra:HX,isOn:function(){return get("soboro_art_tod","1")!=="0"},apply:function(f){cardApply(TOD,f)}});
   cardApply(SOTD);cardApply(TOD);
 
   /* ---------- page background ---------- */

@@ -5,7 +5,7 @@
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, arena_studio.js, arena_ludo.js, arena_snakes.js, or sw.js. */
-var VERSION = "v343";
+var VERSION = "v349";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v5";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
@@ -22,7 +22,7 @@ var SHELL = [
    Optional extra themes/pieces (bg_cyber, tokens_pack1..5, board_palace..ocean, etc.)
    auto-cache in ASSETS_CACHE the first time a player selects them! */
 var CORE_ART = [
-  "./assets/bg_royal.jpg", "./assets/bg_jungle.jpg", "./assets/board_scroll.jpg", "./assets/tokens_doll.jpg",
+  "./assets/bg_default.png", "./assets/bg_royal.jpg", "./assets/bg_jungle.jpg", "./assets/board_scroll.jpg", "./assets/tokens_doll.jpg",
   "./assets/dice_skins.png", "./assets/center_emblems.png", "./assets/center_island.png",
   "./assets/sl_heads.png", "./assets/sl_ladders.png",
   "./assets/avatars.png", "./assets/cp_roles.png", "./assets/cp_roles_extra.png",

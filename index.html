@@ -32,6 +32,17 @@
   (function () {
     try {
       var r = document.documentElement, o = JSON.parse(localStorage.getItem("iti_layout_v1") || "null"), g = o && o.bg;
+      if (!o || (g && g.mode === "art")) {
+        var br = (localStorage.getItem("iti_chhotojagulia_theme_v4") || "bright") === "bright", dm = (g && [15, 35, 55].indexOf(+g.dim) >= 0 ? +g.dim : 35) / 100, ov0 = br ? "rgba(255,255,255," + dm + ")" : "rgba(0,0,0," + dm + ")", pic = new Image();
+        pic.onload = function () {
+          if (document.getElementById("lk-bg-style")) return;
+          var s0 = document.createElement("style"); s0.id = "lk-bg-style";
+          s0.textContent = "html[data-lkbg]:not(#lk0){background-color:" + (br ? "#f1f5f9" : "#0b1220") + "}html[data-lkbg]:not(#lk0)::before{background-image:linear-gradient(" + ov0 + "," + ov0 + "),url(\"assets/bg_default.png\")}";
+          document.head.appendChild(s0); r.setAttribute("data-lkbg", "art");
+        };
+        pic.src = "assets/bg_default.png";
+        return;
+      }
       if (!g || ["solid", "grad", "image"].indexOf(g.mode) < 0) return;
       var bright = (localStorage.getItem("iti_chhotojagulia_theme_v4") || "bright") === "bright";
       var ok = function (c, d) { return /^#[0-9a-f]{6}$/i.test(c) ? c : d; };
@@ -4677,6 +4688,9 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           <h3>Shared Image Background</h3>
           <div class="vl-sr"><div><b>Show artwork</b><small>Add the Soboro artwork banner to attendance images you share as PNG.</small></div><button type="button" class="vl-sw" id="sb-png-on" role="switch" aria-checked="true" aria-label="Show artwork"><i></i></button></div>
           <div class="vl-sr"><div><b>Show in app header</b><small>Show the artwork softly behind the top bar of the app. Has its own style below.</small></div><button type="button" class="vl-sw" id="sb-hdr-on" role="switch" aria-checked="true" aria-label="Show artwork in app header"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in Song of the Day</b><small>Soft artwork on the right of the Song of the Day card on Home. Uses the header picture, so it is off when header artwork is off.</small></div><button type="button" class="vl-sw" id="sb-art-sotd" role="switch" aria-checked="true" aria-label="Show artwork in Song of the Day"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in Thought of the Day</b><small>Soft artwork band across the top of the Thought of the Day card. Uses the header picture, so it is off when header artwork is off.</small></div><button type="button" class="vl-sw" id="sb-art-tod" role="switch" aria-checked="true" aria-label="Show artwork in Thought of the Day"><i></i></button></div>
+          <div class="vl-sr"><div><b>Show in page background</b><small>The Soboro picture behind the whole app. Dim, colour and photo options are in Layout &amp; Background.</small></div><button type="button" class="vl-sw" id="sb-art-bg" role="switch" aria-checked="true" aria-label="Show artwork in page background"><i></i></button></div>
           <div class="vl-sr" style="flex-wrap:wrap"><div><b>Artwork style</b><small>Pick one picture, or let it change every share or every day. <span id="sb-png-now"></span></small></div><button type="button" class="vl-b" id="sb-png-tgl" aria-expanded="false" aria-controls="sb-png-style">Show</button><div class="vl-seg" id="sb-png-style" style="display:flex;flex-wrap:wrap;width:100%;margin:8px 0 0"><button type="button" data-s="auto" aria-pressed="true">Auto (daily)</button><button type="button" data-s="mountain" aria-pressed="false">Mountain</button><button type="button" data-s="cozy" aria-pressed="false">Cozy</button><button type="button" data-s="sunset" aria-pressed="false">Sunset</button><button type="button" data-s="night" aria-pressed="false">Night</button><button type="button" data-s="desert" aria-pressed="false">Desert</button><button type="button" data-s="garden" aria-pressed="false">Garden</button></div></div>
           <div class="vl-sr" style="flex-wrap:wrap"><div><b>Header style</b><small>Pick the picture for the app header only. <span id="sb-hdr-now"></span></small></div><button type="button" class="vl-b" id="sb-hdr-tgl" aria-expanded="false" aria-controls="sb-hdr-style">Show</button><div class="vl-seg" id="sb-hdr-style" style="display:none;flex-wrap:wrap;width:100%;margin:8px 0 0"></div></div>
         </div>
@@ -32999,9 +33013,17 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     bar: { order: [] },
     more: { order: [], hide: [] },
     dens: "def",
-    bg: { mode: "theme", c1: "#0b1220", c2: "#134e4a", ang: 160, dim: 35 }
+    bg: { mode: "art", c1: "#0b1220", c2: "#134e4a", ang: 160, dim: 35 }
   };
-  var S = clone(DEF), base = clone(DEF), draftImg, draftSrc, lastGrp = "", open = { home: true };
+  var S = clone(DEF), base = clone(DEF), draftImg, draftSrc, lastGrp = "", open = {};
+  var ART_BG = "assets/bg_default.png", artState = document.documentElement.getAttribute("data-lkbg") === "art" ? 1 : 0;   /* 0 unknown, 2 loading, 1 ok, -1 missing */
+  function artProbe() {
+    if (artState !== 0) return; artState = 2;
+    var i = new Image();
+    i.onload = function () { artState = 1; applyBg(); if (typeof refreshPrev === "function") refreshPrev(); };
+    i.onerror = function () { artState = -1; applyBg(); };
+    i.src = ART_BG;
+  }
   function arr(a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string" && x.length < 80; }).slice(0, 60) : []; }
   function hex(c, d) { return /^#[0-9a-f]{6}$/i.test(c) ? c : d; }
   function sanitize(o) {
@@ -33013,7 +33035,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     r.bar.order = arr(b.order);
     r.more.order = arr(m.order); r.more.hide = arr(m.hide).filter(function (k) { return k !== "settings"; });
     r.dens = ["cmp", "def", "cmf"].indexOf(o.dens) >= 0 ? o.dens : "def";
-    r.bg.mode = ["theme", "solid", "grad", "image"].indexOf(g.mode) >= 0 ? g.mode : "theme";
+    r.bg.mode = ["theme", "art", "solid", "grad", "image"].indexOf(g.mode) >= 0 ? g.mode : (o.home ? "theme" : DEF.bg.mode);
     r.bg.c1 = hex(g.c1, DEF.bg.c1); r.bg.c2 = hex(g.c2, DEF.bg.c2);
     r.bg.ang = [90, 160, 180].indexOf(+g.ang) >= 0 ? +g.ang : 160;
     r.bg.dim = [15, 35, 55].indexOf(+g.dim) >= 0 ? +g.dim : 35;
@@ -33115,6 +33137,10 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     bgAdj = false;
     if (b.mode === "solid") { c1 = fitBg(b.c1, bright); v = "linear-gradient(" + c1 + "," + c1 + ")"; base = c1; }
     else if (b.mode === "grad") { c1 = fitBg(b.c1, bright); c2 = fitBg(b.c2, bright); v = "linear-gradient(" + b.ang + "deg," + c1 + "," + c2 + ")"; base = c1; }
+    else if (b.mode === "art") {
+      artProbe();
+      if (artState === 1) { var a0 = (b.dim / 100).toFixed(2), ov0 = bright ? "rgba(255,255,255," + a0 + ")" : "rgba(0,0,0," + a0 + ")"; v = "linear-gradient(" + ov0 + "," + ov0 + "),url(\"" + ART_BG + "\")"; base = bright ? "#f1f5f9" : "#0b1220"; }
+    }
     else if (b.mode === "image") {
       var im = bgImg();
       if (im) { var a = (b.dim / 100).toFixed(2), ov = bright ? "rgba(255,255,255," + a + ")" : "rgba(0,0,0," + a + ")"; v = "linear-gradient(" + ov + "," + ov + "),url(\"" + im + "\")"; base = bright ? "#f1f5f9" : "#0b1220"; }
@@ -33253,6 +33279,13 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     b.querySelector('[data-lk2="pv"]').textContent = onHome() ? "Back to edit" : "Preview";
   }
   function touch() { applyAll(); paint(); bar(); }
+  /* used by the "Show in page background" switch in Shared Image Background */
+  window.sbBgArt = function (on) {
+    if (on === undefined) return S.bg.mode === "art";
+    if (dirty()) { toast("Save or discard your layout changes first.", "info"); return S.bg.mode === "art"; }
+    S.bg.mode = on ? "art" : "theme"; save(); base = clone(S); applyAll(); paint(); bar();
+    return S.bg.mode === "art";
+  };
   function commit() {
     if (draftImg !== undefined) {
       try { if (draftImg) localStorage.setItem(IMGKEY, draftImg); else localStorage.removeItem(IMGKEY); }
@@ -33290,7 +33323,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     return ' style="background-image:' + c.v.replace(/"/g, "&quot;") + '"';
   }
   function bgBody() {
-    var b = S.bg, h = sg("bg.mode", [["theme", "Theme"], ["solid", "Colour"], ["grad", "Gradient"], ["image", "Photo"]], b.mode, "Style", "&ldquo;Theme&rdquo; keeps the background of your colour theme.");
+    var b = S.bg, h = sg("bg.mode", [["theme", "Theme"], ["art", "Default art"], ["solid", "Colour"], ["grad", "Gradient"], ["image", "Photo"]], b.mode, "Style", "&ldquo;Theme&rdquo; keeps the background of your colour theme. &ldquo;Default art&rdquo; is the Soboro picture.");
     if (b.mode === "solid") {
       h += '<div class="lk-sub">Pick a colour</div><div class="lk-cols">' + SOLIDS.map(function (c) { return '<button type="button" data-lk="col" data-f="c1" data-v="' + c + '" aria-pressed="' + (b.c1.toLowerCase() === c) + '" style="background:' + c + '" aria-label="Colour ' + c + '"></button>'; }).join("") + "</div>" +
         '<label class="lk-cust">Custom <input type="color" data-lk="c1" value="' + b.c1 + '" aria-label="Custom background colour"></label>';
@@ -33304,6 +33337,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
         '<input type="file" id="lk-file" accept="image/*" hidden>' +
         (has ? sg("bg.dim", [["15", "Light"], ["35", "Medium"], ["55", "Strong"]], b.dim, "Dim the photo", "Higher keeps text easy to read.") : '<p class="lk-hint">Pick any picture from your phone, then drag and zoom to choose the part to show. It is kept on this device only.</p>');
     }
+    if (b.mode === "art") h += sg("bg.dim", [["15", "Light"], ["35", "Medium"], ["55", "Strong"]], b.dim, "Dim the picture", "Higher keeps text easy to read.");
     if (b.mode !== "theme") h += '<div class="lk-prev" id="lk-prev"' + prevStyle() + '></div><div class="lk-warn" id="lk-warn">' + esc(bgWarn()) + "</div>";
     return h;
   }
@@ -33840,6 +33874,14 @@ html.no-glass.bright-mode #modal-trainee-report{background-color:rgb(241,245,249
 html:not(.no-glass) #today-att-strip{background-color:rgb(var(--c900b) / .52)!important;
   -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
 html.bright-mode:not(.no-glass) #today-att-strip{background-color:rgba(255,255,255,.58)!important}
+/* Song of the Day: art strip on the right, faded out under the text (falls back to the hero image) */
+html[data-art-strip="on"] #dv-sotd .sd-card::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,34,.92) 0%,rgba(12,19,34,.8) 45%,rgba(12,19,34,.5) 100%),var(--art-strip) right center/cover no-repeat}
+html.bright-mode[data-art-strip="on"] #dv-sotd .sd-card::before{background:linear-gradient(90deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.82) 45%,rgba(255,255,255,.5) 100%),var(--art-strip) right center/cover no-repeat}
+/* Thought of the Day: art band behind the title row, fading out before the quote */
+html[data-art-strip="on"] #msg-card{position:relative;isolation:isolate}
+html[data-art-strip="on"] #msg-card::before{content:"";position:absolute;top:0;left:0;right:0;height:5.5rem;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,rgba(12,19,34,.92) 0%,rgba(12,19,34,.78) 45%,rgba(12,19,34,.4) 100%),var(--art-strip) right center/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent 100%);mask-image:linear-gradient(180deg,#000 35%,transparent 100%)}
+html.bright-mode[data-art-strip="on"] #msg-card::before{background:linear-gradient(90deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.8) 45%,rgba(255,255,255,.4) 100%),var(--art-strip) right center/cover no-repeat}
+html[data-art-sotd="off"] #dv-sotd .sd-card::before,html[data-art-tod="off"] #msg-card::before{display:none!important}
 </style>
 <script id="sb-hdr-art-js">
 (function(){
@@ -33865,14 +33907,40 @@ html.bright-mode:not(.no-glass) #today-att-strip{background-color:rgba(255,255,2
     var d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
     return n[day%n.length];
   }
+  /* Extra sizes: assets/<name>-<kind>.png (kind = strip | tall | square). Falls back to the hero image when a size is missing. */
+  function sized(nm,kind,fb){
+    var u="assets/"+nm+"-"+kind+".png",i=new Image();
+    function on(src){root.style.setProperty("--art-"+kind,'url("'+src+'")');root.setAttribute("data-art-"+kind,"on")}
+    i.onload=function(){on(u)};
+    i.onerror=function(){on(fb)};
+    i.src=u;
+  }
+  window.sbArtSized=function(kind){return getComputedStyle(root).getPropertyValue("--art-"+kind)};
   function apply(){
-    if(get("soboro_hdr_art","1")==="0"||!names().length){root.removeAttribute("data-hdrart");return}
-    var url="assets/"+pick()+"-hero.png",im=new Image();
-    im.onload=function(){root.style.setProperty("--hdr-art",'url("'+url+'")');root.setAttribute("data-hdrart","on")};
-    im.onerror=function(){root.removeAttribute("data-hdrart")};
+    if(get("soboro_hdr_art","1")==="0"||!names().length){root.removeAttribute("data-hdrart");root.removeAttribute("data-art-strip");return}
+    var nm=pick(),url="assets/"+nm+"-hero.png",im=new Image();
+    im.onload=function(){root.style.setProperty("--hdr-art",'url("'+url+'")');root.setAttribute("data-hdrart","on");sized(nm,"strip",url)};
+    im.onerror=function(){root.removeAttribute("data-hdrart");root.removeAttribute("data-art-strip")};
     im.src=url;
   }
   apply();
+  /* per-section switches (default on) */
+  function bindArt(k,attr,id){
+    var b=document.getElementById(id);
+    function paintA(){var on=get(k,"1")!=="0";root.setAttribute(attr,on?"on":"off");if(b)b.setAttribute("aria-checked",on?"true":"false")}
+    paintA();
+    if(b)b.addEventListener("click",function(){set(k,get(k,"1")==="0"?"1":"0");paintA()});
+  }
+  bindArt("soboro_art_sotd","data-art-sotd","sb-art-sotd");
+  bindArt("soboro_art_tod","data-art-tod","sb-art-tod");
+  var bgb=document.getElementById("sb-art-bg");
+  function paintBg(){if(bgb&&typeof window.sbBgArt==="function")bgb.setAttribute("aria-checked",window.sbBgArt()?"true":"false")}
+  if(bgb){
+    bgb.addEventListener("click",function(){if(typeof window.sbBgArt!=="function")return;window.sbBgArt(!window.sbBgArt());paintBg()});
+    document.addEventListener("click",function(){setTimeout(paintBg,80)},true);
+    window.addEventListener("load",function(){setTimeout(paintBg,300)});
+    paintBg();
+  }
   var sw=document.getElementById("sb-hdr-on"),box=document.getElementById("sb-png-style");
   function paint(){if(sw)sw.setAttribute("aria-checked",get("soboro_hdr_art","1")==="0"?"false":"true")}
   paint();

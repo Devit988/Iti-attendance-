@@ -9,7 +9,7 @@
   var api = C.api;
   /* shared helpers from the core (P, root, pendingInvite are read live as C.P / C.root / C.pendingInvite) */
   var EXPIRE_MS = C.EXPIRE_MS, INVITE_BASE = C.INVITE_BASE, SHOWCASE_NAMES = C.SHOWCASE_NAMES, TAU = C.TAU;
-  var alpha = C.alpha, autoModeNow = C.autoModeNow, autoNext = C.autoNext, autoPillHTML = C.autoPillHTML;
+  var alpha = C.alpha, armQuitBtn = C.armQuitBtn, extractRoomCode = C.extractRoomCode, showHintPill = C.showHintPill, autoModeNow = C.autoModeNow, autoNext = C.autoNext, autoPillHTML = C.autoPillHTML;
   var avatarLabelOf = C.avatarLabelOf, avatarPickerInnerHTML = C.avatarPickerInnerHTML, bracketHTML = C.bracketHTML, bracketMatchLabel = C.bracketMatchLabel;
   var calloutsModeNow = C.calloutsModeNow || function () { return "minimal"; };
   var camModeNow = C.camModeNow, cardCastDomFx = C.cardCastDomFx, cardGainFx = C.cardGainFx, cinematicFxOn = C.cinematicFxOn;
@@ -218,7 +218,7 @@
       c.drawImage(getGlowStamp(rgb), x - r, y - r, r * 2, r * 2);
       c.restore();
     }
-    var raf = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
+    var raf = 0, botT = 0, diceT = 0, particles = [];
     var gen = 0;
     function later(fn, ms) { var g = gen; function run() { if (g !== gen) return; if (st && st.paused) { setTimeout(run, 120); return; } fn(); } return setTimeout(run, ms); }
     var hiddenAnims = [];
@@ -3383,7 +3383,7 @@
       });
     }
     function slUseCard(k, pl) {
-      if (!st || !slCardsOn() || st.paused || st.winner || st.busy) return false;
+      if (!st || !slCardsOn() || st.paused || st.winner || st.busy || st.pendingNudge || st.pendingSwap) return false;
       if (rm && !canRollNow()) return false;
       pl = pl || st.players[st.turn];
       var c = pl.cards; if (!c || !(c[k] > 0)) return false;
@@ -3617,18 +3617,19 @@
       var cardsH = "";
       if (slCardsOn() && !p.bot && !p.done && !p.left && (!rm || idx === meIdx)) {
         var c = p.cards || { gold: 0, shield: 0, nudge: 0, flute: 0, trap: 0 };
-        var live = idx === st.turn && !st.busy && !st.paused && !st.winner && (!rm || canRollNow());
+        var live = idx === st.turn && !st.busy && !st.paused && !st.winner && !st.pendingNudge && !st.pendingSwap && (!rm || canRollNow());
         var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed, fOn = p.flute > 0;
         var chip = function (k, ic, tag, n, on, tip) {
           var act = n > 0 && live && !on;
-          return '<button type="button" data-sl="card" data-k="' + k + '" data-p="' + idx + '" title="' + tip + '" class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (n > 0 && !on ? " has" : "")) + (n < 1 && !on ? " zero" : "") + '"' + (act ? "" : " disabled") + '><span class="lx-pcb">' + (on ? "✓" : "×" + n) + '</span>' + ic + '<b>' + tag + '</b></button>';
+          var hint = on ? ("✓ " + tag + " already active") : (n < 1 ? (tip + " · Earn via Ladders, Crates or Coins") : (!live ? ("Wait for your roll · " + tip) : tip));
+          return '<button type="button" data-sl="card" data-k="' + k + '" data-p="' + idx + '" data-tip="' + esc(hint) + '" title="' + esc(hint) + '"' + (act ? "" : ' aria-disabled="true"') + ' class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (n > 0 && !on ? " has dis" : " dis")) + (n < 1 && !on ? " zero" : "") + '"><span class="lx-pcb">' + (on ? "✓" : "×" + n) + '</span>' + ic + '<b>' + tag + '</b></button>';
         };
         cardsH = '<div class="lx-pcards">' +
-          chip("gold", slPcIco("pc_gold", "✨"), "6", c.gold | 0, gOn, "Lucky 6: next roll is a 6") +
-          chip("shield", slPcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "Snake Shield: blocks your next snake bite") +
-          chip("nudge", slPcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "±1 Nudge: shift your next dice roll by +1 or -1") +
-          ((c.flute | 0) > 0 || fOn ? chip("flute", '<span class="lx-pemo">🪈</span>', "FLUTE", c.flute | 0, fOn, "Snake Charmer Flute: ride UP a snake from tail to head!") : '') +
-          ((c.trap | 0) > 0 ? chip("trap", '<span class="lx-pemo">🟤</span>', "TRAP", c.trap | 0, false, "Trap-Setter: drop a 2-turn Mud Trap behind you") : '') +
+          chip("gold", slPcIco("pc_gold", "✨"), "6", c.gold | 0, gOn, "✨ Lucky 6: next roll is a 6") +
+          chip("shield", slPcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "🛡️ Snake Shield: blocks your next snake bite") +
+          chip("nudge", slPcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "🧲 ±1 Nudge: shift your roll by +1 or -1") +
+          ((c.flute | 0) > 0 || fOn ? chip("flute", '<span class="lx-pemo">🪈</span>', "FLUTE", c.flute | 0, fOn, "🪈 Snake Flute: ride UP a snake from tail to head!") : '') +
+          ((c.trap | 0) > 0 ? chip("trap", '<span class="lx-pemo">🟤</span>', "TRAP", c.trap | 0, false, "🟤 Mud Trap: drop a 2-turn trap behind you") : '') +
           '</div>';
       }
       return (statH ? '<div class="lx-pstat">' + statH + '</div>' : '') + cardsH;
@@ -4877,7 +4878,8 @@
           return '<button type="button" class="lx-clk-b' + (curClkS === ck[0] ? " on" : "") + '" data-sl="turnsec" data-k="' + ck[0] + '">' + ck[1] + '</button>';
         }).join("") + '</div>';
         h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-sl="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
-        h += '<div class="arc-join-row"><input id="sl-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
+        h += '<div class="arc-join-row"><input id="sl-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="240" placeholder="0000" value="' + esc(cfg.code) + '">' +
+          '<button type="button" class="arc-paste-btn" data-sl="pastecode" title="Paste room code or invite link" aria-label="Paste room code">📋</button>' +
           '<button type="button" class="arc-join-btn" data-sl="join">' + ico("log-in") + 'Join</button>' +
           '<button type="button" class="lx-watch-btn arc-watch-btn" data-sl="watch" title="Watch live match as spectator">👁️ Watch</button></div>';
         h += '<div id="sl-net-msg" style="font-size:12px;text-align:center;color:var(--ag-t2);margin-top:8px;min-height:1rem;font-weight:700"></div>';
@@ -5696,7 +5698,38 @@
           else if (a === "setup") { playSfx("click"); showcaseSpeedOff(); st = null; view = "setup"; render(); }
           else if (a === "studio") { toggleInGameStudio(); }
           else if (a === "rules") { api.showRules("snakes"); }
-          else if (a === "card") { var cpi = b.getAttribute("data-p"); if (canRollNow() && (cpi == null || +cpi === st.turn)) slUseCard(k); }
+          else if (a === "card") {
+            if (b.getAttribute("aria-disabled") === "true" || b.classList.contains("dis")) {
+              var tipT = b.getAttribute("data-tip"); if (tipT) showHintPill(tipT, 2200);
+              playSfx("tap"); vibrate("tap");
+            } else {
+              var cpi = b.getAttribute("data-p");
+              if (canRollNow() && (cpi == null || +cpi === st.turn)) {
+                if (!slUseCard(k)) { var tipF = b.getAttribute("data-tip"); if (tipF) showHintPill(tipF, 2200); }
+              } else {
+                var tipW = b.getAttribute("data-tip"); if (tipW) showHintPill(tipW, 2000);
+                playSfx("tap");
+              }
+            }
+          }
+          else if (a === "pastecode") {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              navigator.clipboard.readText().then(function (txt) {
+                var codeP = extractRoomCode(txt);
+                var inp = q("#sl-code-in", host);
+                if (codeP && codeP.length === 4) {
+                  cfg.code = codeP; if (inp) inp.value = codeP;
+                  playSfx("click"); vibrate("tap");
+                  showHintPill("📋 Room code " + codeP + " pasted!");
+                } else {
+                  playSfx("error"); showHintPill("No 4-digit room code found in clipboard");
+                }
+              }, function () { showHintPill("Tap the box and paste your room code"); });
+            } else {
+              var inp2 = q("#sl-code-in", host); if (inp2) try { inp2.focus(); } catch (err) { }
+              showHintPill("Long-press the code box to paste");
+            }
+          }
           else if (a === "fincont") { playSfx("click"); slFinContinue(); }
           else if (a === "finend") { playSfx("click"); slFinEnd(); }
           else if (a === "roll") { rollDice(); }
@@ -5739,16 +5772,17 @@
             });
           }
           else if (a === "quit") {
-            var now = Date.now();
-            if (now - quitT < 2500) {
+            var isLiveOnlineS = !!(rm && !rm.spectator && st && !st.winner);
+            if (armQuitBtn(b, isLiveOnlineS)) {
               var backBrS = !!(st && st.tournKey && slBr);
               gen++; slNudge(-1); slTimer.stop(); clearTimeout(slPilotT); clearTimeout(slNudgeT); slNudgeT = 0; clearTimeout(slBusyWatchT); slBusyWatchT = 0; clearTimeout(diceT); clearTimeout(botT);
               setAgPaused(false);
               if (st && st.showcase) showcaseSpeedOff();
               if (rm) leaveOnline(); else { slClearSave(); st = null; view = backBrS ? "bracket" : "setup"; render(); }
             } else {
-              quitT = now; var keepMsg = st && st.msg, qg = gen; setMsg("Tap ✕ again to quit");
-              setTimeout(function () { if (qg === gen && st && st.msg === "Tap ✕ again to quit") setMsg(keepMsg || ""); }, 2500);
+              var keepMsg = st && st.msg, qg = gen, qTxtS = isLiveOnlineS ? "Tap Forfeit? again to leave room" : "Tap Quit? again to exit";
+              setMsg(qTxtS);
+              setTimeout(function () { if (qg === gen && st && st.msg === qTxtS) setMsg(keepMsg || ""); }, 2800);
             }
           }
         });
@@ -5764,8 +5798,13 @@
           if (idx != null) cfg.names[+idx] = e.target.value.slice(0, 14);
           if (e.target.getAttribute("data-sl-myname")) cfg.myName = e.target.value.slice(0, 14);
           if (e.target.getAttribute && e.target.getAttribute("data-sl-rtitle")) { cfg.roomTitle = normRoomTitle(e.target.value); saveRoomTitle(cfg.roomTitle); }
-          if (e.target.id === "sl-code-in") { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); cfg.code = e.target.value; }
+          if (e.target.id === "sl-code-in") { var cExS = extractRoomCode(e.target.value); e.target.value = cExS; cfg.code = cExS; }
           if (e.target.id === "sl-seed-in") { e.target.value = normSeed(e.target.value); cfg.matchSeed = e.target.value; }
+        });
+        host.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && e.target && e.target.id === "sl-code-in") {
+            e.preventDefault(); playSfx("click"); joinOnlineRoom(e.target.value, false);
+          }
         });
         }
         if (!subBound) {

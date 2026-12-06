@@ -9,7 +9,7 @@
   var api = C.api;
   /* shared helpers from the core (P, root, pendingInvite are read live as C.P / C.root / C.pendingInvite) */
   var EXPIRE_MS = C.EXPIRE_MS, INVITE_BASE = C.INVITE_BASE, SHOWCASE_NAMES = C.SHOWCASE_NAMES, TAU = C.TAU;
-  var alpha = C.alpha, autoModeNow = C.autoModeNow, autoNext = C.autoNext, autoPillHTML = C.autoPillHTML;
+  var alpha = C.alpha, armQuitBtn = C.armQuitBtn, extractRoomCode = C.extractRoomCode, showHintPill = C.showHintPill, autoModeNow = C.autoModeNow, autoNext = C.autoNext, autoPillHTML = C.autoPillHTML;
   var autoRotateOn = C.autoRotateOn, avatarLabelOf = C.avatarLabelOf, avatarPickerInnerHTML = C.avatarPickerInnerHTML, bracketHTML = C.bracketHTML;
   var bracketMatchLabel = C.bracketMatchLabel, bright = C.bright, calloutsModeNow = C.calloutsModeNow || function () { return "minimal"; }, camModeNow = C.camModeNow, cardCastDomFx = C.cardCastDomFx;
   var cardGainFx = C.cardGainFx, cinematicFxOn = C.cinematicFxOn, clearOnlineRoom = C.clearOnlineRoom, colorPickerHTML = C.colorPickerHTML;
@@ -124,11 +124,11 @@
     var RUSH_ROUNDS = 15, SUDDEN_TURN = 35, BOUNTY_GOAL = 5;
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
     var LD_PC_KEY = "iti_ld_pieces_v1", LD_AV_KEY = "iti_ld_avatars_v1", LD_TR_KEY = "iti_ld_trails_v1";
-    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, onlineCards: initR.onlineCards, bounty: initR.bounty, revenge: initR.revenge, lastStand: initR.lastStand, noMercy: initR.noMercy, starWarp: initR.starWarp, shieldSwap: initR.shieldSwap, fogYard: initR.fogYard, homeBounce: initR.homeBounce, faceToFace: initR.faceToFace, botStyle: loadBotStyle(), showcase: false, advOpen: ls("iti_ld_adv_open") === "1", count: 2, seatOff: 0, myName: savedName(), roomTitle: savedRoomTitle(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", matchSeed: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), trails: loadSeatPieces(LD_TR_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
+    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, onlineCards: initR.onlineCards, bounty: initR.bounty, revenge: initR.revenge, lastStand: initR.lastStand, noMercy: initR.noMercy, starWarp: initR.starWarp, shieldSwap: initR.shieldSwap, fogYard: initR.fogYard, homeBounce: initR.homeBounce, faceToFace: initR.faceToFace, botStyle: loadBotStyle(), showcase: false, advOpen: ls("iti_ld_adv_open") === "1", missionsOpen: ls("iti_ld_ms_open") === "1", count: 2, seatOff: 0, myName: savedName(), roomTitle: savedRoomTitle(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", matchSeed: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), trails: loadSeatPieces(LD_TR_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0, pendingDprDrop = false, lastPartT = 0, ldRo = null; /* adaptive HD: steps down cleanly when idle */
-    var raf = 0, lastT = 0, botT = 0, diceT = 0, quitT = 0, particles = [];
+    var raf = 0, lastT = 0, botT = 0, diceT = 0, particles = [];
     var ldCam = { k: 1, x: 0, y: 0, tx: 0, ty: 0, hold: null, until: 0, lastNow: 0 }, ldTexts = [], stepGlows = [], fxCards = [], ldCastFxs = [], ldSlashes = [], ldComet = [], ldHitstopUntil = 0, ldPauseLast = 0;
     function ldPauseTick(now) {
       if (st && st.paused) {
@@ -3015,16 +3015,21 @@ function ldPlayerFootHTML(idx) {
     var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed, spOn = idx === st.turn && !!st.sprintArmed;
     var hasOnBoard = p.tokens.some(function (v) { return v >= 0 && v < 56; });
     var hasRivalFrz = ldFreezeRivals(p).length > 0;
-    var chip = function (k, ic, tag, n, on, tip, rawN) {
+    var chip = function (k, ic, tag, n, on, tip, rawN, blockWhy) {
       var act = n > 0 && live && !on, dispN = rawN != null ? rawN : n;
-      return '<button type="button" data-ld="card" data-k="' + k + '" data-p="' + idx + '" title="' + tip + '" class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (dispN > 0 && !on ? " has" : "")) + (dispN < 1 && !on ? " zero" : "") + '"' + (act ? "" : " disabled") + '><span class="lx-pcb">' + (on ? "✓" : "×" + dispN) + '</span>' + ic + '<b>' + tag + '</b></button>';
+      var waitMsg = (idx === st.turn && st.awaitMove) ? "Move a glowing piece first" : (st.paused ? "Resume match first" : "Wait for your roll");
+      var hint = on ? ("✓ " + tag + " already active") : (dispN < 1 ? (tip + " · Earn via Capture or Home") : (blockWhy ? blockWhy : (!live ? (waitMsg + " · " + tip) : tip)));
+      return '<button type="button" data-ld="card" data-k="' + k + '" data-p="' + idx + '" data-tip="' + esc(hint) + '" title="' + esc(hint) + '"' + (act ? "" : ' aria-disabled="true"') + ' class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (dispN > 0 && !on ? " has dis" : " dis")) + (dispN < 1 && !on ? " zero" : "") + '"><span class="lx-pcb">' + (on ? "✓" : "×" + dispN) + '</span>' + ic + '<b>' + tag + '</b></button>';
     };
+    var gBlk = (idx === st.turn && (st.sixes || 0) >= 2) ? "⚠️ Double Six — 3rd 6 burns turn!" : (idx === st.turn && spOn ? "⚡ Can't stack Lucky 6 with 2× Sprint" : "");
+    var fBlk = !hasRivalFrz ? "❄️ No rival available to freeze right now" : "";
+    var spBlk = !hasOnBoard ? "⚡ Deploy a piece first to use 2× Sprint" : (gOn ? "⚡ Can't stack 2× Sprint with Lucky 6" : "");
     cardsH = '<div class="lx-pcards">' +
-      chip("gold", pcIco("pc_gold", "✨"), "6", (idx === st.turn && ((st.sixes || 0) >= 2 || spOn) && !gOn) ? 0 : (c.gold | 0), gOn, (idx === st.turn && (st.sixes || 0) >= 2) ? "Disabled on Double Six (3rd 6 burns turn)" : "Golden Dice: next roll is a 6", c.gold | 0) +
-      chip("shield", pcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "Shield: can't be captured until your next turn") +
-      chip("nudge", pcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "±1 Nudge: shift your next dice roll by +1 or -1") +
-      chip("freeze", pcIco("pc_freeze", "❄️"), "FREEZE", hasRivalFrz ? (c.freeze | 0) : 0, false, "Freeze: skip a chosen rival's next turn", c.freeze | 0) +
-      chip("sprint", pcIco("pc_sprint", "⚡"), "2×", (hasOnBoard && !gOn) ? (c.sprint | 0) : 0, spOn, "2× Sprint: double your next non-6 roll (up to 10 steps)", c.sprint | 0) +
+      chip("gold", pcIco("pc_gold", "✨"), "6", gBlk && !gOn ? 0 : (c.gold | 0), gOn, "✨ Lucky 6: next roll is a 6", c.gold | 0, gBlk) +
+      chip("shield", pcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "🛡️ Shield: blocks captures until your next turn") +
+      chip("nudge", pcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "🧲 ±1 Nudge: shift your roll by +1 or -1") +
+      chip("freeze", pcIco("pc_freeze", "❄️"), "FREEZE", hasRivalFrz ? (c.freeze | 0) : 0, false, "❄️ Freeze: skip a chosen rival's next turn", c.freeze | 0, fBlk) +
+      chip("sprint", pcIco("pc_sprint", "⚡"), "2×", (hasOnBoard && !gOn) ? (c.sprint | 0) : 0, spOn, "⚡ 2× Sprint: double your next non-6 roll", c.sprint | 0, spBlk) +
       '</div>';
   }
   return (statH ? '<div class="lx-pstat">' + statH + '</div>' : '') + cardsH;
@@ -3188,14 +3193,21 @@ function profileHTML() {
       '<div class="arc-prof-sub">⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</div></div>' +
       '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-ld="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-ld="badges">🏅 Badge</button><button type="button" class="arc-pbtn" data-ld="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
     '</div>' +
-    '<div class="arc-xp-bar"><i style="width:' + x.pc + '%"></i></div>' +
-    '<div class="arc-m-hd">🎯 Daily Missions</div><div class="arc-ms">';
-  D.m.forEach(function (m) {
-    var d = DQ[m.k], pc = Math.min(100, Math.round(m.p / d[2] * 100));
-    h += '<div class="arc-m' + (m.done ? " done" : "") + '"><span class="arc-m-tx">' + (m.done ? "✅ " : "✦ ") + d[1] + '</span>' +
-      '<span class="arc-m-bar"><i style="width:' + pc + '%"></i></span><span class="arc-m-ct">' + m.p + '/' + d[2] + '</span></div>';
-  });
-  return h + '</div></div>';
+    '<div class="arc-xp-bar"><i style="width:' + x.pc + '%"></i></div>';
+  var mDone = D.m.filter(function (m) { return m.done; }).length;
+  h += '<button type="button" class="arc-m-tog' + (mDone === D.m.length ? " all-done" : "") + '" data-ld="tog_missions" aria-expanded="' + (cfg.missionsOpen ? "true" : "false") + '">' +
+    '<span>' + (mDone === D.m.length ? '✅ Daily Missions · All Done!' : ('🎯 Daily Missions · ' + mDone + '/' + D.m.length)) + '</span>' +
+    '<span class="arc-m-pill">' + (cfg.missionsOpen ? 'Hide ▴' : 'View ▾') + '</span></button>';
+  if (cfg.missionsOpen) {
+    h += '<div class="arc-ms">';
+    D.m.forEach(function (m) {
+      var d = DQ[m.k], pc = Math.min(100, Math.round(m.p / d[2] * 100));
+      h += '<div class="arc-m' + (m.done ? " done" : "") + '"><span class="arc-m-tx">' + (m.done ? "✅ " : "✦ ") + d[1] + '</span>' +
+        '<span class="arc-m-bar"><i style="width:' + pc + '%"></i></span><span class="arc-m-ct">' + m.p + '/' + d[2] + '</span></div>';
+    });
+    h += '</div>';
+  }
+  return h + '</div>';
 }
 function diffHTML() {
   var cur = cfg.diff || "normal", bCur = cfg.botStyle || "balanced";
@@ -4536,7 +4548,8 @@ function preview(c, cw, t) {
           return '<button type="button" class="lx-clk-b' + (curClkL === ck[0] ? " on" : "") + '" data-ld="turnsec" data-k="' + ck[0] + '">' + ck[1] + '</button>';
         }).join("") + '</div>';
         h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-ld="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
-        h += '<div class="arc-join-row"><input id="ld-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
+        h += '<div class="arc-join-row"><input id="ld-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="240" placeholder="0000" value="' + esc(cfg.code) + '">' +
+          '<button type="button" class="arc-paste-btn" data-ld="pastecode" title="Paste room code or invite link" aria-label="Paste room code">📋</button>' +
           '<button type="button" class="arc-join-btn" data-ld="join">' + ico("log-in") + 'Join</button>' +
           '<button type="button" class="lx-watch-btn arc-watch-btn" data-ld="watch" title="Watch live match as spectator">👁️ Watch</button></div>';
         h += '<div id="ld-net-msg" style="font-size:12px;text-align:center;color:var(--ag-t2);margin-top:8px;min-height:1rem;font-weight:700"></div>';
@@ -4822,6 +4835,25 @@ function preview(c, cw, t) {
             playSfx("click"); renderSetup();
           } else if (a === "turbo") { cfg.turbo = k === "1"; playSfx("click"); renderSetup(); }
           else if (a === "tog_adv") { cfg.advOpen = !cfg.advOpen; lsSet("iti_ld_adv_open", cfg.advOpen ? "1" : "0"); playSfx("tab"); renderSetup(); }
+          else if (a === "tog_missions") { cfg.missionsOpen = !cfg.missionsOpen; lsSet("iti_ld_ms_open", cfg.missionsOpen ? "1" : "0"); playSfx("tab"); renderSetup(); }
+          else if (a === "pastecode") {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              navigator.clipboard.readText().then(function (txt) {
+                var codeP = extractRoomCode(txt);
+                var inp = q("#ld-code-in", host);
+                if (codeP && codeP.length === 4) {
+                  cfg.code = codeP; if (inp) inp.value = codeP;
+                  playSfx("click"); vibrate("tap");
+                  showHintPill("📋 Room code " + codeP + " pasted!");
+                } else {
+                  playSfx("error"); showHintPill("No 4-digit room code found in clipboard");
+                }
+              }, function () { showHintPill("Tap the box and paste your room code"); });
+            } else {
+              var inp2 = q("#ld-code-in", host); if (inp2) try { inp2.focus(); } catch (err) { }
+              showHintPill("Long-press the code box to paste");
+            }
+          }
           else if (a === "diff") { cfg.diff = k; try { localStorage.setItem("iti_ld_diff", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "botstyle") { cfg.botStyle = k || "balanced"; lsSet("iti_ld_bstyle_v1", cfg.botStyle); playSfx("click"); renderSetup(); }
           else if (a === "count") { cfg.count = +k; playSfx("click"); renderSetup(); }
@@ -5045,7 +5077,20 @@ function preview(c, cw, t) {
           else if (a === "rules") { api.showRules("ludo"); }
           else if (a === "fincont") { playSfx("click"); ldFinContinue(); }
           else if (a === "finend") { playSfx("click"); ldFinEnd(); }
-          else if (a === "card") { var cpi = b.getAttribute("data-p"); if (canActNow() && (cpi == null || +cpi === st.turn)) useCard(k); }
+          else if (a === "card") {
+            if (b.getAttribute("aria-disabled") === "true" || b.classList.contains("dis")) {
+              var tipT = b.getAttribute("data-tip"); if (tipT) showHintPill(tipT, 2200);
+              playSfx("tap"); vibrate("tap");
+            } else {
+              var cpi = b.getAttribute("data-p");
+              if (canActNow() && (cpi == null || +cpi === st.turn)) {
+                if (!useCard(k)) { var tipF = b.getAttribute("data-tip"); if (tipF) showHintPill(tipF, 2200); }
+              } else {
+                var tipW = b.getAttribute("data-tip"); if (tipW) showHintPill(tipW, 2000);
+                playSfx("tap");
+              }
+            }
+          }
           else if (a === "undo") { doUndo(); }
           else if (a === "roll") { rollDice(); }
           else if (a === "emo") { sendEmoji(k, false); }
@@ -5108,16 +5153,17 @@ function preview(c, cw, t) {
               playSfx("click"); if (st) { toast("✋ Back in control", "#f59e0b"); updateHUD(); }
             }
           } else if (a === "quit") {
-            var now = Date.now();
-            if (now - quitT < 2500) {
+            var isLiveOnlineL = !!(rm && !rm.spectator && st && !st.winner);
+            if (armQuitBtn(b, isLiveOnlineL)) {
               var backBrL = !!(st && st.tournKey && ldBr);
               gen++; ldNudge(-1); ldTimer.stop(); clearTimeout(ldPilotT); clearTimeout(diceT); clearTimeout(botT);
               setAgPaused(false);
               if (st && st.showcase) showcaseSpeedOff();
               if (rm) leaveOnline(); else { ldClearSave(); st = null; view = backBrL ? "bracket" : "setup"; render(); }
             } else {
-              quitT = now; var keepMsg = st && st.msg, qgL = gen; setMsg("Tap ✕ again to quit");
-              setTimeout(function () { if (qgL === gen && st && st.msg === "Tap ✕ again to quit") setMsg(keepMsg || ""); }, 2500);
+              var keepMsg = st && st.msg, qgL = gen, qTxtL = isLiveOnlineL ? "Tap Forfeit? again to leave room" : "Tap Quit? again to exit";
+              setMsg(qTxtL);
+              setTimeout(function () { if (qgL === gen && st && st.msg === qTxtL) setMsg(keepMsg || ""); }, 2800);
             }
           }
         });
@@ -5133,8 +5179,13 @@ function preview(c, cw, t) {
           if (idx != null) cfg.names[+idx] = e.target.value.slice(0, 14);
           if (e.target.getAttribute && e.target.getAttribute("data-ld-myname")) cfg.myName = e.target.value.slice(0, 14);
           if (e.target.getAttribute && e.target.getAttribute("data-ld-rtitle")) { cfg.roomTitle = normRoomTitle(e.target.value); saveRoomTitle(cfg.roomTitle); }
-          if (e.target.id === "ld-code-in") { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); cfg.code = e.target.value; }
+          if (e.target.id === "ld-code-in") { var cEx = extractRoomCode(e.target.value); e.target.value = cEx; cfg.code = cEx; }
           if (e.target.id === "ld-seed-in") { e.target.value = normSeed(e.target.value); cfg.matchSeed = e.target.value; }
+        });
+        host.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && e.target && e.target.id === "ld-code-in") {
+            e.preventDefault(); playSfx("click"); joinOnlineRoom(e.target.value, false);
+          }
         });
         }
         if (!subBound) {

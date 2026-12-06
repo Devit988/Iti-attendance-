@@ -353,7 +353,7 @@
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "soft", dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", turnSec: 18, perGameMode: false, perGame: null, favPresets: [], myLooks: [], boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", cardTray: "row", density: "cozy", watermark: "", callouts: "minimal", turnSec: 18, perGameMode: false, perGame: null, favPresets: [], myLooks: [], boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -447,6 +447,7 @@
       if (typeof saved.crowdAudio === "boolean") s.crowdAudio = saved.crowdAudio;
       if (typeof saved.showFps === "boolean") s.showFps = saved.showFps;
       if (["classic", "high", "slam", "flick"].indexOf(saved.diceThrow) >= 0) s.diceThrow = saved.diceThrow;
+      if (["row", "fan", "grid"].indexOf(saved.cardTray) >= 0) s.cardTray = saved.cardTray;
       if (saved.density === "cozy" || saved.density === "compact") s.density = saved.density;
       if (saved.callouts === "full" || saved.callouts === "minimal" || saved.callouts === "off") s.callouts = saved.callouts;
       if (typeof saved.watermark === "string") s.watermark = saved.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
@@ -3243,6 +3244,7 @@
     root.setAttribute("data-ag-piece", S.piece);
     root.setAttribute("data-as-dice", S.dice);
     root.setAttribute("data-as-dthrow", S.diceThrow || "classic");
+    root.setAttribute("data-as-ctray", S.cardTray || "row");
     root.setAttribute("data-as-dmode", DICE_NUM_IDS.indexOf(S.dice) >= 0 ? "num" : (S.dice === "heart" ? "heart" : (S.dice === "superking" ? "king" : "pip")));
     root.removeAttribute("data-ag-dice");
     syncFpsMonitor();
@@ -3448,7 +3450,7 @@
     return emitted;
   }
 
-  var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "callouts", "watermark"];
+  var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "cardTray", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "callouts", "watermark"];
   function snapPerGame(tabId) {
     if (!S.perGameMode || (tabId !== "ludo" && tabId !== "snakes") || savedLook) return;
     if (!S.perGame || typeof S.perGame !== "object") S.perGame = {};
@@ -3635,7 +3637,7 @@
       filterDice();
     }
     var el = root.querySelector(map[targetKey] || "");
-    if (!el) return;
+    if (!el) { if (targetKey === "preset") { showStudioFeedback("🎨 Custom mix active"); api.playSfx("tap"); } return; }
     try {
       var strip = el.closest && el.closest(".as-strip");
       if (strip && strip.scrollWidth > strip.clientWidth) {
@@ -3652,6 +3654,11 @@
     var inGamePeek = !!(w && w.classList.contains("ag-playing") && w.classList.contains("ag-peek-cz"));
     return inGamePeek ? !pvMidShow : !!pvSetupHide;
   }
+  function syncStudioHdrH() {
+    if (!root) return;
+    var czH = root.querySelector("#ag-cz-h");
+    if (czH && czH.offsetHeight > 20) root.style.setProperty("--as-hdr-h", czH.offsetHeight + "px");
+  }
   function toggleInGameStudio() {
     if (!root) return;
     var w = root.querySelector(".ag-wrap"); if (!w) return;
@@ -3660,6 +3667,10 @@
     if (!showing && pvZoomEl) closePvZoom();
     S.open = showing;
     commit("open");
+    if (showing) {
+      window.requestAnimationFrame(syncStudioHdrH);
+      setTimeout(syncStudioHdrH, 70);
+    }
     api.playSfx("click");
   }
   api.toggleStudio = toggleInGameStudio;
@@ -4374,6 +4385,7 @@
       '<div id="as-auto-V" class="as-auto-bar ag-off"><span class="as-auto-tx"></span><button type="button" class="as-sb-btn" data-as="voicepreview">▶ Hear</button></div>' +
       '<div class="ag-lbl">🗣️ Spoken TTS voice <span style="opacity:.65;text-transform:none;letter-spacing:0">(optional)</span></div><div class="ag-seg">' + seg("voiceTts", "false", "Off · Stingers Only") + seg("voiceTts", "true", "On · TTS + Stingers") + '</div>' +
       '<div class="ag-lbl">⏱️ Turn clock (auto-roll timer)</div><div class="ag-seg">' + seg("turnSec", "10", "⚡ 10s") + seg("turnSec", "18", "18s") + seg("turnSec", "30", "30s") + seg("turnSec", "0", "Off") + '</div>' +
+      '<div class="ag-lbl">🎴 Power card tray</div><div class="ag-seg">' + seg("cardTray", "row", "📏 Row") + seg("cardTray", "fan", "🃏 Fan") + seg("cardTray", "grid", "⊞ 2-Row") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Haptic buzz</div><div class="ag-seg">' + seg("haptic", "true", "On") + seg("haptic", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Move hints</div><div class="ag-seg">' + seg("hints", "true", "On") + seg("hints", "false", "Off") + '</div></div></div></div>' +
 
@@ -4391,7 +4403,7 @@
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:.85rem"><button type="button" class="as-ft-btn gold" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="as-ft-btn" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + '<span class="as-rst-tx">Reset Studio</span></button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.5 · SW v356</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.5 · SW v361</div></div>';
 
     h += '</div></div></div>';
     return h;

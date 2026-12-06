@@ -83,10 +83,10 @@
     var SL_P4_KEY = "iti_sl_p4_v1";
     function loadSlP4() {
       var o = loadJsonLS(SL_P4_KEY) || {};
-      return { coins: !!o.coins, swaps: !!o.swaps, goldLadder: !!o.goldLadder, venom: !!o.venom, escalation: !!o.escalation, shrink: !!o.shrink, twin: !!o.twin, onlineCards: !!o.onlineCards, survival: !!o.survival, snakeEggs: !!o.snakeEggs };
+      return { coins: !!o.coins, swaps: !!o.swaps, goldLadder: !!o.goldLadder, venom: !!o.venom, escalation: !!o.escalation, shrink: !!o.shrink, twin: !!o.twin, onlineCards: !!o.onlineCards, survival: !!o.survival, snakeEggs: !!o.snakeEggs, faceToFace: !!o.faceToFace };
     }
     function saveSlP4() {
-      saveJsonLS(SL_P4_KEY, { coins: !!cfg.coins, swaps: !!cfg.swaps, goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, twin: !!cfg.twin, onlineCards: !!cfg.onlineCards, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs });
+      saveJsonLS(SL_P4_KEY, { coins: !!cfg.coins, swaps: !!cfg.swaps, goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, twin: !!cfg.twin, onlineCards: !!cfg.onlineCards, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs, faceToFace: !!cfg.faceToFace });
     }
     var p4Init = loadSlP4();
     function loadSlFlag(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
@@ -198,7 +198,7 @@
     var SL_BR_KEY = "iti_sl_bracket_v1", slBr = loadJsonLS(SL_BR_KEY);
     var SL_PC_KEY = "iti_sl_pieces_v1", SL_AV_KEY = "iti_sl_avatars_v1", SL_TR_KEY = "iti_sl_trails_v1";
     var edState = { tool: "ladder", startSq: 0, L: {}, S: {}, hist: [], msg: "Tap a start tile, then an end tile" };
-    var cfg = { mode: "ai", diff: loadDiff(), shiftFreq: loadSlShiftFreq(), weather: loadSlWeather(), coins: p4Init.coins, swaps: p4Init.swaps, goldLadder: p4Init.goldLadder, venom: p4Init.venom, escalation: p4Init.escalation, shrink: p4Init.shrink, twin: p4Init.twin, onlineCards: p4Init.onlineCards, survival: p4Init.survival, snakeEggs: p4Init.snakeEggs, sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), matchSeed: "", crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, advOpen: ls("iti_sl_adv_open") === "1", count: 2, myName: savedName(), roomTitle: savedRoomTitle(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), avatars: loadSeatPieces(SL_AV_KEY), trails: loadSeatPieces(SL_TR_KEY), pick: null, avCat: "all", lobPick: false, lobAvPick: false };
+    var cfg = { mode: "ai", diff: loadDiff(), shiftFreq: loadSlShiftFreq(), weather: loadSlWeather(), coins: p4Init.coins, swaps: p4Init.swaps, goldLadder: p4Init.goldLadder, venom: p4Init.venom, escalation: p4Init.escalation, shrink: p4Init.shrink, twin: p4Init.twin, onlineCards: p4Init.onlineCards, survival: p4Init.survival, snakeEggs: p4Init.snakeEggs, faceToFace: p4Init.faceToFace, sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), matchSeed: "", crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, advOpen: ls("iti_sl_adv_open") === "1", count: 2, myName: savedName(), roomTitle: savedRoomTitle(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), avatars: loadSeatPieces(SL_AV_KEY), trails: loadSeatPieces(SL_TR_KEY), pick: null, avCat: "all", lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, sizeH = 0, dpr = 1;
     var snOff = null, snCtx = null, snKey = "", snOffT = 0, glowStamps = {}, fogTarget = 1;
@@ -2861,7 +2861,7 @@
       if (rm || !st || st.showcase || st.winner || view !== "game" || (st.busy && !st.pendingNudge)) return;
       var pnActor = st.pendingNudge ? st.pendingNudge.actor : -1;
       saveJsonLS(SL_SAVE_KEY, {
-        mode: cfg.mode, tournKey: st.tournKey || "", seed: st.seed || "", diff: curDiff, sprint: curMax === 50, fog: !!st.fog, finishRule: st.finishRule || "exact", weather: st.weather || "clear", twin: !!st.twin, coinsOn: !!st.coinsOn, coins: (st.coins || []).slice(), swapsOn: !!st.swapsOn, swaps: (st.swaps || []).slice(), goldLadder: st.goldLadder || 0, venom: !!st.venom, escalation: !!st.escalation, shrink: !!st.shrink, shrunk: !!st.shrunk, survival: !!st.survival, snakeEggs: !!st.snakeEggs, eggs: (st.eggs || []).map(function (e) { return { sq: e.sq, ttl: e.ttl }; }), traps: (st.traps || []).slice(), egSlither: !!st.egSlither, egStage: st.egStage || 0, mapTag: curMapTag || "", count: st.players.length,
+        mode: cfg.mode, tournKey: st.tournKey || "", seed: st.seed || "", diff: curDiff, sprint: curMax === 50, fog: !!st.fog, finishRule: st.finishRule || "exact", weather: st.weather || "clear", twin: !!st.twin, coinsOn: !!st.coinsOn, coins: (st.coins || []).slice(), swapsOn: !!st.swapsOn, swaps: (st.swaps || []).slice(), goldLadder: st.goldLadder || 0, venom: !!st.venom, escalation: !!st.escalation, shrink: !!st.shrink, shrunk: !!st.shrunk, survival: !!st.survival, snakeEggs: !!st.snakeEggs, faceToFace: !!st.faceToFace, eggs: (st.eggs || []).map(function (e) { return { sq: e.sq, ttl: e.ttl }; }), traps: (st.traps || []).slice(), egSlither: !!st.egSlither, egStage: st.egStage || 0, mapTag: curMapTag || "", count: st.players.length,
         players: st.players.map(function (p, idx) {
           var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnActor ? 1 : 0), flute: p.cards.flute | 0, trap: p.cards.trap | 0 } : { gold: 0, shield: 0, nudge: idx === pnActor ? 1 : 0, flute: 0, trap: 0 };
           return { bid: p.bid != null ? p.bid : null, name: p.name, badge: p.badge || "", color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", pos: p.pos, tokens: p.tokens ? p.tokens.slice() : null, coins: p.coins | 0, poison: p.poison | 0, flute: p.flute | 0, goldClimb: p.goldClimb | 0, hearts: p.hearts != null ? (p.hearts | 0) : 3, eliminated: !!p.eliminated, bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: c0 };
@@ -2889,7 +2889,7 @@
       var sv = loadJsonLS(SL_SAVE_KEY);
       if (!sv || !sv.players || !sv.players.length) return;
       gen++; clearTimeout(diceT); clearTimeout(botT); slTimer.stop(); clearTimeout(slPilotT); clearTimeout(slBusyWatchT); slBusyWatchT = 0; rm = null; lookEnd();
-      cfg.mode = sv.mode || "ai"; cfg.diff = DIFFS[sv.diff] ? sv.diff : "easy"; cfg.sprint = !!sv.sprint; cfg.fog = !!sv.fog; cfg.finishRule = sv.finishRule || "exact"; cfg.crates = !!sv.cratesOn; cfg.weather = sv.weather || "clear"; cfg.twin = !!sv.twin; cfg.coins = !!sv.coinsOn; cfg.swaps = !!sv.swapsOn; cfg.goldLadder = !!sv.goldLadder; cfg.venom = !!sv.venom; cfg.escalation = !!sv.escalation; cfg.shrink = !!sv.shrink; cfg.survival = !!sv.survival; cfg.snakeEggs = !!sv.snakeEggs; cfg.shiftFreq = sv.shiftFreq || "normal"; if (sv.egSlither != null && cfg.egSlither) cfg.egSlither[cfg.diff] = !!sv.egSlither; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
+      cfg.mode = sv.mode || "ai"; cfg.diff = DIFFS[sv.diff] ? sv.diff : "easy"; cfg.sprint = !!sv.sprint; cfg.fog = !!sv.fog; cfg.finishRule = sv.finishRule || "exact"; cfg.crates = !!sv.cratesOn; cfg.weather = sv.weather || "clear"; cfg.twin = !!sv.twin; cfg.coins = !!sv.coinsOn; cfg.swaps = !!sv.swapsOn; cfg.goldLadder = !!sv.goldLadder; cfg.venom = !!sv.venom; cfg.escalation = !!sv.escalation; cfg.shrink = !!sv.shrink; cfg.survival = !!sv.survival; cfg.snakeEggs = !!sv.snakeEggs; cfg.faceToFace = !!sv.faceToFace; cfg.shiftFreq = sv.shiftFreq || "normal"; if (sv.egSlither != null && cfg.egSlither) cfg.egSlither[cfg.diff] = !!sv.egSlither; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
       applyLayout(cfg.diff, { sprint: !!sv.sprint, ladders: sv.ladders, snakes: sv.snakes, snakeMeta: sv.snakeMeta, mapTag: sv.mapTag || "" });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
@@ -2897,7 +2897,7 @@
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
-        players: pls, tournKey: sv.tournKey || "", seed: sv.seed || "", rng: sv.seed ? makeMatchRng(sv.seed) : null, fog: !!sv.fog, finishRule: sv.finishRule || "exact", weather: sv.weather || "clear", twin: !!sv.twin, coinsOn: !!sv.coinsOn, coins: Array.isArray(sv.coins) ? sv.coins.slice() : [], swapsOn: !!sv.swapsOn, swaps: Array.isArray(sv.swaps) ? sv.swaps.slice() : [], goldLadder: sv.goldLadder || 0, venom: !!sv.venom, escalation: !!sv.escalation, shrink: !!sv.shrink, shrunk: !!sv.shrunk, survival: !!sv.survival, snakeEggs: !!sv.snakeEggs, eggs: Array.isArray(sv.eggs) ? sv.eggs.map(function (e) { return { sq: e.sq, ttl: e.ttl }; }) : [], traps: Array.isArray(sv.traps) ? sv.traps.slice() : [], egSlither: !!sv.egSlither, egStage: sv.egStage || 0, stats: sv.stats || [], t0: sv.t0 || Date.now(), force: sv.force || 0, nudgeArmed: !!sv.nudgeArmed,
+        players: pls, tournKey: sv.tournKey || "", seed: sv.seed || "", rng: sv.seed ? makeMatchRng(sv.seed) : null, fog: !!sv.fog, finishRule: sv.finishRule || "exact", weather: sv.weather || "clear", twin: !!sv.twin, coinsOn: !!sv.coinsOn, coins: Array.isArray(sv.coins) ? sv.coins.slice() : [], swapsOn: !!sv.swapsOn, swaps: Array.isArray(sv.swaps) ? sv.swaps.slice() : [], goldLadder: sv.goldLadder || 0, venom: !!sv.venom, escalation: !!sv.escalation, shrink: !!sv.shrink, shrunk: !!sv.shrunk, survival: !!sv.survival, snakeEggs: !!sv.snakeEggs, faceToFace: !!sv.faceToFace, eggs: Array.isArray(sv.eggs) ? sv.eggs.map(function (e) { return { sq: e.sq, ttl: e.ttl }; }) : [], traps: Array.isArray(sv.traps) ? sv.traps.slice() : [], egSlither: !!sv.egSlither, egStage: sv.egStage || 0, stats: sv.stats || [], t0: sv.t0 || Date.now(), force: sv.force || 0, nudgeArmed: !!sv.nudgeArmed,
         turn: Math.min(sv.turn || 0, pls.length - 1), dice: sv.dice || 6, rollId: 0,
         turnCount: sv.turnCount || 0, shiftsDone: sv.shiftsDone || 0, maxShifts: sv.maxShifts || 0, shiftFreq: sv.shiftFreq || "normal", shiftEvery: sv.shiftEvery || calcShiftEvery(curDiff, pls.length, sv.shiftFreq || "normal"),
         shiftId: 0, cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], busy: false, winner: null, intro: true, order: ord, msg: sv.msg || turnTxt(pls[sv.turn || 0].name)
@@ -3186,7 +3186,8 @@
       st.turn = nextTurn;
       setMsg(msg);
       if (!rolledSix && slIsLocal() && prevTurn !== nextTurn && st.players[nextTurn] && !st.players[nextTurn].bot && !st.players[nextTurn].pilot) {
-        showHandoffBanner(q(".bg-cv-wrap", host), st.players[nextTurn].name, st.players[nextTurn].color);
+        var topFlipS = !!(st.faceToFace && host && q("#sl-chip-" + nextTurn, host) && q("#sl-chip-" + nextTurn, host).closest(".lx-tcell"));
+        showHandoffBanner(q(".bg-cv-wrap", host), st.players[nextTurn].name, st.players[nextTurn].color, topFlipS);
       }
       if (rm && isActor) pushOnlineState(nextTurn, -1, msg);
       continueAfterTurn(isActor);
@@ -4601,7 +4602,8 @@
       var offCrates = cfg.crates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3, [offSwaps], true) : [];
       var offCoins = cfg.coins ? slSpawnCoins([], pls, curMax === 50 ? 5 : 6, [offSwaps, offCrates], true) : [];
       var offEggs = cfg.snakeEggs ? slSpawnEggs([], pls, curMax === 50 ? 1 : 2, [offSwaps, offCrates, offCoins], true) : [];
-      st = { players: pls, seed: mSeedS, rng: makeMatchRng(mSeedS), showcase: isShow, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", weather: cfg.weather || "clear", twin: !!cfg.twin && !isShow, coinsOn: !!cfg.coins, coins: offCoins, swapsOn: !!cfg.swaps, swaps: offSwaps, goldLadder: cfg.goldLadder ? pickGoldLadder() : 0, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, shrunk: false, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs, eggs: offEggs, traps: [], egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: cfg.shiftFreq || "normal", shiftEvery: calcShiftEvery(curDiff, pls.length, cfg.shiftFreq || "normal"), shiftId: 0, cratesOn: !!cfg.crates, crates: offCrates, busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
+      var useF2FS = !!(cfg.mode === "local" && cfg.count === 2 && !isShow && cfg.faceToFace && !pls.some(function (pp) { return pp.bot; }));
+      st = { players: pls, seed: mSeedS, rng: makeMatchRng(mSeedS), showcase: isShow, faceToFace: useF2FS, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", weather: cfg.weather || "clear", twin: !!cfg.twin && !isShow, coinsOn: !!cfg.coins, coins: offCoins, swapsOn: !!cfg.swaps, swaps: offSwaps, goldLadder: cfg.goldLadder ? pickGoldLadder() : 0, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, shrunk: false, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs, eggs: offEggs, traps: [], egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: cfg.shiftFreq || "normal", shiftEvery: calcShiftEvery(curDiff, pls.length, cfg.shiftFreq || "normal"), shiftId: 0, cratesOn: !!cfg.crates, crates: offCrates, busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
     }
 
@@ -4773,6 +4775,9 @@
             return '<button type="button" data-sl="count" data-k="' + n + '" class="lx-tile arc-t arc-pcount' + (cfg.count === n ? " on" : "") + '" style="--tc:' + pcT[0] + ';--tc2:' + pcT[1] + ';--tsh:' + pcT[2] + '"><span class="t">' + n + 'P</span><span class="dots">' +
               cols.slice(0, n).map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + '</span></button>';
           }).join("") + '</div>';
+      }
+      if (m === "local" && cfg.count === 2 && !cfg.showcase && !cfg.localBots[0] && !cfg.localBots[1]) {
+        h += '<div style="margin-top:10px"><button type="button" data-sl="p4" data-k="faceToFace" class="lx-rtog arc-sw' + (cfg.faceToFace ? " on" : "") + '" style="--ac:#06b6d4;--ac2:#2563eb;width:100%"><span class="arc-sw-top"><b>🪑 Face-to-Face Tabletop (180°)</b><i class="arc-tog"></i></span><small>Flips top player HUD upside-down for across-the-table play</small></button></div>';
       }
       h += '</div>';
 
@@ -5014,9 +5019,11 @@
       var rowH = function (arr, top) {
         return '<div class="lx-row ' + (top ? "lx-rt" : "lx-rb") + ' lx-enter' + (arr.length === 1 ? " sl-one" : arr.length === 3 ? " sl-three" : "") + '" style="animation-delay:' + (top ? ".05" : ".15") + 's' + (arr.length === 1 ? ";justify-content:" + (C.P.dpos === "left" ? "start" : C.P.dpos === "right" ? "end" : "center") : "") + (arr.length === 3 ? ";grid-template-columns:repeat(3,1fr)" : "") + '">' + arr.map(function (i) { return slCell(i, top); }).join("") + "</div>";
       };
-      var h = '<div class="bg-box lx lx-gap lx-pdl' + (n <= 2 ? " lx-few" : "") + '" style="gap:3px">';
+      var canF2FS = !rm && !st.showcase && n === 2 && !st.players.some(function (pp) { return pp.bot; });
+      var h = '<div class="bg-box lx lx-gap lx-pdl' + (n <= 2 ? " lx-few" : "") + (canF2FS && st.faceToFace ? " lx-f2f" : "") + '" style="gap:3px">';
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-sl="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-sl="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
+        (canF2FS ? '<button type="button" class="lx-ib lx-f2f-btn' + (st.faceToFace ? " on" : "") + '" data-sl="tog_f2f" aria-label="Toggle Face-to-Face 180° HUD" title="Face-to-Face 180° Split HUD">🪑</button>' : '') +
         '<div id="sl-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
         (rm && st.roomTitle ? '<span class="lx-rtitle-pill" title="' + esc(st.roomTitle) + '">🏷️ ' + esc(st.roomTitle) + '</span>' : '') + (rm ? '<span id="sl-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<button type="button" id="sl-dbadge" class="sl-dbadge sl-d-' + curDiff + '" data-sl="active_twists" title="Tap to view active match twists">' + DIFFS[curDiff].name.toUpperCase() + (st.maxShifts > 0 ? ' · 🐍' + Math.max(0, st.maxShifts - (st.shiftsDone || 0)) : '') + '</button>' +
         '<button type="button" class="lx-ib studio" data-sl="studio" aria-label="Arena Studio" title="Arena Studio">' + ico("sparkles") + '</button>' +
@@ -5470,7 +5477,7 @@
           else if (a === "mapmode" && (k === "classic" || k === "daily" || k === "random" || k === "custom")) { cfg.mapMode = k; try { localStorage.setItem("iti_sl_map", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "weather" && (k === "clear" || k === "wind" || k === "monsoon")) { cfg.weather = k; try { localStorage.setItem("iti_sl_weather", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "twin") { cfg.twin = k === "1"; saveSlP4(); playSfx("click"); renderSetup(); }
-          else if (a === "p4" && (k === "coins" || k === "swaps" || k === "goldLadder" || k === "venom" || k === "escalation" || k === "shrink" || k === "survival" || k === "snakeEggs" || k === "onlineCards")) { cfg[k] = !cfg[k]; saveSlP4(); playSfx("click"); renderSetup(); }
+          else if (a === "p4" && (k === "coins" || k === "swaps" || k === "goldLadder" || k === "venom" || k === "escalation" || k === "shrink" || k === "survival" || k === "snakeEggs" || k === "onlineCards" || k === "faceToFace")) { cfg[k] = !cfg[k]; saveSlP4(); playSfx("click"); renderSetup(); }
           else if (a === "twinpick") { slResolveTwin(+k); }
           else if (a === "swappick") { slResolveSwap(+k); }
           else if (a === "open_editor") { playSfx("click"); openCustomEditor(); }
@@ -5532,6 +5539,7 @@
             if (st.egSlither) twS.push(["🐍", "<b>Endgame Slither:</b> Snakes glide smoothly at late milestones."]);
             if (st.fog) twS.push(["🌫️", "<b>Fog of War:</b> Mist lifts dynamically as you climb."]);
             if (st.onlineCards) twS.push(["🎴", "<b>Power Cards (Online):</b> Earn Lucky 6, Shield, ±1 Nudge, Flute &amp; Mud Traps online!"]);
+            if (st.faceToFace) twS.push(["🪑", "<b>Face-to-Face (180°):</b> Top player HUD is rotated 180° for across-the-table play."]);
             if (st.cratesOn) twS.push(["🎁", "<b>Mystery Crates:</b> Surprise gift tiles spawn across the board."]);
             api.showActiveTwists("🐍 Active Match Twists", twS);
           }
@@ -5662,6 +5670,14 @@
           else if (a === "pause") { playSfx("click"); slSetPaused(!(st && st.paused)); }
           else if (a === "resume_pause") { playSfx("click"); slSetPaused(false); }
           else if (a === "quit_now") { playSfx("click"); slExitToSetup(); }
+          else if (a === "tog_f2f" && st && !rm && st.players.length === 2) {
+            st.faceToFace = !st.faceToFace; cfg.faceToFace = st.faceToFace; saveSlP4();
+            var pdlS = q(".lx-pdl", host); if (pdlS) pdlS.classList.toggle("lx-f2f", st.faceToFace);
+            var fbS = q(".lx-f2f-btn", host); if (fbS) fbS.classList.toggle("on", st.faceToFace);
+            playSfx("click");
+            if (size) popText(st.faceToFace ? "🪑 FACE-TO-FACE 180° ON" : "🪑 STANDARD VIEW", size / 2, (sizeH || boardH(size)) * 0.45, "#67e8f9", size * 0.044, 1100, true, true, "minor");
+            slSaveGame();
+          }
           else if (a === "nudgepick") { slResolveNudge(k); }
           else if (a === "qmute") { setPref("mute", !C.P.mute); if (!C.P.mute) playSfx("click"); syncQuickTools(host); }
           else if (a === "qspeed") { cycleSpeed(); syncQuickTools(host); }

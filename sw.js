@@ -5,7 +5,7 @@
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, arena_studio.js, arena_ludo.js, arena_snakes.js, or sw.js. */
-var VERSION = "v351";
+var VERSION = "v356";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v5";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
@@ -26,7 +26,7 @@ var CORE_ART = [
   "./assets/dice_skins.png", "./assets/center_emblems.png", "./assets/center_island.png",
   "./assets/sl_heads.png", "./assets/sl_ladders.png",
   "./assets/avatars.png", "./assets/cp_roles.png", "./assets/cp_roles_extra.png",
-  "./assets/pc_gold.png", "./assets/pc_shield.png", "./assets/pc_nudge.png", "./assets/pc_flute.png", "./assets/pc_trap.png", "./assets/mud_trap.png",
+  "./assets/pc_gold.png", "./assets/pc_shield.png", "./assets/pc_nudge.png", "./assets/pc_flute.png", "./assets/pc_trap.png", "./assets/pc_freeze.png", "./assets/pc_sprint.png", "./assets/mud_trap.png",
   "./assets/power_cards.png", "./assets/crates_ludo.png", "./assets/crates_snakes.png",
   "./assets/pc_undo.png", "./assets/pc_pilot.png", "./assets/pc_history.png",
   "./assets/pc_sound_on.png", "./assets/pc_sound_off.png"
@@ -48,7 +48,11 @@ self.addEventListener("install", function (e) {
   e.waitUntil(Promise.all([
     caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (r && r.ok) return c.put(u, r); }).catch(function () {}); })); }).catch(function () {}),
     caches.open(ASSETS_CACHE).then(function (c) {
+      var REFRESH_ART = { "./assets/pc_freeze.png": 1, "./assets/pc_sprint.png": 1 };
       return Promise.all(CORE_ART.map(function (u) {
+        if (REFRESH_ART[u]) {
+          return fetch(u, { cache: "no-cache" }).then(function (r) { if (r && r.ok) return c.put(u, r); }).catch(function () {});
+        }
         return c.match(u).then(function (hit) { return hit || c.add(u).catch(function () {}); });
       }));
     }).catch(function () {}),

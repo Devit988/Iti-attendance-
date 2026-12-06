@@ -691,7 +691,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   }
   var PC_IMG = {};
   (function preloadCardArt() {
-    [["gold", "pc_gold"], ["shield", "pc_shield"], ["nudge", "pc_nudge"], ["flute", "pc_flute"], ["trap", "pc_trap"]].forEach(function (pair) {
+    [["gold", "pc_gold"], ["shield", "pc_shield"], ["nudge", "pc_nudge"], ["flute", "pc_flute"], ["trap", "pc_trap"], ["freeze", "pc_freeze"], ["sprint", "pc_sprint"]].forEach(function (pair) {
       try { var im = new Image(); im.src = "assets/" + pair[1] + ".png"; PC_IMG[pair[0]] = im; } catch (e) { }
     });
   })();
@@ -811,10 +811,11 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     var fsz = Math.max(6, Math.round(w * (title.length > 7 ? 0.125 : 0.14)));
     c.font = "900 " + fsz + "px sans-serif";
     c.textAlign = "center"; c.textBaseline = "middle";
+    var tyC = (k === "freeze" || k === "sprint") ? 0.802 : 0.832;
     c.fillStyle = "rgba(0,0,0,0.72)";
-    c.fillText(title, x + w * 0.5, y + h * 0.838 + 0.8, w * 0.72);
+    c.fillText(title, x + w * 0.5, y + h * (tyC + 0.006) + 0.8, w * 0.72);
     c.fillStyle = txtCol;
-    c.fillText(title, x + w * 0.5, y + h * 0.832, w * 0.72);
+    c.fillText(title, x + w * 0.5, y + h * tyC, w * 0.72);
     c.restore();
   }
   /* Dramatic power-card activation spell FX (v5.10.4: full-bounds spotlight, pause-safe timeline, multi-cast list, lite bot mode, 3D flip + sheen & synced target bursts) */

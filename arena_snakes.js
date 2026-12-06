@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.11.31 · 3D Atmos Spatial)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.12.5 · Bugfix Hardening Pass)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -22,6 +22,10 @@
   var ls = C.ls, lsSet = C.lsSet, makeBracket = C.makeBracket, makeNudger = C.makeNudger;
   var makeTurnTimer = C.makeTurnTimer, microShakeEl = C.microShakeEl, mixUniqueAvatars = C.mixUniqueAvatars, mixUniquePieces = C.mixUniquePieces;
   var nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML, paintAvatarPickers = C.paintAvatarPickers, paintPiecePickers = C.paintPiecePickers;
+  var openQuickChatDrawer = C.openQuickChatDrawer, closeQuickChatDrawer = C.closeQuickChatDrawer, triggerHurryFx = C.triggerHurryFx;
+  var normTurnSec = C.normTurnSec, turnClockMs = C.turnClockMs, turnClockTag = C.turnClockTag;
+  var normRoomTitle = C.normRoomTitle, savedRoomTitle = C.savedRoomTitle, saveRoomTitle = C.saveRoomTitle;
+  var getEquippedBadge = C.getEquippedBadge, badgeLabelOf = C.badgeLabelOf, badgePillHTML = C.badgePillHTML, showBadgeModal = C.showBadgeModal;
   var paintPodiumTokens = C.paintPodiumTokens, pauseOverlayHTML = C.pauseOverlayHTML, pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML;
   var panFromX = C.panFromX || function () { return 0; }, panFromXY = C.panFromXY || function (x, y, w) { return panFromX(x, w); };
   var playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, playVoice = C.playVoice || function () { return false; }, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng, podiumHTML = C.podiumHTML, powerCardsOn = C.powerCardsOn;
@@ -79,10 +83,10 @@
     var SL_P4_KEY = "iti_sl_p4_v1";
     function loadSlP4() {
       var o = loadJsonLS(SL_P4_KEY) || {};
-      return { coins: !!o.coins, swaps: !!o.swaps, goldLadder: !!o.goldLadder, venom: !!o.venom, escalation: !!o.escalation, shrink: !!o.shrink, twin: !!o.twin, onlineCards: !!o.onlineCards };
+      return { coins: !!o.coins, swaps: !!o.swaps, goldLadder: !!o.goldLadder, venom: !!o.venom, escalation: !!o.escalation, shrink: !!o.shrink, twin: !!o.twin, onlineCards: !!o.onlineCards, survival: !!o.survival, snakeEggs: !!o.snakeEggs };
     }
     function saveSlP4() {
-      saveJsonLS(SL_P4_KEY, { coins: !!cfg.coins, swaps: !!cfg.swaps, goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, twin: !!cfg.twin, onlineCards: !!cfg.onlineCards });
+      saveJsonLS(SL_P4_KEY, { coins: !!cfg.coins, swaps: !!cfg.swaps, goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, twin: !!cfg.twin, onlineCards: !!cfg.onlineCards, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs });
     }
     var p4Init = loadSlP4();
     function loadSlFlag(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
@@ -194,7 +198,7 @@
     var SL_BR_KEY = "iti_sl_bracket_v1", slBr = loadJsonLS(SL_BR_KEY);
     var SL_PC_KEY = "iti_sl_pieces_v1", SL_AV_KEY = "iti_sl_avatars_v1", SL_TR_KEY = "iti_sl_trails_v1";
     var edState = { tool: "ladder", startSq: 0, L: {}, S: {}, hist: [], msg: "Tap a start tile, then an end tile" };
-    var cfg = { mode: "ai", diff: loadDiff(), shiftFreq: loadSlShiftFreq(), weather: loadSlWeather(), coins: p4Init.coins, swaps: p4Init.swaps, goldLadder: p4Init.goldLadder, venom: p4Init.venom, escalation: p4Init.escalation, shrink: p4Init.shrink, twin: p4Init.twin, onlineCards: p4Init.onlineCards, sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), matchSeed: "", crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, advOpen: ls("iti_sl_adv_open") === "1", count: 2, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), avatars: loadSeatPieces(SL_AV_KEY), trails: loadSeatPieces(SL_TR_KEY), pick: null, avCat: "all", lobPick: false, lobAvPick: false };
+    var cfg = { mode: "ai", diff: loadDiff(), shiftFreq: loadSlShiftFreq(), weather: loadSlWeather(), coins: p4Init.coins, swaps: p4Init.swaps, goldLadder: p4Init.goldLadder, venom: p4Init.venom, escalation: p4Init.escalation, shrink: p4Init.shrink, twin: p4Init.twin, onlineCards: p4Init.onlineCards, survival: p4Init.survival, snakeEggs: p4Init.snakeEggs, sprint: loadSlFlag("iti_sl_sprint"), fog: loadSlFlag("iti_sl_fog"), finishRule: loadSlFin(), mapMode: loadSlMapMode(), randSeed: Math.floor(10000 + Math.random() * 90000), matchSeed: "", crates: loadSlFlag("iti_sl_crates"), egSlither: loadSlEg(), showcase: false, advOpen: ls("iti_sl_adv_open") === "1", count: 2, myName: savedName(), roomTitle: savedRoomTitle(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", custom: {}, pieces: loadSeatPieces(SL_PC_KEY), avatars: loadSeatPieces(SL_AV_KEY), trails: loadSeatPieces(SL_TR_KEY), pick: null, avCat: "all", lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, sizeH = 0, dpr = 1;
     var snOff = null, snCtx = null, snKey = "", snOffT = 0, glowStamps = {}, fogTarget = 1;
@@ -414,6 +418,7 @@
       if (!fresh && st && st.coins) for (i = 0; i < st.coins.length; i++) used[st.coins[i]] = 1;
       if (!fresh && st && st.swaps) for (i = 0; i < st.swaps.length; i++) used[st.swaps[i]] = 1;
       if (!fresh && st && st.traps) for (i = 0; i < st.traps.length; i++) used[st.traps[i].sq] = 1;
+      if (!fresh && st && st.eggs) for (i = 0; i < st.eggs.length; i++) used[st.eggs[i].sq] = 1;
       if (extraArrs) for (a = 0; a < extraArrs.length; a++) if (extraArrs[a]) for (i = 0; i < extraArrs[a].length; i++) used[extraArrs[a][i]] = 1;
       if (players) for (i = 0; i < players.length; i++) {
         used[players[i].pos] = 1;
@@ -490,6 +495,47 @@
       if (st && st.weather === "wind") eff = Math.max(1, eff + slWindDelta());
       if (pl && pl.poison > 0) eff = Math.max(1, eff - 1);
       return eff;
+    }
+    function slHeartsHTML(pl) {
+      if (!st || !st.survival || !pl) return "";
+      if (pl.eliminated || (pl.hearts != null && pl.hearts <= 0)) return '<div class="sl-hearts">💀 OUT</div>';
+      var nH = pl.hearts != null ? Math.max(0, Math.min(3, pl.hearts | 0)) : 3, out = "", iH;
+      for (iH = 0; iH < 3; iH++) out += iH < nH ? "❤️" : "🖤";
+      return '<div class="sl-hearts" title="' + nH + '/3 Survival Hearts">' + out + '</div>';
+    }
+    function slSpawnEggs(existing, players, want, extraArrs, fresh) {
+      var arr = (existing || []).map(function (e) { return { sq: e.sq, ttl: e.ttl }; });
+      var sqs = arr.map(function (e) { return e.sq; });
+      var used = slOccupiedSet(players, [sqs].concat(extraArrs || []), false, fresh), i, pool = [];
+      var lo = curMax === 50 ? 12 : 22, hi = curMax - 3;
+      for (i = lo; i <= hi; i++) if (!used[i]) pool.push(i);
+      var capW = want || (curMax === 50 ? 1 : 2);
+      while (arr.length < capW && pool.length) {
+        var r = Math.floor(Math.random() * pool.length);
+        arr.push({ sq: pool.splice(r, 1)[0], ttl: 3 });
+      }
+      return arr;
+    }
+    function slHatchEgg(headSq) {
+      var occ = slOccupiedSet(st ? st.players : [], [], false, false);
+      if (SNAKES[headSq] || LADDERS[headSq]) return 0;
+      var hRow = Math.floor((headSq - 1) / 10), tCands = [], x;
+      var minT = Math.max(2, headSq - (curMax === 50 ? 18 : 28));
+      var maxT = headSq - 6;
+      for (x = minT; x <= maxT; x++) {
+        if (!occ[x] && Math.floor((x - 1) / 10) < hRow) tCands.push(x);
+      }
+      if (!tCands.length) {
+        for (x = 2; x < headSq - 2; x++) {
+          if (!SNAKES[x] && !LADDERS[x] && Math.floor((x - 1) / 10) < hRow) tCands.push(x);
+        }
+      }
+      if (!tCands.length) return 0;
+      var tail = tCands[Math.floor(Math.random() * tCands.length)];
+      var nMap = cloneSnakes(SNAKES); nMap[headSq] = tail;
+      setSnakeMap(nMap);
+      offKey = ""; snKey = "";
+      return tail;
     }
     function slSpawnCrates(existing, players, want, extraArrs, fresh) {
       var arr = (existing || []).slice(), used = slOccupiedSet(players, [arr].concat(extraArrs || []), false, fresh), i, pool = [];
@@ -1765,6 +1811,34 @@
           ctx.restore();
         }
       }
+      /* Snake Egg Tiles (🥚 glowing speckled egg with 3-turn countdown) */
+      if (st.eggs && st.eggs.length) {
+        for (i = 0; i < st.eggs.length; i++) {
+          var egO = st.eggs[i], egPt = cellCenter(egO.sq, size), hotE = egO.ttl <= 1;
+          var egWob = REDUCE_SL ? 0 : Math.sin(now / (hotE ? 95 : 280) + i * 2.1) * (hotE ? 0.22 : 0.08);
+          var egP = REDUCE_SL ? 0.6 : 0.5 + 0.5 * Math.sin(now / (hotE ? 170 : 380) + i);
+          ctx.save(); ctx.translate(egPt.x, egPt.y + cw * 0.02);
+          var eAura = ctx.createRadialGradient(0, 0, cw * 0.05, 0, 0, cw * 0.46);
+          eAura.addColorStop(0, hotE ? ("rgba(239,68,68," + (0.34 + 0.22 * egP).toFixed(2) + ")") : ("rgba(52,211,153," + (0.28 + 0.16 * egP).toFixed(2) + ")"));
+          eAura.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = eAura; ctx.beginPath(); ctx.arc(0, 0, cw * 0.46, 0, TAU); ctx.fill();
+          ctx.save(); ctx.rotate(egWob);
+          var eGr = ctx.createRadialGradient(-cw * 0.08, -cw * 0.12, cw * 0.03, 0, 0, cw * 0.34);
+          eGr.addColorStop(0, "#fefce8"); eGr.addColorStop(0.55, hotE ? "#fca5a5" : "#86efac"); eGr.addColorStop(1, hotE ? "#b91c1c" : "#15803d");
+          ctx.fillStyle = eGr; ctx.strokeStyle = hotE ? "#fef08a" : "#ecfdf5"; ctx.lineWidth = Math.max(1.4, cw * 0.045);
+          ctx.beginPath(); ctx.ellipse(0, 0, cw * 0.23, cw * 0.30, 0, 0, TAU); ctx.fill(); ctx.stroke();
+          /* speckles */
+          ctx.fillStyle = hotE ? "rgba(127,29,29,.48)" : "rgba(6,95,70,.48)";
+          ctx.beginPath(); ctx.arc(-cw * 0.06, -cw * 0.06, cw * 0.04, 0, TAU); ctx.arc(cw * 0.08, cw * 0.05, cw * 0.035, 0, TAU); ctx.arc(-cw * 0.03, cw * 0.12, cw * 0.03, 0, TAU); ctx.fill();
+          ctx.restore();
+          /* countdown pill */
+          ctx.fillStyle = hotE ? "#dc2626" : "#065f46"; ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(cw * 0.24, -cw * 0.24, Math.max(6, cw * 0.17), 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.max(7.5, Math.round(cw * 0.22)) + "px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(egO.ttl), cw * 0.24, -cw * 0.23);
+          ctx.restore();
+        }
+      }
       /* Mystery Crates (🎁) */
       if (st.crates && st.crates.length) {
         for (i = 0; i < st.crates.length; i++) {
@@ -1884,7 +1958,8 @@
           ctx.beginPath(); ctx.arc(c0.x + ox, c0.y + oy, baseR * sc * (1.12 + (REDUCE_SL ? 0 : 0.05 * Math.sin(now / 240))), 0, TAU); ctx.stroke(); ctx.restore();
         }
         var tokLift = isAwaitSel ? Math.abs(Math.sin(now / 190)) * cw * 0.18 : (REDUCE_SL ? 0 : Math.max(0, Math.sin(now / 420 + i) * cw * 0.035));
-        api.drawToken(ctx, c0.x + ox, c0.y + oy, baseR * sc, pl.color, pl.piece || null, null, tokLift);
+        api.drawToken(ctx, c0.x + ox, c0.y + oy, baseR * sc, pl.color, pl.piece || null, null, pl.eliminated ? 0 : tokLift, pl.eliminated ? { a: 0.34 } : null);
+        if (pl.eliminated) { ctx.save(); ctx.font = Math.max(9, Math.round(cw * 0.36)) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("💀", c0.x + ox, c0.y + oy - baseR * sc * 0.15); ctx.restore(); }
         if (st.twin) {
           ctx.save(); ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.arc(c0.x + ox + baseR * sc * 0.56, c0.y + oy - baseR * sc * 0.56 - tokLift, Math.max(5.5, cw * 0.17), 0, TAU); ctx.fill(); ctx.stroke();
@@ -2218,7 +2293,7 @@
       if (!chip) return;
       var old = chip.querySelector(".bg-bubble"); if (old) old.remove();
       var sp = document.createElement("span");
-      var isTxt = String(emo || "").length > 2 && /[A-Za-z]/.test(emo);
+      var isTxt = String(emo || "").length > 2 && /[A-Za-z\u0900-\u09FF!?…]/.test(emo);
       sp.className = "bg-bubble" + (isTxt ? " txt" : ""); sp.textContent = emo;
       chip.appendChild(sp);
       setTimeout(function () { if (sp.parentNode) sp.remove(); }, isTxt ? 1850 : 1350);
@@ -2237,6 +2312,27 @@
             if (!rm || pl.uid === rm.uid) slGiveCard(pl, sqS, "⚒️ ", quiet);
           } else if (!quiet) {
             popText("🪙 " + pl.coins + "/3", toPt.x, toPt.y - toPt.cw * 0.55, "#fde047", toPt.cw * 0.38, 720, false, false, "minor");
+          }
+        }
+        if (st.eggs && st.eggs.length) {
+          for (var egI = st.eggs.length - 1; egI >= 0; egI--) {
+            if (st.eggs[egI].sq === sqS) {
+              st.eggs.splice(egI, 1);
+              if (!quiet) {
+                playSfx("pop", slPan(toPt.x, toPt.y, 0.7)); vibrate("card");
+                addRing(toPt.x, toPt.y, "#4ade80", toPt.cw * 1.8, 560);
+                spawnBurst(toPt.x, toPt.y, ["#86efac", "#fde047", "#ffffff"], 18, { sp: 1.4, spr: 2.8, g: 0.04 });
+              }
+              var gotCardE = (!rm || pl.uid === rm.uid) ? slGiveCard(pl, sqS, "🥚 ", quiet) : false;
+              if (!gotCardE && st.survival && (pl.hearts != null ? pl.hearts : 3) < 3) {
+                pl.hearts = Math.min(3, (pl.hearts | 0) + 1);
+                if (!quiet) popText("🥚 CRUSHED! +1 ❤️", toPt.x, toPt.y - toPt.cw * 0.75, "#fb7185", toPt.cw * 0.46, 1150);
+              } else if (!gotCardE && !quiet) {
+                popText("🥚 EGG CRUSHED!", toPt.x, toPt.y - toPt.cw * 0.75, "#86efac", toPt.cw * 0.46, 1050);
+              }
+              setMsg("🥚 " + pl.name + " crushed a Snake Egg" + (gotCardE ? " for a free Power Card!" : "!"));
+              break;
+            }
           }
         }
         if (st.traps && st.traps.length) {
@@ -2646,6 +2742,8 @@
       }
       if (st.cratesOn) up["sl.crates"] = (st.crates || []).slice();
       if (st.coinsOn) { up["sl.coins"] = (st.coins || []).slice(); up["sl.plCoins"] = st.players.map(function (p) { return p.coins | 0; }); }
+      if (st.survival) { up["sl.hearts"] = st.players.map(function (p) { return p.hearts != null ? (p.hearts | 0) : 3; }); up["sl.eliminated"] = st.players.map(function (p) { return !!p.eliminated; }); }
+      if (st.snakeEggs) { up["sl.eggs"] = (st.eggs || []).map(function (e) { return { sq: e.sq, ttl: e.ttl }; }); }
       if (shiftedSnakes) {
         up["sl.snakes"] = shiftedSnakes;
         up["sl.snakeMeta"] = JSON.parse(JSON.stringify(snakeMeta));
@@ -2653,7 +2751,7 @@
         up["sl.egMoved"] = (egMeta && egMeta.moved) ? egMeta.moved : null;
         up["sl.egLabel"] = (egMeta && egMeta.label) ? egMeta.label : "";
       }
-      if (winnerIdx >= 0) { up.status = "finished"; up["sl.winner"] = winnerIdx; }
+      if (winnerIdx >= 0) { up.status = "finished"; up["sl.winner"] = winnerIdx; if (st.survivalWin) up["sl.survivalWin"] = true; }
       rmUpdate(up, 2, "state");
     }
 
@@ -2715,7 +2813,7 @@
     var slTimer = makeTurnTimer({
       getCard: function (i) { return host ? q("#sl-chip-" + i, host) : null; },
       isPaused: function () {
-        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal"))) return true;
+        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer"))) return true;
         return !st || st.busy || !!st.winner || !!st.finPanel || !!st.pendingNudge || !!st.awaitTok || !!st.pendingSwap;
       },
       onWarn: function () { playSfx("tick"); vibrate("tap"); },
@@ -2763,10 +2861,10 @@
       if (rm || !st || st.showcase || st.winner || view !== "game" || (st.busy && !st.pendingNudge)) return;
       var pnActor = st.pendingNudge ? st.pendingNudge.actor : -1;
       saveJsonLS(SL_SAVE_KEY, {
-        mode: cfg.mode, tournKey: st.tournKey || "", seed: st.seed || "", diff: curDiff, sprint: curMax === 50, fog: !!st.fog, finishRule: st.finishRule || "exact", weather: st.weather || "clear", twin: !!st.twin, coinsOn: !!st.coinsOn, coins: (st.coins || []).slice(), swapsOn: !!st.swapsOn, swaps: (st.swaps || []).slice(), goldLadder: st.goldLadder || 0, venom: !!st.venom, escalation: !!st.escalation, shrink: !!st.shrink, shrunk: !!st.shrunk, traps: (st.traps || []).slice(), egSlither: !!st.egSlither, egStage: st.egStage || 0, mapTag: curMapTag || "", count: st.players.length,
+        mode: cfg.mode, tournKey: st.tournKey || "", seed: st.seed || "", diff: curDiff, sprint: curMax === 50, fog: !!st.fog, finishRule: st.finishRule || "exact", weather: st.weather || "clear", twin: !!st.twin, coinsOn: !!st.coinsOn, coins: (st.coins || []).slice(), swapsOn: !!st.swapsOn, swaps: (st.swaps || []).slice(), goldLadder: st.goldLadder || 0, venom: !!st.venom, escalation: !!st.escalation, shrink: !!st.shrink, shrunk: !!st.shrunk, survival: !!st.survival, snakeEggs: !!st.snakeEggs, eggs: (st.eggs || []).map(function (e) { return { sq: e.sq, ttl: e.ttl }; }), traps: (st.traps || []).slice(), egSlither: !!st.egSlither, egStage: st.egStage || 0, mapTag: curMapTag || "", count: st.players.length,
         players: st.players.map(function (p, idx) {
           var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnActor ? 1 : 0), flute: p.cards.flute | 0, trap: p.cards.trap | 0 } : { gold: 0, shield: 0, nudge: idx === pnActor ? 1 : 0, flute: 0, trap: 0 };
-          return { bid: p.bid != null ? p.bid : null, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", pos: p.pos, tokens: p.tokens ? p.tokens.slice() : null, coins: p.coins | 0, poison: p.poison | 0, flute: p.flute | 0, goldClimb: p.goldClimb | 0, bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: c0 };
+          return { bid: p.bid != null ? p.bid : null, name: p.name, badge: p.badge || "", color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", pos: p.pos, tokens: p.tokens ? p.tokens.slice() : null, coins: p.coins | 0, poison: p.poison | 0, flute: p.flute | 0, goldClimb: p.goldClimb | 0, hearts: p.hearts != null ? (p.hearts | 0) : 3, eliminated: !!p.eliminated, bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: c0 };
         }),
         turn: st.turn, dice: st.dice, force: st.force || 0, nudgeArmed: pnActor >= 0 ? false : !!st.nudgeArmed,
         turnCount: st.turnCount || 0, shiftsDone: st.shiftsDone || 0, maxShifts: st.maxShifts || 0, shiftEvery: st.shiftEvery || 999, shiftFreq: st.shiftFreq || cfg.shiftFreq || "normal",
@@ -2791,15 +2889,15 @@
       var sv = loadJsonLS(SL_SAVE_KEY);
       if (!sv || !sv.players || !sv.players.length) return;
       gen++; clearTimeout(diceT); clearTimeout(botT); slTimer.stop(); clearTimeout(slPilotT); clearTimeout(slBusyWatchT); slBusyWatchT = 0; rm = null; lookEnd();
-      cfg.mode = sv.mode || "ai"; cfg.diff = DIFFS[sv.diff] ? sv.diff : "easy"; cfg.sprint = !!sv.sprint; cfg.fog = !!sv.fog; cfg.finishRule = sv.finishRule || "exact"; cfg.crates = !!sv.cratesOn; cfg.weather = sv.weather || "clear"; cfg.twin = !!sv.twin; cfg.coins = !!sv.coinsOn; cfg.swaps = !!sv.swapsOn; cfg.goldLadder = !!sv.goldLadder; cfg.venom = !!sv.venom; cfg.escalation = !!sv.escalation; cfg.shrink = !!sv.shrink; cfg.shiftFreq = sv.shiftFreq || "normal"; if (sv.egSlither != null && cfg.egSlither) cfg.egSlither[cfg.diff] = !!sv.egSlither; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
+      cfg.mode = sv.mode || "ai"; cfg.diff = DIFFS[sv.diff] ? sv.diff : "easy"; cfg.sprint = !!sv.sprint; cfg.fog = !!sv.fog; cfg.finishRule = sv.finishRule || "exact"; cfg.crates = !!sv.cratesOn; cfg.weather = sv.weather || "clear"; cfg.twin = !!sv.twin; cfg.coins = !!sv.coinsOn; cfg.swaps = !!sv.swapsOn; cfg.goldLadder = !!sv.goldLadder; cfg.venom = !!sv.venom; cfg.escalation = !!sv.escalation; cfg.shrink = !!sv.shrink; cfg.survival = !!sv.survival; cfg.snakeEggs = !!sv.snakeEggs; cfg.shiftFreq = sv.shiftFreq || "normal"; if (sv.egSlither != null && cfg.egSlither) cfg.egSlither[cfg.diff] = !!sv.egSlither; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
       applyLayout(cfg.diff, { sprint: !!sv.sprint, ladders: sv.ladders, snakes: sv.snakes, snakeMeta: sv.snakeMeta, mapTag: sv.mapTag || "" });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
-        return { bid: p.bid != null ? p.bid : undefined, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", pos: p.pos || 1, tokens: Array.isArray(p.tokens) ? p.tokens.slice() : (sv.twin ? [p.pos || 1, p.pos || 1] : null), coins: p.coins | 0, poison: p.poison | 0, flute: p.flute | 0, goldClimb: p.goldClimb | 0, bot: !!p.bot, anim: null, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0, flute: c.flute | 0, trap: c.trap | 0 } };
+        return { bid: p.bid != null ? p.bid : undefined, name: p.name, badge: p.badge || "", color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", pos: p.pos || 1, tokens: Array.isArray(p.tokens) ? p.tokens.slice() : (sv.twin ? [p.pos || 1, p.pos || 1] : null), coins: p.coins | 0, poison: p.poison | 0, flute: p.flute | 0, goldClimb: p.goldClimb | 0, hearts: p.hearts != null ? (p.hearts | 0) : 3, eliminated: !!p.eliminated, bot: !!p.bot, anim: null, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, near: !!p.near, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0, flute: c.flute | 0, trap: c.trap | 0 } };
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
-        players: pls, tournKey: sv.tournKey || "", seed: sv.seed || "", rng: sv.seed ? makeMatchRng(sv.seed) : null, fog: !!sv.fog, finishRule: sv.finishRule || "exact", weather: sv.weather || "clear", twin: !!sv.twin, coinsOn: !!sv.coinsOn, coins: Array.isArray(sv.coins) ? sv.coins.slice() : [], swapsOn: !!sv.swapsOn, swaps: Array.isArray(sv.swaps) ? sv.swaps.slice() : [], goldLadder: sv.goldLadder || 0, venom: !!sv.venom, escalation: !!sv.escalation, shrink: !!sv.shrink, shrunk: !!sv.shrunk, traps: Array.isArray(sv.traps) ? sv.traps.slice() : [], egSlither: !!sv.egSlither, egStage: sv.egStage || 0, stats: sv.stats || [], t0: sv.t0 || Date.now(), force: sv.force || 0, nudgeArmed: !!sv.nudgeArmed,
+        players: pls, tournKey: sv.tournKey || "", seed: sv.seed || "", rng: sv.seed ? makeMatchRng(sv.seed) : null, fog: !!sv.fog, finishRule: sv.finishRule || "exact", weather: sv.weather || "clear", twin: !!sv.twin, coinsOn: !!sv.coinsOn, coins: Array.isArray(sv.coins) ? sv.coins.slice() : [], swapsOn: !!sv.swapsOn, swaps: Array.isArray(sv.swaps) ? sv.swaps.slice() : [], goldLadder: sv.goldLadder || 0, venom: !!sv.venom, escalation: !!sv.escalation, shrink: !!sv.shrink, shrunk: !!sv.shrunk, survival: !!sv.survival, snakeEggs: !!sv.snakeEggs, eggs: Array.isArray(sv.eggs) ? sv.eggs.map(function (e) { return { sq: e.sq, ttl: e.ttl }; }) : [], traps: Array.isArray(sv.traps) ? sv.traps.slice() : [], egSlither: !!sv.egSlither, egStage: sv.egStage || 0, stats: sv.stats || [], t0: sv.t0 || Date.now(), force: sv.force || 0, nudgeArmed: !!sv.nudgeArmed,
         turn: Math.min(sv.turn || 0, pls.length - 1), dice: sv.dice || 6, rollId: 0,
         turnCount: sv.turnCount || 0, shiftsDone: sv.shiftsDone || 0, maxShifts: sv.maxShifts || 0, shiftFreq: sv.shiftFreq || "normal", shiftEvery: sv.shiftEvery || calcShiftEvery(curDiff, pls.length, sv.shiftFreq || "normal"),
         shiftId: 0, cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], busy: false, winner: null, intro: true, order: ord, msg: sv.msg || turnTxt(pls[sv.turn || 0].name)
@@ -2819,8 +2917,12 @@
       var wIdx = d.sl.winner != null ? d.sl.winner : 0;
       var fLeftS = Array.isArray(d.sl.leftUids) ? d.sl.leftUids : [];
       st.forfeitEnd = d.endReason === "forfeit";
+      st.survivalWin = !!d.sl.survivalWin;
+      if (d.sl.survival != null) st.survival = !!d.sl.survival;
       st.players.forEach(function (p, i) {
         if (d.sl.positions[i]) p.pos = d.sl.positions[i];
+        if (Array.isArray(d.sl.hearts) && d.sl.hearts[i] != null) p.hearts = d.sl.hearts[i] | 0;
+        if (Array.isArray(d.sl.eliminated) && d.sl.eliminated[i] != null) { p.eliminated = !!d.sl.eliminated[i]; if (p.eliminated) p.done = true; }
         if ((d.players && d.players[p.uid] && d.players[p.uid].left) || fLeftS.indexOf(p.uid) >= 0) { p.left = true; p.done = true; }
       });
       st.winner = st.players[wIdx] || st.players[0];
@@ -2851,10 +2953,13 @@
         if (st.onlineCards && Array.isArray(sl.shields) && sl.shields[i] != null) p.shield = sl.shields[i] | 0;
         if (st.onlineCards && Array.isArray(sl.flutes) && sl.flutes[i] != null) p.flute = sl.flutes[i] | 0;
         if (st.coinsOn && Array.isArray(sl.plCoins) && sl.plCoins[i] != null) p.coins = sl.plCoins[i] | 0;
+        if (st.survival && Array.isArray(sl.hearts) && sl.hearts[i] != null) p.hearts = sl.hearts[i] | 0;
+        if (st.survival && Array.isArray(sl.eliminated) && sl.eliminated[i] != null) { p.eliminated = !!sl.eliminated[i]; if (p.eliminated) p.done = true; }
       });
       if (st.onlineCards && Array.isArray(sl.traps)) st.traps = sl.traps.slice();
       if (st.cratesOn && Array.isArray(sl.crates)) st.crates = sl.crates.slice();
       if (st.coinsOn && Array.isArray(sl.coins)) st.coins = sl.coins.slice();
+      if (st.snakeEggs && Array.isArray(sl.eggs)) st.eggs = sl.eggs.map(function (e) { return { sq: e.sq, ttl: e.ttl }; });
       if (sl.msg) setMsg(sl.msg);
       updateHUD(); drawFrame();
     }
@@ -2919,6 +3024,44 @@
           }
         }
         var boardUp = null;
+        if (st.snakeEggs && (!rm || isActor)) {
+          st.eggs = st.eggs || [];
+          var hatchedSqs = [];
+          for (var egT = st.eggs.length - 1; egT >= 0; egT--) {
+            st.eggs[egT].ttl--;
+            if (st.eggs[egT].ttl <= 0) {
+              var hSqE = st.eggs.splice(egT, 1)[0].sq;
+              var hTailE = slHatchEgg(hSqE);
+              if (hTailE > 0) {
+                hatchedSqs.push(hSqE);
+                if (size) {
+                  var hPtE = cellCenter(hSqE, size);
+                  addRing(hPtE.x, hPtE.y, "#ef4444", hPtE.cw * 2.1, 680);
+                  spawnBurst(hPtE.x, hPtE.y, ["#4ade80", "#ef4444", "#fde047"], 24, { sp: 1.5, spr: 3.2, g: 0.04 });
+                }
+              }
+            }
+          }
+          if (hatchedSqs.length) {
+            if (size) {
+              popText("🐍 EGG HATCHED AT " + hatchedSqs.join(", ") + "!", size / 2, (sizeH || boardH(size)) * 0.34, "#fca5a5", size * 0.052, 1550, true, true);
+              flashBoard("239,68,68", 0.34, 620); playSfx("bite"); playSfx("snake"); vibrate("capture");
+            }
+            if (rm && isActor) {
+              boardUp = boardUp || {};
+              boardUp["sl.eggHatched"] = hatchedSqs[0];
+            }
+          }
+          var eggCap = curMax === 50 ? 1 : 2;
+          if (st.eggs.length < eggCap && st.turnCount % 4 === 0) {
+            var prevE = st.eggs.length;
+            st.eggs = slSpawnEggs(st.eggs, st.players, eggCap);
+            if (st.eggs.length > prevE && size) {
+              var nePt = cellCenter(st.eggs[st.eggs.length - 1].sq, size);
+              addRing(nePt.x, nePt.y, "#4ade80", nePt.cw * 1.5, 560);
+            }
+          }
+        }
         if (st.escalation && (!rm || isActor) && st.turnCount > 0 && st.turnCount % 10 === 0) {
           var lKs = Object.keys(LADDERS).map(Number);
           if (lKs.length > 1) {
@@ -2946,7 +3089,9 @@
             flashBoard("249,115,22", 0.34, 650); playSfx("danger");
           }
           if (rm && isActor) {
-            boardUp = { "sl.ladders": cloneSnakes(LADDERS), "sl.goldLadder": st.goldLadder || 0 };
+            boardUp = boardUp || {};
+            boardUp["sl.ladders"] = cloneSnakes(LADDERS);
+            boardUp["sl.goldLadder"] = st.goldLadder || 0;
           }
         }
         var shrinkAt = curMax === 50 ? 18 : 30;
@@ -2972,6 +3117,8 @@
           boardUp["sl.boardRev"] = st.boardRev;
           boardUp["sl.snakes"] = cloneSnakes(SNAKES);
           boardUp["sl.snakeMeta"] = JSON.parse(JSON.stringify(snakeMeta));
+          if (st.snakeEggs) boardUp["sl.eggs"] = (st.eggs || []).map(function (e) { return { sq: e.sq, ttl: e.ttl }; });
+          if (!("sl.eggHatched" in boardUp)) boardUp["sl.eggHatched"] = null;
           rmUpdate(boardUp, 2, "board");
         }
       }
@@ -3076,9 +3223,9 @@
       return '<div class="arc-prof arc-prof-sl lx-enter" style="animation-delay:.03s">' +
         '<div class="arc-prof-top">' +
           '<div class="arc-lv-badge"><span>LV</span><b>' + lv + '</b></div>' +
-          '<div class="arc-prof-meta"><div class="arc-prof-nm">' + SL_TITLES[Math.min(SL_TITLES.length - 1, lv - 1)] + '</div>' +
+          '<div class="arc-prof-meta"><div class="arc-prof-nm">' + SL_TITLES[Math.min(SL_TITLES.length - 1, lv - 1)] + (badgeLabelOf(getEquippedBadge()) ? ' <span class="lx-lob-badge">' + esc(badgeLabelOf(getEquippedBadge())) + '</span>' : '') + '</div>' +
           '<div class="arc-prof-sub">⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</div></div>' +
-          '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-sl="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-sl="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
+          '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-sl="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-sl="badges">🏅 Badge</button><button type="button" class="arc-pbtn" data-sl="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
         '</div>' +
         '<div class="arc-xp-bar"><i style="width:' + pc + '%"></i></div>' +
         (bd.length ? '<div class="arc-badges">' + bd.slice(0, 4).map(function (x) { return '<span>' + x + '</span>'; }).join("") + '</div>' : '') +
@@ -3345,7 +3492,8 @@
       var tileTag = function (sq0) {
         if (isFogSq(sq0)) return " 🌫️";
         if (LADDERS[sq0]) return " 🪜";
-        if (SNAKES[sq0]) return " 🐍";
+        if (SNAKES[sq0]) return (st && st.survival) ? " 💔" : " 🐍";
+        if (st && st.eggs && st.eggs.some(function (eg) { return eg.sq === sq0; })) return " 🥚";
         if (st && st.crates && st.crates.indexOf(sq0) >= 0) return " 🎁";
         return "";
       };
@@ -3362,7 +3510,7 @@
             } else { tOut = " ⛔"; pr = 0; }
           } else {
             tOut = tileTag(rawD);
-            pr = tOut.indexOf("🪜") >= 0 ? 4 : (tOut.indexOf("🎁") >= 0 ? 3 : (tOut.indexOf("🐍") >= 0 ? 1 : 2));
+            pr = tOut.indexOf("🪜") >= 0 ? 4 : ((tOut.indexOf("🎁") >= 0 || tOut.indexOf("🥚") >= 0) ? 3 : ((tOut.indexOf("🐍") >= 0 || tOut.indexOf("💔") >= 0) ? 1 : 2));
           }
           if (pr > prio) { prio = pr; bestTag = tOut; }
         }
@@ -3442,6 +3590,7 @@
       var p = st.players[idx], meIdx = slHumanIdx();
       var statH = "";
       if (p.left) { statH += '<span class="lx-buff left">🚪 Left</span>'; }
+      if (p.eliminated) { statH += '<span class="lx-buff elim">💀 Eliminated</span>'; }
       if (!st.winner && !p.done && st.weather && st.weather !== "clear" && idx === st.turn) {
         var wMod = st.weather === "wind" ? (slWindDelta() > 0 ? "🌬️ +1" : "🌬️ -1") : "🌧️ 10s Slip";
         statH += '<span class="lx-buff sh">' + wMod + '</span>';
@@ -3492,10 +3641,11 @@
       var sc = dest - sq0;
       if (dest === curMax) sc += 200;
       if (LADDERS[dest]) sc += (LADDERS[dest] - dest) * 2 + (st.goldLadder === dest ? 60 : 25);
-      if (SNAKES[dest] && !(pl.shield > 0)) sc -= (dest - SNAKES[dest]) * 2.2;
+      if (SNAKES[dest] && !(pl.shield > 0)) sc -= st.survival ? ((pl.hearts || 3) <= 1 ? 350 : 80) : (dest - SNAKES[dest]) * 2.2;
       if (pl.flute > 0 && snakeHeadForTail(dest)) sc += 90;
       if (st.coins && st.coins.indexOf(dest) >= 0) sc += 18;
       if (st.crates && st.crates.indexOf(dest) >= 0) sc += 22;
+      if (st.eggs && st.eggs.some(function (eg) { return eg.sq === dest; })) sc += 28;
       return sc;
     }
     function slShowTwinPicker(pIdx, val, effVal, rolledSix, isActor, valid) {
@@ -3507,7 +3657,7 @@
       el.innerHTML = '<div class="lx-nb-t">♟️ Twin-Token · Move ' + effVal + ' steps</div><div class="lx-nb-r">' +
         valid.map(function (ti) {
           var sq0 = pl.tokens[ti], d0 = slLandingTile(sq0, effVal);
-          var tag = d0 === curMax ? " 🏆" : (LADDERS[d0] ? " 🪜" : (SNAKES[d0] ? " 🐍" : (st.coins && st.coins.indexOf(d0) >= 0 ? " 🪙" : "")));
+          var tag = d0 === curMax ? " 🏆" : (LADDERS[d0] ? " 🪜" : (SNAKES[d0] ? (st.survival ? " 💔" : " 🐍") : (st.eggs && st.eggs.some(function (eg) { return eg.sq === d0; }) ? " 🥚" : (st.coins && st.coins.indexOf(d0) >= 0 ? " 🪙" : ""))));
           return '<button type="button" class="lx-nb-b" data-sl="twinpick" data-k="' + ti + '">Token ' + (ti + 1) + '<small>Sq ' + sq0 + ' → ' + d0 + tag + '</small></button>';
         }).join("") + '</div>';
       wrap.appendChild(el);
@@ -3649,6 +3799,75 @@
         slResolveLanding(pIdx, tokIdx, rolledSix, isActor);
       }, rolledSix, tokIdx);
     }
+    function slHandleSnakeHit(pIdx, hitSq, tokIdx, rolledSix, isActor) {
+      var pl = st.players[pIdx];
+      if (!pl || !SNAKES[hitSq]) { finishTurn(rolledSix, isActor); return; }
+      if (pl.shield > 0) {
+        pl.shield = 0; slStat(pIdx).blocked++;
+        var sc = cellCenter(hitSq, size);
+        slCamFocus(sc.x, sc.y, 1.46, 950);
+        playSfx("block", slPan(sc.x, sc.y, 0.75)); playVoice("shield_block", slPan(sc.x, sc.y, 0.75), { priority: true }); vibrate("block");
+        flashBoard("56,189,248", 0.36, 560);
+        addRing(sc.x, sc.y, "#38bdf8", sc.cw * 1.9, 600);
+        addRing(sc.x, sc.y, "#ffffff", sc.cw * 1.2, 420);
+        spawnBurst(sc.x, sc.y, ["#38bdf8", "#7dd3fc", "#ffffff"], 26, { sp: 1.6, spr: 3.4, g: 0.04 });
+        popText("🛡️ SNAKE BLOCKED!", sc.x, sc.y - sc.cw * 0.65, "#7dd3fc", sc.cw * 0.56, 1200);
+        setMsg("🛡️ " + pl.name + "'s Shield blocked the snake!");
+        updateHUD();
+        later(function () { finishTurn(rolledSix, isActor); }, api.dur(700));
+        return;
+      }
+      var dn = SNAKES[hitSq], snMetaB = snakeMeta[hitSq];
+      var isViperOrBoss = (hitSq - dn >= bossDropMin()) || (snMetaB && speciesOf(snMetaB.spcIdx) === "viper");
+      slStat(pIdx).snakes++;
+      if (st.survival) {
+        pl.hearts = Math.max(0, (pl.hearts != null ? pl.hearts : 3) - 1);
+        var hcS = cellCenter(hitSq, size);
+        slCamFocus(hcS.x, hcS.y, 1.46, 950);
+        playSfx("bite", slPan(hcS.x, hcS.y, 0.5));
+        later(function () { playSfx("chomp", slPan(hcS.x, hcS.y, 0.4)); }, 140);
+        vibrate("capture"); shakeBoard();
+        flashBoard("239,68,68", 0.42, 620);
+        addRing(hcS.x, hcS.y, "#ef4444", hcS.cw * 2.0, 620);
+        spawnBurst(hcS.x, hcS.y, ["#ef4444", "#fb7185", "#fde047"], 26, { sp: 1.5, spr: 3.3, g: 0.05 });
+        if (pl.hearts <= 0) {
+          pl.eliminated = true; pl.done = true;
+          playCrowd("gasp", slPan(hcS.x, hcS.y));
+          popText("💀 " + pl.name.toUpperCase() + " OUT!", hcS.x, hcS.y - hcS.cw * 0.72, "#fca5a5", hcS.cw * 0.56, 1500, true);
+          var alive = st.players.filter(function (x) { return !x.done && !x.left && !x.eliminated; });
+          if (alive.length <= 1) {
+            var hasPriorFin = !!(st.order && st.order.length);
+            var survW = alive[0] || st.players.slice().sort(function (a, b) { return (a.left ? 1 : 0) - (b.left ? 1 : 0) || b.pos - a.pos; })[0];
+            if (hasPriorFin && alive[0] && st.order.indexOf(alive[0]) < 0) { st.order.push(alive[0]); alive[0].done = true; }
+            var champW = hasPriorFin ? st.order[0] : survW;
+            var wIdxS = st.players.indexOf(champW);
+            st.winner = champW; st.survivalWin = !hasPriorFin; st.busy = false; if (!rm) slClearSave();
+            setMsg(hasPriorFin ? ("🏁 " + survW.name + " survived for podium!") : ("❤️ " + survW.name + " is the last survivor!"));
+            playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true });
+            celebrate(survW, hasPriorFin ? st.order.length : 1); vibrate([40, 40, 80]);
+            if (rm && isActor) pushOnlineState(st.turn, wIdxS, "❤️ " + champW.name + " is the last survivor!");
+            updateHUD();
+            later(function () { view = "result"; render(); }, Math.round(api.dur(3900)));
+            return;
+          }
+          setMsg("💀 " + pl.name + " lost all 3 Hearts and is eliminated!");
+          updateHUD();
+          later(function () { finishTurn(false, isActor); }, api.dur(950));
+          return;
+        }
+        popText("💔 -1 HEART (" + pl.hearts + " LEFT)", hcS.x, hcS.y - hcS.cw * 0.68, "#fda4af", hcS.cw * 0.5, 1300);
+        setMsg("💔 " + pl.name + " survived the bite at Sq " + hitSq + " (" + pl.hearts + "/3 ❤️)!");
+        updateHUD();
+        later(function () { finishTurn(rolledSix, isActor); }, api.dur(850));
+        return;
+      }
+      st._camZoom = camModeNow() !== "off"; st._camScale = 1.46;
+      if (hitSq - dn >= bossDropMin()) playCrowd("gasp", slSqPan(hitSq));
+      var didVenom = !!(st.venom && isViperOrBoss);
+      if (didVenom) { pl.poison = 1; playSfx("venom", slSqPan(hitSq)); }
+      setMsg("Snake slid " + pl.name + " to " + dn + (didVenom ? " · ☠️ Poisoned!" : "!"));
+      animateJump(pl, dn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, didVenom);
+    }
     function slResolveLanding(pIdx, tokIdx, rolledSix, isActor) {
         var pl = st.players[pIdx], landSq = plTokPos(pl, tokIdx), nearMark = curMax - (curMax === 50 ? 8 : 10);
         if (landSq >= nearMark && landSq < curMax && !pl.near) { pl.near = true; var nc = cellCenter(landSq, size); popText("ALMOST THERE!", nc.x, nc.y - nc.cw * 0.7, "#bbf7d0", nc.cw * 0.4, 820, false, false, "minor"); addRing(nc.x, nc.y, "#4ade80", nc.cw * 1.6, 600); }
@@ -3691,30 +3910,7 @@
             finishTurn(rolledSix || isGoldL, isActor, isGoldL ? "crate" : "");
           }, tokIdx, isGoldL);
         } else if (SNAKES[landSq]) {
-          if (pl.shield > 0) {
-            pl.shield = 0; slStat(pIdx).blocked++;
-            var sc = cellCenter(landSq, size);
-            slCamFocus(sc.x, sc.y, 1.46, 950);
-            playSfx("block", slPan(sc.x, sc.y, 0.75)); playVoice("shield_block", slPan(sc.x, sc.y, 0.75), { priority: true }); vibrate("block");
-            flashBoard("56,189,248", 0.36, 560);
-            addRing(sc.x, sc.y, "#38bdf8", sc.cw * 1.9, 600);
-            addRing(sc.x, sc.y, "#ffffff", sc.cw * 1.2, 420);
-            spawnBurst(sc.x, sc.y, ["#38bdf8", "#7dd3fc", "#ffffff"], 26, { sp: 1.6, spr: 3.4, g: 0.04 });
-            popText("🛡️ SNAKE BLOCKED!", sc.x, sc.y - sc.cw * 0.65, "#7dd3fc", sc.cw * 0.56, 1200);
-            setMsg("🛡️ " + pl.name + "'s Shield blocked the snake!");
-            updateHUD();
-            later(function () { finishTurn(rolledSix, isActor); }, api.dur(700));
-          } else {
-            var dn = SNAKES[landSq], snMetaB = snakeMeta[landSq];
-            var isViperOrBoss = (landSq - dn >= bossDropMin()) || (snMetaB && speciesOf(snMetaB.spcIdx) === "viper");
-            st._camZoom = camModeNow() !== "off"; st._camScale = 1.46;
-            slStat(pIdx).snakes++;
-            if (landSq - dn >= bossDropMin()) playCrowd("gasp", slSqPan(landSq));
-            var didVenom = !!(st.venom && isViperOrBoss);
-            if (didVenom) { pl.poison = 1; playSfx("venom", slSqPan(landSq)); }
-            setMsg("Snake slid " + pl.name + " to " + dn + (didVenom ? " · ☠️ Poisoned!" : "!"));
-            animateJump(pl, dn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, didVenom);
-          }
+          slHandleSnakeHit(pIdx, landSq, tokIdx, rolledSix, isActor);
         } else if (st.swaps && st.swaps.indexOf(landSq) >= 0) {
           slShowSwapPicker(pIdx, tokIdx, rolledSix, isActor);
         } else if (st.crates && st.crates.indexOf(landSq) >= 0) {
@@ -3772,21 +3968,7 @@
               var bFlHead = pl.flute > 0 ? snakeHeadForTail(bPos) : 0;
               if (bFlHead > 0) { pl.flute = 0; st._camZoom = camModeNow() !== "off"; st._camScale = 1.42; setMsg("🪈 " + pl.name + " charmed a snake UP to Sq " + bFlHead + "!"); animateFluteRide(pl, bFlHead, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx); }
               else if (LADDERS[bPos]) { var bUp = LADDERS[bPos], bGold = !!(st.goldLadder && st.goldLadder === bPos); st._camZoom = camModeNow() !== "off"; st._camScale = 1.44; slStat(pIdx).ladders++; if (bGold) pl.goldClimb = (pl.goldClimb || 0) + 1; setMsg(pl.name + " climbed ladder to " + bUp + "!"); animateJump(pl, bUp, true, function () { if (!rm || isActor) slGiveCard(pl, bUp, null, true); updateHUD(); finishTurn(rolledSix || bGold, isActor, bGold ? "crate" : ""); }, tokIdx, bGold); }
-              else if (SNAKES[bPos]) {
-                if (pl.shield > 0) {
-                  pl.shield = 0; slStat(pIdx).blocked++;
-                  var bsc = cellCenter(bPos, size);
-                  slCamFocus(bsc.x, bsc.y, 1.46, 950);
-                  playSfx("block", slPan(bsc.x, bsc.y, 0.75)); playVoice("shield_block", slPan(bsc.x, bsc.y, 0.75), { priority: true }); vibrate("block");
-                  addRing(bsc.x, bsc.y, "#38bdf8", bsc.cw * 1.9, 600);
-                  spawnBurst(bsc.x, bsc.y, ["#38bdf8", "#7dd3fc", "#ffffff"], 22, { sp: 1.5, spr: 3.2, g: 0.04 });
-                  popText("🛡️ SNAKE BLOCKED!", bsc.x, bsc.y - bsc.cw * 0.65, "#7dd3fc", bsc.cw * 0.56, 1200);
-                  setMsg("🛡️ " + pl.name + "'s Shield blocked the snake!");
-                  updateHUD(); later(function () { finishTurn(rolledSix, isActor); }, api.dur(700));
-                } else {
-                  var bDn = SNAKES[bPos], bMeta = snakeMeta[bPos], bVenom = !!(st.venom && ((bPos - bDn >= bossDropMin()) || (bMeta && speciesOf(bMeta.spcIdx) === "viper"))); st._camZoom = camModeNow() !== "off"; st._camScale = 1.46; slStat(pIdx).snakes++; if (bVenom) { pl.poison = 1; playSfx("venom", slSqPan(bPos)); } setMsg("Snake slid " + pl.name + " to " + bDn + (bVenom ? " · ☠️ Poisoned!" : "!")); animateJump(pl, bDn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, bVenom);
-                }
-              }
+              else if (SNAKES[bPos]) { slHandleSnakeHit(pIdx, bPos, tokIdx, rolledSix, isActor); }
               else finishTurn(rolledSix, isActor);
             }, true, tokIdx);
           } else {
@@ -3807,7 +3989,7 @@
                 var sFlHead = pl.flute > 0 ? snakeHeadForTail(sPos) : 0;
                 if (sFlHead > 0) { pl.flute = 0; st._camZoom = camModeNow() !== "off"; st._camScale = 1.42; setMsg("🪈 " + pl.name + " charmed a snake UP to Sq " + sFlHead + "!"); animateFluteRide(pl, sFlHead, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx); }
                 else if (LADDERS[sPos]) { var sUp = LADDERS[sPos], sGold = !!(st.goldLadder && st.goldLadder === sPos); st._camZoom = camModeNow() !== "off"; st._camScale = 1.44; slStat(pIdx).ladders++; if (sGold) pl.goldClimb = (pl.goldClimb || 0) + 1; setMsg(pl.name + " climbed ladder to " + sUp + "!"); animateJump(pl, sUp, true, function () { if (!rm || isActor) slGiveCard(pl, sUp, null, true); updateHUD(); finishTurn(rolledSix || sGold, isActor, sGold ? "crate" : ""); }, tokIdx, sGold); }
-                else if (SNAKES[sPos]) { var sDn = SNAKES[sPos], sMeta = snakeMeta[sPos], sVenom = !!(st.venom && ((sPos - sDn >= bossDropMin()) || (sMeta && speciesOf(sMeta.spcIdx) === "viper"))); st._camZoom = camModeNow() !== "off"; st._camScale = 1.46; slStat(pIdx).snakes++; if (sVenom) { pl.poison = 1; playSfx("venom", slSqPan(sPos)); } setMsg("Snake slid " + pl.name + " to " + sDn + (sVenom ? " · ☠️ Poisoned!" : "!")); animateJump(pl, sDn, false, function () { updateHUD(); finishTurn(rolledSix, isActor); }, tokIdx, sVenom); }
+                else if (SNAKES[sPos]) { slHandleSnakeHit(pIdx, sPos, tokIdx, rolledSix, isActor); }
                 else finishTurn(rolledSix, isActor);
               }, false, tokIdx);
             }
@@ -3951,16 +4133,26 @@
       st = null; view = backBr ? "bracket" : "setup"; render();
     }
 
-    function sendEmoji(emo) {
+    var lastBellAt = 0;
+    function sendEmoji(emo, isBell) {
       if (!st || !rm) return;
+      var now = Date.now();
+      if (isBell) {
+        if (now - lastBellAt < 6000) { if (size) popText("🔔 WAIT…", size / 2, (sizeH || boardH(size)) * 0.36, "#94a3b8", size * 0.044, 700, false, true, "minor"); return; }
+        lastBellAt = now;
+      }
       var myIdx = rm.spectator ? -1 : st.players.findIndex(function (p) { return p.uid === rm.uid; });
       if (myIdx < 0) {
         if (size) popText("👁️ " + emo, size / 2, (sizeH || boardH(size)) * 0.22, "#7dd3fc", size * 0.056, 1100);
       } else {
         showReaction(myIdx, emo);
       }
-      playSfx("click");
-      rm.F.updateDoc(rm.ref, { "sl.react": { by: myIdx, emo: emo, name: savedName(), id: Date.now() } }).catch(function () { });
+      if (isBell) {
+        triggerHurryFx(q("#sl-chip-" + st.turn, host), q("#sl-dw-" + st.turn, host));
+      } else {
+        playSfx("click");
+      }
+      rm.F.updateDoc(rm.ref, { "sl.react": { by: myIdx, emo: emo, bell: !!isBell, target: st.turn, name: savedName(), id: now } }).catch(function () { });
     }
 
     /* ---------- Online Rooms for Snakes & Ladders ---------- */
@@ -3998,6 +4190,7 @@
     }
     function leaveOnline() {
       if (!rm) return;
+      closeQuickChatDrawer();
       clearOnlineRoom("snakes");
       var r = rm, prevSt = st; rm = null; lookEnd(); st = null; gen++; hiddenAnims = []; slTimer.stop(); clearTimeout(slPilotT); slPilotKey = ""; clearTimeout(slNudgeT); slNudgeT = 0;
       clearTimeout(r.wd); clearTimeout(r.syncT); clearTimeout(slBusyWatchT); slBusyWatchT = 0;
@@ -4028,10 +4221,11 @@
           return F.getDoc(ref).then(function (s) { return s.exists(); }, function () { return true; }).then(function (taken) {
             if (taken) { if (++tries >= 8) throw { code: "no-code" }; return attempt(); }
             var initAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
-            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", avatar: initAv, joinedAt: Date.now() };
+            var rTitle = normRoomTitle(cfg.roomTitle); saveRoomTitle(rTitle);
+            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", avatar: initAv, badge: badgeLabelOf(getEquippedBadge()), joinedAt: Date.now() };
             return F.setDoc(ref, {
-              gameType: "snakes", status: "waiting", hostId: f.uid, maxPlayers: cfg.count,
-              diff: cfg.diff, powerCards: !!cfg.onlineCards, crates: !!cfg.crates, coins: !!cfg.coins, shiftFreq: cfg.shiftFreq || "normal", weather: cfg.weather || "clear", goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, swaps: !!cfg.swaps, sprint: !!cfg.sprint, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), mapMode: cfg.mapMode || "classic",
+              gameType: "snakes", status: "waiting", hostId: f.uid, roomTitle: rTitle, turnSec: normTurnSec(C.P.turnSec), maxPlayers: cfg.count,
+              diff: cfg.diff, powerCards: !!cfg.onlineCards, crates: !!cfg.crates, coins: !!cfg.coins, shiftFreq: cfg.shiftFreq || "normal", weather: cfg.weather || "clear", goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs, swaps: !!cfg.swaps, sprint: !!cfg.sprint, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), mapMode: cfg.mapMode || "classic",
               expireAt: F.Timestamp.fromMillis(Date.now() + EXPIRE_MS), players: pl
             }).then(function () { return { code: code, ref: ref, f: f }; });
           });
@@ -4070,7 +4264,7 @@
             return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin };
           }
           var joinAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
-          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", avatar: joinAv, joinedAt: Date.now() };
+          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", avatar: joinAv, badge: badgeLabelOf(getEquippedBadge()), joinedAt: Date.now() };
           return F.updateDoc(ref, up).then(function () { return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin }; });
         });
       }).then(function (res) {
@@ -4101,6 +4295,8 @@
       var useVnm = !!(d.venom || (d.sl && d.sl.venom));
       var useEsc = !!(d.escalation || (d.sl && d.sl.escalation));
       var useShr = !!(d.shrink || (d.sl && d.sl.shrink));
+      var useSurv = !!(d.survival || (d.sl && d.sl.survival));
+      var useEggs = !!(d.snakeEggs || (d.sl && d.sl.snakeEggs));
       var mMode = d.mapMode || cfg.mapMode || "classic";
       var seedVal = mMode === "random" ? Math.floor(10000 + Math.random() * 90000) : cfg.randSeed;
       applyLayout(df, { sprint: useSp, mapMode: mMode, randSeed: seedVal });
@@ -4110,13 +4306,14 @@
       var initCards = uids.map(function () { return { gold: 0, shield: df === "hard" ? 1 : 0, nudge: 0, flute: 0, trap: 0 }; });
       var initCrates = useCrates ? slSpawnCrates([], null, useSp ? 2 : 3, [useSwaps], true) : [];
       var initCoins = useCoins ? slSpawnCoins([], null, useSp ? 5 : 6, [useSwaps, initCrates], true) : [];
+      var initEggs = useEggs ? slSpawnEggs([], null, useSp ? 1 : 2, [useSwaps, initCrates, initCoins], true) : [];
       var nextRound = isRematch ? (((d.sl && d.sl.round) || 1) + 1) : 1;
       var rmRef = rm;
       var upStartS = {
         status: "playing",
         endReason: null,
         forfeitId: null,
-        sl: { round: nextRound, powerCards: useCards, cards: initCards, shields: uids.map(function () { return 0; }), flutes: uids.map(function () { return 0; }), traps: [], cratesOn: useCrates, crates: initCrates, coinsOn: useCoins, coins: initCoins, plCoins: uids.map(function () { return 0; }), leftUids: [], lastCard: null, order: uids, positions: pos, turn: 0, dice: 6, rollId: 0, diff: df, shiftFreq: useSF, weather: useWea, goldLadder: useGL || 0, venom: useVnm, escalation: useEsc, shrink: useShr, shrunk: false, swaps: useSwaps, sprint: useSp, fog: useFog, finishRule: useFin, egSlither: useEg, egStage: 0, mapTag: curMapTag || "", ladders: cloneSnakes(LADDERS), snakes: cloneSnakes(SNAKES), snakeMeta: JSON.parse(JSON.stringify(snakeMeta)), poisons: uids.map(function () { return 0; }), turnCount: 0, shiftsDone: 0, shiftId: 0, lastMove: null, winner: null, msg: d.players[uids[0]].name + "'s turn" }
+        sl: { round: nextRound, turnSec: normTurnSec(d.turnSec != null ? d.turnSec : C.P.turnSec), powerCards: useCards, cards: initCards, shields: uids.map(function () { return 0; }), flutes: uids.map(function () { return 0; }), traps: [], cratesOn: useCrates, crates: initCrates, coinsOn: useCoins, coins: initCoins, plCoins: uids.map(function () { return 0; }), leftUids: [], lastCard: null, order: uids, positions: pos, turn: 0, dice: 6, rollId: 0, diff: df, shiftFreq: useSF, weather: useWea, goldLadder: useGL || 0, venom: useVnm, escalation: useEsc, shrink: useShr, shrunk: false, survival: useSurv, hearts: uids.map(function () { return 3; }), eliminated: uids.map(function () { return false; }), snakeEggs: useEggs, eggs: initEggs, swaps: useSwaps, sprint: useSp, fog: useFog, finishRule: useFin, egSlither: useEg, egStage: 0, mapTag: curMapTag || "", ladders: cloneSnakes(LADDERS), snakes: cloneSnakes(SNAKES), snakeMeta: JSON.parse(JSON.stringify(snakeMeta)), poisons: uids.map(function () { return 0; }), turnCount: 0, shiftsDone: 0, shiftId: 0, lastMove: null, winner: null, msg: d.players[uids[0]].name + "'s turn" }
       };
       if (isRematch) uids.forEach(function (u0) { upStartS["players." + u0 + ".left"] = false; });
       rm.F.updateDoc(rm.ref, upStartS).catch(function () { }).then(function () { if (rmRef) rmRef.starting = false; });
@@ -4151,7 +4348,7 @@
         }
         var nx = finNext(st, turnIdx);
         rm.F.updateDoc(rm.ref, { "sl.turn": nx, "sl.turnCount": (st.turnCount || 0) + 1, "sl.rollId": toId, "sl.msg": tPl.name + " timed out — " + turnTxt(st.players[nx].name) }).catch(function () { });
-      }, 28000 + rank * 4000);
+      }, ((st && st.turnSec === 0) ? 90000 : ((st && st.turnSec != null ? st.turnSec * 1000 : 18000) + 10000)) + rank * 4000);
     }
 
     function themeSync(g, field) {
@@ -4190,12 +4387,13 @@
             var pls = sl.order.map(function (u, idx) {
               var cS = (Array.isArray(sl.cards) && sl.cards[idx]) ? { gold: sl.cards[idx].gold | 0, shield: sl.cards[idx].shield | 0, nudge: sl.cards[idx].nudge | 0, flute: sl.cards[idx].flute | 0, trap: sl.cards[idx].trap | 0 } : { gold: 0, shield: 0, nudge: 0, flute: 0, trap: 0 };
               var isL0 = !!(d.players && d.players[u] && d.players[u].left) || (Array.isArray(sl.leftUids) && sl.leftUids.indexOf(u) >= 0);
-              return { uid: u, left: isL0, done: isL0, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), color: cols[idx], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", pos: sl.positions[idx] || 1, poison: (Array.isArray(sl.poisons) && sl.poisons[idx]) ? (sl.poisons[idx] | 0) : 0, shield: (Array.isArray(sl.shields) && sl.shields[idx]) ? (sl.shields[idx] | 0) : 0, flute: (Array.isArray(sl.flutes) && sl.flutes[idx]) ? (sl.flutes[idx] | 0) : 0, coins: (Array.isArray(sl.plCoins) && sl.plCoins[idx]) ? (sl.plCoins[idx] | 0) : 0, cards: cS, bot: false, anim: null };
+              var isEl0 = !!(Array.isArray(sl.eliminated) && sl.eliminated[idx]);
+              return { uid: u, left: isL0, eliminated: isEl0, hearts: (Array.isArray(sl.hearts) && sl.hearts[idx] != null) ? (sl.hearts[idx] | 0) : 3, done: isL0 || isEl0, name: (d.players[u] && d.players[u].name) || "Player " + (idx + 1), badge: (d.players[u] && d.players[u].badge) || "", color: cols[idx], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", pos: sl.positions[idx] || 1, poison: (Array.isArray(sl.poisons) && sl.poisons[idx]) ? (sl.poisons[idx] | 0) : 0, shield: (Array.isArray(sl.shields) && sl.shields[idx]) ? (sl.shields[idx] | 0) : 0, flute: (Array.isArray(sl.flutes) && sl.flutes[idx]) ? (sl.flutes[idx] | 0) : 0, coins: (Array.isArray(sl.plCoins) && sl.plCoins[idx]) ? (sl.plCoins[idx] | 0) : 0, cards: cS, bot: false, anim: null };
             });
             preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
             var sFrq = sl.shiftFreq || d.shiftFreq || "normal";
             var mSh = diffMaxShifts(curDiff, !!sl.sprint, sFrq);
-            st = { round: slRound, onlineCards: !!sl.powerCards, cratesOn: !!sl.cratesOn, crates: Array.isArray(sl.crates) ? sl.crates.slice() : [], coinsOn: !!sl.coinsOn, coins: Array.isArray(sl.coins) ? sl.coins.slice() : [], traps: Array.isArray(sl.traps) ? sl.traps.slice() : [], fog: !!sl.fog, finishRule: sl.finishRule || "exact", weather: sl.weather || "clear", goldLadder: sl.goldLadder || 0, venom: !!sl.venom, escalation: !!sl.escalation, shrink: !!sl.shrink, shrunk: !!sl.shrunk, swaps: Array.isArray(sl.swaps) ? sl.swaps.slice() : [], swapsOn: !!(sl.swaps && sl.swaps.length), egSlither: !!sl.egSlither, egStage: sl.egStage || 0, players: pls, stats: [], t0: Date.now(), turn: sl.turn || 0, dice: sl.dice || 6, rollId: Math.max(sl.rollId || 0, (sl.lastMove && sl.lastMove.id) || 0), turnCount: sl.turnCount || 0, shiftsDone: sl.shiftsDone || 0, maxShifts: mSh, shiftFreq: sFrq, shiftEvery: calcShiftEvery(curDiff, pls.length, sFrq), shiftId: sl.shiftId || 0, busy: false, winner: null, msg: sl.msg || "" };
+            st = { round: slRound, roomTitle: normRoomTitle(d.roomTitle || ""), turnSec: normTurnSec(sl.turnSec != null ? sl.turnSec : d.turnSec), onlineCards: !!sl.powerCards, cratesOn: !!sl.cratesOn, crates: Array.isArray(sl.crates) ? sl.crates.slice() : [], coinsOn: !!sl.coinsOn, coins: Array.isArray(sl.coins) ? sl.coins.slice() : [], traps: Array.isArray(sl.traps) ? sl.traps.slice() : [], fog: !!sl.fog, finishRule: sl.finishRule || "exact", weather: sl.weather || "clear", goldLadder: sl.goldLadder || 0, venom: !!sl.venom, escalation: !!sl.escalation, shrink: !!sl.shrink, shrunk: !!sl.shrunk, survival: !!(sl.survival != null ? sl.survival : d.survival), snakeEggs: !!(sl.snakeEggs != null ? sl.snakeEggs : d.snakeEggs), eggs: Array.isArray(sl.eggs) ? sl.eggs.map(function (e) { return { sq: e.sq, ttl: e.ttl }; }) : [], swaps: Array.isArray(sl.swaps) ? sl.swaps.slice() : [], swapsOn: !!(sl.swaps && sl.swaps.length), egSlither: !!sl.egSlither, egStage: sl.egStage || 0, players: pls, stats: [], t0: Date.now(), turn: sl.turn || 0, dice: sl.dice || 6, rollId: Math.max(sl.rollId || 0, (sl.lastMove && sl.lastMove.id) || 0), turnCount: sl.turnCount || 0, shiftsDone: sl.shiftsDone || 0, maxShifts: mSh, shiftFreq: sFrq, shiftEvery: calcShiftEvery(curDiff, pls.length, sFrq), shiftId: sl.shiftId || 0, busy: false, winner: null, msg: sl.msg || "" };
             gen++; hiddenAnims = []; clearTimeout(rm.syncT); rm.lastRollId = (sl.lastMove && sl.lastMove.id) || 0; rm.seenRolls = {}; if (rm.lastRollId) rm.seenRolls[rm.lastRollId] = 1; rm.lastCardId = (sl.lastCard && sl.lastCard.id) || 0; rm.toCounts = {}; rm.lastShiftId = sl.shiftId || 0; rm.lastBoardRev = sl.boardRev || 0; rm.pending = []; rm.pendingShifts = []; rm.pendingFinish = null;
             if (slRound === 1 && C.P.autoMode === "pilot") setPref("autoMode", "smart");
             particles = []; view = "game"; render();
@@ -4206,7 +4404,14 @@
             var myIdx = rm.spectator ? -1 : st.players.findIndex(function (p) { return p.uid === rm.uid; });
             if (sl.react.by < 0) {
               if (size) popText("👁️ " + (sl.react.name ? sl.react.name + ": " : "") + sl.react.emo, size / 2, (sizeH || boardH(size)) * 0.22, "#7dd3fc", size * 0.048, 1250);
-            } else if (sl.react.by !== myIdx) showReaction(sl.react.by, sl.react.emo);
+            } else if (sl.react.by !== myIdx) {
+              showReaction(sl.react.by, sl.react.emo);
+            }
+            if (sl.react.bell && sl.react.by !== myIdx) {
+              var tgtBS = sl.react.target != null ? sl.react.target : st.turn;
+              triggerHurryFx(q("#sl-chip-" + tgtBS, host), q("#sl-dw-" + tgtBS, host));
+              if (tgtBS === myIdx && size) popText("🔔 HURRY UP!", size / 2, (sizeH || boardH(size)) * 0.34, "#fde047", size * 0.056, 1150, true, true);
+            }
           }
           /* sync departed players */
           var anyNewLeftS = false, lUidsS = Array.isArray(sl.leftUids) ? sl.leftUids : [];
@@ -4251,9 +4456,13 @@
               if (sl.shrunk != null) st.shrunk = !!sl.shrunk;
               if (sl.snakes && !(sl.shiftId && sl.shiftId > rm.lastShiftId)) setSnakeMap(sl.snakes, sl.snakeMeta || null);
               offKey = "";
+              if (st.snakeEggs && Array.isArray(sl.eggs)) st.eggs = sl.eggs.map(function (e) { return { sq: e.sq, ttl: e.ttl }; });
               if (!wasShr && st.shrunk && size) {
                 popText("🔥 SUDDEN-DEATH SHRINK!", size / 2, (sizeH || boardH(size)) * 0.38, "#fca5a5", size * 0.056, 1650, true, true);
                 flashBoard("239,68,68", 0.42, 760); playSfx("danger"); playCrowd("gasp");
+              } else if (sl.eggHatched && size) {
+                popText("🐍 EGG HATCHED AT " + sl.eggHatched + "!", size / 2, (sizeH || boardH(size)) * 0.34, "#fca5a5", size * 0.052, 1550, true, true);
+                flashBoard("239,68,68", 0.34, 620); playSfx("bite"); playSfx("snake");
               } else if (sl.ladders && size) {
                 popText("🌋 ESCALATION! -1 🪜  +1 🐍", size / 2, (sizeH || boardH(size)) * 0.32, "#fb923c", size * 0.05, 1450, true, true);
                 playSfx("danger");
@@ -4335,12 +4544,14 @@
       var bVnm = o.venom != null ? !!o.venom : !!cfg.venom;
       var bEsc = o.escalation != null ? !!o.escalation : !!cfg.escalation;
       var bShr = o.shrink != null ? !!o.shrink : !!cfg.shrink;
+      var bSurv = o.survival != null ? !!o.survival : !!cfg.survival;
+      var bEggs = o.snakeEggs != null ? !!o.snakeEggs : !!cfg.snakeEggs;
       var bTwin = o.twin != null ? !!o.twin : !!cfg.twin;
       slBr.active = mk; saveJsonLS(SL_BR_KEY, slBr);
       if (C.P.autoMode === "pilot") setPref("autoMode", "smart");
       gen++; clearTimeout(diceT); clearTimeout(botT); slTimer.stop(); clearTimeout(slPilotT); slClearSave(); rm = null; lookEnd(); applyLayout(bDiff, { sprint: bSprint, mapMode: bMap, randSeed: bSeed });
       var pls = [pa, pb].map(function (p) {
-        return { bid: p.id, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", pos: 1, tokens: bTwin ? [1, 1] : null, coins: 0, poison: 0, flute: 0, goldClimb: 0, bot: !!p.bot, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0, flute: 0, trap: 0 } };
+        return { bid: p.id, name: p.name, badge: !p.bot && p.id === 0 ? badgeLabelOf(getEquippedBadge()) : "", color: p.color, piece: p.piece || "", avatar: p.avatar || "", pos: 1, tokens: bTwin ? [1, 1] : null, coins: 0, poison: 0, flute: 0, goldClimb: 0, hearts: 3, eliminated: false, bot: !!p.bot, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0, flute: 0, trap: 0 } };
       });
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       var bSF = o.shiftFreq || cfg.shiftFreq || "normal";
@@ -4348,7 +4559,8 @@
       var brSwaps = bSwaps ? slSpawnSwaps(pls, curMax === 50 ? 1 : 2, [], true) : [];
       var brCrates = bCrates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3, [brSwaps], true) : [];
       var brCoins = bCoins ? slSpawnCoins([], pls, curMax === 50 ? 5 : 6, [brSwaps, brCrates], true) : [];
-      st = { players: pls, tournKey: mk, fog: bFog, finishRule: bFin, weather: bWea, twin: bTwin, coinsOn: bCoins, coins: brCoins, swapsOn: bSwaps, swaps: brSwaps, goldLadder: bGL ? pickGoldLadder() : 0, venom: bVnm, escalation: bEsc, shrink: bShr, shrunk: false, traps: [], egSlither: bEg, egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: bSF, shiftEvery: calcShiftEvery(curDiff, 2, bSF), shiftId: 0, cratesOn: bCrates, crates: brCrates, busy: false, winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
+      var brEggs = bEggs ? slSpawnEggs([], pls, curMax === 50 ? 1 : 2, [brSwaps, brCrates, brCoins], true) : [];
+      st = { players: pls, tournKey: mk, fog: bFog, finishRule: bFin, weather: bWea, twin: bTwin, coinsOn: bCoins, coins: brCoins, swapsOn: bSwaps, swaps: brSwaps, goldLadder: bGL ? pickGoldLadder() : 0, venom: bVnm, escalation: bEsc, shrink: bShr, shrunk: false, survival: bSurv, snakeEggs: bEggs, eggs: brEggs, traps: [], egSlither: bEg, egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: bSF, shiftEvery: calcShiftEvery(curDiff, 2, bSF), shiftId: 0, cratesOn: bCrates, crates: brCrates, busy: false, winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
     }
     function startOfflineMatch() {
@@ -4358,7 +4570,7 @@
           var nmT = (cfg.names[ti] || "").trim() || (cfg.bots[ti] ? "Bot " + ti : "Player " + (ti + 1));
           ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "", avatar: cfg.avatars[ti] || "" });
         }
-        slBr = makeBracket("snakes", ps4, { diff: cfg.diff, shiftFreq: cfg.shiftFreq || "normal", weather: cfg.weather || "clear", coins: !!cfg.coins, swaps: !!cfg.swaps, goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, twin: !!cfg.twin, sprint: !!cfg.sprint, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), crates: !!cfg.crates, mapMode: cfg.mapMode || "classic", randSeed: cfg.randSeed });
+        slBr = makeBracket("snakes", ps4, { diff: cfg.diff, shiftFreq: cfg.shiftFreq || "normal", weather: cfg.weather || "clear", coins: !!cfg.coins, swaps: !!cfg.swaps, goldLadder: !!cfg.goldLadder, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs, twin: !!cfg.twin, sprint: !!cfg.sprint, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", egSlither: egSlitherOnFor(cfg.diff), crates: !!cfg.crates, mapMode: cfg.mapMode || "classic", randSeed: cfg.randSeed });
         saveJsonLS(SL_BR_KEY, slBr);
         view = "bracket"; render();
         return;
@@ -4373,14 +4585,14 @@
         showcaseSpeedOn();
         var shPcs = mixUniquePieces(4);
         for (i = 0; i < 4; i++) {
-          pls.push({ name: SHOWCASE_NAMES[i], color: cols[i], piece: shPcs[i] || "", pos: 1, bot: true, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
+          pls.push({ name: SHOWCASE_NAMES[i], color: cols[i], piece: shPcs[i] || "", pos: 1, hearts: 3, eliminated: false, bot: true, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0 } });
         }
       } else {
         showcaseSpeedOff();
         for (i = 0; i < cfg.count; i++) {
           var isBotS = cfg.mode === "local" ? !!cfg.localBots[i] : (cfg.mode === "ai" && i > 0);
           nm = (cfg.names[i] || "").trim() || (isBotS ? "Bot " + (i + 1) : "Player " + (i + 1));
-          pls.push({ name: nm, color: cols[i], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", trail: cfg.trails[i] || "", pos: 1, tokens: cfg.twin ? [1, 1] : null, coins: 0, poison: 0, flute: 0, goldClimb: 0, bot: isBotS, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0, flute: 0, trap: 0 } });
+          pls.push({ name: nm, badge: !isBotS && i === 0 ? badgeLabelOf(getEquippedBadge()) : "", color: cols[i], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", trail: cfg.trails[i] || "", pos: 1, tokens: cfg.twin ? [1, 1] : null, coins: 0, poison: 0, flute: 0, goldClimb: 0, hearts: 3, eliminated: false, bot: isBotS, anim: null, shield: 0, cards: { gold: 0, shield: curDiff === "hard" ? 1 : 0, nudge: 0, flute: 0, trap: 0 } });
         }
       }
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
@@ -4388,7 +4600,8 @@
       var offSwaps = cfg.swaps ? slSpawnSwaps(pls, curMax === 50 ? 1 : 2, [], true) : [];
       var offCrates = cfg.crates ? slSpawnCrates([], pls, curMax === 50 ? 2 : 3, [offSwaps], true) : [];
       var offCoins = cfg.coins ? slSpawnCoins([], pls, curMax === 50 ? 5 : 6, [offSwaps, offCrates], true) : [];
-      st = { players: pls, seed: mSeedS, rng: makeMatchRng(mSeedS), showcase: isShow, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", weather: cfg.weather || "clear", twin: !!cfg.twin && !isShow, coinsOn: !!cfg.coins, coins: offCoins, swapsOn: !!cfg.swaps, swaps: offSwaps, goldLadder: cfg.goldLadder ? pickGoldLadder() : 0, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, shrunk: false, traps: [], egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: cfg.shiftFreq || "normal", shiftEvery: calcShiftEvery(curDiff, pls.length, cfg.shiftFreq || "normal"), shiftId: 0, cratesOn: !!cfg.crates, crates: offCrates, busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
+      var offEggs = cfg.snakeEggs ? slSpawnEggs([], pls, curMax === 50 ? 1 : 2, [offSwaps, offCrates, offCoins], true) : [];
+      st = { players: pls, seed: mSeedS, rng: makeMatchRng(mSeedS), showcase: isShow, fog: !!cfg.fog, finishRule: cfg.finishRule || "exact", weather: cfg.weather || "clear", twin: !!cfg.twin && !isShow, coinsOn: !!cfg.coins, coins: offCoins, swapsOn: !!cfg.swaps, swaps: offSwaps, goldLadder: cfg.goldLadder ? pickGoldLadder() : 0, venom: !!cfg.venom, escalation: !!cfg.escalation, shrink: !!cfg.shrink, shrunk: false, survival: !!cfg.survival, snakeEggs: !!cfg.snakeEggs, eggs: offEggs, traps: [], egSlither: egSlitherOnFor(cfg.diff), egStage: 0, stats: [], t0: Date.now(), force: 0, nudgeArmed: false, turn: 0, dice: 6, rollId: 0, turnCount: 0, shiftsDone: 0, maxShifts: mSh0, shiftFreq: cfg.shiftFreq || "normal", shiftEvery: calcShiftEvery(curDiff, pls.length, cfg.shiftFreq || "normal"), shiftId: 0, cratesOn: !!cfg.crates, crates: offCrates, busy: false, winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
       particles = []; view = "game"; render();
     }
 
@@ -4418,7 +4631,10 @@
         var el = q("#sl-chip-" + idx, host); if (!el) return;
         el.classList.toggle("turn", idx === st.turn && !st.winner);
         el.classList.toggle("is-pilot", !!(slIsLocal() && p.pilot));
+        el.classList.toggle("lx-elim", !!p.eliminated);
         finMark(st, el, p);
+        var hrtEl = el.querySelector(".sl-hearts-wrap");
+        if (hrtEl) { var hh = slHeartsHTML(p); if (hrtEl.getAttribute("data-h") !== hh) { hrtEl.setAttribute("data-h", hh); hrtEl.innerHTML = hh; } }
         el.style.setProperty("--c", p.color); el.style.setProperty("--cd", shade(p.color, -0.4));
         var dispPos = (st.twin && p.tokens) ? Math.round((p.tokens[0] + p.tokens[1]) / 2) : p.pos;
         var posEl = el.querySelector(".sl-pos");
@@ -4445,7 +4661,7 @@
         var rem = Math.max(0, (st.maxShifts || 0) - (st.shiftsDone || 0));
         var egRem = st.egSlither ? Math.max(0, 3 - (st.egStage || 0)) : 0;
         var shiftCnt = rem > 0 ? rem : egRem;
-        var wTag = (st.weather === "wind" ? " 🌬️" : (st.weather === "monsoon" ? " 🌧️" : "")) + (st.shrunk ? " 🔥" : "");
+        var wTag = (st.weather === "wind" ? " 🌬️" : (st.weather === "monsoon" ? " 🌧️" : "")) + (st.shrunk ? " 🔥" : "") + (st.survival ? " ❤️" : "") + (st.snakeEggs && st.eggs && st.eggs.length ? (" 🥚" + st.eggs.length) : "");
         dbEl.textContent = (curMax === 50 ? "⚡50 · " : "") + DIFFS[curDiff].name.toUpperCase() + (shiftCnt > 0 ? " · 🐍" + shiftCnt : "") + wTag;
         var sAlert = isShiftAlert();
         dbEl.classList.toggle("sl-stir", sAlert);
@@ -4484,7 +4700,8 @@
       syncAutoBtn(q("#sl-auto-btn", host), local, !!st.afkPilot);
       var canTimer = can && !st.busy && !st.winner && !st.finPanel && !slIsPilot();
       var tKey = st.turn + "|" + (st.rollId || 0) + "|" + (st.turnCount || 0) + "|" + (pl ? pl.pos : 0);
-      slTimer.sync(canTimer ? st.turn : -1, tKey, !local && !!(rm || autoModeNow() !== "off"));
+      var tMsS = rm ? ((st.turnSec != null ? st.turnSec : 18) * 1000) : turnClockMs();
+      slTimer.sync(canTimer && tMsS > 0 ? st.turn : -1, tKey, !local && tMsS > 0 && !!(rm || autoModeNow() !== "off"), tMsS);
       setEndgameTension(!st.winner && !st.paused && st.players.some(function (pp) { if (pp.done) return false; var ap = primaryActivePos(pp); return ap >= curMax - 8 && ap < curMax; }));
       slScheduleAuto();
     }
@@ -4573,6 +4790,8 @@
       if (cfg.venom) slChips.push(["☠️ Venom", "#65a30d"]);
       if (cfg.escalation) slChips.push(["🌋 Escalation", "#ea580c"]);
       if (cfg.shrink) slChips.push(["🔥 Shrink", "#dc2626"]);
+      if (cfg.survival) slChips.push(["❤️ 3 Lives", "#e11d48"]);
+      if (cfg.snakeEggs) slChips.push(["🥚 Eggs", "#10b981"]);
       slChips.push(finCur === "bounce" ? ["↩️ Bounce", "#f59e0b"] : (finCur === "relaxed" ? ["🏁 Relaxed", "#22c55e"] : ["🎯 Exact", "#ef4444"]));
       if (egOn) slChips.push(["🐍 Slither", "#10b981"]);
       if (cfg.fog) slChips.push(["🌫️ Fog", "#6366f1"]);
@@ -4589,7 +4808,7 @@
         h += '<div class="arc-acc-body">';
         var isP_speed = cfg.sprint && egOn && finCur === "bounce" && !cfg.fog;
         var isP_mist = cfg.fog && (m === "online" || cfg.crates) && cfg.mapMode === "daily";
-        var isP_pure = !cfg.sprint && !cfg.fog && !cfg.crates && finCur === "exact" && cfg.mapMode === "classic" && !egOn && (cfg.weather || "clear") === "clear" && !cfg.coins && !cfg.swaps && !cfg.goldLadder && !cfg.venom && !cfg.escalation && !cfg.shrink && !cfg.twin;
+        var isP_pure = !cfg.sprint && !cfg.fog && !cfg.crates && finCur === "exact" && cfg.mapMode === "classic" && !egOn && (cfg.weather || "clear") === "clear" && !cfg.coins && !cfg.swaps && !cfg.goldLadder && !cfg.venom && !cfg.escalation && !cfg.shrink && !cfg.survival && !cfg.snakeEggs && !cfg.twin;
         h += '<div class="lx-lbl">One-tap twist combos</div><div class="sl-tpresets">' +
           '<button type="button" class="sl-tpbtn' + (isP_speed ? " on" : "") + '" data-sl="twist_preset" data-k="speed">⚡ Speed Slither</button>' +
           '<button type="button" class="sl-tpbtn' + (isP_mist ? " on" : "") + '" data-sl="twist_preset" data-k="mist">🌫️ Mystery Mist</button>' +
@@ -4628,6 +4847,8 @@
           '<button type="button" data-sl="p4" data-k="swaps" class="lx-rtog arc-sw' + (cfg.swaps ? " on" : "") + '" style="--ac:#6366f1;--ac2:#4f46e5"><span class="arc-sw-top"><b>⇄ Rival Swap Tiles</b><i class="arc-tog"></i></span><small>Trade spot with leader/rival</small></button>' +
           '<button type="button" data-sl="p4" data-k="escalation" class="lx-rtog arc-sw' + (cfg.escalation ? " on" : "") + '" style="--ac:#ea580c;--ac2:#c2410c"><span class="arc-sw-top"><b>🌋 Escalation</b><i class="arc-tog"></i></span><small>Every 10T: -1 🪜 +1 🐍</small></button>' +
           '<button type="button" data-sl="p4" data-k="shrink" class="lx-rtog arc-sw' + (cfg.shrink ? " on" : "") + '" style="--ac:#dc2626;--ac2:#991b1b"><span class="arc-sw-top"><b>🔥 Sudden Shrink</b><i class="arc-tog"></i></span><small>Clear low snakes @ T' + (cfg.sprint ? '18' : '30') + '</small></button>' +
+          '<button type="button" data-sl="p4" data-k="survival" class="lx-rtog arc-sw' + (cfg.survival ? " on" : "") + '" style="--ac:#e11d48;--ac2:#9f1239"><span class="arc-sw-top"><b>❤️ Survival Hearts</b><i class="arc-tog"></i></span><small>3 Lives · bite = -1 Heart (no slide)</small></button>' +
+          '<button type="button" data-sl="p4" data-k="snakeEggs" class="lx-rtog arc-sw' + (cfg.snakeEggs ? " on" : "") + '" style="--ac:#10b981;--ac2:#047857"><span class="arc-sw-top"><b>🥚 Snake Eggs</b><i class="arc-tog"></i></span><small>3T timer: crush for Card or hatch 🐍</small></button>' +
           (m === "online" ? '<button type="button" data-sl="p4" data-k="onlineCards" class="lx-rtog arc-sw' + (cfg.onlineCards ? " on" : "") + '" style="--ac:#f59e0b;--ac2:#d97706"><span class="arc-sw-top"><b>🎴 Power Cards</b><i class="arc-tog"></i></span><small>Earn &amp; cast cards online</small></button>' : '') +
           '<button type="button" data-sl="p4" data-k="coins" class="lx-rtog arc-sw' + (cfg.coins ? " on" : "") + '" style="--ac:#f59e0b;--ac2:#d97706"><span class="arc-sw-top"><b>🪙 Coin Forge</b><i class="arc-tog"></i></span><small>3 coins mint a Power Card</small></button>' +
           '<button type="button" data-sl="egslither" class="lx-rtog arc-sw' + (egOn ? " on" : "") + '" style="--ac:#10b981;--ac2:#059669"><span class="arc-sw-top"><b>🐍 Endgame Slither</b><i class="arc-tog"></i></span><small>' + (egOn ? egLbl : "Static endgame") + '</small></button>' +
@@ -4645,6 +4866,11 @@
       if (m === "online") {
         h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
         h += '<input class="lx-in arc-in" type="text" maxlength="14" data-sl-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
+        h += '<input class="lx-in arc-in" style="margin-top:7px" type="text" maxlength="22" data-sl-rtitle="1" value="' + esc(cfg.roomTitle || "") + '" placeholder="🏷️ Room title (optional · e.g. Night Cup)">';
+        var curClkS = normTurnSec(C.P.turnSec);
+        h += '<div class="lx-lbl" style="margin-top:8px">⏱️ Turn Clock</div><div class="lx-clk-row">' + [[10, "⚡ 10s"], [18, "18s"], [30, "30s"], [0, "Off"]].map(function (ck) {
+          return '<button type="button" class="lx-clk-b' + (curClkS === ck[0] ? " on" : "") + '" data-sl="turnsec" data-k="' + ck[0] + '">' + ck[1] + '</button>';
+        }).join("") + '</div>';
         h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-sl="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
         h += '<div class="arc-join-row"><input id="sl-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
           '<button type="button" class="arc-join-btn" data-sl="join">' + ico("log-in") + 'Join</button>' +
@@ -4701,17 +4927,19 @@
     function renderLobby() {
       var K0 = dkit(); if (K0) K0.css();
       var d = rm.data, cols = slColors(), uids = Object.keys(d.players).sort(function (a, b) { return a === d.hostId ? -1 : b === d.hostId ? 1 : (d.players[a].joinedAt || 0) - (d.players[b].joinedAt || 0); });
-      var wa = "https://wa.me/?text=" + encodeURIComponent("Join my Soboro Snakes & Ladders room! 🐍\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=snakes");
+      var rTitS = normRoomTitle(d.roomTitle || "");
+      var wa = "https://wa.me/?text=" + encodeURIComponent((rTitS ? ("Join " + rTitS + " (Snakes & Ladders)! 🐍") : "Join my Soboro Snakes & Ladders room! 🐍") + "\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=snakes");
       var lobDf = (d.diff && DIFFS[d.diff]) ? d.diff : cfg.diff;
-      var lobTags = (d.sprint ? "⚡ 50-Sq" : "🏁 100-Sq") + " · " + DIFFS[lobDf].name +
+      var lobTags = (d.sprint ? "⚡ 50-Sq" : "🏁 100-Sq") + " · " + DIFFS[lobDf].name + " · " + turnClockTag(d.turnSec != null ? d.turnSec : 18) +
         (d.mapMode === "custom" ? " · 🎨 Custom" : (d.mapMode === "daily" ? " · 📅 Daily" : "")) +
         (d.weather === "wind" ? " · 🌬️ Wind" : (d.weather === "monsoon" ? " · 🌧️ Monsoon" : "")) +
         (d.powerCards ? " · 🎴 Cards" : "") + (d.crates ? " · 🎁 Crates" : "") + (d.coins ? " · 🪙 Coins" : "") + (d.goldLadder ? " · ✨ Gold" : "") + (d.venom ? " · ☠️ Venom" : "") + (d.swaps ? " · ⇄ Swaps" : "") +
-        (d.escalation ? " · 🌋 Esc" : "") + (d.shrink ? " · 🔥 Shrink" : "") + (d.fog ? " · 🌫️ Fog" : "") +
+        (d.escalation ? " · 🌋 Esc" : "") + (d.shrink ? " · 🔥 Shrink" : "") + (d.survival ? " · ❤️ 3 Lives" : "") + (d.snakeEggs ? " · 🥚 Eggs" : "") + (d.fog ? " · 🌫️ Fog" : "") +
         (d.finishRule && d.finishRule !== "exact" ? (" · " + (d.finishRule === "bounce" ? "↩️ Bounce" : "🏁 Relaxed")) : "") +
         (d.egSlither ? " · 🐍 Slither" : "");
       var h = '<div class="lx lx-gap"><div class="ag-glass lx-card lx-enter" style="text-align:center">';
       h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><span style="font-size:12.5px;font-weight:900;text-align:left">🐍 S&amp;L Room · ' + lobTags + '</span><button type="button" class="lx-ib" data-sl="leave" aria-label="Leave room">' + ico("x") + '</button></div>';
+      if (rTitS) h += '<div class="lx-lob-title">🏷️ ' + esc(rTitS) + '</div>';
       h += '<div class="lx-lbl" style="text-align:center">Room code</div><div class="lx-code">' + String(rm.code).split("").map(function (ch, ci) { return '<span class="lx-dg" style="animation-delay:' + (ci * 0.08) + 's">' + esc(ch) + '</span>'; }).join("") + '</div>';
       h += '<div class="lx-lob-acts"><button type="button" class="bg-sec" data-sl="copy">' + ico("copy") + '<span class="lx-t">Code</span></button>' +
         '<button type="button" class="bg-sec" data-sl="sharelink">' + ico("share-2") + '<span class="lx-t">Invite Link</span></button>' +
@@ -4728,8 +4956,8 @@
           (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[i]) + '" data-pc="' + esc(pPcL) + '"></canvas>' : '') + '</span>' +
           (u ? '<span class="cp-lob-av" data-role-bot="0" data-av-i="' + i + '" data-av-me="' + (u === rm.uid ? 1 : 0) + '" data-av-n="' + esc(nmL) + '" data-av-id="' + esc(pAvL) + '">' + api.seatRoleHTML(false, nmL, i, u === rm.uid, pAvL) + '</span>' : '') +
           '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-          (u ? esc(nmL) + (u === rm.uid ? " (You)" : "") : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span>' +
-          (u && u === rm.uid && !rm.spectator ? '<span class="cp-lob-acts"><button type="button" class="cp-lob-btn' + (cfg.lobPick ? " on" : "") + '" data-sl="lobpick">♟️ ' + esc(pPcL ? pieceLabelOf(pPcL) : "Piece") + '</button><button type="button" class="cp-lob-btn' + (cfg.lobAvPick ? " on" : "") + '" data-sl="lobavpick">🎭 ' + esc(pAvL ? avatarLabelOf(pAvL) : "Avatar") + '</button></span>' : '') + '</div>';
+          (u ? esc(nmL) + (u === rm.uid ? " (You)" : "") + (d.players[u] && d.players[u].badge ? '<span class="lx-lob-badge">' + esc(d.players[u].badge) + '</span>' : '') : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span>' +
+          (u && u === rm.uid && !rm.spectator ? '<span class="cp-lob-acts"><button type="button" class="cp-lob-btn' + (cfg.lobPick ? " on" : "") + '" data-sl="lobpick">♟️ ' + esc(pPcL ? pieceLabelOf(pPcL) : "Piece") + '</button><button type="button" class="cp-lob-btn' + (cfg.lobAvPick ? " on" : "") + '" data-sl="lobavpick">🎭 ' + esc(pAvL ? avatarLabelOf(pAvL) : "Avatar") + '</button><button type="button" class="cp-lob-btn" data-sl="lobbadge" title="Equip Career Badge">🏅</button></span>' : '') + '</div>';
       }
       h += '</div>';
       if (cfg.lobPick && myIdxL >= 0 && !rm.spectator) {
@@ -4761,7 +4989,7 @@
       var sqTxt = (st.twin && pl.tokens) ? primaryActivePos(pl) : pl.pos;
       return '<div id="sl-chip-' + idx + '" class="lx-pc lx-emb sl-card' + (idx === st.turn ? " turn" : "") + (local && pl.pilot ? " is-pilot" : "") + '" style="--c:' + pl.color + ';--cd:' + shade(pl.color, -0.4) + '">' +
         '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '" data-av-id="' + esc(pl.avatar || "") + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot, pl.avatar || "") + '</div><div class="lx-nm">' + esc(pl.name) + '</div></div>' +
-        '<div class="lx-mid"><div class="sl-sq">Sq <b class="sl-pos">' + sqTxt + '</b></div><div class="sl-pbar"><i style="width:' + Math.min(100, Math.round(dispPos / curMax * 100)) + '%"></i></div><div id="sl-mid-p-' + idx + '" class="lx-mid-p"></div></div>' +
+        '<div class="lx-mid"><div class="sl-sq">Sq <b class="sl-pos">' + sqTxt + '</b></div>' + (st.survival ? '<div class="sl-hearts-wrap">' + slHeartsHTML(pl) + '</div>' : '') + badgePillHTML(pl.badge) + '<div class="sl-pbar"><i style="width:' + Math.min(100, Math.round(dispPos / curMax * 100)) + '%"></i></div><div id="sl-mid-p-' + idx + '" class="lx-mid-p"></div></div>' +
         slDie(idx) + '<span class="lx-tbar" aria-hidden="true"><i></i></span></div>';
     }
     function slCell(idx, top) {
@@ -4790,7 +5018,7 @@
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-sl="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-sl="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
         '<div id="sl-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
-        (rm ? '<span id="sl-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<button type="button" id="sl-dbadge" class="sl-dbadge sl-d-' + curDiff + '" data-sl="active_twists" title="Tap to view active match twists">' + DIFFS[curDiff].name.toUpperCase() + (st.maxShifts > 0 ? ' · 🐍' + Math.max(0, st.maxShifts - (st.shiftsDone || 0)) : '') + '</button>' +
+        (rm && st.roomTitle ? '<span class="lx-rtitle-pill" title="' + esc(st.roomTitle) + '">🏷️ ' + esc(st.roomTitle) + '</span>' : '') + (rm ? '<span id="sl-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<button type="button" id="sl-dbadge" class="sl-dbadge sl-d-' + curDiff + '" data-sl="active_twists" title="Tap to view active match twists">' + DIFFS[curDiff].name.toUpperCase() + (st.maxShifts > 0 ? ' · 🐍' + Math.max(0, st.maxShifts - (st.shiftsDone || 0)) : '') + '</button>' +
         '<button type="button" class="lx-ib studio" data-sl="studio" aria-label="Arena Studio" title="Arena Studio">' + ico("sparkles") + '</button>' +
         ((rm && rm.spectator) || st.showcase || (!rm && !st.players.some(function (pp) { return !pp.bot; })) ? "" : autoPillHTML("sl", "sl-auto-btn", slIsLocal())) + '</div>';
       h += '<div class="sl-bar-row lx-enter" style="animation-delay:.03s"><div id="sl-race" class="sl-race" title="Live race to ' + curMax + '"></div></div>';
@@ -4833,6 +5061,13 @@
           playSfx("tap"); kickLoop(); return;
         }
         var kind = "", from = 0, to = 0, kk;
+        var eggHit = st.eggs ? st.eggs.filter(function (eg) { return eg.sq === sq; })[0] : null;
+        if (eggHit) {
+          var egp = cellCenter(sq, size);
+          addRing(egp.x, egp.y, eggHit.ttl <= 1 ? "#ef4444" : "#4ade80", egp.cw * 1.5, 560);
+          popText("🥚 SNAKE EGG · " + eggHit.ttl + "T LEFT (Step to crush!)", size / 2, Math.max(egp.y - egp.cw * 0.7, size * 0.14), eggHit.ttl <= 1 ? "#fca5a5" : "#86efac", egp.cw * 0.44, 1350, false, false, "inspect");
+          playSfx("tap", slPan(egp.x, egp.y)); vibrate("tap"); kickLoop(); return;
+        }
         if (st.crates && st.crates.indexOf(sq) >= 0) {
           var mcp = cellCenter(sq, size);
           addRing(mcp.x, mcp.y, "#c084fc", mcp.cw * 1.4, 560);
@@ -4876,7 +5111,7 @@
           var wwA = a === st.winner ? 1 : 0, wwB = b === st.winner ? 1 : 0;
           if (wwB !== wwA) return wwB - wwA;
         }
-        var lfA = a.left ? 1 : 0, lfB = b.left ? 1 : 0;
+        var lfA = (a.left || a.eliminated) ? 1 : 0, lfB = (b.left || b.eliminated) ? 1 : 0;
         if (lfA !== lfB) return lfA - lfB;
         if (st.twin && a.tokens && b.tokens) return (b.tokens[0] + b.tokens[1]) - (a.tokens[0] + a.tokens[1]);
         return b.pos - a.pos;
@@ -4901,15 +5136,16 @@
       var h = '<div class="bg-box lx lx-res-wrap"><div class="lx-res lx-res-sl lx-enter" style="--wc:' + esc(win0.color) + '">' +
         '<div class="lx-res-rays" aria-hidden="true"></div>' + resConfettiHTML(36, slColors());
       h += '<div class="lx-res-hero"><div class="lx-trophy">🏆</div>' + resChampAvatarHTML(win0, wIdx0 >= 0 ? wIdx0 : 0, wIdx0 === slHumanIdx()) + '</div>';
-      h += '<div class="lx-wt">' + (isCupChamp ? "CUP CHAMPION" : (st.tournKey ? bracketMatchLabel(st.tournKey) : (st.forfeitEnd ? "FORFEIT WIN" : "SUMMIT WINNER"))) + '</div>';
+      h += '<div class="lx-wt">' + (isCupChamp ? "CUP CHAMPION" : (st.tournKey ? bracketMatchLabel(st.tournKey) : (st.forfeitEnd ? "FORFEIT WIN" : (st.survivalWin ? "❤️ LAST SURVIVOR" : "SUMMIT WINNER")))) + '</div>';
       h += '<div class="lx-wn">' + esc(win0.name) + '</div>';
       h += podiumHTML(ranked, function (pl) {
         if (pl.left) return "🚪 Left";
+        if (pl.eliminated) return "💀 Eliminated";
         if (st.twin && pl.tokens) {
           var dnT = (pl.tokens[0] === curMax ? 1 : 0) + (pl.tokens[1] === curMax ? 1 : 0);
           return dnT === 2 ? "2/2 ★" : (dnT + "/2 · Sq " + primaryActivePos(pl));
         }
-        return pl.pos === curMax ? (curMax + " ★") : "Tile " + pl.pos;
+        return (st.survival ? ("❤️" + (pl.hearts != null ? pl.hearts : 3) + " · ") : "") + (pl.pos === curMax ? (curMax + " ★") : "Tile " + pl.pos);
       });
       h += slResultExtras(ranked);
       if (!rm && st.seed) {
@@ -5074,7 +5310,7 @@
     function render() {
       if (!host) return;
       if (view !== "setup") host.classList.remove("ag-no-enter");
-      if (view !== "game" && slRo) { try { slRo.disconnect(); } catch (e) { } slRo = null; }
+      if (view !== "game") { closeQuickChatDrawer(); if (slRo) { try { slRo.disconnect(); } catch (e) { } slRo = null; } }
       setPlaying(view === "game" && !!st, slExitToSetup);
       if (view === "editor") renderEditor();
       else if (view === "lobby" && rm) renderLobby();
@@ -5174,7 +5410,7 @@
           window._slKeysBound = true;
           document.addEventListener("keydown", function (e) {
             if (!st || view !== "game" || !host || !host.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
-            if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal")) return;
+            if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer")) return;
             var tg = (e.target && e.target.tagName) || ""; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "BUTTON") return;
             if (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) { if (e.code === "Escape") { e.preventDefault(); toggleInGameStudio(); } return; }
             if (e.code === "Escape" && (C.root && C.root.classList.contains("as-fs"))) return;
@@ -5213,7 +5449,7 @@
               cfg.fog = true; cfg.crates = true; cfg.mapMode = "daily"; cfg.egSlither[cfg.diff] = true;
             } else if (k === "pure") {
               cfg.sprint = false; cfg.fog = false; cfg.crates = false; cfg.finishRule = "exact"; cfg.mapMode = "classic"; cfg.egSlither[cfg.diff] = false;
-              cfg.weather = "clear"; cfg.coins = false; cfg.swaps = false; cfg.goldLadder = false; cfg.venom = false; cfg.escalation = false; cfg.shrink = false; cfg.twin = false;
+              cfg.weather = "clear"; cfg.coins = false; cfg.swaps = false; cfg.goldLadder = false; cfg.venom = false; cfg.escalation = false; cfg.shrink = false; cfg.survival = false; cfg.snakeEggs = false; cfg.twin = false;
               try { localStorage.setItem("iti_sl_weather", "clear"); } catch (e) { }
               saveSlP4();
             }
@@ -5234,7 +5470,7 @@
           else if (a === "mapmode" && (k === "classic" || k === "daily" || k === "random" || k === "custom")) { cfg.mapMode = k; try { localStorage.setItem("iti_sl_map", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "weather" && (k === "clear" || k === "wind" || k === "monsoon")) { cfg.weather = k; try { localStorage.setItem("iti_sl_weather", k); } catch (e) { } playSfx("click"); renderSetup(); }
           else if (a === "twin") { cfg.twin = k === "1"; saveSlP4(); playSfx("click"); renderSetup(); }
-          else if (a === "p4" && (k === "coins" || k === "swaps" || k === "goldLadder" || k === "venom" || k === "escalation" || k === "shrink" || k === "onlineCards")) { cfg[k] = !cfg[k]; saveSlP4(); playSfx("click"); renderSetup(); }
+          else if (a === "p4" && (k === "coins" || k === "swaps" || k === "goldLadder" || k === "venom" || k === "escalation" || k === "shrink" || k === "survival" || k === "snakeEggs" || k === "onlineCards")) { cfg[k] = !cfg[k]; saveSlP4(); playSfx("click"); renderSetup(); }
           else if (a === "twinpick") { slResolveTwin(+k); }
           else if (a === "swappick") { slResolveSwap(+k); }
           else if (a === "open_editor") { playSfx("click"); openCustomEditor(); }
@@ -5291,6 +5527,8 @@
             if (st.swapsOn) twS.push(["⇄", "<b>Rival Swap Tiles:</b> Trade positions with a rival or leader."]);
             if (st.escalation) twS.push(["🌋", "<b>Escalation:</b> Every 10 turns removes 1 ladder &amp; adds 1 snake."]);
             if (st.shrink) twS.push(["🔥", "<b>Sudden-Death Shrink:</b> Clears low snakes after turn " + (curMax === 50 ? 18 : 30) + "."]);
+            if (st.survival) twS.push(["❤️", "<b>Survival Hearts (3 Lives):</b> Snake bites cost 1 Heart instead of sliding down; losing all 3 eliminates you!"]);
+            if (st.snakeEggs) twS.push(["🥚", "<b>Snake Egg Tiles:</b> Glowing eggs count down 3 turns — step on them to crush for a Power Card, or let them hatch a new snake!"]);
             if (st.egSlither) twS.push(["🐍", "<b>Endgame Slither:</b> Snakes glide smoothly at late milestones."]);
             if (st.fog) twS.push(["🌫️", "<b>Fog of War:</b> Mist lifts dynamically as you climb."]);
             if (st.onlineCards) twS.push(["🎴", "<b>Power Cards (Online):</b> Earn Lucky 6, Shield, ±1 Nudge, Flute &amp; Mud Traps online!"]);
@@ -5432,7 +5670,7 @@
             var invUrlS = INVITE_BASE + rm.code + "&game=snakes";
             playSfx("click");
             if (navigator.share) {
-              navigator.share({ title: "Soboro Snakes & Ladders", text: "Join my Snakes & Ladders match! Code: " + rm.code, url: invUrlS }).catch(function () { copyText(invUrlS); });
+              navigator.share({ title: (rm.data && rm.data.roomTitle) ? rm.data.roomTitle : "Soboro Snakes & Ladders", text: ((rm.data && rm.data.roomTitle) ? ("Join " + rm.data.roomTitle + " (Snakes & Ladders)! Code: ") : "Join my Snakes & Ladders match! Code: ") + rm.code, url: invUrlS }).catch(function () { copyText(invUrlS); });
             } else {
               copyText(invUrlS);
               var labSU = b.querySelector(".lx-t"); if (labSU) { labSU.textContent = "Copied!"; setTimeout(function () { labSU.textContent = "Invite Link"; }, 1500); }
@@ -5472,7 +5710,18 @@
               if (st) updateHUD();
             }
           }
-          else if (a === "emo") { sendEmoji(k); }
+          else if (a === "emo") { sendEmoji(k, false); }
+          else if (a === "qchat_open") { openQuickChatDrawer(function (tx) { sendEmoji(tx, false); }, function () { sendEmoji("🔔 Hurry up!", true); }); }
+          else if (a === "hurry") { sendEmoji("🔔 Hurry up!", true); }
+          else if (a === "turnsec") { setPref("turnSec", +k); playSfx("click"); renderSetup(); }
+          else if (a === "badges") { showBadgeModal("snakes", function () { if (view === "setup") renderSetup(); }); }
+          else if (a === "lobbadge" && rm && !rm.spectator) {
+            showBadgeModal("snakes", function (bid, lbl) {
+              var bu = {}; bu["players." + rm.uid + ".badge"] = lbl || "";
+              rm.F.updateDoc(rm.ref, bu).catch(function () { });
+              if (view === "lobby") renderLobby();
+            });
+          }
           else if (a === "quit") {
             var now = Date.now();
             if (now - quitT < 2500) {
@@ -5498,6 +5747,7 @@
           var idx = e.target.getAttribute && e.target.getAttribute("data-sl-name");
           if (idx != null) cfg.names[+idx] = e.target.value.slice(0, 14);
           if (e.target.getAttribute("data-sl-myname")) cfg.myName = e.target.value.slice(0, 14);
+          if (e.target.getAttribute && e.target.getAttribute("data-sl-rtitle")) { cfg.roomTitle = normRoomTitle(e.target.value); saveRoomTitle(cfg.roomTitle); }
           if (e.target.id === "sl-code-in") { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); cfg.code = e.target.value; }
           if (e.target.id === "sl-seed-in") { e.target.value = normSeed(e.target.value); cfg.matchSeed = e.target.value; }
         });
@@ -5521,7 +5771,9 @@
           if (key === "mute" || key === "speed" || key === "all") syncQuickTools(host);
           if ((key === "cam" || key === "camPow") && st && view === "game") { if (camModeNow() === "off") { cam.hold = null; st._camZoom = false; } kickLoop(); }
           if ((key === "eco" || key === "all") && cv && view === "game") { offKey = ""; geoT = -1; resizeBoard(); }
-          if ((key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "all") && st && view === "game") { updateHUD(); }
+          if (key === "badge" && view === "setup") { renderSetup(); }
+          if (key === "turnSec" && view === "setup" && cfg.mode === "online") { renderSetup(); }
+          if ((key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "turnSec" || key === "all") && st && view === "game") { updateHUD(); }
           if (key === "dpos" && st && view === "game" && !st.busy && !st.winner) { renderGame(); }
           if (view === "game" && (key === "board" || key === "frameArt" || key === "watermark" || key === "density" || key === "perGameTab" || key === "all")) {
             offKey = ""; resizeBoard();

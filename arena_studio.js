@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.11.31)
+/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.12.5)
  *  Arena Studio PRO + the Studio scroll & layout fix.
  *  Load AFTER ./arena_games.js (the core) and BEFORE ./arena_ludo.js and ./arena_snakes.js.
  */
@@ -353,7 +353,7 @@
     style: "classic", board: "kingdom", piece: "doll", palette: "storybook", avatar: "prince",
     dice: "ivory", trail: "star", center: "crown", pieceArt: true, frameArt: true, centerArt: true, diceArt: true, snake: "gold", ladder: "wood", slHeadArt: false, slLadderArt: true,
     speed: 1, mute: false, volume: 90, music: 0, sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hints: true, haptic: true, hpow: "soft", dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
-    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", perGameMode: false, perGame: null, favPresets: [], boardColors: null
+    powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true, uiAnim: true, diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", turnSec: 18, perGameMode: false, perGame: null, favPresets: [], boardColors: null
   };
 
   function has(list, id) { for (var i = 0; i < list.length; i++) if ((list[i][0] || list[i]) === id) return true; return false; }
@@ -386,6 +386,7 @@
       if (base.density === "cozy" || base.density === "compact") s.density = base.density;
       if (base.callouts === "full" || base.callouts === "minimal" || base.callouts === "off") s.callouts = base.callouts;
       if (typeof base.watermark === "string") s.watermark = base.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
+      if ([0, 10, 18, 30].indexOf(+base.turnSec) >= 0) s.turnSec = +base.turnSec;
       if (typeof base.wildSnakes === "boolean") s.wildSnakes = base.wildSnakes;
       if (typeof base.monsterSnakes === "boolean") s.monsterSnakes = base.monsterSnakes;
       if (typeof base.audioDyn === "boolean") s.audioDyn = base.audioDyn;
@@ -449,6 +450,7 @@
       if (saved.density === "cozy" || saved.density === "compact") s.density = saved.density;
       if (saved.callouts === "full" || saved.callouts === "minimal" || saved.callouts === "off") s.callouts = saved.callouts;
       if (typeof saved.watermark === "string") s.watermark = saved.watermark.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 6);
+      if ([0, 10, 18, 30].indexOf(+saved.turnSec) >= 0) s.turnSec = +saved.turnSec;
       if (typeof saved.perGameMode === "boolean") s.perGameMode = saved.perGameMode;
       if (saved.perGame && typeof saved.perGame === "object") s.perGame = saved.perGame;
       if (Array.isArray(saved.favPresets)) s.favPresets = saved.favPresets.filter(function (id) { return PRESETS.some(function (pr) { return pr.id === id; }); }).slice(0, 4);
@@ -499,6 +501,10 @@
     });
     return ok ? out : null;
   }
+  function bcSig(bc) {
+    if (!bc || typeof bc !== "object") return "";
+    return [bc.base || "", bc.frame || "", bc.cellA || "", bc.cellB || "", bc.line || ""].join(",");
+  }
   function isDarkHex(c) {
     var m = /^#([0-9a-f]{6})$/i.exec(bcHex6(c));
     if (!m) return true;
@@ -516,7 +522,7 @@
 
   var S = loadStudio();
   var origSetPref = api.setPref, origSubscribe = api.subscribe;
-  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "dpos", "hints", "sfx", "voice", "voiceTts", "track", "trackL", "trackS", "sfxL", "sfxS", "ladderSfx", "snakeSfx", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "callouts", "watermark", "wildSnakes", "monsterSnakes", "audioDyn", "stereo", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
+  try { var bp = api.getPrefs(); ["speed", "mute", "haptic", "hpow", "dpos", "hints", "sfx", "voice", "voiceTts", "track", "trackL", "trackS", "sfxL", "sfxS", "ladderSfx", "snakeSfx", "cam", "camPow", "biteStyle", "eco", "powerCards", "cinematicFx", "boardShake", "crowdAudio", "showFps", "diceThrow", "density", "callouts", "watermark", "turnSec", "wildSnakes", "monsterSnakes", "audioDyn", "stereo", "autoRotate", "wakeLock", "backGuard"].forEach(function (pk) { if (bp[pk] !== S[pk]) origSetPref(pk, S[pk]); }); if (bp.volume !== S.volume) api.setVolume(S.volume); if (bp.music !== S.music) api.setMusic(S.music); } catch (e) { }
   var subList = [], pvRaf = 0, pvSparks = [], pvT0 = 0, pvLastHop = -1, root = null, mounted = false;
 
   /* ---------- Canvas Renderers (11 Textured Boards, 8 3D Pieces, 3 Center Emblems, 5 Trails) ---------- */
@@ -545,7 +551,7 @@
       var dkTile = isDarkHex(o.cellA || o.base);
       o.dark = dkTile;
       o.text = dkTile ? "#f8fafc" : "#0f172a";
-      o.id += "_bc";
+      o.id += "_bc_" + bcSig(bc);
     }
     return o;
   }
@@ -667,6 +673,9 @@
     c.putImageData(imgD, 0, 0);
     return cv0;
   }
+  function freeCv(cv) {
+    if (cv) { try { cv.width = 1; cv.height = 1; } catch (e) { } }
+  }
   function cropAlpha(cv0) {
     var w = cv0.width, h = cv0.height, d = cv0.getContext("2d").getImageData(0, 0, w, h).data;
     var x0 = w, y0 = h, x1 = 0, y1 = 0, x, y;
@@ -677,6 +686,7 @@
     var cw = x1 - x0 + 1, ch = y1 - y0 + 1, out = document.createElement("canvas");
     out.width = cw; out.height = ch;
     out.getContext("2d").drawImage(cv0, x0, y0, cw, ch, 0, 0, cw, ch);
+    freeCv(cv0);
     return out;
   }
   function hasVisibleArt(cv0) {
@@ -768,15 +778,19 @@
       rules.push(P + ".nudge .lx-pcb{background:linear-gradient(180deg,#9333ea,#6d28d9)!important;border-color:#e9d5ff!important}");
       rules.push(P + ".flute .lx-pcb{background:linear-gradient(180deg,#10b981,#047857)!important;border-color:#a7f3d0!important}");
       rules.push(P + ".trap .lx-pcb{background:linear-gradient(180deg,#d97706,#92400e)!important;border-color:#fde68a!important}");
+      rules.push(P + ".freeze .lx-pcb{background:linear-gradient(180deg,#06b6d4,#0369a1)!important;border-color:#cffafe!important}");
+      rules.push(P + ".sprint .lx-pcb{background:linear-gradient(180deg,#f97316,#c2410c)!important;border-color:#fef08a!important}");
       rules.push(P + ".zero .lx-pcb{background:rgba(15,23,42,.82)!important;border-color:rgba(255,255,255,.32)!important;color:#e2e8f0!important}");
       rules.push(P + ".on .lx-pcb," + S3 + ".on .lx-pcb{background:linear-gradient(180deg,#22c55e,#15803d)!important;border-color:#dcfce7!important;color:#ffffff!important;box-shadow:0 0 8px rgba(74,222,128,.7)!important}");
-      rules.push(P + " b," + S3 + " b{position:absolute;left:11%;right:11%;bottom:9%;height:14.5%;margin:0;width:auto;padding:0!important;display:flex;align-items:center;justify-content:center;background:transparent!important;border-radius:999px;font-size:clamp(6.8px,1.1dvh,8.4px);line-height:1;letter-spacing:.03em;color:#f8fafc!important;text-shadow:0 1px 2px rgba(0,0,0,.95)!important;box-shadow:none!important;z-index:2}");
+      rules.push(P + ":not(.freeze):not(.sprint) b," + S3 + ":not(.freeze):not(.sprint) b{position:absolute;left:11%;right:11%;bottom:9%;height:14.5%;margin:0;width:auto;padding:0!important;display:flex;align-items:center;justify-content:center;background:transparent!important;border-radius:999px;font-size:clamp(6.8px,1.1dvh,8.4px);line-height:1;letter-spacing:.03em;color:#f8fafc!important;text-shadow:0 1px 2px rgba(0,0,0,.95)!important;box-shadow:none!important;z-index:2}");
+      rules.push(P + ".freeze b{background:rgba(8,51,68,.88)!important;color:#cffafe!important;border:1px solid rgba(103,232,249,.45)}");
+      rules.push(P + ".sprint b{background:rgba(67,20,7,.88)!important;color:#fef08a!important;border:1px solid rgba(253,186,116,.48)}");
       rules.push(P + ".gold.has b," + P + ".gold.live b{color:#fef08a!important}");
       rules.push(P + ".shield.has b," + P + ".shield.live b{color:#e0f2fe!important}");
       rules.push(P + ".nudge.has b," + P + ".nudge.live b{color:#f5d0fe!important}");
       rules.push(P + ".flute.has b," + P + ".flute.live b{color:#a7f3d0!important}");
       rules.push(P + ".trap.has b," + P + ".trap.live b{color:#fde68a!important}");
-      rules.push(P + ".zero b{background:transparent!important;color:#cbd5e1!important}");
+      rules.push(P + ":not(.freeze):not(.sprint).zero b{background:transparent!important;color:#cbd5e1!important}");
       rules.push(P + ".on b," + S3 + ".on b{background:linear-gradient(180deg,#22c55e,#15803d)!important;color:#ffffff!important;box-shadow:0 0 6px rgba(74,222,128,.65)!important}");
       rules.push(S3 + " .lx-pcb{min-width:14px;height:12px;padding:0 3px;font-size:6.8px}");
       rules.push(S3 + " b{font-size:6.2px}");
@@ -817,6 +831,7 @@
         ART.powerCards[ids[col]] = cvC;
         try { ART.powerCardUrls[ids[col]] = cvC.toDataURL("image/png"); } catch (e2) { }
       }
+      freeCv(sheet);
       applyPowerCardCss();
     } catch (e) { }
   }
@@ -835,11 +850,13 @@
       var outCv;
       if (c1 && c2) {
         outCv = cutWhiteRect(tmp, 0, 0, tmp.width, tmp.height, W, H);
+        freeCv(cv0);
       } else {
         var sc = Math.max(W / iw, H / ih), dw = iw * sc, dh = ih * sc;
         c0.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
         outCv = cv0;
       }
+      freeCv(tmp);
       ART.powerCards[key] = outCv;
       try { ART.powerCardUrls[key] = outCv.toDataURL("image/png"); } catch (e2) { }
       applyPowerCardCss();
@@ -851,6 +868,7 @@
       var sz = 260;
       var cv0 = prepareCleanSheet(im, sz);
       ART.mudTrap = cutWhiteCell(cv0, 0, 0, sz, sz, 180);
+      freeCv(cv0);
       queueArtNotify(false);
     } catch (e) { }
   }
@@ -874,6 +892,7 @@
       for (var col = 0; col < 3; col++) {
         out.push(cutWhiteCell(sheet, xs[col], 0, xs[col + 1] - xs[col], H, 200));
       }
+      freeCv(sheet);
       ART[targetKey] = out;
       queueArtNotify(false);
     } catch (e) { }
@@ -894,6 +913,7 @@
       for (var i = 0; i < 4; i++) {
         out.push({ key: cols0[i][0], rgb: cols0[i][1], cv: cutWhiteCell(sheet, pos[i][0], pos[i][1], hw, hw, 220) });
       }
+      freeCv(sheet);
       ART.pieces[shapeKey] = out;
       queueArtNotify(true);
     } catch (e) { }
@@ -935,6 +955,7 @@
         onCell(r, col, cutWhiteCell(sheet, xs[col], ys[r], xs[col + 1] - xs[col], ys[r + 1] - ys[r], outSz));
       }
     }
+    freeCv(sheet);
   }
   function processGridSprites(im, rowShapes) {
     try {
@@ -955,6 +976,7 @@
         }
         ART.pieces[rowShapes[r]] = out;
       }
+      freeCv(sheet);
       queueArtNotify(true);
     } catch (e) { }
   }
@@ -1020,6 +1042,7 @@
     try {
       var sz = 420, sheet = prepareCleanSheet(im, sz);
       ART.centers[cid] = cutWhiteCell(sheet, 0, 0, sz, sz, 220);
+      freeCv(sheet);
       queueArtNotify(true);
     } catch (e) { }
   }
@@ -1298,7 +1321,7 @@
 
   function paintBoardBg(ctx, x, y, w, h, radius, boardId) {
     if (!ctx) return;
-    var b = getBoard(boardId), r = radius == null ? Math.min(w, h) * 0.04 : radius, g, i, j, n, st;
+    var b = (boardId && typeof boardId === "object") ? boardId : getBoard(boardId), r = radius == null ? Math.min(w, h) * 0.04 : radius, g, i, j, n, st;
     var fInfo = (!S.frameArt || (b.customColors && (b.customColors.base || b.customColors.frame))) ? null : frameArtInfo(b);
     if (fInfo) {
       ctx.save();
@@ -3139,7 +3162,7 @@
     };
     var bgKey = (tabNow === "snakes" && (id === "kingdom" || id === "jungle" || id === "grass")) ? "bgJungle" : (BG_PACK[id] || "");
     var bgImg = (bgKey && ART[bgKey]) ? ART[bgKey] : null;
-    var fullKey = [id + (b.dark ? "d" : "l"), W, H, dpr, bgImg ? ("art:" + bgKey) : "proc"].join("|"), cv = el.querySelector("canvas");
+    var fullKey = [id + (b.dark ? "d" : "l"), bcSig(b.customColors), W, H, dpr, bgImg ? ("art:" + bgKey) : "proc"].join("|"), cv = el.querySelector("canvas");
     if (fullKey === bdKey && cv) return;
     if (!cv) { cv = document.createElement("canvas"); el.appendChild(cv); }
     var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
@@ -3361,9 +3384,10 @@
   }
 
   function syncOuterPrefs(key) {
+    var origKey = key;
     if (key === "perGameTab") key = "all";
-    var curP = api.getPrefs ? api.getPrefs() : null;
-    function push(k, v) { if (!curP || curP[k] !== v) origSetPref(k, v); }
+    var curP = api.getPrefs ? api.getPrefs() : null, emitted = false;
+    function push(k, v) { if (!curP || curP[k] !== v) { origSetPref(k, v); if (origKey === k) emitted = true; } }
     if (key === "style" || key === "all") push("style", S.style);
     if (key === "speed" || key === "all") push("speed", S.speed);
     if (key === "mute" || key === "all") push("mute", S.mute);
@@ -3394,6 +3418,7 @@
     if (key === "density" || key === "all") push("density", S.density);
     if (key === "callouts" || key === "all") push("callouts", S.callouts);
     if (key === "watermark" || key === "all") push("watermark", S.watermark);
+    if (key === "turnSec" || key === "all") push("turnSec", S.turnSec);
     if (key === "wildSnakes" || key === "all") push("wildSnakes", S.wildSnakes);
     if (key === "monsterSnakes" || key === "all") push("monsterSnakes", S.monsterSnakes);
     if (key === "audioDyn" || key === "all") push("audioDyn", S.audioDyn);
@@ -3404,6 +3429,7 @@
     if (key === "open") push("open", S.open);
     if (key === "haptic" || key === "all") push("haptic", S.haptic);
     if (key === "hpow" || key === "all") push("hpow", S.hpow);
+    return emitted;
   }
 
   var PER_GAME_KEYS = ["style", "board", "piece", "palette", "dice", "diceThrow", "trail", "center", "snake", "ladder", "boardColors", "uiAnim", "cinematicFx", "boardShake", "eco", "cam", "camPow", "density", "callouts", "watermark"];
@@ -3424,9 +3450,10 @@
     return true;
   }
   function commit(key) {
+    if (key === "open" && S.open) pvInView = true;
     if (key !== "open" && key !== "czTab" && key !== "perGameTab") snapPerGame(api.getTab());
     saveStudio();
-    syncOuterPrefs(key);
+    var alreadyEmitted = syncOuterPrefs(key);
     ensureBoardArt(S.board); ensurePieceArt(S.piece);
     if (DICE_PACK2.indexOf(S.dice) >= 0 || (S.open && S.czTab === "fx")) ensureDiceArt();
     ensureAvatarArt(S.avatar);
@@ -3437,7 +3464,7 @@
     if (key === "avatar" || key === "all") refreshAllAvatars();
     if (key === "diceArt" || key === "all") { try { applyDiceArtCss(); } catch (e) { } }
     if ((key === "board" || key === "all" || key === "perGameTab") && api.syncAutoMusic) api.syncAutoMusic();
-    notifyGames(key || "studio");
+    if (!alreadyEmitted) notifyGames(key || "studio");
     if (lookCb && !savedLook && key !== "open" && key !== "mute") { try { lookCb(api.getLook()); } catch (e) { } }
   }
 
@@ -3467,6 +3494,7 @@
     if (!root) return;
     var w = root.querySelector(".ag-wrap"); if (!w) return;
     var showing = w.classList.toggle("ag-peek-cz");
+    if (!showing && pvZoomEl) closePvZoom();
     S.open = showing;
     commit("open");
     api.playSfx("click");
@@ -3642,11 +3670,11 @@
       R + ".as-pv-dots i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.65)}",
       R + ".as-rand{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f1300!important;border:0}",
       R + ".as-rand .ag-i{width:12px;height:12px}",
-      R + ".as-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:3px;border-radius:.85rem;background:var(--ag-bg2);border:1px solid var(--ag-bd);margin-bottom:.65rem}",
+      R + ".as-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:3px;border-radius:.85rem;background:var(--ag-bg2);border:1px solid var(--ag-bd);margin-bottom:.65rem}",
       R + ".as-tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;border-radius:.65rem;border:1px solid transparent;background:transparent;color:var(--ag-t2);font-size:10px;font-weight:800;transition:.18s}",
       R + ".as-tb .ag-i{width:14px;height:14px}",
       R + ".as-tb.on{color:var(--ag-actx);background:var(--ag-on);border-color:var(--ag-onb)}",
-      R + ".ag-wrap .as-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}",
+      R + ".ag-wrap .as-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}",
       R + ".ag-wrap .as-tabs .as-tb{font-size:10px;line-height:1.15;font-weight:800;min-width:0;padding:6px 1px;white-space:nowrap;letter-spacing:-.01em}",
       R + ".ag-wrap .as-tabs .as-tb span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       R + ".ag-wrap .as-tabs .as-tb .ag-i{width:14px;height:14px}",
@@ -4018,7 +4046,7 @@
       togB("boardShake", "📳", "Board shake &amp; wiggle", "Impact shake on bites, slams and wins") +
       togB("eco", "🔋", "Battery saver", "Lighter effects for a cooler phone") +
       togB("showFps", "📊", "Performance &amp; Battery HUD", "Live FPS sparkline, frame ms, real battery gauge (tap HUD to dock)") +
-      togB("powerCards", "🃏", "Power cards", "Lucky 6, Shield, ±1 Nudge, Flute &amp; Trap") + '</div>' +
+      togB("powerCards", "🃏", "Power cards", "Lucky 6, Shield, ±1 Nudge, Freeze, 2× Sprint, Flute &amp; Trap") + '</div>' +
       '<div class="ag-lbl">Board pop-up callouts</div><div class="ag-seg">' + seg("callouts", "full", "💬 Full") + seg("callouts", "minimal", "✨ Minimal") + seg("callouts", "off", "🔇 Off") + '</div>' +
       '<div class="ag-lbl">Card &amp; tray spacing</div><div class="ag-seg">' + seg("density", "cozy", "🛋️ Cozy") + seg("density", "compact", "📱 Compact (More Board)") + '</div>' +
       '<div class="ag-lbl">Action camera zoom</div><div class="ag-seg">' + seg("cam", "off", "Off") + seg("cam", "special", "Special") + seg("cam", "big", "4-6 + ✨") + seg("cam", "all", "All") + '</div><div id="as-cam-note" style="font-size:10.5px;color:var(--ag-t2);font-weight:700;margin-top:4px;text-align:center"></div>' +
@@ -4043,6 +4071,7 @@
       '<div class="ag-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>🎺 Board stingers &amp; voice <span style="opacity:.65;text-transform:none;letter-spacing:0">(swipe →)</span></span><button type="button" class="as-sb-btn" data-as="voicepreview">▶ Test</button></div><div class="ag-seg as-strip">' + (SND.voices || []).map(function (v) { return seg("voice", v[0], v[1]); }).join("") + '</div>' +
       '<div id="as-auto-V" class="as-auto-bar ag-off"><span class="as-auto-tx"></span><button type="button" class="as-sb-btn" data-as="voicepreview">▶ Hear</button></div>' +
       '<div class="ag-lbl">🗣️ Spoken TTS voice <span style="opacity:.65;text-transform:none;letter-spacing:0">(optional · MP3 clips always auto-play)</span></div><div class="ag-seg">' + seg("voiceTts", "false", "Off · Stingers Only") + seg("voiceTts", "true", "On · TTS + Stingers") + '</div>' +
+      '<div class="ag-lbl">⏱️ Turn clock (auto-roll timer)</div><div class="ag-seg">' + seg("turnSec", "10", "⚡ 10s") + seg("turnSec", "18", "18s") + seg("turnSec", "30", "30s") + seg("turnSec", "0", "Off") + '</div>' +
       '<div class="ag-two"><div><div class="ag-lbl">Haptic buzz</div><div class="ag-seg">' + seg("haptic", "true", "On") + seg("haptic", "false", "Off") + '</div></div>' +
       '<div><div class="ag-lbl">Move hints</div><div class="ag-seg">' + seg("hints", "true", "On") + seg("hints", "false", "Off") + '</div></div></div>' +
       '<div class="as-fold" data-fold="ctrladv"><button type="button" class="as-fold-h" data-as="fold" data-k="ctrladv"><span>⚙️ Advanced Audio &amp; Device Tweaks</span><span class="as-fold-pill">Edit ▾</span></button>' +
@@ -4059,7 +4088,7 @@
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:.85rem"><button type="button" class="as-ft-btn gold" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="as-ft-btn" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + '<span class="as-rst-tx">Reset Studio</span></button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.11.31 · SW v337</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.5 · SW v343</div></div>';
 
     h += '</div></div></div>';
     return h;
@@ -4189,31 +4218,44 @@
     if (S.open && !hiddenInGame && api.getTab() !== "quiz") startPreview(); else stopPreview();
   }
 
-  function drawThumbs() {
+  function drawThumbs(forceAll) {
     if (!root) return;
-    var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3), pal = getPalette();
-    if (api.paintPiecePickers) api.paintPiecePickers(root);
-    if (api.paintAvatarPickers) api.paintAvatarPickers(root);
-    root.querySelectorAll(".as-thumb").forEach(function (cv, idx) {
-      var s = 46, c = cv.getContext && cv.getContext("2d"); if (!c) return;
-      if (cv.width !== s * dpr) { cv.width = s * dpr; cv.height = s * dpr; cv.style.width = s + "px"; cv.style.height = s + "px"; }
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
-      drawToken(c, s / 2, s / 2 + 1, 16, pal[idx % 4], cv.getAttribute("data-k"), S.style, 0);
-    });
-    root.querySelectorAll(".as-cthumb").forEach(function (cv) {
-      var s = 38, c = cv.getContext && cv.getContext("2d"); if (!c) return;
-      if (cv.width !== s * dpr) { cv.width = s * dpr; cv.height = s * dpr; cv.style.width = s + "px"; cv.style.height = s + "px"; }
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
-      drawCenter(c, s / 2, s / 2, s * 0.4, 0, cv.getAttribute("data-k"));
-    });
-    root.querySelectorAll(".as-avthumb").forEach(function (cv) {
-      var s = 38, c = cv.getContext && cv.getContext("2d"); if (!c) return;
-      if (cv.width !== s * dpr) { cv.width = s * dpr; cv.height = s * dpr; cv.style.width = s + "px"; cv.style.height = s + "px"; }
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
-      var k = cv.getAttribute("data-k"), sp = ART.avatars && ART.avatars[k];
-      if (sp) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(sp, 1, 1, s - 2, s - 2); }
-      else { c.fillStyle = "rgba(255,255,255,.75)"; c.font = "900 15px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k.charAt(0).toUpperCase(), s / 2, s / 2); }
-    });
+    var w0 = root.querySelector(".ag-wrap");
+    var inGame = !!(w0 && w0.classList.contains("ag-playing"));
+    var studioVis = !!(S.open && (!inGame || (w0 && w0.classList.contains("ag-peek-cz"))) && api.getTab() !== "quiz");
+    var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2), pal = getPalette();
+    if (!inGame) {
+      if (api.paintPiecePickers) api.paintPiecePickers(root);
+      if (api.paintAvatarPickers) api.paintAvatarPickers(root);
+    }
+    if (!forceAll && !studioVis) return;
+    if (forceAll || S.czTab === "pieces") {
+      root.querySelectorAll(".as-thumb").forEach(function (cv, idx) {
+        var s = 46, c = cv.getContext && cv.getContext("2d"); if (!c) return;
+        var tw = Math.round(s * dpr);
+        if (cv.width !== tw) { cv.width = tw; cv.height = tw; cv.style.width = s + "px"; cv.style.height = s + "px"; }
+        c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
+        drawToken(c, s / 2, s / 2 + 1, 16, pal[idx % 4], cv.getAttribute("data-k"), S.style, 0);
+      });
+      root.querySelectorAll(".as-avthumb").forEach(function (cv) {
+        var s = 38, c = cv.getContext && cv.getContext("2d"); if (!c) return;
+        var tw = Math.round(s * dpr);
+        if (cv.width !== tw) { cv.width = tw; cv.height = tw; cv.style.width = s + "px"; cv.style.height = s + "px"; }
+        c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
+        var k = cv.getAttribute("data-k"), sp = ART.avatars && ART.avatars[k];
+        if (sp) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(sp, 1, 1, s - 2, s - 2); }
+        else { c.fillStyle = "rgba(255,255,255,.75)"; c.font = "900 15px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(k.charAt(0).toUpperCase(), s / 2, s / 2); }
+      });
+    }
+    if (forceAll || S.czTab === "fx") {
+      root.querySelectorAll(".as-cthumb").forEach(function (cv) {
+        var s = 38, c = cv.getContext && cv.getContext("2d"); if (!c) return;
+        var tw = Math.round(s * dpr);
+        if (cv.width !== tw) { cv.width = tw; cv.height = tw; cv.style.width = s + "px"; cv.style.height = s + "px"; }
+        c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, s, s);
+        drawCenter(c, s / 2, s / 2, s * 0.4, 0, cv.getAttribute("data-k"));
+      });
+    }
   }
 
   /* ---------- Upgraded Interactive Live Preview + Day/Night Lighting + Full-Board Zoom Modal ---------- */
@@ -4237,18 +4279,14 @@
         if (bc.cellB) o.cellB = bc.cellB;
         if (bc.line) o.line = bc.line;
         var dkTile = isDarkHex(o.cellA || o.base);
-        o.dark = dkTile; o.text = dkTile ? "#f8fafc" : "#0f172a"; o.id += "_bc";
+        o.dark = dkTile; o.text = dkTile ? "#f8fafc" : "#0f172a"; o.id += "_bc_" + bcSig(bc);
       }
       return o;
     }
     return getBoard();
   }
   function paintPvBoardBg(c, x, y, w, h, rad) {
-    if (S.board === "auto" && pvLight) {
-      paintBoardBg(c, x, y, w, h, rad, pvLight === "day" ? "auto_light" : "auto_dark");
-    } else {
-      paintBoardBg(c, x, y, w, h, rad);
-    }
+    paintBoardBg(c, x, y, w, h, rad, getPvBoard());
   }
   function paintPvLighting(c, w, h, rad) {
     if (!pvLight) return;
@@ -4977,7 +5015,9 @@
     if (pvZoomRaf) { window.cancelAnimationFrame(pvZoomRaf); pvZoomRaf = 0; }
     if (pvZoomEl && pvZoomEl.parentNode) pvZoomEl.parentNode.removeChild(pvZoomEl);
     pvZoomEl = null;
-    if (S.open && api.getTab() !== "quiz") startPreview();
+    var wC = root && root.querySelector(".ag-wrap");
+    var hidInGame = !!(wC && wC.classList.contains("ag-playing") && !wC.classList.contains("ag-peek-cz"));
+    if (S.open && !hidInGame && api.getTab() !== "quiz") startPreview();
   }
   function openPvZoom() {
     closePvZoom();
@@ -5017,18 +5057,39 @@
   }
 
   /* ---------- Live Animated Studio Preview Loop ---------- */
-  function stopPreview() { if (pvRaf) { window.cancelAnimationFrame(pvRaf); pvRaf = 0; } }
-  function startPreview() { if (!pvRaf && root) { pvT0 = performance.now(); pvRaf = window.requestAnimationFrame(drawPreview); } }
+  var pvInView = true, pvIdleT = 0, pvIo = null;
+  function stopPreview() {
+    if (pvRaf) { window.cancelAnimationFrame(pvRaf); pvRaf = 0; }
+    if (pvIdleT) { clearTimeout(pvIdleT); pvIdleT = 0; }
+  }
+  function startPreview() {
+    if (pvRaf || !root || pvZoomEl) return;
+    if (!pvInView) {
+      var cvCheck = root.querySelector("#as-live-cv");
+      var rcCheck = cvCheck && cvCheck.getBoundingClientRect();
+      if (rcCheck && rcCheck.width > 20 && rcCheck.height > 20 && rcCheck.bottom > 0 && rcCheck.top < (window.innerHeight || 800)) {
+        pvInView = true;
+      } else {
+        return;
+      }
+    }
+    if (pvIdleT) { clearTimeout(pvIdleT); pvIdleT = 0; }
+    pvT0 = performance.now();
+    pvRaf = window.requestAnimationFrame(drawPreview);
+  }
   function drawPreview(now) {
     pvRaf = 0;
-    if (!root || !S.open || pvZoomEl || document.hidden || api.getTab() === "quiz") return;
+    if (!root || !S.open || pvZoomEl || !pvInView || document.hidden || api.getTab() === "quiz") return;
     var vq0 = document.getElementById("view-quiz");
     if (vq0 && vq0.classList.contains("hidden")) return;
     var w0 = root.querySelector(".ag-wrap");
     if (w0 && w0.classList.contains("ag-playing") && !w0.classList.contains("ag-peek-cz")) return;
     var cv = root.querySelector("#as-live-cv"); if (!cv) return;
     var pvr = cv.getBoundingClientRect();
-    if (pvr.bottom < 0 || pvr.top > (window.innerHeight || 800)) { pvRaf = window.requestAnimationFrame(drawPreview); return; }
+    if (pvr.bottom < 0 || pvr.top > (window.innerHeight || 800)) {
+      if (!pvIo) pvIdleT = setTimeout(function () { pvIdleT = 0; startPreview(); }, 280);
+      return;
+    }
     var w = Math.floor(cv.clientWidth), h = Math.floor(cv.clientHeight);
     if (w < 40 || h < 40) { pvRaf = window.requestAnimationFrame(drawPreview); return; }
     var dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
@@ -5156,7 +5217,9 @@
     if (fsApiEl()) { try { var ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { var pr = ex.call(document); if (pr && pr.catch) pr.catch(function () { }); } } catch (e) { } }
     bdKey = ""; paintBackdrop();
     fsSyncBtns(); fsPoke();
-    try { root.scrollIntoView({ block: "start" }); } catch (e) { }
+    if (!document.documentElement.classList.contains("ag-game-on")) {
+      try { root.scrollIntoView({ block: "start" }); } catch (e) { }
+    }
   }
   function toggleFs() { if (fsOn()) exitFs(); else enterFs(); }
   function onFsChange() {
@@ -5167,13 +5230,13 @@
   ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
     document.addEventListener(ev, function () { if (fsApiEl()) fsUsedApi = true; onFsChange(); });
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !document.getElementById("ag-rules-modal") && !document.getElementById("ag-hist-modal") && !document.getElementById("ag-lb-modal") && fsOn() && !fsApiEl()) exitFs(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !document.getElementById("ag-rules-modal") && !document.getElementById("ag-hist-modal") && !document.getElementById("ag-lb-modal") && !document.getElementById("ag-badge-modal") && !document.getElementById("ag-qchat-drawer") && fsOn() && !fsApiEl()) exitFs(); });
   function fsWatchPlaying() {
     var w = root && root.querySelector(".ag-wrap");
     if (!w || w._asFs) return;
     w._asFs = true;
     try {
-      new MutationObserver(function () { if (fsOn() && !w.classList.contains("ag-playing")) exitFs(); })
+      new MutationObserver(function () { if (!w.classList.contains("ag-playing")) { if (fsOn()) exitFs(); if (pvZoomEl) closePvZoom(); } })
         .observe(w, { attributes: true, attributeFilter: ["class"] });
     } catch (e) { }
   }
@@ -5196,11 +5259,33 @@
     cz.innerHTML = studioHTML();
     icons();
     var pvCvEl = cz.querySelector("#as-live-cv");
-    if (pvCvEl) pvCvEl.addEventListener("click", function () { triggerPvRoll(); });
+    if (pvCvEl) {
+      pvCvEl.addEventListener("click", function () { triggerPvRoll(); });
+      try {
+        if (window.IntersectionObserver) {
+          pvIo = new IntersectionObserver(function (entries) {
+            var ent = entries && entries[0];
+            if (!ent) return;
+            var vis = !!ent.isIntersecting;
+            /* Ignore collapsed drawer (0x0) reports when Studio is closed so cold-open never stalls */
+            if (!vis && !S.open) return;
+            pvInView = vis;
+            if (vis && S.open && !pvZoomEl && api.getTab() !== "quiz") {
+              var wI = root && root.querySelector(".ag-wrap");
+              if (!(wI && wI.classList.contains("ag-playing") && !wI.classList.contains("ag-peek-cz"))) startPreview();
+            } else if (!vis) {
+              stopPreview();
+            }
+          }, { threshold: 0.02 });
+          pvIo.observe(pvCvEl);
+        }
+      } catch (e) { pvIo = null; }
+    }
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && pvZoomEl) { closePvZoom(); ev.preventDefault(); ev.stopImmediatePropagation(); }
     }, true);
 
+    var bcDragRaf = 0;
     root.addEventListener("input", function (e) {
       var t = e.target;
       if (!t) return;
@@ -5208,7 +5293,17 @@
       if (bck) {
         if (!S.boardColors) S.boardColors = {};
         S.boardColors[bck] = String(t.value || "").toLowerCase();
-        commit("board");
+        if (!bcDragRaf) {
+          bcDragRaf = window.requestAnimationFrame(function () {
+            bcDragRaf = 0;
+            applyRootAttrs();
+            var bcs0 = root && root.querySelector("#as-bc-stat");
+            if (bcs0) bcs0.textContent = "Custom colors active (auto-contrast on)";
+            var tag0 = root && root.querySelector("#as-pv-tag");
+            if (tag0) { var b0 = getBoard(); tag0.textContent = (S.board === "auto" ? "Auto" : b0.name) + " (Custom) · " + nameOf(PIECES, S.piece) + " · " + nameOf(DICE_SKINS, S.dice); }
+            notifyGames("board");
+          });
+        }
         return;
       }
       if (t.id === "as-pr-q") {
@@ -5235,7 +5330,11 @@
       api.setMusic(S.music);
       var n = root.querySelector("#ag-mus-n"); if (n) n.textContent = S.music ? S.music + "%" : "Off";
     });
-    root.addEventListener("change", function (e) { if (e.target && e.target.id === "ag-mus") { saveStudio(); if (S.music > 0) api.previewTrack(); } });
+    root.addEventListener("change", function (e) {
+      var t = e.target; if (!t) return;
+      if (t.getAttribute && t.getAttribute("data-as-bc")) { commit("board"); return; }
+      if (t.id === "ag-mus") { saveStudio(); if (S.music > 0) api.previewTrack(); }
+    });
     root.addEventListener("input", function (e) {
       var t = e.target;
       if (!t || t.id !== "ag-vol") return;
@@ -5318,7 +5417,7 @@
         S.czTab = k; saveStudio();
         if (k === "fx") ensureDiceArt();
         if (k === "pieces") { ensureAllPiecePacks(); ensureAllAvatarPacks(); }
-        syncStudio(); api.playSfx("tab");
+        syncStudio(); drawThumbs(); api.playSfx("tab");
       } else if (a === "favpreset") {
         e.stopPropagation();
         if (!Array.isArray(S.favPresets)) S.favPresets = [];
@@ -5370,10 +5469,15 @@
         S.snake = pick(SNAKE_SKINS)[0]; S.ladder = pick(LADDER_STYLES)[0]; S.boardColors = null;
         commit("all"); api.playSfx("home"); buzz(18);
       } else if (a === "set") {
-        var p = b.getAttribute("data-p"), v = k === "true" ? true : k === "false" ? false : (p === "speed" ? +k : k);
+        var p = b.getAttribute("data-p"), v = k === "true" ? true : k === "false" ? false : ((p === "speed" || p === "turnSec") ? +k : k);
         S[p] = v; if (p === "board") S.boardColors = null;
-        if (p === "perGameMode" && v) { snapPerGame(api.getTab()); }
-        commit(p); api.playSfx("click"); buzz(10);
+        var commitKey = p;
+        if (p === "perGameMode" && v) {
+          var curTabP = api.getTab();
+          if (S.perGame && S.perGame[curTabP]) { loadPerGame(curTabP); commitKey = "perGameTab"; }
+          else { snapPerGame(curTabP); }
+        }
+        commit(commitKey); api.playSfx("click"); buzz(10);
         if (p === "trackL" || p === "trackS") api.previewTrack(true);
         else if (p === "ladderSfx" || p === "snakeSfx") setTimeout(function () { api.previewSfx(p); }, 140);
         else if (p === "sfxL" || p === "sfxS") setTimeout(function () { api.playSfx("home"); }, 140);
@@ -5407,7 +5511,15 @@
         }
         clearTimeout(b._armT); b._arm = 0; b.classList.remove("confirm");
         if (rTx) rTx.textContent = "Reset Studio";
+        savedLook = null;
         var o = S.open, ct = S.czTab; for (var dk in DEFAULTS) S[dk] = Array.isArray(DEFAULTS[dk]) ? DEFAULTS[dk].slice() : (DEFAULTS[dk] && typeof DEFAULTS[dk] === "object" ? Object.assign({}, DEFAULTS[dk]) : DEFAULTS[dk]); S.open = o; S.czTab = ct;
+        var pqR = root.querySelector("#as-pr-q"); if (pqR) pqR.value = "";
+        var qClrR = root.querySelector("#as-pr-qclr"); if (qClrR) qClrR.classList.add("ag-off");
+        var emR = root.querySelector("#as-pr-empty"); if (emR) emR.classList.add("ag-off");
+        ["pcat", "bcat", "pccat", "avcat"].forEach(function (fk) {
+          root.querySelectorAll("[data-as='" + fk + "']").forEach(function (el) { el.classList.toggle("on", el.getAttribute("data-k") === "all"); });
+        });
+        root.querySelectorAll(".as-presets .as-pr,.as-boards button,.as-pieces button,.as-avb").forEach(function (el) { el.classList.remove("ag-off"); });
         commit("all"); api.playSfx("home"); buzz(18);
       }
     });
@@ -5423,6 +5535,7 @@
       } else if (key === "mute" && prefs && typeof prefs.mute === "boolean" && S.mute !== prefs.mute) {
         S.mute = prefs.mute; saveStudio(); syncStudio();
       } else if (key === "tab") {
+        if (pvZoomEl) closePvZoom();
         if (loadPerGame(api.getTab())) {
           commit("perGameTab");
         } else {
@@ -5432,6 +5545,8 @@
       } else if (key === "theme") {
         ensureBoardArt(S.board);
         applyRootAttrs(); syncStudio(); drawThumbs();
+      } else if (key === "turnSec" && prefs && [0, 10, 18, 30].indexOf(+prefs.turnSec) >= 0 && S.turnSec !== +prefs.turnSec) {
+        S.turnSec = +prefs.turnSec; saveStudio(); syncStudio();
       } else if (key === "music") {
         syncStudio();
       }
@@ -5450,10 +5565,10 @@
       }).observe(root, { childList: true, subtree: true });
     } catch (e) { }
 
-    syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
+    loadPerGame(api.getTab()); syncOuterPrefs("all"); bootArtAssets(); applyRootAttrs(); syncStudio(); drawThumbs(); injectMidGameBtn(); fsWatchPlaying();
   }
 
-  window.ArenaStudio = { version: "5.11.31", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
+  window.ArenaStudio = { version: "5.12.5", fullscreen: toggleFs, exitFs: exitFs, toggle: toggleInGameStudio, getBoard: getBoard, getPalette: getPalette, applyAttrs: applyRootAttrs };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountStudio); else mountStudio();
 })();
 
@@ -5473,11 +5588,12 @@
     "  html #quiz-arena-root .ag-cz-pad .as-tabs{position:sticky;top:0;z-index:5;margin:0 0 8px;background:#1c1a3d;box-shadow:0 8px 10px -8px rgba(0,0,0,.55)}",
     "  html.bright-mode #quiz-arena-root .ag-cz-pad .as-tabs{background:#e2e8f0}",
     "}",
-    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz,html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{background:linear-gradient(180deg,#19103c,#0c0f2e)!important;color:#f5f3ff!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}",
+    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz,html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{--ag-tx:#f8fafc;--ag-t2:#cbd5e1;--ag-bg:rgba(15,23,42,.72);--ag-bg2:rgba(30,41,59,.78);--ag-bd:rgba(148,163,184,.34);--ag-ac:#fbbf24;--ag-actx:#fde68a;--ag-on:rgba(251,191,36,.18);--ag-onb:rgba(251,191,36,.68);background:linear-gradient(180deg,#19103c,#0c0f2e)!important;color:#f5f3ff!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}",
     "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h,html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h{position:sticky;top:0;z-index:8;background:linear-gradient(90deg,#3d1157,#10223f)!important;border-bottom:1.5px solid rgba(34,231,255,.35)}",
-    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .ag-cz-pad .as-tabs{top:var(--as-hdr-h,60px);z-index:7}",
+    "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .ag-cz-pad .as-tabs,html.bright-mode.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .ag-cz-pad .as-tabs{top:var(--as-hdr-h,60px);z-index:7;background:#1c1a3d!important}",
     "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .ag-cz-in{overflow:visible;visibility:visible!important}",
-    "@media (orientation:landscape) and (max-height:520px){html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{left:auto;right:8px;width:min(430px,62vw);max-height:88vh;max-height:88dvh}}"
+    "@media (orientation:landscape) and (max-height:520px){html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{left:auto;right:8px;width:min(430px,62vw);max-height:88vh;max-height:88dvh}}",
+    "@media (display-mode:standalone){html.ag-game-on #quiz-arena-root{height:100dvh!important;max-height:100dvh!important;min-height:100svh!important}}"
   ].join("\n");
   var st = document.createElement("style"); st.id = "as-fix-style"; st.textContent = css; document.head.appendChild(st);
 

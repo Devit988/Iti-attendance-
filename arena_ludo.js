@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.11.31 · 3D Atmos Spatial)
+/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.12.5 · Bugfix Hardening Pass)
  *  Ludo Arena (registers itself as the "ludo" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -21,6 +21,10 @@
   var loadSeatPieces = C.loadSeatPieces, lookEnd = C.lookEnd, ls = C.ls, lsSet = C.lsSet;
   var makeBracket = C.makeBracket, makeNudger = C.makeNudger, makeTurnTimer = C.makeTurnTimer, microShakeEl = C.microShakeEl;
   var mixUniqueAvatars = C.mixUniqueAvatars, mixUniquePieces = C.mixUniquePieces, nextBracketMatch = C.nextBracketMatch, onlineReactHTML = C.onlineReactHTML;
+  var openQuickChatDrawer = C.openQuickChatDrawer, closeQuickChatDrawer = C.closeQuickChatDrawer, triggerHurryFx = C.triggerHurryFx;
+  var normTurnSec = C.normTurnSec, turnClockMs = C.turnClockMs, turnClockTag = C.turnClockTag;
+  var normRoomTitle = C.normRoomTitle, savedRoomTitle = C.savedRoomTitle, saveRoomTitle = C.saveRoomTitle;
+  var getEquippedBadge = C.getEquippedBadge, badgeLabelOf = C.badgeLabelOf, badgePillHTML = C.badgePillHTML, showBadgeModal = C.showBadgeModal;
   var paintAvatarPickers = C.paintAvatarPickers, paintPiecePickers = C.paintPiecePickers, paintPodiumTokens = C.paintPodiumTokens, pauseOverlayHTML = C.pauseOverlayHTML;
   var panFromX = C.panFromX || function () { return 0; }, panFromXY = C.panFromXY || function (x, y, w) { return panFromX(x, w); };
   var pieceLabelOf = C.pieceLabelOf, piecePickerInnerHTML = C.piecePickerInnerHTML, playHopSfx = C.playHopSfx, playSfx = C.playSfx, playCrowd = C.playCrowd, playVoice = C.playVoice || function () { return false; }, drawWatermark = C.drawWatermark, diceThrowDur = C.diceThrowDur, makeSeedCode = C.makeSeedCode, normSeed = C.normSeed, makeMatchRng = C.makeMatchRng;
@@ -94,20 +98,33 @@
       var o = loadJsonLS(LD_RULES_KEY) || {};
       return {
         rush: !!o.rush && !o.bounty, capUnlock: !!o.capUnlock, blockade: !!o.blockade, suddenDeath: !!o.suddenDeath, crates: !!o.crates, onlineCards: !!o.onlineCards,
-        bounty: !!o.bounty, revenge: !!o.revenge, lastStand: !!o.lastStand, noMercy: !!o.noMercy, starWarp: !!o.starWarp, shieldSwap: !!o.shieldSwap, fogYard: !!o.fogYard
+        bounty: !!o.bounty, revenge: !!o.revenge, lastStand: !!o.lastStand, noMercy: !!o.noMercy, starWarp: !!o.starWarp, shieldSwap: !!o.shieldSwap, fogYard: !!o.fogYard,
+        homeBounce: !!o.homeBounce, faceToFace: !!o.faceToFace
       };
     }
     function saveLdRules() {
       saveJsonLS(LD_RULES_KEY, {
         rush: !!cfg.rush, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, crates: !!cfg.crates, onlineCards: !!cfg.onlineCards,
-        bounty: !!cfg.bounty, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!cfg.shieldSwap, fogYard: !!cfg.fogYard
+        bounty: !!cfg.bounty, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!cfg.shieldSwap, fogYard: !!cfg.fogYard,
+        homeBounce: !!cfg.homeBounce, faceToFace: !!cfg.faceToFace
       });
+    }
+    function loadBotStyle() {
+      var v = ls("iti_ld_bstyle_v1") || "balanced";
+      return ["balanced", "hunter", "sprinter", "fortress", "mixed"].indexOf(v) >= 0 ? v : "balanced";
+    }
+    var BOT_PERSONAS = { hunter: ["⚔️", "Hunter"], sprinter: ["🏃", "Sprinter"], fortress: ["🧱", "Fortress"] };
+    var PERSONA_CYCLE = ["hunter", "sprinter", "fortress"];
+    function personaForBot(botOrdinal) {
+      var bs = cfg.botStyle || "balanced";
+      if (bs === "mixed") return PERSONA_CYCLE[botOrdinal % PERSONA_CYCLE.length];
+      return BOT_PERSONAS[bs] ? bs : "";
     }
     var initR = loadLdRules();
     var RUSH_ROUNDS = 15, SUDDEN_TURN = 35, BOUNTY_GOAL = 5;
     var LD_BR_KEY = "iti_ld_bracket_v1", ldBr = loadJsonLS(LD_BR_KEY);
     var LD_PC_KEY = "iti_ld_pieces_v1", LD_AV_KEY = "iti_ld_avatars_v1", LD_TR_KEY = "iti_ld_trails_v1";
-    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, onlineCards: initR.onlineCards, bounty: initR.bounty, revenge: initR.revenge, lastStand: initR.lastStand, noMercy: initR.noMercy, starWarp: initR.starWarp, shieldSwap: initR.shieldSwap, fogYard: initR.fogYard, showcase: false, advOpen: ls("iti_ld_adv_open") === "1", count: 2, seatOff: 0, myName: savedName(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", matchSeed: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), trails: loadSeatPieces(LD_TR_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
+    var cfg = { mode: "ai", turbo: true, teams: false, rush: initR.rush, capUnlock: initR.capUnlock, blockade: initR.blockade, suddenDeath: initR.suddenDeath, crates: initR.crates, onlineCards: initR.onlineCards, bounty: initR.bounty, revenge: initR.revenge, lastStand: initR.lastStand, noMercy: initR.noMercy, starWarp: initR.starWarp, shieldSwap: initR.shieldSwap, fogYard: initR.fogYard, homeBounce: initR.homeBounce, faceToFace: initR.faceToFace, botStyle: loadBotStyle(), showcase: false, advOpen: ls("iti_ld_adv_open") === "1", count: 2, seatOff: 0, myName: savedName(), roomTitle: savedRoomTitle(), myPiece: ls("iti_ag_mypiece_v1") || "", myAvatar: ls("iti_ag_myavatar_v1") || "", names: ["You", "Bot 1", "Bot 2", "Bot 3"], bots: [false, true, true, true], localBots: [false, false, false, false], code: "", matchSeed: "", custom: {}, pieces: loadSeatPieces(LD_PC_KEY), avatars: loadSeatPieces(LD_AV_KEY), trails: loadSeatPieces(LD_TR_KEY), pick: null, avCat: "all", moreShades: false, lobPick: false, lobAvPick: false };
     var st = null, rm = null, busy = false;
     var cv = null, ctx = null, off = null, offCtx = null, offKey = "", size = 0, fullSz = 0, dpr = 1, padX = 0, padY = 0;
     var dprCap = 2.5, prevNow = 0, slowN = 0, lastDprT = 0, pendingDprDrop = false, lastPartT = 0, ldRo = null; /* adaptive HD: steps down cleanly when idle */
@@ -1164,7 +1181,7 @@
       if (C.P.hints && st.awaitMove && st.validTokens.length && st.players[st.turn]) {
         var vp = st.players[st.turn];
         for (j = 0; j < st.validTokens.length; j++) {
-          var vt = st.validTokens[j], cur = vp.tokens[vt], ds = ldDestStep(vp, cur, st.dice, vt);
+          var vt = st.validTokens[j], cur = vp.tokens[vt], ds = ldDestStep(vp, cur, st.dice, vt, !st._sprintMove);
           if (ds < 0 || (ds > 56 && ds !== 57)) continue;
           var dp = tokenCoords(vp.seat, vt, ds, size);
           c.save(); c.translate(dp.x, dp.y);
@@ -1601,7 +1618,7 @@
       var chip = q("#ld-chip-" + pIdx, host); if (!chip) return;
       var old = chip.querySelector(".bg-bubble"); if (old) old.remove();
       var sp = document.createElement("span");
-      var isTxt = String(emo || "").length > 2 && /[A-Za-z]/.test(emo);
+      var isTxt = String(emo || "").length > 2 && /[A-Za-z\u0900-\u09FF!?…]/.test(emo);
       sp.className = "bg-bubble" + (isTxt ? " txt" : ""); sp.textContent = emo;
       chip.appendChild(sp); setTimeout(function () { if (sp.parentNode) sp.remove(); }, isTxt ? 1850 : 1350);
     }
@@ -1732,12 +1749,13 @@
       }
       return false;
     }
-    function ldMovePath(pl, cur, dice, tIdx) {
+    function ldMovePath(pl, cur, dice, tIdx, allowYard) {
+      if (cur === 56) return null;
       if (cur < 0) {
-        if (!canExitYard(pl, tIdx, dice)) return null;
+        if (allowYard === false || !canExitYard(pl, tIdx, dice)) return null;
         return [0];
       }
-      if (dice === 6) {
+      if (dice === 6 && allowYard !== false) {
         var warpDest = nextSafeStarStep(pl, cur);
         if (warpDest >= 0) return [warpDest];
       }
@@ -1745,8 +1763,16 @@
       if (canEnterHome(pl)) {
         if (cur === 57) {
           for (k = 1; k <= dice; k++) path.push(k - 1);
+        } else if (cur + dice > 56) {
+          if (!(st && st.homeBounce)) return null;
+          var posB = cur, dirB = 1;
+          for (k = 0; k < dice; k++) {
+            if (posB === 56) dirB = -1;
+            else if (posB === 51 && dirB === -1) dirB = 1;
+            posB += dirB;
+            path.push(posB);
+          }
         } else {
-          if (cur + dice > 56) return null;
           for (s = cur + 1; s <= cur + dice; s++) path.push(s);
         }
       } else {
@@ -1759,8 +1785,8 @@
       }
       return path;
     }
-    function ldDestStep(pl, cur, dice, tIdx) {
-      var path = ldMovePath(pl, cur, dice, tIdx);
+    function ldDestStep(pl, cur, dice, tIdx, allowYard) {
+      var path = ldMovePath(pl, cur, dice, tIdx, allowYard);
       return path && path.length ? path[path.length - 1] : -99;
     }
     function ldSpawnCrates(existing, players, want) {
@@ -1784,13 +1810,13 @@
       pl.pts = (pl.pts || 0) + delta;
       if (x != null && delta >= 5) ldPop("+" + delta + " PTS" + (tag ? " " + tag : ""), x, y - size * 0.085, "#fde047", 950);
     }
-    function legalMoves(pl, dice) {
+    function legalMoves(pl, dice, allowYard) {
       var valid = [];
       for (var t = 0; t < pl.tokens.length; t++) {
         var s = pl.tokens[t];
-        var path = ldMovePath(pl, s, dice, t);
+        var path = ldMovePath(pl, s, dice, t, allowYard);
         if (!path) continue;
-        var isWarpL = s >= 0 && dice === 6 && path.length === 1 && nextSafeStarStep(pl, s) === path[0];
+        var isWarpL = s >= 0 && dice === 6 && allowYard !== false && path.length === 1 && nextSafeStarStep(pl, s) === path[0];
         if (st && st.blockade && !isWarpL) {
           var blocked = false;
           for (var j = 0; j < path.length; j++) {
@@ -1934,8 +1960,9 @@
         "ld.msg": msg
       };
       if (st.onlineCards) {
-        up["ld.cards"] = st.players.map(function (p) { var cc = p.cards || {}; return { gold: cc.gold | 0, shield: cc.shield | 0, nudge: cc.nudge | 0 }; });
+        up["ld.cards"] = st.players.map(function (p) { var cc = p.cards || {}; return { gold: cc.gold | 0, shield: cc.shield | 0, nudge: cc.nudge | 0, freeze: cc.freeze | 0, sprint: cc.sprint | 0 }; });
         up["ld.shields"] = st.players.map(function (p) { return p.shield | 0; });
+        up["ld.frozen"] = st.players.map(function (p) { return p.frozen | 0; });
       }
       if (st.cratesOn) up["ld.crates"] = (st.crates || []).slice();
       if (winnerIdx >= 0) { up.status = "finished"; up["ld.winner"] = winnerIdx; }
@@ -1948,13 +1975,14 @@
       var pnTurn = st.pendingNudge ? st.pendingNudge.turn : -1;
       var savedSixes = st.awaitMove ? Math.max(0, (st.sixes || 0) - (st.dice === 6 ? 1 : 0)) : (st.sixes || 0);
       saveJsonLS(LD_SAVE_KEY, {
-        mode: cfg.mode, tournKey: st.tournKey || "", seed: st.seed || "", turbo: !!cfg.turbo, teams: !!st.teams, rush: !!st.rush, bounty: !!st.bounty, capUnlock: !!st.capUnlock, blockade: !!st.blockade, suddenDeath: !!st.suddenDeath, suddenActive: !!st.suddenActive, revenge: !!st.revenge, lastStand: !!st.lastStand, noMercy: !!st.noMercy, starWarp: !!st.starWarp, shieldSwap: !!st.shieldSwap, fogYard: !!st.fogYard, teamSwaps: st.teamSwaps ? st.teamSwaps.slice() : [1, 1], cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), diff: cfg.diff || "normal", count: st.players.length,
+        mode: cfg.mode, tournKey: st.tournKey || "", seed: st.seed || "", turbo: !!cfg.turbo, teams: !!st.teams, rush: !!st.rush, bounty: !!st.bounty, capUnlock: !!st.capUnlock, blockade: !!st.blockade, suddenDeath: !!st.suddenDeath, suddenActive: !!st.suddenActive, revenge: !!st.revenge, lastStand: !!st.lastStand, noMercy: !!st.noMercy, starWarp: !!st.starWarp, shieldSwap: !!st.shieldSwap, fogYard: !!st.fogYard, homeBounce: !!st.homeBounce, faceToFace: !!st.faceToFace, teamSwaps: st.teamSwaps ? st.teamSwaps.slice() : [1, 1], cratesOn: !!st.cratesOn, crates: (st.crates || []).slice(), diff: cfg.diff || "normal", count: st.players.length,
         players: st.players.map(function (p, idx) {
-          var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnTurn ? 1 : 0) } : { gold: 0, shield: 0, nudge: idx === pnTurn ? 1 : 0 };
-          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", tokens: p.tokens.slice(), revenge: (p.revenge || []).slice(), bot: !!p.bot, shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: c0 };
+          var refSp = (st.awaitMove && st._sprintMove && idx === st.turn) ? 1 : 0;
+          var c0 = p.cards ? { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: (p.cards.nudge | 0) + (idx === pnTurn ? 1 : 0), freeze: p.cards.freeze | 0, sprint: (p.cards.sprint | 0) + refSp } : { gold: 0, shield: 0, nudge: idx === pnTurn ? 1 : 0, freeze: 0, sprint: refSp };
+          return { bid: p.bid != null ? p.bid : null, seat: p.seat, team: p.team, name: p.name, badge: p.badge || "", persona: p.persona || "", color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", tokens: p.tokens.slice(), revenge: (p.revenge || []).slice(), bot: !!p.bot, shield: p.shield | 0, frozen: p.frozen | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: Math.min(6, p.lastDice || 1), cards: c0 };
         }),
-        turn: st.turn, dice: st.dice, sixes: savedSixes, turns: st.turns || 0,
-        force: st.force || 0, nudgeArmed: pnTurn >= 0 ? false : !!st.nudgeArmed, undos: st.undos == null ? 3 : st.undos,
+        turn: st.turn, dice: Math.min(6, st.dice || 6), sixes: savedSixes, turns: st.turns || 0,
+        force: st.force || 0, nudgeArmed: pnTurn >= 0 ? false : !!st.nudgeArmed, sprintArmed: !!st.sprintArmed, undos: st.undos == null ? 3 : st.undos,
         stats: st.stats || [], t0: st.t0 || Date.now(),
         order: (st.order || []).map(function (p) { return st.players.indexOf(p); }).filter(function (i) { return i >= 0; }),
         msg: st.msg || "", savedAt: Date.now()
@@ -1975,16 +2003,16 @@
       var sv = loadJsonLS(LD_SAVE_KEY);
       if (!sv || !sv.players || !sv.players.length) return;
       gen++; clearTimeout(diceT); clearTimeout(botT); ldTimer.stop(); clearTimeout(ldPilotT); rm = null; lookEnd();
-      cfg.mode = sv.mode || "ai"; cfg.turbo = !!sv.turbo; cfg.teams = !!sv.teams; cfg.rush = !!sv.rush; cfg.bounty = !!sv.bounty; cfg.capUnlock = !!sv.capUnlock; cfg.blockade = !!sv.blockade; cfg.suddenDeath = !!sv.suddenDeath; cfg.revenge = !!sv.revenge; cfg.lastStand = !!sv.lastStand; cfg.noMercy = !!sv.noMercy; cfg.starWarp = !!sv.starWarp; cfg.shieldSwap = !!sv.shieldSwap; cfg.fogYard = !!sv.fogYard; cfg.crates = !!sv.cratesOn; cfg.diff = sv.diff || "normal"; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
+      cfg.mode = sv.mode || "ai"; cfg.turbo = !!sv.turbo; cfg.teams = !!sv.teams; cfg.rush = !!sv.rush; cfg.bounty = !!sv.bounty; cfg.capUnlock = !!sv.capUnlock; cfg.blockade = !!sv.blockade; cfg.suddenDeath = !!sv.suddenDeath; cfg.revenge = !!sv.revenge; cfg.lastStand = !!sv.lastStand; cfg.noMercy = !!sv.noMercy; cfg.starWarp = !!sv.starWarp; cfg.shieldSwap = !!sv.shieldSwap; cfg.fogYard = !!sv.fogYard; cfg.homeBounce = !!sv.homeBounce; cfg.faceToFace = !!sv.faceToFace; cfg.crates = !!sv.cratesOn; cfg.diff = sv.diff || "normal"; cfg.count = sv.players.length; sv.players.forEach(function (sp0, si0) { if (si0 < 4) { cfg.names[si0] = sp0.name || cfg.names[si0]; if (cfg.mode === "local") cfg.localBots[si0] = !!sp0.bot; } });
       var pls = sv.players.map(function (p) {
         var c = p.cards || {};
-        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", tokens: (p.tokens || [-1, -1]).slice(), revenge: (p.revenge || []).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0 } };
+        return { bid: p.bid != null ? p.bid : undefined, seat: p.seat, team: p.team != null ? p.team : (p.seat % 2), name: p.name, badge: p.badge || "", persona: p.persona || "", color: p.color, piece: p.piece || "", avatar: p.avatar || "", trail: p.trail || "", tokens: (p.tokens || [-1, -1]).slice(), revenge: (p.revenge || []).slice(), bot: !!p.bot, anims: [], shield: p.shield | 0, frozen: p.frozen | 0, done: !!p.done, pilot: !!p.pilot, pts: p.pts || 0, unlocked: !!p.unlocked, lastDice: p.lastDice || 1, cards: { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0, freeze: c.freeze | 0, sprint: c.sprint | 0 } };
       });
       var ord = (sv.order || []).map(function (i) { return pls[i]; }).filter(Boolean);
       st = {
-        players: pls, tournKey: sv.tournKey || "", seed: sv.seed || "", rng: sv.seed ? makeMatchRng(sv.seed) : null, teams: !!sv.teams, rush: !!sv.rush, bounty: !!sv.bounty, capUnlock: !!sv.capUnlock, blockade: !!sv.blockade, suddenDeath: !!sv.suddenDeath, suddenActive: !!sv.suddenActive, revenge: !!sv.revenge, lastStand: !!sv.lastStand, noMercy: !!sv.noMercy, starWarp: !!sv.starWarp, shieldSwap: !!sv.shieldSwap, fogYard: !!sv.fogYard, teamSwaps: Array.isArray(sv.teamSwaps) ? sv.teamSwaps.slice() : [1, 1], cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], stats: sv.stats || [], t0: sv.t0 || Date.now(), introT0: 0,
+        players: pls, tournKey: sv.tournKey || "", seed: sv.seed || "", rng: sv.seed ? makeMatchRng(sv.seed) : null, teams: !!sv.teams, rush: !!sv.rush, bounty: !!sv.bounty, capUnlock: !!sv.capUnlock, blockade: !!sv.blockade, suddenDeath: !!sv.suddenDeath, suddenActive: !!sv.suddenActive, revenge: !!sv.revenge, lastStand: !!sv.lastStand, noMercy: !!sv.noMercy, starWarp: !!sv.starWarp, shieldSwap: !!sv.shieldSwap, fogYard: !!sv.fogYard, homeBounce: !!sv.homeBounce, faceToFace: !!sv.faceToFace, teamSwaps: Array.isArray(sv.teamSwaps) ? sv.teamSwaps.slice() : [1, 1], cratesOn: !!sv.cratesOn, crates: Array.isArray(sv.crates) ? sv.crates.slice() : [], stats: sv.stats || [], t0: sv.t0 || Date.now(), introT0: 0,
         feedTxt: "▶ Match resumed!", turn: Math.min(sv.turn || 0, pls.length - 1), dice: sv.dice || 6, sixes: sv.sixes || 0, turns: sv.turns || 0,
-        force: sv.force || 0, nudgeArmed: !!sv.nudgeArmed, undos: sv.undos == null ? 3 : sv.undos,
+        force: sv.force || 0, nudgeArmed: !!sv.nudgeArmed, sprintArmed: !!sv.sprintArmed, undos: sv.undos == null ? 3 : sv.undos,
         moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, order: ord,
         msg: sv.msg || turnTxt(pls[sv.turn || 0].name)
       };
@@ -2037,13 +2065,31 @@
         applyOnlineLdFinish(pfL);
         return;
       }
-      var msg = (bonus && !st.players[st.turn].done) ? (st.players[st.turn].name + " gets a bonus roll!") : turnTxt(st.players[nextTurn].name);
+      var skippedNames = [];
+      if (!bonus) {
+        var fGuard = 0;
+        while (fGuard++ < st.players.length && st.players[nextTurn] && st.players[nextTurn].frozen > 0 && !st.players[nextTurn].done) {
+          var fPl = st.players[nextTurn];
+          fPl.frozen--;
+          skippedNames.push(fPl.name);
+          if (size) {
+            spawnRing(size / 2, size / 2, "#22d3ee", size * 0.3);
+            spawnSparks(size / 2, size / 2, "#cffafe", 16);
+            ldPop("❄️ " + fPl.name.toUpperCase() + " FROZEN!", size / 2, size * 0.34, "#67e8f9", 1300, { banner: true });
+          }
+          playSfx("freeze", ldSeatPan(fPl.seat)); vibrate("freeze");
+          feed("❄️ " + fPl.name + " was frozen and skipped a turn!");
+          nextTurn = finNext(st, nextTurn);
+        }
+      }
+      var msg = (bonus && !st.players[st.turn].done) ? (st.players[st.turn].name + " gets a bonus roll!") : (skippedNames.length ? ("❄️ " + skippedNames.join(", ") + " skipped · " + turnTxt(st.players[nextTurn].name)) : turnTxt(st.players[nextTurn].name));
       st.turn = nextTurn; if (!bonus && st.players[nextTurn].shield > 0) st.players[nextTurn].shield--;
       setMsg(msg);
       var isMyTurn = rm ? (!rm.spectator && st.players[nextTurn].uid === rm.uid) : !st.players[nextTurn].bot;
       if (!bonus && isMyTurn) { playSfx("turn"); vibrate("turn"); }
       if (!bonus && ldIsLocal() && prevTurn !== nextTurn && !st.players[nextTurn].bot && !st.players[nextTurn].pilot) {
-        showHandoffBanner(q(".lx-bw", host), st.players[nextTurn].name, st.players[nextTurn].color);
+        var topFlip = !!(st.faceToFace && host && q("#ld-chip-" + nextTurn, host) && q("#ld-chip-" + nextTurn, host).closest(".lx-tcell"));
+        showHandoffBanner(q(".lx-bw", host), st.players[nextTurn].name, st.players[nextTurn].color, topFlip);
       } else if (!bonus && isMyTurn && !ldIsLocal()) {
         toast("🎲 YOUR TURN", st.players[nextTurn].color, true);
       }
@@ -2129,27 +2175,30 @@
       animFrame(tick);
     }
 
-    function executeTokenMove(pIdx, tIdx, dice, isActor) {
+    function executeTokenMove(pIdx, tIdx, dice, isActor, natSixArg) {
       var pl = st.players[pIdx], cur = pl.tokens[tIdx];
+      var isNatSix = natSixArg != null ? !!natSixArg : (dice === 6 && !st._sprintMove);
       if (!rm && !pl.bot && cfg.mode === "ai") {
         var spC = st._turnSpentCard;
         var snapCards = st.players.map(function (p, ci) {
           if (!p.cards) return null;
-          var copy = { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: p.cards.nudge | 0 };
+          var copy = { gold: p.cards.gold | 0, shield: p.cards.shield | 0, nudge: p.cards.nudge | 0, freeze: p.cards.freeze | 0, sprint: p.cards.sprint | 0 };
           if (spC && ci === pIdx) {
             if (spC.gold) copy.gold++;
             if (spC.nudge) copy.nudge++;
+            if (spC.sprint) copy.sprint++;
           }
           return copy;
         });
-        st.snap = { tk: st.players.map(function (p) { return p.tokens.slice(); }), rev: st.players.map(function (p) { return (p.revenge || []).slice(); }), tsw: st.teamSwaps ? st.teamSwaps.slice() : [1, 1], stats: JSON.stringify(st.stats || []), pi: pIdx, cards: JSON.stringify(snapCards), sh: st.players.map(function (p) { return p.shield || 0; }), pts: st.players.map(function (p) { return p.pts || 0; }), unl: st.players.map(function (p) { return !!p.unlocked; }), dn: st.players.map(function (p) { return !!p.done; }), ord: (st.order || []).map(function (p) { return st.players.indexOf(p); }), sx: Math.max(0, (st.sixes || 0) - (dice === 6 ? 1 : 0)), turns: st.turns || 0, sdAct: !!st.suddenActive, cr: (st.crates || []).slice() };
+        st.snap = { tk: st.players.map(function (p) { return p.tokens.slice(); }), rev: st.players.map(function (p) { return (p.revenge || []).slice(); }), tsw: st.teamSwaps ? st.teamSwaps.slice() : [1, 1], stats: JSON.stringify(st.stats || []), pi: pIdx, cards: JSON.stringify(snapCards), sh: st.players.map(function (p) { return p.shield || 0; }), frz: st.players.map(function (p) { return p.frozen || 0; }), pts: st.players.map(function (p) { return p.pts || 0; }), unl: st.players.map(function (p) { return !!p.unlocked; }), dn: st.players.map(function (p) { return !!p.done; }), ord: (st.order || []).map(function (p) { return st.players.indexOf(p); }), sx: Math.max(0, (st.sixes || 0) - (isNatSix ? 1 : 0)), turns: st.turns || 0, sdAct: !!st.suddenActive, cr: (st.crates || []).slice() };
       }
-      st._turnSpentCard = null;
-      stat(pIdx).moves++; if (dice === 6) stat(pIdx).six++;
+      st._turnSpentCard = null; st._sprintMove = false;
+      stat(pIdx).moves++; if (isNatSix) stat(pIdx).six++;
       st.awaitMove = false; st.validTokens = []; st.busy = true; armBusyWatch(); updateHUD();
 
-      var path = ldMovePath(pl, cur, dice, tIdx) || [cur < 0 ? 0 : Math.min(56, cur + dice)];
-      var entering = cur < 0, isStarWarp = !entering && dice === 6 && path.length === 1 && nextSafeStarStep(pl, cur) === path[0];
+      var path = ldMovePath(pl, cur, dice, tIdx, isNatSix || dice === 5) || [cur < 0 ? 0 : Math.min(56, cur + dice)];
+      var entering = cur < 0, isStarWarp = !entering && isNatSix && path.length === 1 && nextSafeStarStep(pl, cur) === path[0];
+      var bouncedHome = !!(st.homeBounce && canEnterHome(pl) && !entering && cur !== 57 && cur + dice > 56 && path[path.length - 1] < 56);
       var usedRevenge = entering && dice === 5 && !!(st.revenge && pl.revenge && pl.revenge[tIdx]);
       var usedLastStand = entering && dice === 5 && !usedRevenge && isLastStand(pl);
       var wrappedLock = !entering && !st.bounty && !canEnterHome(pl) && ((cur === 57 ? 51 : cur) + dice > 50);
@@ -2175,7 +2224,7 @@
       st._camZoom = cm0 === "all" || (cm0 === "big" && (isBigRoll || isSpecialMove)) || (cm0 === "special" && isSpecialMove);
       st._camScale = isSpecialMove ? 1.42 : (dice === 6 ? 1.38 : 1.32);
       animateHop(pl, tIdx, path, function () {
-        var dest = pl.tokens[tIdx], bonus = dice === 6, lp = tokenCoords(pl.seat, tIdx, dest, size), caps = [];
+        var dest = pl.tokens[tIdx], bonus = isNatSix, lp = tokenCoords(pl.seat, tIdx, dest, size), caps = [];
         spawnRing(lp.x, lp.y, pl.color, size * 0.07);
         if (entering) {
           if (pl.revenge) pl.revenge[tIdx] = false;
@@ -2192,6 +2241,7 @@
           feed("✨ " + pl.name + " warped straight to the next Safe Star!"); playSfx("warp", ldPan(lp.x, lp.y, 1.1)); if (!pl.bot) vibrate("card");
         }
         else { addPts(pl, dice); }
+        if (bouncedHome) { spawnRing(lp.x, lp.y, "#38bdf8", size * 0.13); ldPop("↩️ BOUNCE!", lp.x, lp.y - size * 0.06, "#7dd3fc", 1100); playSfx("refund", ldPan(lp.x, lp.y, 0.4)); feed("↩️ " + pl.name + " over-rolled and rebounded in the Home Lane!"); }
         if (wrappedLock) { ldPop("🔒 CAPTURE TO UNLOCK!", lp.x, lp.y - size * 0.06, "#fca5a5", 1150); feed("🔒 " + pl.name + " needs a capture to enter Home!"); }
         if (dest === 56) {
           addPts(pl, 50, lp.x, lp.y, "🏠");
@@ -2207,9 +2257,9 @@
             st.crates.splice(st.crates.indexOf(tSq), 1);
             playSfx("card", ldPan(lp.x, lp.y, 0.85)); vibrate("card");
             spawnRing(lp.x, lp.y, "#c084fc", size * 0.14); spawnSparks(lp.x, lp.y, "#fde047", 20);
-            var cTotL = pl.cards ? ((pl.cards.gold | 0) + (pl.cards.shield | 0) + (pl.cards.nudge | 0)) : 0;
+            var cTotL = pl.cards ? ((pl.cards.gold | 0) + (pl.cards.shield | 0) + (pl.cards.nudge | 0) + (pl.cards.freeze | 0) + (pl.cards.sprint | 0)) : 0;
             var ldOuts = [];
-            if (ldCardsOn() && cTotL < 5) ldOuts.push("card");
+            if (ldCardsOn() && cTotL < 6) ldOuts.push("card");
             ldOuts.push("shield", "bonus");
             if (st.rush) ldOuts.push("rush");
             var seedCL = ((st.moveId || 0) + tSq * 31 + pIdx * 7) >>> 0;
@@ -2356,7 +2406,7 @@
       var w = q(".lx-fin", host); if (w) w.remove();
       var nb = q(".lx-nudge-bar", host); if (nb) nb.remove();
       gen++; ldCastFxs = []; ldCam.hold = null; st._camZoom = false;
-      var pl = st.order[st.order.length - 1]; st.finPanel = false; st.winner = null; st.busy = false; st.awaitMove = false; st.validTokens = []; st.sixes = 0; st.force = 0; st.nudgeArmed = false; st.pendingNudge = null; st.snap = null;
+      var pl = st.order[st.order.length - 1]; st.finPanel = false; st.winner = null; st.busy = false; st.awaitMove = false; st.validTokens = []; st.sixes = 0; st.force = 0; st.nudgeArmed = false; st.sprintArmed = false; st._sprintMove = false; st.pendingNudge = null; st.pendingFreeze = null; st.snap = null;
       st.turn = finNext(st, st.players.indexOf(pl)); setMsg(turnTxt(st.players[st.turn].name));
       ldSaveGame(); updateHUD(); drawFrame(); kickLoop(); if (!rm) maybeBot();
     }
@@ -2415,9 +2465,21 @@ function threat(pl, sq) {
   });
   return n;
 }
-function scoreMove(pl, t, dice) {
-  var cur = pl.tokens[t], dest = ldDestStep(pl, cur, dice, t), sc = 0, why = "", safe = false;
-  if (dest === 56) { sc += 100; why = "finish a piece"; }
+function adaptiveTier() {
+  var L = lifeLoad(), st0 = L.streak | 0, wr = L.games >= 4 ? (L.wins / L.games) : 0;
+  if (st0 >= 4 || (L.games >= 6 && wr >= 0.72 && st0 >= 2)) return "insane";
+  if (st0 >= 2 || (L.games >= 4 && wr >= 0.55)) return "hard";
+  if (st0 >= 1 || L.games >= 3) return "normal";
+  return "easy";
+}
+function effBotDiff() {
+  return cfg.diff === "adaptive" ? adaptiveTier() : (cfg.diff || "normal");
+}
+function scoreMove(pl, t, dice, allowYard) {
+  var cur = pl.tokens[t], dest = ldDestStep(pl, cur, dice, t, allowYard), sc = 0, why = "", safe = false;
+  var prs = pl && pl.bot ? (pl.persona || "") : "";
+  var didBounce = !!(st && st.homeBounce && canEnterHome(pl) && cur >= 0 && cur !== 57 && cur + dice > 56 && dest < 56);
+  if (dest === 56) { sc += (prs === "sprinter" ? 145 : 100); why = "finish a piece"; }
   else if (isTrackStep(dest)) {
     var sq = trackIdx(pl.seat, dest); safe = isSafeSq(sq);
     if (!safe) st.players.forEach(function (o) {
@@ -2426,37 +2488,43 @@ function scoreMove(pl, t, dice) {
         var hitSame = isTrackStep(s) && trackIdx(o.seat, s) === sq;
         var hitSnipe = !!(st.noMercy && !st.bounty && trackIdx(o.seat, 50) === sq && s === 51);
         if ((hitSame && !(o.shield > 0)) || hitSnipe) {
-          sc += (st.bounty ? 150 : (st.capUnlock && !pl.unlocked ? 120 : 80)) + (hitSnipe ? 35 : 0) + (s === 57 ? 51 : s) * 0.5;
+          sc += (st.bounty ? 150 : (st.capUnlock && !pl.unlocked ? 120 : 80)) + (prs === "hunter" ? 55 : 0) + (hitSnipe ? (prs === "hunter" ? 55 : 35) : 0) + (s === 57 ? 51 : s) * 0.5;
           why = hitSnipe ? "snipe at Home gate" : "capture an opponent";
-        } else if (st.bounty && isTrackStep(s)) {
+        } else if ((st.bounty || prs === "hunter") && isTrackStep(s)) {
           var dCh = (trackIdx(o.seat, s) - sq + 52) % 52;
-          if (dCh >= 1 && dCh <= 6 && !isSafeSq(trackIdx(o.seat, s))) sc += 26;
+          if (dCh >= 1 && dCh <= 6 && !isSafeSq(trackIdx(o.seat, s))) sc += (prs === "hunter" ? 34 : 26);
         }
       });
     });
-    if (cur >= 0 && dice === 6 && nextSafeStarStep(pl, cur) === dest) {
+    if (cur >= 0 && dice === 6 && allowYard !== false && nextSafeStarStep(pl, cur) === dest) {
       sc += 42; why = why || "warp to the next Safe Star";
     }
     if (st.blockade && START_IDX.indexOf(sq) < 0 && !isSafeSq(sq)) {
       var hasAlly = pl.tokens.some(function (s, idx2) { return idx2 !== t && isTrackStep(s) && trackIdx(pl.seat, s) === sq; }) ||
         (st.teams && st.players.some(function (tm) { return tm !== pl && tm.team === pl.team && tm.tokens.some(function (s) { return isTrackStep(s) && trackIdx(tm.seat, s) === sq; }); }));
-      if (hasAlly) { sc += 24; why = why || "form a blockade"; }
+      if (hasAlly) { sc += (prs === "fortress" ? 52 : 24); why = why || "form a blockade"; }
     }
     if (st.crates && st.crates.indexOf(sq) >= 0) { sc += 22; why = why || "grab a mystery crate"; }
-    if (safe) { sc += 28; why = why || "land on a safe square"; } else sc -= 18 * threat(pl, sq);
-  } else sc += 35;
-  if (cur < 0) { sc += 30; why = why || "bring a piece out"; }
-  else if (isTrackStep(cur) && !isSafeSq(trackIdx(pl.seat, cur)) && threat(pl, trackIdx(pl.seat, cur)) > 0) { sc += 22; why = why || "escape danger"; }
-  return { sc: sc + stepProg(dest) * 0.25, why: why };
+    if (safe) { sc += (prs === "fortress" ? 48 : 28); why = why || "land on a safe square"; }
+    else sc -= (prs === "fortress" ? 30 : (prs === "hunter" ? 11 : 18)) * threat(pl, sq);
+  } else {
+    sc += didBounce ? -12 : (prs === "sprinter" ? 55 : 35);
+    if (didBounce) why = why || "rebound in Home Lane";
+  }
+  if (cur < 0) { sc += (prs === "sprinter" ? 22 : 30); why = why || "bring a piece out"; }
+  else if (isTrackStep(cur) && !isSafeSq(trackIdx(pl.seat, cur)) && threat(pl, trackIdx(pl.seat, cur)) > 0) { sc += (prs === "fortress" ? 34 : 22); why = why || "escape danger"; }
+  var progW = prs === "sprinter" ? 0.95 : 0.25;
+  return { sc: sc + stepProg(dest) * progW, why: why };
 }
-function bestMove(pl, valid, dice) {
+function bestMove(pl, valid, dice, allowYard) {
   var b = null;
-  valid.forEach(function (t) { var m = scoreMove(pl, t, dice); if (!b || m.sc > b.sc) { b = m; b.t = t; } });
+  valid.forEach(function (t) { var m = scoreMove(pl, t, dice, allowYard); if (!b || m.sc > b.sc) { b = m; b.t = t; } });
   return b;
 }
-function pickBestBotToken(pl, valid, dice) {
-  if (Math.random() < ({ easy: 0.45, normal: 0.08, hard: 0.02, insane: 0 })[cfg.diff || "normal"]) return valid[Math.floor(Math.random() * valid.length)];   /* bots stay beatable */
-  return bestMove(pl, valid, dice).t;
+function pickBestBotToken(pl, valid, dice, allowYard) {
+  var dEff = effBotDiff();
+  if (Math.random() < ({ easy: 0.45, normal: 0.08, hard: 0.02, insane: 0 })[dEff]) return valid[Math.floor(Math.random() * valid.length)];   /* bots stay beatable */
+  return bestMove(pl, valid, dice, allowYard).t;
 }
 var LIFE_KEY = "iti_ld_life_v1";
 function lifeLoad() { var o = {}; try { o = JSON.parse(localStorage.getItem(LIFE_KEY) || "{}") || {}; } catch (e) { } return { games: o.games | 0, wins: o.wins | 0, cap: o.cap | 0, home: o.home | 0, six: o.six | 0, streak: o.streak | 0, best: o.best | 0, xp: o.xp | 0 }; }
@@ -2559,13 +2627,13 @@ function doUndo() {
     });
   });
   var cd = JSON.parse(st.snap.cards || "[]");
-  st.players.forEach(function (p, i) { p.tokens = st.snap.tk[i].slice(); p.revenge = st.snap.rev && st.snap.rev[i] ? st.snap.rev[i].slice() : []; p.anims = []; p.cards = cd[i] || undefined; p.shield = st.snap.sh ? st.snap.sh[i] : 0; if (st.snap.pts) p.pts = st.snap.pts[i] || 0; if (st.snap.unl) p.unlocked = !!st.snap.unl[i]; if (st.snap.dn) p.done = !!st.snap.dn[i]; });
+  st.players.forEach(function (p, i) { p.tokens = st.snap.tk[i].slice(); p.revenge = st.snap.rev && st.snap.rev[i] ? st.snap.rev[i].slice() : []; p.anims = []; p.cards = cd[i] || undefined; p.shield = st.snap.sh ? st.snap.sh[i] : 0; p.frozen = st.snap.frz ? st.snap.frz[i] : 0; if (st.snap.pts) p.pts = st.snap.pts[i] || 0; if (st.snap.unl) p.unlocked = !!st.snap.unl[i]; if (st.snap.dn) p.done = !!st.snap.dn[i]; });
   if (st.snap.tsw) st.teamSwaps = st.snap.tsw.slice();
   if (st.snap.ord) st.order = st.snap.ord.map(function (i) { return st.players[i]; }).filter(Boolean);
   if (st.snap.turns != null) st.turns = st.snap.turns;
   if (st.snap.sdAct != null) st.suddenActive = !!st.snap.sdAct;
   if (st.snap.cr) st.crates = st.snap.cr.slice();
-  st.force = 0; st.nudgeArmed = false; st.pendingNudge = null; var nb0 = host && q(".lx-nudge-bar", host); if (nb0) nb0.remove();
+  st.force = 0; st.nudgeArmed = false; st.sprintArmed = false; st.pendingNudge = null; st.pendingFreeze = null; var nb0 = host && q(".lx-nudge-bar", host); if (nb0) nb0.remove();
   st.stats = JSON.parse(st.snap.stats); st.turn = st.snap.pi; st.sixes = st.snap.sx || 0; st.busy = false; st.awaitMove = false; st.validTokens = []; st.undos = left - 1; st.snap = null; ldSaveGame();
   spawnRing(size / 2, size / 2, "#38bdf8", size * 0.56); spawnRing(size / 2, size / 2, "#a855f7", size * 0.36);
   spawnSparks(size / 2, size / 2, "#7dd3fc", 24);
@@ -2594,16 +2662,18 @@ function doUndo() {
 
 /* ---- v3.3 POWER CARDS: earn by capturing / getting home. Golden Dice = next roll is a 6, Shield = can't be captured until your next turn ---- */
 function ldCardsOn() { return !!(powerCardsOn() && (!rm || (st && st.onlineCards))); }
-function giveCard(pl, again, pos) { if (!ldCardsOn()) return false; if (!again && pl.bot && cfg.diff === "insane") giveCard(pl, 1, pos); var c = pl.cards || (pl.cards = { gold: 0, shield: 0, nudge: 0 }); if ((c.gold | 0) + (c.shield | 0) + (c.nudge | 0) >= 5) return false;
-  var r = Math.random(), k = r < 0.35 ? "gold" : (r < 0.7 ? "shield" : "nudge"); c[k] = (c[k] | 0) + 1; playSfx("card", pos ? ldPan(pos.x, pos.y, 0.9) : ldSeatPan(pl.seat)); vibrate("card");
+function ldCardTotal(c) { return c ? ((c.gold | 0) + (c.shield | 0) + (c.nudge | 0) + (c.freeze | 0) + (c.sprint | 0)) : 0; }
+function giveCard(pl, again, pos) { if (!ldCardsOn()) return false; if (!again && pl.bot && effBotDiff() === "insane") giveCard(pl, 1, pos); var c = pl.cards || (pl.cards = { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 }); if (ldCardTotal(c) >= 6) return false;
+  var r = Math.random(), k = r < 0.22 ? "gold" : (r < 0.44 ? "shield" : (r < 0.64 ? "nudge" : (r < 0.82 ? "freeze" : "sprint"))); c[k] = (c[k] | 0) + 1; playSfx("card", pos ? ldPan(pos.x, pos.y, 0.9) : ldSeatPan(pl.seat)); vibrate("card");
   if (!pl.bot && pos) ldFlyCard(pos.x, pos.y, k, pl.seat);
-  feed("🎴 " + pl.name + " earns a " + (k === "gold" ? "Golden Dice ✨" : (k === "shield" ? "Shield 🛡️" : "±1 Nudge 🧲")) + " card!");
+  var nmC = k === "gold" ? "Golden Dice ✨" : (k === "shield" ? "Shield 🛡️" : (k === "nudge" ? "±1 Nudge 🧲" : (k === "freeze" ? "Freeze ❄️" : "2× Sprint ⚡")));
+  feed("🎴 " + pl.name + " earns a " + nmC + " card!");
   return true;
 }
-function ldTriggerCardCast(k, pl) {
+function ldTriggerCardCast(k, pl, tgtPl) {
   if (!size) return;
-  var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : "#38bdf8");
-  var hi  = k === "gold" ? "#fde047" : (k === "nudge" ? "#f5d0fe" : "#7dd3fc");
+  var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : (k === "freeze" ? "#22d3ee" : (k === "sprint" ? "#f97316" : "#38bdf8")));
+  var hi  = k === "gold" ? "#fde047" : (k === "nudge" ? "#f5d0fe" : (k === "freeze" ? "#cffafe" : (k === "sprint" ? "#fef08a" : "#7dd3fc")));
   if (REDUCE || !cinematicFxOn()) {
     spawnRing(size / 2, size / 2, col, size * 0.36);
     spawnSparks(size / 2, size / 2, hi, 14);
@@ -2648,7 +2718,9 @@ function ldTriggerCardCast(k, pl) {
     }
   } catch (e) { }
   var tgs = [];
-  if (k === "shield" && pl && pl.tokens) {
+  var beamPl = (k === "freeze" && tgtPl) ? tgtPl : pl;
+  if ((k === "shield" || k === "freeze") && beamPl && beamPl.tokens) {
+    var bSavePl = pl; pl = beamPl;
     var ti, tp;
     for (ti = 0; ti < pl.tokens.length; ti++) {
       if (pl.tokens[ti] >= 0 && pl.tokens[ti] !== 56) {
@@ -2664,6 +2736,7 @@ function ldTriggerCardCast(k, pl) {
         }
       }
     }
+    pl = bSavePl;
   }
   if (!tgs.length) tgs.push({ x: dx, y: dy });
   var offIdx = ldCastFxs.length;
@@ -2691,30 +2764,96 @@ function ldTriggerCardCast(k, pl) {
     }
   });
 }
-function useCard(k, pl, deferHud) {
-  if (!st || !ldCardsOn() || st.paused || st.winner || st.busy || st.awaitMove) return false;
+function ldFreezeRivals(pl) {
+  if (!st || !pl) return [];
+  var out = [];
+  st.players.forEach(function (o, oi) {
+    if (o === pl || o.done || o.left || (o.frozen > 0)) return;
+    if (st.teams && o.team === pl.team) return;
+    out.push(oi);
+  });
+  return out;
+}
+function ldShowFreezePicker(pIdx, rivalIdxs) {
+  var wrap = host && q(".lx-bw", host);
+  if (!wrap || !rivalIdxs.length) return;
+  st.pendingFreeze = { by: pIdx, targets: rivalIdxs };
+  var old = wrap.querySelector(".lx-nudge-bar"); if (old) old.remove();
+  var el = document.createElement("div"); el.className = "lx-nudge-bar";
+  el.innerHTML = '<div class="lx-nb-t">❄️ Choose rival to Freeze (skips next turn)</div><div class="lx-nb-r">' +
+    rivalIdxs.map(function (ti) {
+      var rp = st.players[ti];
+      return '<button type="button" class="lx-nb-b" style="border-color:' + rp.color + '" data-ld="freezepick" data-k="' + ti + '">' + esc(rp.name) + '</button>';
+    }).join("") +
+    '<button type="button" class="lx-nb-b keep" data-ld="freezepick" data-k="cancel">Cancel</button></div>';
+  wrap.appendChild(el);
+  playSfx("tap");
+}
+function ldResolveFreeze(choice) {
+  if (!st || st.paused || !st.pendingFreeze) return;
+  var pf = st.pendingFreeze; st.pendingFreeze = null;
+  var old = host && q(".lx-nudge-bar", host); if (old) old.remove();
+  if (choice === "cancel") { playSfx("click"); return; }
+  var ti = +choice;
+  if (pf.targets.indexOf(ti) >= 0) useCard("freeze", st.players[pf.by], false, ti);
+}
+function useCard(k, pl, deferHud, targetIdx) {
+  if (!st || !ldCardsOn() || st.paused || st.winner || st.busy || st.awaitMove || st.pendingNudge || st.pendingFreeze) return false;
   if (rm && !canActNow()) return false;
   pl = pl || st.players[st.turn]; var c = pl.cards; if (!c || !(c[k] > 0)) return false;
-  var pIdx = st.players.indexOf(pl);
+  var pIdx = st.players.indexOf(pl), tgtPl = null, tgtIdx = -1;
   var popFsz = Math.max(14, Math.round(size * 0.052)), popY = size * (0.21 + Math.min(2, ldCastFxs.length) * 0.075);
   if (k === "gold") {
     if (st.force) return false;
+    if (st.sprintArmed) { if (!pl.bot) { toast("⚡ Can't stack Lucky 6 with 2× Sprint!", "#f59e0b"); playSfx("error"); } return false; }
     if ((st.sixes || 0) >= 2) { if (!pl.bot) { toast("⚠️ Double Six — 3rd 6 burns turn!", "#f59e0b"); playSfx("error"); } return false; }
     st.force = 6; ldPop("✨ LUCKY 6 ARMED!", size * 0.5, popY, "#fde047", 1320, { fsz: popFsz, screen: true }); feed("✨ " + pl.name + " plays Golden Dice — next roll is a 6!");
   }
   else if (k === "nudge") { if (st.nudgeArmed) return false; st.nudgeArmed = true; if (st.afkPilot) st.afkPilot = false; if (!ldIsLocal() && autoModeNow() === "pilot") setPref("autoMode", "smart"); ldPop("🧲 ±1 NUDGE ARMED!", size * 0.5, popY, "#d8b4fe", 1320, { fsz: popFsz, screen: true }); feed("🧲 " + pl.name + " armed ±1 Nudge — roll now!"); }
+  else if (k === "freeze") {
+    var rvs = ldFreezeRivals(pl);
+    if (!rvs.length) { if (!pl.bot) { toast("❄️ No rival available to freeze!", "#38bdf8"); playSfx("error"); } return false; }
+    if (targetIdx != null && rvs.indexOf(+targetIdx) >= 0) {
+      tgtIdx = +targetIdx;
+    } else if (rvs.length === 1 || pl.bot || ldIsPilot()) {
+      rvs.sort(function (a, b) {
+        var pa = st.players[a].tokens.reduce(function (ac, v) { return ac + stepProg(v); }, 0);
+        var pb = st.players[b].tokens.reduce(function (ac, v) { return ac + stepProg(v); }, 0);
+        return pb - pa;
+      });
+      tgtIdx = rvs[0];
+    } else {
+      ldShowFreezePicker(pIdx, rvs);
+      return true;
+    }
+    tgtPl = st.players[tgtIdx];
+    tgtPl.frozen = (tgtPl.frozen | 0) + 1;
+    ldPop("❄️ " + tgtPl.name.toUpperCase() + " FROZEN!", size * 0.5, popY, "#67e8f9", 1350, { fsz: popFsz, screen: true });
+    toast("❄️ FROZE " + tgtPl.name + "!", "#06b6d4");
+    feed("❄️ " + pl.name + " froze " + tgtPl.name + " — their next turn will be skipped!");
+  }
+  else if (k === "sprint") {
+    if (st.sprintArmed) return false;
+    if (st.force) { if (!pl.bot) { toast("⚡ Can't stack 2× Sprint with Lucky 6!", "#f59e0b"); playSfx("error"); } return false; }
+    if (pl.tokens.every(function (v) { return v < 0 || v === 56; })) { if (!pl.bot) { toast("⚡ Deploy a piece first to use 2× Sprint!", "#f97316"); playSfx("error"); } return false; }
+    st.sprintArmed = true;
+    ldPop("⚡ 2× SPRINT ARMED!", size * 0.5, popY, "#fde047", 1320, { fsz: popFsz, screen: true });
+    feed("⚡ " + pl.name + " armed 2× Sprint — next non-6 roll doubles!");
+  }
   else { if (pl.shield > 0) return false; pl.shield = 1; ldPop("🛡️ SHIELD UP!", size * 0.5, popY, "#7dd3fc", 1320, { fsz: popFsz, screen: true }); feed("🛡️ " + pl.name + " is shielded until their next turn!"); }
-  c[k]--; ldTriggerCardCast(k, pl);
+  c[k]--; ldTriggerCardCast(k, pl, tgtPl);
   if (!pl.bot && k !== "nudge") { var dr = dailyAdd({ card: 1 }); if (dr.bonus) { addXp(dr.bonus); feed("✅ Mission complete: " + dr.names[0] + " +" + dr.bonus + " XP"); } }
-  playSfx(k === "gold" ? "gold" : (k === "nudge" ? "nudge" : "shield"), ldSeatPan(pl.seat)); vibrate(k === "gold" ? "gold" : (k === "nudge" ? "nudge" : "shield"));
+  var sfxK = k === "gold" ? "gold" : (k === "nudge" ? "nudge" : (k === "freeze" ? "freeze" : (k === "sprint" ? "sprint" : "shield")));
+  playSfx(sfxK, ldSeatPan(pl.seat)); vibrate(sfxK);
   if (rm && st.onlineCards) {
     var lcId = Math.max((st.moveId || 0) + 1, Date.now());
     st.moveId = lcId;
     rm.lastCardId = lcId;
     rmUpdate({
-      "ld.cards": st.players.map(function (p0) { var c0 = p0.cards || {}; return { gold: c0.gold | 0, shield: c0.shield | 0, nudge: c0.nudge | 0 }; }),
+      "ld.cards": st.players.map(function (p0) { var c0 = p0.cards || {}; return { gold: c0.gold | 0, shield: c0.shield | 0, nudge: c0.nudge | 0, freeze: c0.freeze | 0, sprint: c0.sprint | 0 }; }),
       "ld.shields": st.players.map(function (p0) { return p0.shield | 0; }),
-      "ld.lastCard": { by: pIdx, kind: k, id: lcId },
+      "ld.frozen": st.players.map(function (p0) { return p0.frozen | 0; }),
+      "ld.lastCard": { by: pIdx, kind: k, target: tgtIdx, id: lcId },
       "ld.moveId": lcId
     }, 2, "card");
   }
@@ -2725,9 +2864,16 @@ function useCard(k, pl, deferHud) {
 }
 function botCards(pl) {
   if (!ldCardsOn()) return false;
-  var c = pl.cards, used = false; if (!c) return false;
-  if (c.gold > 0 && (st.sixes || 0) < 2 && pl.tokens.some(function (v) { return v < 0; }) && pl.tokens.every(function (v) { return v < 0 || v === 56; })) used = useCard("gold", pl, true) || used;
-  if (c.shield > 0 && !(pl.shield > 0) && pl.tokens.some(function (v) { return isTrackStep(v) && !isSafeSq(trackIdx(pl.seat, v)) && threat(pl, trackIdx(pl.seat, v)) > 0; })) used = useCard("shield", pl, true) || used;
+  var c = pl.cards, used = false, prs = pl.persona || ""; if (!c) return false;
+  if (c.gold > 0 && !st.sprintArmed && (st.sixes || 0) < 2 && pl.tokens.some(function (v) { return v < 0; }) && pl.tokens.every(function (v) { return v < 0 || v === 56; })) used = useCard("gold", pl, true) || used;
+  var inDanger = pl.tokens.some(function (v) { return isTrackStep(v) && !isSafeSq(trackIdx(pl.seat, v)) && threat(pl, trackIdx(pl.seat, v)) > 0; });
+  if (c.shield > 0 && !(pl.shield > 0) && (inDanger || (prs === "fortress" && pl.tokens.some(function (v) { return isTrackStep(v) && !isSafeSq(trackIdx(pl.seat, v)); })))) used = useCard("shield", pl, true) || used;
+  if (c.freeze > 0 && ldFreezeRivals(pl).length && (prs === "hunter" || (st.turns || 0) >= 6)) {
+    if (prs === "hunter" || Math.random() < 0.45) used = useCard("freeze", pl, true) || used;
+  }
+  if (c.sprint > 0 && !st.force && !st.sprintArmed && pl.tokens.some(function (v) { return v >= 0 && v < 46; })) {
+    if (prs === "sprinter" || Math.random() < 0.35) used = useCard("sprint", pl, true) || used;
+  }
   return used;
 }
 function ldShowNudge(turn, rawVal) {
@@ -2737,9 +2883,10 @@ function ldShowNudge(turn, rawVal) {
   var old = wrap.querySelector(".lx-nudge-bar"); if (old) old.remove();
   var tagFor = function (v) {
     if (v === 6 && (st.sixes || 0) >= 2) return " 💨";
-    var lm = legalMoves(pl, v);
+    var effV = (st.sprintArmed && v < 6) ? (v * 2) : v, allowV = !(st.sprintArmed && v < 6);
+    var lm = legalMoves(pl, effV, allowV);
     if (!lm.length) return " ⛔";
-    var bm = bestMove(pl, lm, v);
+    var bm = bestMove(pl, lm, effV, allowV);
     if (bm.why === "finish a piece") return " 🏠";
     if (bm.why === "capture an opponent") return " ⚔️";
     if (bm.why === "grab a mystery crate") return " 🎁";
@@ -2787,8 +2934,27 @@ function ldResolveNudge(choice) {
     playSfx(val > pn.val ? "nudge_up" : "nudge_dn"); vibrate("nudge_hit");
     ldPop("🧲 NUDGED → " + val + "!", size / 2, size * 0.45, "#d8b4fe", 950);
   }
+  if (st.sprintArmed) {
+    st.sprintArmed = false;
+    if (val === 6) {
+      if (pl && pl.cards) pl.cards.sprint = (pl.cards.sprint | 0) + 1;
+      toast("⚡ Nudged to 6 — Sprint saved!", "#fbbf24", true);
+      updateHUD();
+      afterDice(val, val);
+    } else {
+      var spValN = val * 2;
+      st._turnSpentCard = st._turnSpentCard || {}; st._turnSpentCard.sprint = 1;
+      st.dice = spValN;
+      toast("⚡ 2× SPRINT → " + spValN + "!", "#f97316");
+      ldPop("⚡ 2× SPRINT → " + spValN + "!", size / 2, size * 0.44, "#fde047", 1150, { banner: true });
+      playSfx("sprint", ldSeatPan(pl.seat)); vibrate("sprint");
+      updateHUD();
+      afterDice(spValN, val);
+    }
+    return;
+  }
   updateHUD();
-  afterDice(val);
+  afterDice(val, val);
 }
 function ldNeedNums(p) {
   var ns = [];
@@ -2830,9 +2996,13 @@ function ldPlayerFootHTML(idx) {
       var needs = ldNeedNums(p);
       if (needs.length) statH += '<span class="lx-need">🎯 Need ' + needs.slice(0, 2).join(",") + '</span>';
     }
+    if (p.frozen > 0 && !st.winner && !p.left) {
+      statH += '<span class="lx-buff frz" title="Frozen: next turn will be skipped">❄️ FROZEN</span>';
+    }
     if (ldCardsOn() && (p.bot || (rm && idx !== meIdx)) && !st.winner && !p.left) {
       if (p.shield > 0) statH += '<span class="lx-buff sh">' + pcIco("pc_shield", "🛡️") + 'ON</span>';
       if (idx === st.turn && st.force) statH += '<span class="lx-buff gd">' + pcIco("pc_gold", "✨") + '6</span>';
+      if (idx === st.turn && st.sprintArmed) statH += '<span class="lx-buff spr">⚡ 2×</span>';
     }
     if (idx === st.turn && canActNow() && findShieldSwapTarget(p)) {
       statH += '<button type="button" class="lx-swap-btn" data-ld="shieldswap" title="One-time 2v2 swap with partner on a Safe Star">🔄 Safe Swap</button>';
@@ -2840,17 +3010,21 @@ function ldPlayerFootHTML(idx) {
   }
   var cardsH = "";
   if (ldCardsOn() && !p.bot && !p.done && !p.left && !fogHid && (!rm || idx === meIdx)) {
-    var c = p.cards || { gold: 0, shield: 0, nudge: 0 };
-    var live = idx === st.turn && !st.busy && !st.paused && !st.awaitMove && !st.winner && (!rm || canActNow());
-    var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed;
+    var c = p.cards || { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 };
+    var live = idx === st.turn && !st.busy && !st.paused && !st.awaitMove && !st.winner && !st.pendingNudge && !st.pendingFreeze && (!rm || canActNow());
+    var gOn = idx === st.turn && !!st.force, sOn = p.shield > 0, nOn = idx === st.turn && !!st.nudgeArmed, spOn = idx === st.turn && !!st.sprintArmed;
+    var hasOnBoard = p.tokens.some(function (v) { return v >= 0 && v < 56; });
+    var hasRivalFrz = ldFreezeRivals(p).length > 0;
     var chip = function (k, ic, tag, n, on, tip, rawN) {
       var act = n > 0 && live && !on, dispN = rawN != null ? rawN : n;
       return '<button type="button" data-ld="card" data-k="' + k + '" data-p="' + idx + '" title="' + tip + '" class="lx-pcd ' + k + (on ? " on" : "") + (act ? " live" : (dispN > 0 && !on ? " has" : "")) + (dispN < 1 && !on ? " zero" : "") + '"' + (act ? "" : " disabled") + '><span class="lx-pcb">' + (on ? "✓" : "×" + dispN) + '</span>' + ic + '<b>' + tag + '</b></button>';
     };
     cardsH = '<div class="lx-pcards">' +
-      chip("gold", pcIco("pc_gold", "✨"), "6", (idx === st.turn && (st.sixes || 0) >= 2 && !gOn) ? 0 : (c.gold | 0), gOn, (idx === st.turn && (st.sixes || 0) >= 2) ? "Disabled on Double Six (3rd 6 burns turn)" : "Golden Dice: next roll is a 6", c.gold | 0) +
+      chip("gold", pcIco("pc_gold", "✨"), "6", (idx === st.turn && ((st.sixes || 0) >= 2 || spOn) && !gOn) ? 0 : (c.gold | 0), gOn, (idx === st.turn && (st.sixes || 0) >= 2) ? "Disabled on Double Six (3rd 6 burns turn)" : "Golden Dice: next roll is a 6", c.gold | 0) +
       chip("shield", pcIco("pc_shield", "🛡️"), "SHIELD", c.shield | 0, sOn, "Shield: can't be captured until your next turn") +
       chip("nudge", pcIco("pc_nudge", "🧲"), "±1", c.nudge | 0, nOn, "±1 Nudge: shift your next dice roll by +1 or -1") +
+      chip("freeze", '<span class="lx-pemo">❄️</span>', "FREEZE", hasRivalFrz ? (c.freeze | 0) : 0, false, "Freeze: skip a chosen rival's next turn", c.freeze | 0) +
+      chip("sprint", '<span class="lx-pemo">⚡</span>', "2×", (hasOnBoard && !gOn) ? (c.sprint | 0) : 0, spOn, "2× Sprint: double your next non-6 roll (up to 10 steps)", c.sprint | 0) +
       '</div>';
   }
   return (statH ? '<div class="lx-pstat">' + statH + '</div>' : '') + cardsH;
@@ -2925,6 +3099,13 @@ function overlays(c, list, cw, t) {
       c.restore();
     }
     var fogHidO = isFogHidden(it.pIdx);
+    if (it.pl.frozen > 0 && !st.winner) {
+      sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 240 + i); c.save();
+      c.strokeStyle = "rgba(103,232,249," + (0.62 + 0.34 * sp).toFixed(2) + ")"; c.fillStyle = "rgba(6,182,212," + (0.14 + 0.08 * sp).toFixed(2) + ")"; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(it.screenX, oy, cw * (0.60 + 0.04 * sp), 0, TAU); c.fill(); c.stroke();
+      c.font = Math.max(8, Math.round(cw * 0.34)) + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("❄️", it.screenX - cw * 0.34, oy - cw * 0.36); c.restore();
+    }
     if (it.pl.shield > 0 && !fogHidO) {
       sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 260 + i); c.save();
       c.strokeStyle = "rgba(125,211,252," + (0.55 + 0.35 * sp).toFixed(2) + ")"; c.fillStyle = "rgba(56,189,248," + (0.1 + 0.08 * sp).toFixed(2) + ")"; c.lineWidth = 2.2;
@@ -2958,16 +3139,18 @@ function bindKeys() {
   if (keysBound) return; keysBound = true;
   document.addEventListener("keydown", function (e) {
     if (!st || view !== "game" || !host || !host.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal")) return;
+    if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer")) return;
     var tg = (e.target && e.target.tagName) || ""; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "BUTTON") return;
     if (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) { if (e.code === "Escape") { e.preventDefault(); toggleInGameStudio(); } return; }
     if (e.code === "Escape" && (C.root && C.root.classList.contains("as-fs"))) return;
     if ((e.code === "KeyP" || e.code === "Escape") && !rm && !st.winner) { e.preventDefault(); ldSetPaused(!st.paused); return; }
     if (st.paused) return;
-    if (e.code === "Space" && canActNow() && !st.busy && !st.awaitMove && !st.pendingNudge) { e.preventDefault(); rollDice(); }
+    if (e.code === "Space" && canActNow() && !st.busy && !st.awaitMove && !st.pendingNudge && !st.pendingFreeze) { e.preventDefault(); rollDice(); }
     else if (e.code === "KeyG" && canActNow()) useCard("gold");
     else if (e.code === "KeyS" && canActNow()) useCard("shield");
     else if (e.code === "KeyN" && canActNow()) useCard("nudge");
+    else if (e.code === "KeyF" && canActNow()) useCard("freeze");
+    else if (e.code === "KeyX" && canActNow()) useCard("sprint");
   });
 }
 
@@ -3001,9 +3184,9 @@ function profileHTML() {
   var h = '<div class="arc-prof arc-prof-ld lx-enter" style="animation-delay:.03s">' +
     '<div class="arc-prof-top">' +
       '<div class="arc-lv-badge"><span>LV</span><b>' + x.lv + '</b></div>' +
-      '<div class="arc-prof-meta"><div class="arc-prof-nm">' + TITLES[Math.min(TITLES.length - 1, x.lv - 1)] + '</div>' +
+      '<div class="arc-prof-meta"><div class="arc-prof-nm">' + TITLES[Math.min(TITLES.length - 1, x.lv - 1)] + (badgeLabelOf(getEquippedBadge()) ? ' <span class="lx-lob-badge">' + esc(badgeLabelOf(getEquippedBadge())) + '</span>' : '') + '</div>' +
       '<div class="arc-prof-sub">⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</div></div>' +
-      '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-ld="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-ld="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
+      '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-ld="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-ld="badges">🏅 Badge</button><button type="button" class="arc-pbtn" data-ld="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
     '</div>' +
     '<div class="arc-xp-bar"><i style="width:' + x.pc + '%"></i></div>' +
     '<div class="arc-m-hd">🎯 Daily Missions</div><div class="arc-ms">';
@@ -3015,16 +3198,29 @@ function profileHTML() {
   return h + '</div></div>';
 }
 function diffHTML() {
-  var cur = cfg.diff || "normal";
+  var cur = cfg.diff || "normal", bCur = cfg.botStyle || "balanced";
   var items = [
     ["easy", "😊", "Easy", "#22c55e", "#16a34a", "#15803d"],
     ["normal", "🙂", "Normal", "#0ea5e9", "#2563eb", "#1d4ed8"],
     ["hard", "😎", "Hard", "#f97316", "#ef4444", "#b91c1c"],
-    ["insane", "😈", "Insane", "#a855f7", "#db2777", "#86198f"]
+    ["insane", "😈", "Insane", "#a855f7", "#db2777", "#86198f"],
+    ["adaptive", "🧠", "Adaptive", "#06b6d4", "#6366f1", "#3730a3"]
   ];
-  return '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">🤖</span><span>Bot Level</span></div>' +
-    '<div class="lx-g4">' + items.map(function (d) {
+  var styles = [
+    ["balanced", "🎲 Balanced"],
+    ["hunter", "⚔️ Hunter"],
+    ["sprinter", "🏃 Sprinter"],
+    ["fortress", "🧱 Fortress"],
+    ["mixed", "🎭 Mixed"]
+  ];
+  var aTier = adaptiveTier(), aLbl = aTier.charAt(0).toUpperCase() + aTier.slice(1), L0 = lifeLoad();
+  return '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">🤖</span><span>Bot Level &amp; Style</span></div>' +
+    '<div class="lx-g5">' + items.map(function (d) {
       return '<button type="button" data-ld="diff" data-k="' + d[0] + '" class="lx-tile arc-t arc-diff' + (cur === d[0] ? " on" : "") + '" style="--tc:' + d[3] + ';--tc2:' + d[4] + ';--tsh:' + d[5] + '"><span class="arc-de">' + d[1] + '</span><span class="t">' + d[2] + '</span></button>';
+    }).join("") + '</div>' +
+    (cur === "adaptive" ? '<div class="lx-adapt-note">🧠 Adaptive AI · Currently <b>' + aLbl + '</b> (Win Streak: ' + (L0.streak | 0) + ')</div>' : '') +
+    '<div class="lx-bstyle-row">' + styles.map(function (s) {
+      return '<button type="button" data-ld="botstyle" data-k="' + s[0] + '" class="lx-bstyle-b' + (bCur === s[0] ? " on" : "") + '">' + s[1] + '</button>';
     }).join("") + '</div>';
 }
 
@@ -3050,11 +3246,11 @@ function seriesHTML(box) {
   return '<div style="' + box + ';text-align:center">🏅 Series · game ' + S._n + '<div style="font-size:15px;font-weight:900;margin-top:3px">' + ks.map(function (k) { return esc(k) + " " + S[k]; }).join(" &nbsp;–&nbsp; ") + '</div></div>';
 }
 function preview(c, cw, t) {
-  var pl = st.players[st.turn], dv = st.dice;
+  var pl = st.players[st.turn], dv = st.dice, allowP = !st._sprintMove;
   if (st && st.blockade) {
     pl.tokens.forEach(function (stB, tkB) {
       if (st.validTokens.indexOf(tkB) >= 0) return;
-      var pthB = ldMovePath(pl, stB, dv, tkB);
+      var pthB = ldMovePath(pl, stB, dv, tkB, allowP);
       if (!pthB) return;
       var wallSq = -1;
       for (var wj = 0; wj < pthB.length; wj++) {
@@ -3071,8 +3267,8 @@ function preview(c, cw, t) {
     });
   }
   st.validTokens.forEach(function (tk) {
-    var step = pl.tokens[tk], dest = ldDestStep(pl, step, dv, tk), a = tokenCoords(pl.seat, tk, step, size), b = tokenCoords(pl.seat, tk, dest < 0 ? 0 : dest, size), m = scoreMove(pl, tk, dv);
-    var isW = step >= 0 && dv === 6 && nextSafeStarStep(pl, step) === dest;
+    var step = pl.tokens[tk], dest = ldDestStep(pl, step, dv, tk, allowP), a = tokenCoords(pl.seat, tk, step, size), b = tokenCoords(pl.seat, tk, dest < 0 ? 0 : dest, size), m = scoreMove(pl, tk, dv, allowP);
+    var isW = step >= 0 && dv === 6 && allowP && nextSafeStarStep(pl, step) === dest;
     var sp = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(t / 240), em = m.why === "snipe at Home gate" ? "🎯" : m.why === "capture an opponent" ? "⚔️" : m.why === "warp to the next Safe Star" ? "✨" : m.why === "finish a piece" ? "🏠" : m.why === "grab a mystery crate" ? "🎁" : m.why === "form a blockade" ? "🧱" : m.why === "land on a safe square" ? "⭐" : m.why === "escape danger" ? "💨" : "";
     c.save(); c.globalAlpha = isW ? 0.92 : 0.75; c.strokeStyle = isW ? "#c084fc" : pl.color; c.lineWidth = isW ? 3 : 2.4; c.setLineDash([cw * 0.14, cw * 0.1]); c.lineDashOffset = -t / 55;
     c.beginPath(); c.moveTo(a.x, a.y);
@@ -3129,10 +3325,12 @@ function preview(c, cw, t) {
       return !st.players[st.turn].bot;
     }
 
-    function afterDice(val) { try { spawnRing(size / 2, size / 2, st.players[st.turn].color, size * 0.28); } catch (e) { }
+    function afterDice(val, rawVal) { try { spawnRing(size / 2, size / 2, st.players[st.turn].color, size * 0.28); } catch (e) { }
       var turn = st.turn, pl = st.players[turn];
       if (!pl) return;
-      if (val === 6) {
+      var natVal = rawVal != null ? rawVal : val, isNatSix = natVal === 6;
+      st._sprintMove = !!(rawVal != null && val !== rawVal);
+      if (isNatSix) {
         st.sixes = (st.sixes || 0) + 1; playSfx("six", ldSeatPan(pl.seat)); vibrate([30, 30, 60]);
         if (st.sixes >= 3) {
           playCrowd("gasp", ldSeatPan(pl.seat)); playVoice("burn", ldSeatPan(pl.seat), { priority: true });
@@ -3152,27 +3350,29 @@ function preview(c, cw, t) {
         spawnSparks(size / 2, size / 2, pl.color, 18);
       } else { st.sixes = 0; }
 
-      var valid = legalMoves(pl, val);
+      var allowY = !st._sprintMove;
+      var valid = legalMoves(pl, val, allowY);
       if (!valid.length) {
+        st._sprintMove = false;
         var hitWall = false;
         if (st && st.blockade) {
           for (var bt = 0; bt < pl.tokens.length; bt++) {
-            var bpth = ldMovePath(pl, pl.tokens[bt], val, bt);
+            var bpth = ldMovePath(pl, pl.tokens[bt], val, bt, allowY);
             if (bpth && bpth.some(function (st0) { return isTrackStep(st0) && isBlockadeSq(trackIdx(pl.seat, st0), pl); })) { hitWall = true; break; }
           }
         }
         setMsg(hitWall ? ("🧱 Blocked by a 2-piece wall! No moves for " + pl.name) : ("No valid moves for " + pl.name));
         if (hitWall) { toast("🧱 BLOCKED BY WALL!", "#f97316"); playSfx("error"); }
-        if (rm) { st.moveId = Math.max((st.moveId || 0) + 1, Date.now()); rm.lastSkipId = st.moveId; var rSkN = st._curRollId || 0; st._curRollId = 0; rmUpdate({ "ld.lastSkip": { by: turn, dice: val, reason: "nomove", id: st.moveId, rollId: rSkN }, "ld.dice": val }, 2, "move"); }
+        if (rm) { st.moveId = Math.max((st.moveId || 0) + 1, Date.now()); rm.lastSkipId = st.moveId; var rSkN = st._curRollId || 0; st._curRollId = 0; rmUpdate({ "ld.lastSkip": { by: turn, dice: val, natSix: isNatSix, reason: "nomove", id: st.moveId, rollId: rSkN }, "ld.dice": val }, 2, "move"); }
         armBusyWatch();
         /* clean no-move transition */
-        later(function () { if (st && !st.winner && st.turn === turn) endTurn(val === 6, true); }, api.dur(800));
+        later(function () { if (st && !st.winner && st.turn === turn) endTurn(isNatSix, true); }, api.dur(800));
         return;
       }
       if (pl.bot) {
-        var pick = pickBestBotToken(pl, valid, val);
+        var pick = pickBestBotToken(pl, valid, val, allowY);
         armBusyWatch();
-        later(function () { if (st && !st.winner && st.turn === turn) executeTokenMove(turn, pick, val, true); }, api.dur(600));
+        later(function () { if (st && !st.winner && st.turn === turn) executeTokenMove(turn, pick, val, true, isNatSix); }, api.dur(600));
         return;
       }
       var prefValid = (st.revenge && val === 6) ? valid.slice().sort(function (a, b) {
@@ -3183,7 +3383,7 @@ function preview(c, cw, t) {
       var uniq = prefValid.filter(function (v, i) { return prefValid.findIndex(function (w) { return pl.tokens[w] === pl.tokens[v]; }) === i; });   /* pieces on the same spot (e.g. two in the yard) count as one choice; saves Revenge tokens when rolling 6 */
       var mode = autoModeNow(ldIsLocal()), pilot = ldIsPilot();
       if (pilot) {
-        var pb = bestMove(pl, valid, val);
+        var pb = bestMove(pl, valid, val, allowY);
         ldFlashAndMove(pl, pb.t, val, st.afkPilot ? "🤖 AFK" : "🤖 PILOT");
         return;
       }
@@ -3193,8 +3393,8 @@ function preview(c, cw, t) {
           return;
         }
         /* Smart quick-finish: if exactly one piece can reach Home (56) and no rival capture is competing, finish automatically */
-        var fins = uniq.filter(function (t) { return pl.tokens[t] >= 0 && ldDestStep(pl, pl.tokens[t], val) === 56; });
-        var hasCap = uniq.some(function (t) { return scoreMove(pl, t, val).why === "capture an opponent"; });
+        var fins = uniq.filter(function (t) { return pl.tokens[t] >= 0 && ldDestStep(pl, pl.tokens[t], val, t, allowY) === 56; });
+        var hasCap = uniq.some(function (t) { return scoreMove(pl, t, val, allowY).why === "capture an opponent"; });
         if (fins.length === 1 && !hasCap) {
           ldFlashAndMove(pl, fins[0], val, "⚡ HOME");
           return;
@@ -3203,7 +3403,7 @@ function preview(c, cw, t) {
       clearTimeout(ldBusyWatchT); ldBusyWatchT = 0;
       ldCam.hold = null; st._camZoom = false;
       st.busy = false; st._busyAt = 0; st.awaitMove = true; st.validTokens = valid;
-      var hb = bestMove(pl, valid, val); setMsg("Tap a glowing piece" + (hb && hb.why ? " · 💡 You can " + hb.why : ""));
+      var hb = bestMove(pl, valid, val, allowY); setMsg((st._sprintMove ? ("⚡ 2× Sprint (" + val + ") · ") : "") + "Tap a glowing piece" + (hb && hb.why ? " · 💡 You can " + hb.why : ""));
       updateHUD(); kickLoop();
     }
 
@@ -3238,8 +3438,8 @@ function preview(c, cw, t) {
     var ldTimer = makeTurnTimer({
       getCard: function (i) { return host ? q("#ld-chip-" + i, host) : null; },
       isPaused: function () {
-        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal"))) return true;
-        return !st || st.busy || !!st.winner || !!st.finPanel || !!st.pendingNudge;
+        if (!rm && (document.hidden || (st && st.paused) || (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) || document.getElementById("ag-rules-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer"))) return true;
+        return !st || st.busy || !!st.winner || !!st.finPanel || !!st.pendingNudge || (!rm && !!st.pendingFreeze);
       },
       onWarn: function () { playSfx("tick"); vibrate("tap"); },
       onExpire: function () {
@@ -3249,8 +3449,12 @@ function preview(c, cw, t) {
           st.afkPilot = true;
           toast("🤖 AFK Copilot ON", "#10b981");
         }
+        if (st.pendingFreeze) {
+          st.pendingFreeze = null;
+          var oldF = host && q(".lx-nudge-bar", host); if (oldF) oldF.remove();
+        }
         if (st.awaitMove && st.validTokens && st.validTokens.length) {
-          var pl = st.players[st.turn], bm = bestMove(pl, st.validTokens, st.dice);
+          var pl = st.players[st.turn], bm = bestMove(pl, st.validTokens, st.dice, !st._sprintMove);
           toast("⏱ Auto Move!", "#f59e0b");
           ldFlashAndMove(pl, bm.t, st.dice, "⏱ AUTO");
         } else {
@@ -3271,7 +3475,7 @@ function preview(c, cw, t) {
         ldPilotT = 0; ldPilotKey = "";
         if (!st || st.paused || st.busy || st.winner || st.pendingNudge || !canActNow() || !ldIsPilot()) return;
         if (st.awaitMove && st.validTokens && st.validTokens.length) {
-          var plP = st.players[st.turn], bmP = bestMove(plP, st.validTokens, st.dice);
+          var plP = st.players[st.turn], bmP = bestMove(plP, st.validTokens, st.dice, !st._sprintMove);
           ldFlashAndMove(plP, bmP.t, st.dice, st.afkPilot ? "🤖 AFK" : "🤖 PILOT");
         } else if (!st.awaitMove) {
           rollDice("pilot");
@@ -3281,20 +3485,21 @@ function preview(c, cw, t) {
 
     function sendAndMove(tIdx, val) {
       ldTimer.stop(); clearPilot();
+      var natSixM = (val === 6 && !st._sprintMove);
       st.moveId = Math.max((st.moveId || 0) + 1, Date.now());
       if (rm) {
         var rollEv = st._curRollId || 0; st._curRollId = 0;
         rm.lastMoveId = st.moveId;
         rmUpdate({
-          "ld.lastMove": { by: st.turn, tIdx: tIdx, dice: val, id: st.moveId, rollId: rollEv },
+          "ld.lastMove": { by: st.turn, tIdx: tIdx, dice: val, natSix: natSixM, id: st.moveId, rollId: rollEv },
           "ld.dice": val
         }, 2, "move");
       }
-      executeTokenMove(st.turn, tIdx, val, true);
+      executeTokenMove(st.turn, tIdx, val, true, natSixM);
     }
 
     function rollDice(byBot, afterCard) {
-      if (!st || st.paused || st.winner || st.busy || st.awaitMove) return;
+      if (!st || st.paused || st.winner || st.busy || st.awaitMove || st.pendingNudge || st.pendingFreeze) return;
       var playedCard = false;
       if (byBot === true) { if (rm || C.P.tab !== "ludo" || !st.players[st.turn].bot) return; if (!afterCard) playedCard = botCards(st.players[st.turn]); }
       else {
@@ -3362,7 +3567,26 @@ function preview(c, cw, t) {
             st.players[turn].cards.nudge = (st.players[turn].cards.nudge | 0) + 1;
           }
         }
-        afterDice(finalVal);
+        if (st.sprintArmed) {
+          st.sprintArmed = false;
+          if (finalVal === 6) {
+            if (st.players[turn] && st.players[turn].cards) st.players[turn].cards.sprint = (st.players[turn].cards.sprint | 0) + 1;
+            toast("⚡ Rolled 6 — Sprint saved!", "#fbbf24", true);
+            playSfx("refund", ldSeatPan(st.players[turn].seat));
+            afterDice(finalVal, finalVal);
+          } else {
+            var spVal = finalVal * 2;
+            st._turnSpentCard = st._turnSpentCard || {}; st._turnSpentCard.sprint = 1;
+            st.dice = spVal;
+            toast("⚡ 2× SPRINT → " + spVal + "!", "#f97316");
+            ldPop("⚡ 2× SPRINT → " + spVal + "!", size / 2, size * 0.44, "#fde047", 1150, { banner: true });
+            playSfx("sprint", ldSeatPan(st.players[turn].seat)); vibrate("sprint");
+            feed("⚡ " + st.players[turn].name + " doubled " + finalVal + " → " + spVal + " with 2× Sprint!");
+            afterDice(spVal, finalVal);
+          }
+          return;
+        }
+        afterDice(finalVal, finalVal);
       }, ms + 60);
     }
 
@@ -3384,7 +3608,7 @@ function preview(c, cw, t) {
       if (best < 0 && st.validTokens.length && st.players[st.turn]) {
         var dpPl = st.players[st.turn], dHits = [];
         for (var j = 0; j < st.validTokens.length; j++) {
-          var vt = st.validTokens[j], ds = ldDestStep(dpPl, dpPl.tokens[vt], st.dice, vt);
+          var vt = st.validTokens[j], ds = ldDestStep(dpPl, dpPl.tokens[vt], st.dice, vt, !st._sprintMove);
           if (ds < 0 || (ds > 56 && ds !== 57)) continue;
           var dc = tokenCoords(dpPl.seat, vt, ds, size), dd = Math.hypot(x - dc.x, y - dc.y);
           if (dd < hitR * 0.92) dHits.push({ tIdx: vt, d: dd });
@@ -3440,16 +3664,26 @@ function preview(c, cw, t) {
       st = null; view = backBr ? "bracket" : "setup"; render();
     }
 
-    function sendEmoji(emo) {
+    var lastBellAt = 0;
+    function sendEmoji(emo, isBell) {
       if (!st || !rm) return;
+      var now = Date.now();
+      if (isBell) {
+        if (now - lastBellAt < 6000) { toast("🔔 Bell cooling down…", "#94a3b8", true); return; }
+        lastBellAt = now;
+      }
       var myIdx = rm.spectator ? -1 : st.players.findIndex(function (p) { return p.uid === rm.uid; });
       if (myIdx < 0) {
         ldPop("👁️ " + emo, size / 2, size * 0.22, "#7dd3fc", 1100);
       } else {
         showReaction(myIdx, emo);
       }
-      playSfx("click");
-      rm.F.updateDoc(rm.ref, { "ld.react": { by: myIdx, emo: emo, name: savedName(), id: Date.now() } }).catch(function () { });
+      if (isBell) {
+        triggerHurryFx(q("#ld-chip-" + st.turn, host), dwEl(st.turn));
+      } else {
+        playSfx("click");
+      }
+      rm.F.updateDoc(rm.ref, { "ld.react": { by: myIdx, emo: emo, bell: !!isBell, target: st.turn, name: savedName(), id: now } }).catch(function () { });
     }
 
     /* ---------- Online Rooms for Ludo ---------- */
@@ -3496,6 +3730,7 @@ function preview(c, cw, t) {
     }
     function leaveOnline() {
       if (!rm) return;
+      closeQuickChatDrawer();
       clearOnlineRoom("ludo");
       var r = rm, prevSt = st; rm = null; lookEnd(); st = null; gen++; hiddenAnims = []; ldTimer.stop(); clearTimeout(ldPilotT); ldPilotKey = "";
       clearTimeout(r.wd); clearTimeout(r.syncT); clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearTimeout(ldNudgeT); ldNudgeT = 0;
@@ -3526,9 +3761,10 @@ function preview(c, cw, t) {
           return F.getDoc(ref).then(function (s) { return s.exists(); }, function () { return true; }).then(function (taken) {
             if (taken) { if (++tries >= 8) throw { code: "no-code" }; return attempt(); }
             var initAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
-            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", avatar: initAv, joinedAt: Date.now() };
+            var rTitle = normRoomTitle(cfg.roomTitle); saveRoomTitle(rTitle);
+            var pl = {}; pl[f.uid] = { name: name, piece: cfg.myPiece || "", avatar: initAv, badge: badgeLabelOf(getEquippedBadge()), joinedAt: Date.now() };
             return F.setDoc(ref, {
-              gameType: "ludo", status: "waiting", hostId: f.uid, maxPlayers: cfg.count, turbo: !!cfg.turbo, powerCards: !!cfg.onlineCards, crates: !!cfg.crates, teams: !!(cfg.count === 4 && cfg.teams), rush: !!cfg.rush, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!cfg.shieldSwap, fogYard: !!cfg.fogYard,
+              gameType: "ludo", status: "waiting", hostId: f.uid, roomTitle: rTitle, turnSec: normTurnSec(C.P.turnSec), maxPlayers: cfg.count, turbo: !!cfg.turbo, powerCards: !!cfg.onlineCards, crates: !!cfg.crates, teams: !!(cfg.count === 4 && cfg.teams), rush: !!cfg.rush, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!cfg.shieldSwap, fogYard: !!cfg.fogYard, homeBounce: !!cfg.homeBounce,
               expireAt: F.Timestamp.fromMillis(Date.now() + EXPIRE_MS), players: pl
             }).then(function () { return { code: code, ref: ref, f: f }; });
           });
@@ -3567,7 +3803,7 @@ function preview(c, cw, t) {
             return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin };
           }
           var joinAv = cfg.myAvatar || (api.getAvatar ? api.getAvatar() : "");
-          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", avatar: joinAv, joinedAt: Date.now() };
+          var up = {}; up["players." + f.uid] = { name: name, piece: cfg.myPiece || "", avatar: joinAv, badge: badgeLabelOf(getEquippedBadge()), joinedAt: Date.now() };
           return F.updateDoc(ref, up).then(function () { return { code: code, ref: ref, f: f, spec: false, isHost: isHostJoin }; });
         });
       }).then(function (res) {
@@ -3589,10 +3825,10 @@ function preview(c, cw, t) {
       var useTurbo = (isRematch && rm.rematchTurbo != null) ? !!rm.rematchTurbo : !!d.turbo;
       var useTeams = uids.length === 4 && ((isRematch && rm.rematchTeams != null) ? !!rm.rematchTeams : !!d.teams);
       var useRush = !!d.rush && !d.bounty, useBnt = !!d.bounty, useCapU = !!d.capUnlock, useBlk = !!d.blockade, useSD = !!d.suddenDeath;
-      var useRev = !!d.revenge, useLS = !!d.lastStand, useNM = !!d.noMercy, useSW = !!d.starWarp, useShSw = !!d.shieldSwap, useFogY = !!d.fogYard;
+      var useRev = !!d.revenge, useLS = !!d.lastStand, useNM = !!d.noMercy, useSW = !!d.starWarp, useShSw = !!d.shieldSwap, useFogY = !!d.fogYard, useHB = !!d.homeBounce;
       var useCards = !!d.powerCards, useCrates = !!d.crates;
       var initToks = uids.map(function () { return { t: useBnt ? (useTurbo ? [0, -1] : [0, -1, -1, -1]) : (useTurbo ? [0, -1] : [-1, -1, -1, -1]) }; });
-      var initCards = uids.map(function () { return { gold: 0, shield: 0, nudge: 0 }; });
+      var initCards = uids.map(function () { return { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 }; });
       var initCrates = useCrates ? ldSpawnCrates([], null, 2) : [];
       var nextRound = isRematch ? (((d.ld && d.ld.round) || 1) + 1) : 1;
       var rmRef = rm;
@@ -3602,7 +3838,7 @@ function preview(c, cw, t) {
         forfeitId: null,
         turbo: useTurbo,
         teams: useTeams,
-        ld: { round: nextRound, powerCards: useCards, cards: initCards, shields: uids.map(function () { return 0; }), cratesOn: useCrates, crates: initCrates, leftUids: [], lastCard: null, lastRoll: null, teams: useTeams, rush: useRush, bounty: useBnt, capUnlock: useCapU, blockade: useBlk, suddenDeath: useSD, suddenActive: false, revengeOn: useRev, lastStand: useLS, noMercy: useNM, starWarp: useSW, shieldSwap: useShSw, fogYard: useFogY, teamSwaps: [1, 1], turns: 0, scores: uids.map(function () { return 0; }), caps: uids.map(function () { return 0; }), unlocked: uids.map(function () { return false; }), revenge: uids.map(function () { return { r: [] }; }), order: uids, tokens: initToks, turn: 0, dice: 6, sixes: 0, moveId: 0, lastMove: null, winner: null, msg: d.players[uids[0]].name + "'s turn" }
+        ld: { round: nextRound, turnSec: normTurnSec(d.turnSec != null ? d.turnSec : C.P.turnSec), powerCards: useCards, cards: initCards, shields: uids.map(function () { return 0; }), frozen: uids.map(function () { return 0; }), cratesOn: useCrates, crates: initCrates, leftUids: [], lastCard: null, lastRoll: null, teams: useTeams, rush: useRush, bounty: useBnt, capUnlock: useCapU, blockade: useBlk, suddenDeath: useSD, suddenActive: false, revengeOn: useRev, lastStand: useLS, noMercy: useNM, starWarp: useSW, shieldSwap: useShSw, fogYard: useFogY, homeBounce: useHB, teamSwaps: [1, 1], turns: 0, scores: uids.map(function () { return 0; }), caps: uids.map(function () { return 0; }), unlocked: uids.map(function () { return false; }), revenge: uids.map(function () { return { r: [] }; }), order: uids, tokens: initToks, turn: 0, dice: 6, sixes: 0, moveId: 0, lastMove: null, winner: null, msg: d.players[uids[0]].name + "'s turn" }
       };
       if (isRematch) uids.forEach(function (u0) { upStart["players." + u0 + ".left"] = false; });
       rm.F.updateDoc(rm.ref, upStart).catch(function () { }).then(function () { if (rmRef) rmRef.starting = false; });
@@ -3637,7 +3873,7 @@ function preview(c, cw, t) {
         }
         var nx = finNext(st, turnIdx);
         rm.F.updateDoc(rm.ref, { "ld.turn": nx, "ld.turns": (st.turns || 0) + 1, "ld.sixes": 0, "ld.moveId": toId, "ld.msg": tPl.name + " timed out — " + turnTxt(st.players[nx].name) }).catch(function () { });
-      }, 28000 + rank * 4000);
+      }, ((st && st.turnSec === 0) ? 90000 : ((st && st.turnSec != null ? st.turnSec * 1000 : 18000) + 10000)) + rank * 4000);
     }
 
     function themeSync(g, field) {
@@ -3667,7 +3903,7 @@ function preview(c, cw, t) {
       if (force) {
         gen++; clearTimeout(diceT);
         st.players.forEach(function (p0) { p0.anims = []; });
-        st.busy = false; st._busyAt = 0; st._curRollId = 0; st._flashId = (st._flashId || 0) + 1; st.awaitMove = false; st.validTokens = []; st.pendingNudge = null;
+        st.busy = false; st._busyAt = 0; st._curRollId = 0; st._flashId = (st._flashId || 0) + 1; st.awaitMove = false; st.validTokens = []; st.pendingNudge = null; st.pendingFreeze = null; st._sprintMove = false; st.sprintArmed = false;
         clearTimeout(ldNudgeT); ldNudgeT = 0; clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearPilot();
         var oldNb = host && q(".lx-nudge-bar", host); if (oldNb) oldNb.remove();
       }
@@ -3691,8 +3927,9 @@ function preview(c, cw, t) {
         if (Array.isArray(ld.caps) && ld.caps[i] != null) stat(i).cap = ld.caps[i] | 0;
         if (ld.unlocked && ld.unlocked[i] != null) p.unlocked = !!ld.unlocked[i];
         if (Array.isArray(ld.revenge) && ld.revenge[i] && Array.isArray(ld.revenge[i].r)) p.revenge = ld.revenge[i].r.slice();
-        if (st.onlineCards && Array.isArray(ld.cards) && ld.cards[i]) p.cards = { gold: ld.cards[i].gold | 0, shield: ld.cards[i].shield | 0, nudge: ld.cards[i].nudge | 0 };
+        if (st.onlineCards && Array.isArray(ld.cards) && ld.cards[i]) p.cards = { gold: ld.cards[i].gold | 0, shield: ld.cards[i].shield | 0, nudge: ld.cards[i].nudge | 0, freeze: ld.cards[i].freeze | 0, sprint: ld.cards[i].sprint | 0 };
         if (st.onlineCards && Array.isArray(ld.shields) && ld.shields[i] != null) p.shield = ld.shields[i] | 0;
+        if (st.onlineCards && Array.isArray(ld.frozen) && ld.frozen[i] != null) p.frozen = ld.frozen[i] | 0;
         if (st.teams && !p.left) p.done = p.tokens.every(function (v) { return v === 56; });
       });
       if (st.cratesOn && Array.isArray(ld.crates)) st.crates = ld.crates.slice();
@@ -3703,13 +3940,13 @@ function preview(c, cw, t) {
       if (!st || !rm || !skL) return;
       if (!st.players[skL.by] || st.players[skL.by].uid === rm.uid) return;
       st._curRollId = 0;
-      st.dice = skL.dice; st.players[skL.by].lastDice = skL.dice;
+      st.dice = skL.dice; st.players[skL.by].lastDice = Math.min(6, skL.dice);
       st.waitSyncId = skL.id || 0; st._waitAt = Date.now();
       scheduleSyncWatch(st.waitSyncId, 2600);
       var alreadySpunS = !!(skL.rollId && rm.rolledId === skL.rollId);
       var rms = (document.hidden || alreadySpunS) ? 60 : api.dur(480);
       st.busy = true; armBusyWatch(); updateHUD();
-      if (!alreadySpunS) { dieVisual(skL.by, skL.dice, rms); playSfx("dice", ldSeatPan(st.players[skL.by].seat)); }
+      if (!alreadySpunS) { dieVisual(skL.by, Math.min(6, skL.dice), rms); playSfx("dice", ldSeatPan(st.players[skL.by].seat)); }
       if (skL.reason === "burn") { toast("3 SIXES 💨", "#64748b"); playVoice("burn", ldSeatPan(st.players[skL.by].seat), { priority: true }); }
       later(function () {
         if (!st || !rm) return;
@@ -3725,7 +3962,7 @@ function preview(c, cw, t) {
           else playRemoteLdMove(nxt);
         } else {
           var docLd = rm.data && rm.data.ld;
-          if (skL.reason === "burn" || skL.dice !== 6) {
+          if (skL.reason === "burn" || !(skL.natSix != null ? skL.natSix : skL.dice === 6)) {
             if (st.turn === skL.by && (!docLd || (docLd.moveId || 0) < (skL.id || 0))) {
               st.turn = finNext(st, skL.by); st.sixes = 0;
             }
@@ -3740,21 +3977,21 @@ function preview(c, cw, t) {
     }
     function playRemoteLdMove(mv) {
       if (!st || !rm || !mv) return;
-      var actorIdx = mv.by, mvT = mv.tIdx, mvD = mv.dice;
+      var actorIdx = mv.by, mvT = mv.tIdx, mvD = mv.dice, mvNat6 = mv.natSix != null ? !!mv.natSix : (mvD === 6);
       if (!st.players[actorIdx] || st.players[actorIdx].uid === rm.uid) return;
       st._curRollId = 0;
-      st.dice = mvD; st.players[actorIdx].lastDice = mvD; st.turn = actorIdx;
-      st.sixes = mvD === 6 ? ((st.sixes || 0) + 1) : 0;
+      st.dice = mvD; st.players[actorIdx].lastDice = Math.min(6, mvD); st.turn = actorIdx;
+      st.sixes = mvNat6 ? ((st.sixes || 0) + 1) : 0;
       st.waitSyncId = mv.id || 0; st._waitAt = Date.now();
       scheduleSyncWatch(st.waitSyncId, 7500);
       st.busy = true; armBusyWatch(); updateHUD();
       var alreadySpun = !!(mv.rollId && rm.rolledId === mv.rollId);
       var rms = (document.hidden || alreadySpun) ? 60 : api.dur(520);
-      if (!alreadySpun) { playSfx("dice", ldSeatPan(st.players[actorIdx].seat)); dieVisual(actorIdx, mvD, rms); }
+      if (!alreadySpun) { playSfx("dice", ldSeatPan(st.players[actorIdx].seat)); dieVisual(actorIdx, Math.min(6, mvD), rms); }
       later(function () {
         if (!st || !st.players[actorIdx]) return;
         refreshLast(actorIdx);
-        executeTokenMove(actorIdx, mvT, mvD, false);
+        executeTokenMove(actorIdx, mvT, mvD, false, mvNat6);
       }, rms + 30);
     }
     function applyOnlineLdFinish(d) {
@@ -3800,13 +4037,13 @@ function preview(c, cw, t) {
             if (!rm.spectator) saveOnlineRoom("ludo", rm.code);
             var pls = ld.order.map(function (u, idx) {
               var seat = seats[idx], toks = ((ld.tokens[idx] && ld.tokens[idx].t) || [-1, -1]).slice();
-              var initC = (Array.isArray(ld.cards) && ld.cards[idx]) ? { gold: ld.cards[idx].gold | 0, shield: ld.cards[idx].shield | 0, nudge: ld.cards[idx].nudge | 0 } : { gold: 0, shield: 0, nudge: 0 };
+              var initC = (Array.isArray(ld.cards) && ld.cards[idx]) ? { gold: ld.cards[idx].gold | 0, shield: ld.cards[idx].shield | 0, nudge: ld.cards[idx].nudge | 0, freeze: ld.cards[idx].freeze | 0, sprint: ld.cards[idx].sprint | 0 } : { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 };
               var isLeft0 = !!(d.players && d.players[u] && d.players[u].left) || (Array.isArray(ld.leftUids) && ld.leftUids.indexOf(u) >= 0);
-              return { uid: u, seat: seat, team: seat % 2, left: isLeft0, done: isLeft0 || (useTeams && toks.every(function (v) { return v === 56; })), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), revenge: (Array.isArray(ld.revenge) && ld.revenge[idx] && Array.isArray(ld.revenge[idx].r)) ? ld.revenge[idx].r.slice() : [], shield: (Array.isArray(ld.shields) && ld.shields[idx]) ? (ld.shields[idx] | 0) : 0, cards: initC, name: (d.players[u] && d.players[u].name) || seatName(seat), color: cols[seat], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", tokens: toks, bot: false, anims: [] };
+              return { uid: u, seat: seat, team: seat % 2, left: isLeft0, done: isLeft0 || (useTeams && toks.every(function (v) { return v === 56; })), pts: (ld.scores && ld.scores[idx]) || 0, unlocked: !!(ld.unlocked && ld.unlocked[idx]), revenge: (Array.isArray(ld.revenge) && ld.revenge[idx] && Array.isArray(ld.revenge[idx].r)) ? ld.revenge[idx].r.slice() : [], shield: (Array.isArray(ld.shields) && ld.shields[idx]) ? (ld.shields[idx] | 0) : 0, frozen: (Array.isArray(ld.frozen) && ld.frozen[idx]) ? (ld.frozen[idx] | 0) : 0, cards: initC, name: (d.players[u] && d.players[u].name) || seatName(seat), badge: (d.players[u] && d.players[u].badge) || "", color: cols[seat], piece: (d.players[u] && d.players[u].piece) || "", avatar: (d.players[u] && d.players[u].avatar) || "", tokens: toks, bot: false, anims: [] };
             });
             preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
             var initStats = Array.isArray(ld.caps) ? pls.map(function (_, si0) { return { cap: ld.caps[si0] | 0, lost: 0, six: 0, home: 0, moves: 0 }; }) : [];
-            st = { round: ldRound, onlineCards: !!ld.powerCards, cratesOn: !!ld.cratesOn, crates: Array.isArray(ld.crates) ? ld.crates.slice() : [], teams: useTeams, rush: !!ld.rush, bounty: !!ld.bounty, capUnlock: !!ld.capUnlock, blockade: !!ld.blockade, suddenDeath: !!ld.suddenDeath, suddenActive: !!ld.suddenActive, revenge: !!(ld.revengeOn != null ? ld.revengeOn : d.revenge), lastStand: !!ld.lastStand, noMercy: !!ld.noMercy, starWarp: !!ld.starWarp, shieldSwap: !!ld.shieldSwap, fogYard: !!ld.fogYard, teamSwaps: Array.isArray(ld.teamSwaps) ? ld.teamSwaps.slice() : [1, 1], turns: ld.turns || 0, players: pls, stats: initStats, t0: Date.now(), turn: ld.turn || 0, dice: ld.dice || 6, sixes: ld.sixes || 0, moveId: Math.max(ld.moveId || 0, (ld.lastMove && ld.lastMove.id) || 0, (ld.lastSkip && ld.lastSkip.id) || 0), busy: false, awaitMove: false, validTokens: [], winner: null, msg: ld.msg || "" };
+            st = { round: ldRound, roomTitle: normRoomTitle(d.roomTitle || ""), turnSec: normTurnSec(ld.turnSec != null ? ld.turnSec : d.turnSec), onlineCards: !!ld.powerCards, cratesOn: !!ld.cratesOn, crates: Array.isArray(ld.crates) ? ld.crates.slice() : [], teams: useTeams, rush: !!ld.rush, bounty: !!ld.bounty, capUnlock: !!ld.capUnlock, blockade: !!ld.blockade, suddenDeath: !!ld.suddenDeath, suddenActive: !!ld.suddenActive, revenge: !!(ld.revengeOn != null ? ld.revengeOn : d.revenge), lastStand: !!ld.lastStand, noMercy: !!ld.noMercy, starWarp: !!ld.starWarp, shieldSwap: !!ld.shieldSwap, fogYard: !!ld.fogYard, homeBounce: !!(ld.homeBounce != null ? ld.homeBounce : d.homeBounce), teamSwaps: Array.isArray(ld.teamSwaps) ? ld.teamSwaps.slice() : [1, 1], turns: ld.turns || 0, players: pls, stats: initStats, t0: Date.now(), turn: ld.turn || 0, dice: ld.dice || 6, sixes: ld.sixes || 0, moveId: Math.max(ld.moveId || 0, (ld.lastMove && ld.lastMove.id) || 0, (ld.lastSkip && ld.lastSkip.id) || 0), busy: false, awaitMove: false, validTokens: [], winner: null, msg: ld.msg || "" };
             gen++; hiddenAnims = []; clearTimeout(rm.syncT); rm.lastMoveId = (ld.lastMove && ld.lastMove.id) || 0; rm.lastSkipId = (ld.lastSkip && ld.lastSkip.id) || 0; rm.lastRollEvId = (ld.lastRoll && ld.lastRoll.id) || 0; rm.lastCardId = (ld.lastCard && ld.lastCard.id) || 0; rm.rolledId = 0; rm.toCounts = {}; rm.pending = []; rm.pendingFinish = null;
             if (ldRound === 1 && C.P.autoMode === "pilot") setPref("autoMode", "smart");
             particles = []; view = "game"; render();
@@ -3817,7 +4054,14 @@ function preview(c, cw, t) {
             var myIdx = rm.spectator ? -1 : st.players.findIndex(function (p) { return p.uid === rm.uid; });
             if (ld.react.by < 0) {
               ldPop("👁️ " + (ld.react.name ? ld.react.name + ": " : "") + ld.react.emo, size / 2, size * 0.22, "#7dd3fc", 1250);
-            } else if (ld.react.by !== myIdx) showReaction(ld.react.by, ld.react.emo);
+            } else if (ld.react.by !== myIdx) {
+              showReaction(ld.react.by, ld.react.emo);
+            }
+            if (ld.react.bell && ld.react.by !== myIdx) {
+              var tgtB = ld.react.target != null ? ld.react.target : st.turn;
+              triggerHurryFx(q("#ld-chip-" + tgtB, host), dwEl(tgtB));
+              if (tgtB === myIdx) toast("🔔 " + (ld.react.name || "Friend") + ": Hurry up!", "#f59e0b");
+            }
           }
           /* sync departed players (left mid-match) */
           var anyNewLeft = false, lUids = Array.isArray(ld.leftUids) ? ld.leftUids : [];
@@ -3844,10 +4088,14 @@ function preview(c, cw, t) {
             rm.lastCardId = ld.lastCard.id;
             var lc0 = ld.lastCard, lcPl = st.players[lc0.by];
             if (lcPl && lcPl.uid !== rm.uid) {
-              if (Array.isArray(ld.cards) && ld.cards[lc0.by]) lcPl.cards = { gold: ld.cards[lc0.by].gold | 0, shield: ld.cards[lc0.by].shield | 0, nudge: ld.cards[lc0.by].nudge | 0 };
+              if (Array.isArray(ld.cards) && ld.cards[lc0.by]) lcPl.cards = { gold: ld.cards[lc0.by].gold | 0, shield: ld.cards[lc0.by].shield | 0, nudge: ld.cards[lc0.by].nudge | 0, freeze: ld.cards[lc0.by].freeze | 0, sprint: ld.cards[lc0.by].sprint | 0 };
               if (Array.isArray(ld.shields) && ld.shields[lc0.by] != null) lcPl.shield = ld.shields[lc0.by] | 0;
-              ldTriggerCardCast(lc0.kind, lcPl);
-              playSfx(lc0.kind === "gold" ? "gold" : (lc0.kind === "nudge" ? "nudge" : "shield"), ldSeatPan(lcPl.seat));
+              if (Array.isArray(ld.frozen)) st.players.forEach(function (fp0, fi0) { if (ld.frozen[fi0] != null) fp0.frozen = ld.frozen[fi0] | 0; });
+              var tgtRemote = (lc0.kind === "freeze" && lc0.target != null && st.players[lc0.target]) ? st.players[lc0.target] : null;
+              ldTriggerCardCast(lc0.kind, lcPl, tgtRemote);
+              var rSfx = lc0.kind === "gold" ? "gold" : (lc0.kind === "nudge" ? "nudge" : (lc0.kind === "freeze" ? "freeze" : (lc0.kind === "sprint" ? "sprint" : "shield")));
+              playSfx(rSfx, ldSeatPan(lcPl.seat));
+              if (tgtRemote) toast("❄️ " + lcPl.name + " froze " + tgtRemote.name + "!", "#06b6d4");
               updateHUD(); kickLoop();
             }
           }
@@ -3859,7 +4107,7 @@ function preview(c, cw, t) {
             var skL = ld.lastSkip;
             if (st.players[skL.by] && st.players[skL.by].uid !== rm.uid) {
               if (rm.toCounts) rm.toCounts[st.players[skL.by].uid] = 0;
-              remoteEvs.push({ _skip: true, id: skL.id, by: skL.by, dice: skL.dice, reason: skL.reason, rollId: skL.rollId || 0 });
+              remoteEvs.push({ _skip: true, id: skL.id, by: skL.by, dice: skL.dice, natSix: skL.natSix, reason: skL.reason, rollId: skL.rollId || 0 });
             }
           }
           if (ld.lastMove && ld.lastMove.id && ld.lastMove.id !== rm.lastMoveId) {
@@ -3869,7 +4117,7 @@ function preview(c, cw, t) {
             var mvL = ld.lastMove;
             if (st.players[mvL.by] && st.players[mvL.by].uid !== rm.uid) {
               if (rm.toCounts) rm.toCounts[st.players[mvL.by].uid] = 0;
-              remoteEvs.push({ _skip: false, id: mvL.id, by: mvL.by, tIdx: mvL.tIdx, dice: mvL.dice, rollId: mvL.rollId || 0 });
+              remoteEvs.push({ _skip: false, id: mvL.id, by: mvL.by, tIdx: mvL.tIdx, dice: mvL.dice, natSix: mvL.natSix, rollId: mvL.rollId || 0 });
             }
           }
           if (remoteEvs.length > 1) remoteEvs.sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
@@ -3887,7 +4135,7 @@ function preview(c, cw, t) {
           var turnAdvancedDoc = (ld.turn !== st.turn) && ((ld.turns || 0) > (st.turns || 0) || (ld.moveId || 0) >= Math.max(rm.lastMoveId || 0, rm.lastSkipId || 0));
           if (!hadNewEv && turnAdvancedDoc && (st.pendingNudge || (st.busy && !hasActiveAnims() && st._busyAt && (Date.now() - st._busyAt) > 4200))) {
             clearTimeout(ldNudgeT); ldNudgeT = 0; clearTimeout(ldBusyWatchT); ldBusyWatchT = 0; clearTimeout(rm.syncT); clearPilot();
-            st.busy = false; st._busyAt = 0; st._curRollId = 0; st.waitSyncId = 0; st._waitAt = 0; st.awaitMove = false; st.validTokens = []; st.pendingNudge = null;
+            st.busy = false; st._busyAt = 0; st._curRollId = 0; st.waitSyncId = 0; st._waitAt = 0; st.awaitMove = false; st.validTokens = []; st.pendingNudge = null; st.pendingFreeze = null; st._sprintMove = false; st.sprintArmed = false;
             var oldNb2 = host && q(".lx-nudge-bar", host); if (oldNb2) oldNb2.remove();
           }
           var isMyActiveRoll = (st.busy || st.awaitMove || st.pendingNudge) && st.players[st.turn] && st.players[st.turn].uid === rm.uid && st._curRollId && (ld.moveId || 0) < st._curRollId && ld.turn === st.turn;
@@ -3955,6 +4203,7 @@ function preview(c, cw, t) {
       var bNM = o.noMercy != null ? !!o.noMercy : !!cfg.noMercy;
       var bSW = o.starWarp != null ? !!o.starWarp : !!cfg.starWarp;
       var bFogY = o.fogYard != null ? !!o.fogYard : !!cfg.fogYard;
+      var bHB = o.homeBounce != null ? !!o.homeBounce : !!cfg.homeBounce;
       var bCapU = o.capUnlock != null ? !!o.capUnlock : !!cfg.capUnlock;
       var bBlk = o.blockade != null ? !!o.blockade : !!cfg.blockade;
       var bSD = o.suddenDeath != null ? !!o.suddenDeath : !!cfg.suddenDeath;
@@ -3963,12 +4212,12 @@ function preview(c, cw, t) {
       ldBr.active = mk; saveJsonLS(LD_BR_KEY, ldBr);
       if (C.P.autoMode === "pilot") setPref("autoMode", "smart");
       gen++; clearTimeout(diceT); clearTimeout(botT); ldTimer.stop(); clearTimeout(ldPilotT); ldClearSave(); rm = null; lookEnd();
-      var seats = seatMap(2), pls = [pa, pb].map(function (p, i) {
+      var botOrdB = 0, seats = seatMap(2), pls = [pa, pb].map(function (p, i) {
         var seat = seats[i];
-        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: bBnt ? (bTurbo ? [0, -1] : [0, -1, -1, -1]) : (bTurbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: !!p.bot, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } };
+        return { bid: p.id, seat: seat, team: seat % 2, name: p.name, badge: !p.bot && p.id === 0 ? badgeLabelOf(getEquippedBadge()) : "", persona: p.bot ? personaForBot(botOrdB++) : "", color: p.color, piece: p.piece || "", avatar: p.avatar || "", tokens: bBnt ? (bTurbo ? [0, -1] : [0, -1, -1, -1]) : (bTurbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: !!p.bot, frozen: 0, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 } };
       });
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
-      st = { players: pls, tournKey: mk, teams: false, rush: bRush && !bBnt, bounty: bBnt, capUnlock: bCapU, blockade: bBlk, suddenDeath: bSD, suddenActive: false, revenge: bRev, lastStand: bLS, noMercy: bNM, starWarp: bSW, shieldSwap: false, fogYard: bFogY, teamSwaps: [1, 1], cratesOn: bCrates, crates: bCrates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: bracketMatchLabel(mk) + " · Winner advances!", turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
+      st = { players: pls, tournKey: mk, teams: false, rush: bRush && !bBnt, bounty: bBnt, capUnlock: bCapU, blockade: bBlk, suddenDeath: bSD, suddenActive: false, revenge: bRev, lastStand: bLS, noMercy: bNM, starWarp: bSW, shieldSwap: false, fogYard: bFogY, homeBounce: bHB, faceToFace: false, teamSwaps: [1, 1], cratesOn: bCrates, crates: bCrates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: bracketMatchLabel(mk) + " · Winner advances!", turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: bracketMatchLabel(mk) + " · " + turnTxt(pls[0].name) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldCastFxs = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
     function startOfflineMatch() {
@@ -3978,7 +4227,7 @@ function preview(c, cw, t) {
           var nmT = (cfg.names[ti] || "").trim() || (cfg.bots[ti] ? "Bot " + ti : seatName(ti));
           ps4.push({ name: nmT, bot: !!cfg.bots[ti], color: colsT[ti], piece: cfg.pieces[ti] || "", avatar: cfg.avatars[ti] || "" });
         }
-        ldBr = makeBracket("ludo", ps4, { turbo: !!cfg.turbo, diff: cfg.diff || "normal", rush: !!cfg.rush, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, fogYard: !!cfg.fogYard, crates: !!cfg.crates });
+        ldBr = makeBracket("ludo", ps4, { turbo: !!cfg.turbo, diff: cfg.diff || "normal", rush: !!cfg.rush, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, fogYard: !!cfg.fogYard, homeBounce: !!cfg.homeBounce, crates: !!cfg.crates });
         saveJsonLS(LD_BR_KEY, ldBr);
         view = "bracket"; render();
         return;
@@ -3992,20 +4241,22 @@ function preview(c, cw, t) {
         var shPcsL = mixUniquePieces(4);
         for (i = 0; i < 4; i++) {
           seat = seats[i];
-          pls.push({ seat: seat, team: seat % 2, name: SHOWCASE_NAMES[i], color: cols[seat], piece: shPcsL[i] || "", tokens: cfg.bounty ? (cfg.turbo ? [0, -1] : [0, -1, -1, -1]) : (cfg.turbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: true, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
+          pls.push({ seat: seat, team: seat % 2, name: SHOWCASE_NAMES[i], persona: PERSONA_CYCLE[i % PERSONA_CYCLE.length], color: cols[seat], piece: shPcsL[i] || "", tokens: cfg.bounty ? (cfg.turbo ? [0, -1] : [0, -1, -1, -1]) : (cfg.turbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: true, frozen: 0, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 } });
         }
       } else {
         showcaseSpeedOff();
+        var botOrdL = 0;
         for (i = 0; i < cfg.count; i++) {
           seat = seats[i];
           var isBotL = cfg.mode === "local" ? !!cfg.localBots[i] : (cfg.mode === "ai" && i > 0);
           nm = (cfg.names[i] || "").trim() || (isBotL ? "Bot " + (cfg.mode === "ai" ? i : (i + 1)) : seatName(seat));
-          pls.push({ seat: seat, team: seat % 2, name: nm, color: cols[seat], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", trail: cfg.trails[i] || "", tokens: cfg.bounty ? (cfg.turbo ? [0, -1] : [0, -1, -1, -1]) : (cfg.turbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: isBotL, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0 } });
+          pls.push({ seat: seat, team: seat % 2, name: nm, badge: !isBotL && i === 0 ? badgeLabelOf(getEquippedBadge()) : "", persona: isBotL ? personaForBot(botOrdL++) : "", color: cols[seat], piece: cfg.pieces[i] || "", avatar: cfg.avatars[i] || "", trail: cfg.trails[i] || "", tokens: cfg.bounty ? (cfg.turbo ? [0, -1] : [0, -1, -1, -1]) : (cfg.turbo ? [0, -1] : [-1, -1, -1, -1]), revenge: [], bot: isBotL, frozen: 0, anims: [], pts: 0, unlocked: false, cards: { gold: 0, shield: 0, nudge: 0, freeze: 0, sprint: 0 } });
         }
       }
       preloadPlayerPieces(pls); preloadPlayerAvatars(pls);
       var mSeedL = normSeed(cfg.matchSeed) || makeSeedCode();
-      st = { players: pls, seed: mSeedL, rng: makeMatchRng(mSeedL), showcase: isShow, teams: useTeams, rush: !!cfg.rush && !cfg.bounty, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, suddenActive: false, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!(useTeams && cfg.shieldSwap), fogYard: !!cfg.fogYard, teamSwaps: [1, 1], cratesOn: !!cfg.crates, crates: cfg.crates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: isShow ? "📺 4-Bot Live Showcase at 2× speed!" : (cfg.rush ? "⚡ 15-Turn Points Rush! Score big to win!" : "🎴 Capture or get home to earn power cards!"), turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
+      var useF2F = !!(cfg.mode === "local" && cfg.count === 2 && !isShow && cfg.faceToFace && !pls.some(function (pp) { return pp.bot; }));
+      st = { players: pls, seed: mSeedL, rng: makeMatchRng(mSeedL), showcase: isShow, teams: useTeams, rush: !!cfg.rush && !cfg.bounty, bounty: !!cfg.bounty, capUnlock: !!cfg.capUnlock, blockade: !!cfg.blockade, suddenDeath: !!cfg.suddenDeath, suddenActive: false, revenge: !!cfg.revenge, lastStand: !!cfg.lastStand, noMercy: !!cfg.noMercy, starWarp: !!cfg.starWarp, shieldSwap: !!(useTeams && cfg.shieldSwap), fogYard: !!cfg.fogYard, homeBounce: !!cfg.homeBounce, faceToFace: useF2F, teamSwaps: [1, 1], cratesOn: !!cfg.crates, crates: cfg.crates ? ldSpawnCrates([], pls, 2) : [], stats: [], t0: Date.now(), introT0: performance.now(), feedTxt: isShow ? "📺 4-Bot Live Showcase at 2× speed!" : (cfg.rush ? "⚡ 15-Turn Points Rush! Score big to win!" : "🎴 Capture or get home to earn power cards!"), turn: 0, dice: 6, sixes: 0, turns: 0, force: 0, nudgeArmed: false, moveId: 0, busy: false, awaitMove: false, validTokens: [], winner: null, msg: isShow ? "📺 Live Showcase (4 Bots · 2×)" : turnTxt(pls[0].name) };
       particles = []; ldTexts = []; stepGlows = []; fxCards = []; ldCastFxs = []; ldSlashes = []; ldComet = []; ldHitstopUntil = 0; ldCamReset(); view = "game"; render();
     }
 
@@ -4069,7 +4320,7 @@ function preview(c, cw, t) {
           if (wi) {
             if (wi.getAttribute("data-c") !== p.color) { wi.setAttribute("style", dieVars(p.color)); wi.setAttribute("data-c", p.color); }
             var isDrama = isLastPieceDrama(p) && !st.winner;
-            wi.classList.toggle("ready", on); wi.classList.toggle("idle", i !== st.turn); wi.classList.toggle("dice-gold", isGold && i === st.turn); wi.classList.toggle("dice-nudge", !!(st.nudgeArmed && rdy && i === st.turn)); wi.classList.toggle("dice-hot", isHot && i === st.turn); wi.classList.toggle("dice-drama", isDrama && on && !isGold && !isHot);
+            wi.classList.toggle("ready", on); wi.classList.toggle("idle", i !== st.turn); wi.classList.toggle("dice-gold", isGold && i === st.turn); wi.classList.toggle("dice-nudge", !!(st.nudgeArmed && rdy && i === st.turn)); wi.classList.toggle("dice-sprint", !!(st.sprintArmed && rdy && i === st.turn)); wi.classList.toggle("dice-hot", isHot && i === st.turn); wi.classList.toggle("dice-drama", isDrama && on && !isGold && !isHot);
             if (isDrama && i === st.turn && !p._dramaAnnounced && size) { p._dramaAnnounced = true; ldPop("⚡ FINAL PIECE!", size / 2, size * 0.28, "#fde047", 1300, { banner: true }); }
           }
         });
@@ -4112,7 +4363,7 @@ function preview(c, cw, t) {
         } else if (st.suddenDeath) {
           var leftS = Math.max(0, SUDDEN_TURN - (st.turns || 0));
           mb.style.display = ""; mb.className = "lx-mbadge"; mb.textContent = "💀 -" + leftS + "T";
-        } else if (st.capUnlock || st.blockade || st.revenge || st.lastStand || st.noMercy || st.starWarp || st.shieldSwap || st.fogYard || st.cratesOn) {
+        } else if (st.capUnlock || st.blockade || st.revenge || st.lastStand || st.noMercy || st.starWarp || st.shieldSwap || st.fogYard || st.homeBounce || st.cratesOn) {
           mb.style.display = ""; mb.className = "lx-mbadge"; mb.textContent = "⚡ TWISTS";
         } else {
           mb.style.display = "none";
@@ -4122,7 +4373,8 @@ function preview(c, cw, t) {
       syncAutoBtn(q("#ld-auto-btn", host), local, !!st.afkPilot);
       var canTimer = can && !st.busy && !st.winner && !st.finPanel && !ldIsPilot();
       var tKey = st.turn + "|" + (st.awaitMove ? "m" : "r") + "|" + (st.moveId || 0) + "|" + (st.turns || 0) + "|" + (st.sixes || 0) + "|" + (st.dice || 0);
-      ldTimer.sync(canTimer ? st.turn : -1, tKey, !local && !!(rm || autoModeNow() !== "off"));
+      var tMsL = rm ? ((st.turnSec != null ? st.turnSec : 18) * 1000) : turnClockMs();
+      ldTimer.sync(canTimer && tMsL > 0 ? st.turn : -1, tKey, !local && tMsL > 0 && !!(rm || autoModeNow() !== "off"), tMsL);
       setEndgameTension(!st.winner && !st.paused && st.players.some(function (pp) {
         if (pp.done) return false;
         var rem = pp.tokens.filter(function (v) { return v !== 56; });
@@ -4194,6 +4446,9 @@ function preview(c, cw, t) {
             return '<button type="button" data-ld="count" data-k="' + n + '" class="lx-tile arc-t arc-pcount' + (cfg.count === n ? " on" : "") + '" style="--tc:' + pcT[0] + ';--tc2:' + pcT[1] + ';--tsh:' + pcT[2] + '"><span class="t">' + n + 'P</span><span class="dots">' + seatDots(n) + '</span></button>';
           }).join("") + '</div>';
       }
+      if (m === "local" && cfg.count === 2 && !cfg.showcase && !cfg.localBots[0] && !cfg.localBots[1]) {
+        h += '<div style="margin-top:10px"><button type="button" data-ld="rule" data-k="faceToFace" class="lx-rtog arc-sw' + (cfg.faceToFace ? " on" : "") + '" style="--ac:#06b6d4;--ac2:#2563eb;width:100%"><span class="arc-sw-top"><b>🪑 Face-to-Face Tabletop (180°)</b><i class="arc-tog"></i></span><small>Flips top player HUD upside-down for across-the-table play</small></button></div>';
+      }
       if (m !== "tourn" && (cfg.count === 4 || (cfg.showcase && m !== "online"))) {
         h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#10b981;--c2:#0ea5e9">🤝</span><span>Match Style</span></div><div class="lx-g2">' +
           '<button type="button" data-ld="teams" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.teams ? " on" : "") + '" style="--tc:#3b82f6;--tc2:#6366f1;--tsh:#1d4ed8"><span class="ic">👤</span><span class="arc-mt"><span class="t">Free-for-All</span><span class="s">Every player solo</span></span></button>' +
@@ -4214,6 +4469,7 @@ function preview(c, cw, t) {
       if (cfg.starWarp) ldChips.push(["✨ Star Warp", "#a855f7"]);
       if (cfg.shieldSwap && cfg.teams && cfg.count === 4) ldChips.push(["🔄 2v2 Swap", "#10b981"]);
       if (cfg.fogYard) ldChips.push(["🌫️ Fog Yard", "#475569"]);
+      if (cfg.homeBounce) ldChips.push(["↩️ Bounce", "#0ea5e9"]);
       if (m === "online" && cfg.onlineCards) ldChips.push(["🎴 Cards", "#f59e0b"]);
       if (cfg.crates) ldChips.push(["🎁 Crates", "#ec4899"]);
       if (m !== "online" && m !== "tourn" && cfg.showcase) ldChips.push(["📺 4-Bot 2×", "#8b5cf6"]);
@@ -4226,7 +4482,7 @@ function preview(c, cw, t) {
         '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
 
       if (cfg.advOpen) {
-        var isLpPure = !cfg.rush && !cfg.bounty && !cfg.capUnlock && !cfg.blockade && !cfg.suddenDeath && !cfg.revenge && !cfg.lastStand && !cfg.noMercy && !cfg.starWarp && !cfg.shieldSwap && !cfg.fogYard && !cfg.crates;
+        var isLpPure = !cfg.rush && !cfg.bounty && !cfg.capUnlock && !cfg.blockade && !cfg.suddenDeath && !cfg.revenge && !cfg.lastStand && !cfg.noMercy && !cfg.starWarp && !cfg.shieldSwap && !cfg.fogYard && !cfg.homeBounce && !cfg.crates;
         var isLpBounty = cfg.bounty && cfg.revenge && cfg.noMercy && !cfg.rush;
         var isLpChaos = cfg.rush && cfg.blockade && cfg.suddenDeath && cfg.starWarp && !cfg.bounty;
         h += '<div class="arc-acc-body"><div class="lx-lbl">One-tap rule combos</div><div class="sl-tpresets">' +
@@ -4244,6 +4500,7 @@ function preview(c, cw, t) {
           '<button type="button" data-ld="rule" data-k="noMercy" class="lx-rtog arc-sw' + (cfg.noMercy ? " on" : "") + '" style="--ac:#b91c1c;--ac2:#7f1d1d"><span class="arc-sw-top"><b>🎯 No-Mercy</b><i class="arc-tog"></i></span><small>Snipe at Home gate</small></button>' +
           '<button type="button" data-ld="rule" data-k="starWarp" class="lx-rtog arc-sw' + (cfg.starWarp ? " on" : "") + '" style="--ac:#a855f7;--ac2:#7e22ce"><span class="arc-sw-top"><b>✨ Star Teleport</b><i class="arc-tog"></i></span><small>Roll 6 on Star → Warp</small></button>' +
           '<button type="button" data-ld="rule" data-k="fogYard" class="lx-rtog arc-sw' + (cfg.fogYard ? " on" : "") + '" style="--ac:#64748b;--ac2:#334155"><span class="arc-sw-top"><b>🌫️ Fog-of-War</b><i class="arc-tog"></i></span><small>Hide rival cards/shields</small></button>' +
+          '<button type="button" data-ld="rule" data-k="homeBounce" class="lx-rtog arc-sw' + (cfg.homeBounce ? " on" : "") + '" style="--ac:#0ea5e9;--ac2:#0369a1"><span class="arc-sw-top"><b>↩️ Home Bounce</b><i class="arc-tog"></i></span><small>Rebound on Home over-roll</small></button>' +
           (m !== "tourn" && cfg.count === 4 && cfg.teams ? '<button type="button" data-ld="rule" data-k="shieldSwap" class="lx-rtog arc-sw' + (cfg.shieldSwap ? " on" : "") + '" style="--ac:#10b981;--ac2:#047857"><span class="arc-sw-top"><b>🔄 2v2 Safe Swap</b><i class="arc-tog"></i></span><small>1× partner Star swap</small></button>' : '') +
           (m === "online" ? '<button type="button" data-ld="rule" data-k="onlineCards" class="lx-rtog arc-sw' + (cfg.onlineCards ? " on" : "") + '" style="--ac:#f59e0b;--ac2:#d97706"><span class="arc-sw-top"><b>🎴 Power Cards</b><i class="arc-tog"></i></span><small>Lucky 6, Shield &amp; ±1 online</small></button>' : '') +
           '<button type="button" data-ld="rule" data-k="crates" class="lx-rtog arc-sw' + (cfg.crates ? " on" : "") + '" style="--ac:#ec4899;--ac2:#db2777' + (m === "tourn" ? ';grid-column:1/-1' : '') + '"><span class="arc-sw-top"><b>🎁 Mystery Crates</b><i class="arc-tog"></i></span><small>Surprise gift tiles</small></button>' +
@@ -4259,6 +4516,11 @@ function preview(c, cw, t) {
       if (m === "online") {
         h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
         h += '<input class="lx-in arc-in" type="text" maxlength="14" data-ld-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
+        h += '<input class="lx-in arc-in" style="margin-top:7px" type="text" maxlength="22" data-ld-rtitle="1" value="' + esc(cfg.roomTitle || "") + '" placeholder="🏷️ Room title (optional · e.g. Night Cup)">';
+        var curClkL = normTurnSec(C.P.turnSec);
+        h += '<div class="lx-lbl" style="margin-top:8px">⏱️ Turn Clock</div><div class="lx-clk-row">' + [[10, "⚡ 10s"], [18, "18s"], [30, "30s"], [0, "Off"]].map(function (ck) {
+          return '<button type="button" class="lx-clk-b' + (curClkL === ck[0] ? " on" : "") + '" data-ld="turnsec" data-k="' + ck[0] + '">' + ck[1] + '</button>';
+        }).join("") + '</div>';
         h += '<div style="margin-top:10px"><button type="button" class="lx-cta arc-go arc-go-net" data-ld="create">' + ico("plus") + 'CREATE ONLINE ROOM</button></div>';
         h += '<div class="arc-join-row"><input id="ld-code-in" class="lx-in arc-pin" type="text" inputmode="numeric" maxlength="4" placeholder="0000" value="' + esc(cfg.code) + '">' +
           '<button type="button" class="arc-join-btn" data-ld="join">' + ico("log-in") + 'Join</button>' +
@@ -4306,10 +4568,13 @@ function preview(c, cw, t) {
 
     function renderLobby() {
       var d = rm.data, seats = seatMap(d.maxPlayers, true), cols = seatColors(), uids = Object.keys(d.players).sort(function (a, b) { return a === d.hostId ? -1 : b === d.hostId ? 1 : (d.players[a].joinedAt || 0) - (d.players[b].joinedAt || 0); });
-      var wa = "https://wa.me/?text=" + encodeURIComponent("Join my Soboro Ludo match! 🎲\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=ludo");
+      var rTitL = normRoomTitle(d.roomTitle || "");
+      var wa = "https://wa.me/?text=" + encodeURIComponent((rTitL ? ("Join " + rTitL + " (Soboro Ludo)! 🎲") : "Join my Soboro Ludo match! 🎲") + "\nCode: " + rm.code + "\n" + INVITE_BASE + rm.code + "&game=ludo");
       var h = '<div class="lx lx-gap"><div class="ag-glass lx-card lx-enter" style="text-align:center">';
-      var rTags = (d.powerCards ? " · 🎴Cards" : "") + (d.crates ? " · 🎁Crates" : "") + (d.bounty ? " · ⚔️Bounty5" : "") + (d.rush ? " · ⚡15T" : "") + (d.capUnlock ? " · 🔓Kill" : "") + (d.blockade ? " · 🧱Wall" : "") + (d.suddenDeath ? " · 💀SD" : "") + (d.revenge ? " · 🔥Rev" : "") + (d.starWarp ? " · ✨Warp" : "") + (d.noMercy ? " · 🎯Snipe" : "");
-      h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:13px;font-weight:900">🎲 Ludo Room · ' + (d.turbo ? "Turbo" : "Classic") + (d.teams ? " · 🤝 2v2" : "") + rTags + '</span><button type="button" class="lx-ib" data-ld="leave" aria-label="Leave room">' + ico("x") + '</button></div>';
+      var clkTagL = " · " + turnClockTag(d.turnSec != null ? d.turnSec : 18);
+      var rTags = clkTagL + (d.powerCards ? " · 🎴Cards" : "") + (d.crates ? " · 🎁Crates" : "") + (d.bounty ? " · ⚔️Bounty5" : "") + (d.rush ? " · ⚡15T" : "") + (d.capUnlock ? " · 🔓Kill" : "") + (d.blockade ? " · 🧱Wall" : "") + (d.suddenDeath ? " · 💀SD" : "") + (d.revenge ? " · 🔥Rev" : "") + (d.starWarp ? " · ✨Warp" : "") + (d.noMercy ? " · 🎯Snipe" : "") + (d.homeBounce ? " · ↩️Bounce" : "");
+      h += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-size:12.5px;font-weight:900;text-align:left">🎲 Ludo Room · ' + (d.turbo ? "Turbo" : "Classic") + (d.teams ? " · 🤝 2v2" : "") + rTags + '</span><button type="button" class="lx-ib" data-ld="leave" aria-label="Leave room">' + ico("x") + '</button></div>';
+      if (rTitL) h += '<div class="lx-lob-title">🏷️ ' + esc(rTitL) + '</div>';
       h += '<div class="lx-lbl" style="text-align:center">Room code</div><div class="lx-code">' + String(rm.code).split("").map(function (ch, i) { return '<span class="lx-dg" style="animation-delay:' + (i * 0.08) + 's">' + esc(ch) + '</span>'; }).join("") + '</div>';
       h += '<div class="lx-lob-acts"><button type="button" class="bg-sec" data-ld="copy">' + ico("copy") + '<span class="lx-t">Code</span></button>' +
         '<button type="button" class="bg-sec" data-ld="sharelink">' + ico("share-2") + '<span class="lx-t">Invite Link</span></button>' +
@@ -4326,8 +4591,8 @@ function preview(c, cw, t) {
           (u ? '<canvas class="cp-row-cv" data-col="' + esc(cols[seat]) + '" data-pc="' + esc(pPcLd) + '"></canvas>' : '') + '</span>' +
           (u ? '<span class="cp-lob-av" data-role-bot="0" data-av-i="' + i + '" data-av-me="' + (u === rm.uid ? 1 : 0) + '" data-av-n="' + esc(nmLd) + '" data-av-id="' + esc(pAvLd) + '">' + api.seatRoleHTML(false, nmLd, i, u === rm.uid, pAvLd) + '</span>' : '') +
           '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-          (u ? esc(nmLd) + (u === rm.uid ? " (You)" : "") : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span>' +
-          (u && u === rm.uid && !rm.spectator ? '<span class="cp-lob-acts"><button type="button" class="cp-lob-btn' + (cfg.lobPick ? " on" : "") + '" data-ld="lobpick">♟️ ' + esc(pPcLd ? pieceLabelOf(pPcLd) : "Piece") + '</button><button type="button" class="cp-lob-btn' + (cfg.lobAvPick ? " on" : "") + '" data-ld="lobavpick">🎭 ' + esc(pAvLd ? avatarLabelOf(pAvLd) : "Avatar") + '</button></span>' : '') + '</div>';
+          (u ? esc(nmLd) + (u === rm.uid ? " (You)" : "") + (d.players[u] && d.players[u].badge ? '<span class="lx-lob-badge">' + esc(d.players[u].badge) + '</span>' : '') : '<span style="color:var(--ag-t2);font-weight:700">Waiting for friend <span class="lx-wait"><i></i><i></i><i></i></span></span>') + '</span>' +
+          (u && u === rm.uid && !rm.spectator ? '<span class="cp-lob-acts"><button type="button" class="cp-lob-btn' + (cfg.lobPick ? " on" : "") + '" data-ld="lobpick">♟️ ' + esc(pPcLd ? pieceLabelOf(pPcLd) : "Piece") + '</button><button type="button" class="cp-lob-btn' + (cfg.lobAvPick ? " on" : "") + '" data-ld="lobavpick">🎭 ' + esc(pAvLd ? avatarLabelOf(pAvLd) : "Avatar") + '</button><button type="button" class="cp-lob-btn" data-ld="lobbadge" title="Equip Career Badge">🏅</button></span>' : '') + '</div>';
       }
       h += '</div>';
       if (cfg.lobPick && mySeatL >= 0 && !rm.spectator) {
@@ -4360,7 +4625,7 @@ function preview(c, cw, t) {
       return '<div id="ld-chip-' + idx + '" data-i="' + idx + '" class="lx-pc lx-emb' + (idx === st.turn ? " turn" : "") + (local && pl.pilot ? " is-pilot" : "") + '" style="--c:' + pl.color + ';--cd:' + shade(pl.color, -0.4) + '">' +
         '<div class="lx-avw"><div class="lx-av" data-av-i="' + idx + '" data-av-me="' + (isMe ? 1 : 0) + '" data-av-bot="' + (pl.bot ? 1 : 0) + '" data-av-n="' + esc(pl.name) + '" data-av-id="' + esc(pl.avatar || "") + '">' + api.avatarHTML(pl.name, idx, isMe, !!pl.bot, pl.avatar || "") + '</div>' +
         '<div class="lx-nm">' + esc(pl.name) + '<span class="lx-lead" style="display:none">👑</span></div></div>' +
-        '<div class="lx-mid"><div class="lx-tks">' + dots + '</div>' + (st.rush ? '<span class="lx-pts">⭐ ' + (pl.pts || 0) + '</span>' : '') + (st.teams ? '<span class="lx-tbadge">🤝 Team ' + (pl.team === 0 ? "A" : "B") + '</span>' : '') + '<div id="ld-mid-p-' + idx + '" class="lx-mid-p"></div></div>' +
+        '<div class="lx-mid"><div class="lx-tks">' + dots + '</div>' + (pl.bot && pl.persona && BOT_PERSONAS[pl.persona] ? '<span class="lx-pbadge">' + BOT_PERSONAS[pl.persona][0] + ' ' + BOT_PERSONAS[pl.persona][1] + '</span>' : badgePillHTML(pl.badge)) + (st.rush ? '<span class="lx-pts">⭐ ' + (pl.pts || 0) + '</span>' : '') + (st.teams ? '<span class="lx-tbadge">🤝 Team ' + (pl.team === 0 ? "A" : "B") + '</span>' : '') + '<div id="ld-mid-p-' + idx + '" class="lx-mid-p"></div></div>' +
         dieBlock(idx) + '<span class="lx-tbar" aria-hidden="true"><i></i></span></div>';
     }
     function ldCell(seat, top) {
@@ -4372,11 +4637,13 @@ function preview(c, cw, t) {
     }
     function renderGame() {
       perDie = true;   /* screenshot-accurate compact layout: every player's 3D dice lives inside their glossy corner card */
-      var cur = st.players[st.turn], h = '<div class="lx lx-gap lx-pdl' + (st.players.length <= 2 ? " lx-few" : "") + '" style="gap:3px">';
+      var canF2F = !rm && !st.showcase && st.players.length === 2 && !st.players.some(function (pp) { return pp.bot; });
+      var cur = st.players[st.turn], h = '<div class="lx lx-gap lx-pdl' + (st.players.length <= 2 ? " lx-few" : "") + (canF2F && st.faceToFace ? " lx-f2f" : "") + '" style="gap:3px">';
       h += '<div class="lx-top lx-enter"><button type="button" class="lx-ib" data-ld="quit" aria-label="Quit game">' + ico("x") + '</button>' +
         (rm ? '' : '<button type="button" class="lx-ib lx-pause-btn" data-ld="pause" aria-label="Pause match" title="Pause">' + ico("pause") + '</button>') +
+        (canF2F ? '<button type="button" class="lx-ib lx-f2f-btn' + (st.faceToFace ? " on" : "") + '" data-ld="tog_f2f" aria-label="Toggle Face-to-Face 180° HUD" title="Face-to-Face 180° Split HUD">🪑</button>' : '') +
         '<div id="ld-msg" class="lx-msg">' + esc(st.msg) + '</div>' +
-        (rm ? '<span id="ld-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<button type="button" id="ld-mode-badge" class="lx-mbadge" data-ld="active_twists" title="View active match rules" style="display:none"></button>' +
+        (rm && st.roomTitle ? '<span class="lx-rtitle-pill" title="' + esc(st.roomTitle) + '">🏷️ ' + esc(st.roomTitle) + '</span>' : '') + (rm ? '<span id="ld-spec-badge" class="lx-spec-pill" style="display:none"></span>' : '') + (st.showcase ? '<span class="lx-show-pill">📺 LIVE 2×</span>' : '') + (st.tournKey ? '<span class="lx-mbadge">' + bracketMatchLabel(st.tournKey) + '</span>' : '') + '<button type="button" id="ld-mode-badge" class="lx-mbadge" data-ld="active_twists" title="View active match rules" style="display:none"></button>' +
         '<button type="button" class="lx-ib studio" data-ld="studio" aria-label="Arena Studio" title="Live Theme &amp; Piece Studio">' + ico("sparkles") + '</button>' +
         ((rm && rm.spectator) || st.showcase || (!rm && !st.players.some(function (pp) { return !pp.bot; })) ? "" : autoPillHTML("ld", "ld-auto-btn", ldIsLocal())) + '</div>';
       var rq0 = ldRotQ();
@@ -4510,7 +4777,7 @@ function preview(c, cw, t) {
       if (!host) return;
       if (view !== "setup") host.classList.remove("ag-no-enter");
       setPlaying(view === "game" && !!st, ldExitToSetup);
-      if (view !== "game") { if (raf) { window.cancelAnimationFrame(raf); raf = 0; } if (ldRo) { try { ldRo.disconnect(); } catch (e) { } ldRo = null; } }
+      if (view !== "game") { closeQuickChatDrawer(); if (raf) { window.cancelAnimationFrame(raf); raf = 0; } if (ldRo) { try { ldRo.disconnect(); } catch (e) { } ldRo = null; } }
       if (view === "lobby" && rm) renderLobby();
       else if (view === "bracket" && ldBr) renderBracket();
       else if (view === "game" && st) renderGame();
@@ -4523,7 +4790,7 @@ function preview(c, cw, t) {
 
     registerGame("ludo", {
       mount: function (el) {
-        host = el; lxCss(); bindKeys(); try { var dsv = localStorage.getItem("iti_ld_diff"); if (dsv === "easy" || dsv === "normal" || dsv === "hard" || dsv === "insane") cfg.diff = dsv; } catch (e) { }
+        host = el; lxCss(); bindKeys(); try { var dsv = localStorage.getItem("iti_ld_diff"); if (dsv === "easy" || dsv === "normal" || dsv === "hard" || dsv === "insane" || dsv === "adaptive") cfg.diff = dsv; } catch (e) { }
         if (!host._ldBound) {
         host._ldBound = true;
         host.addEventListener("click", function (e) {   /* tap anywhere on the active player's card to roll */
@@ -4542,6 +4809,7 @@ function preview(c, cw, t) {
           } else if (a === "turbo") { cfg.turbo = k === "1"; playSfx("click"); renderSetup(); }
           else if (a === "tog_adv") { cfg.advOpen = !cfg.advOpen; lsSet("iti_ld_adv_open", cfg.advOpen ? "1" : "0"); playSfx("tab"); renderSetup(); }
           else if (a === "diff") { cfg.diff = k; try { localStorage.setItem("iti_ld_diff", k); } catch (e) { } playSfx("click"); renderSetup(); }
+          else if (a === "botstyle") { cfg.botStyle = k || "balanced"; lsSet("iti_ld_bstyle_v1", cfg.botStyle); playSfx("click"); renderSetup(); }
           else if (a === "count") { cfg.count = +k; playSfx("click"); renderSetup(); }
           else if (a === "pick") { cfg.pick = cfg.pick === +k ? null : +k; playSfx("click"); renderSetup(); }
           else if (a === "cpclose") { cfg.pick = null; playSfx("click"); renderSetup(); }
@@ -4673,7 +4941,7 @@ function preview(c, cw, t) {
           else if (a === "rule_preset") {
             if (k === "pure") {
               cfg.rush = false; cfg.bounty = false; cfg.capUnlock = false; cfg.blockade = false; cfg.suddenDeath = false;
-              cfg.revenge = false; cfg.lastStand = false; cfg.noMercy = false; cfg.starWarp = false; cfg.shieldSwap = false; cfg.fogYard = false; cfg.crates = false;
+              cfg.revenge = false; cfg.lastStand = false; cfg.noMercy = false; cfg.starWarp = false; cfg.shieldSwap = false; cfg.fogYard = false; cfg.homeBounce = false; cfg.crates = false;
             } else if (k === "bounty") {
               cfg.bounty = true; cfg.rush = false; cfg.revenge = true; cfg.noMercy = true; cfg.crates = true;
               cfg.capUnlock = false; cfg.blockade = false; cfg.suddenDeath = false; cfg.lastStand = false; cfg.starWarp = false; cfg.fogYard = false;
@@ -4697,7 +4965,9 @@ function preview(c, cw, t) {
             if (st.starWarp) twL.push(["✨", "<b>Safe-Star Teleport:</b> Roll a 6 on a Star to warp to the next Star."]);
             if (st.shieldSwap) twL.push(["🔄", "<b>2v2 Safe Swap:</b> One-time partner swap onto a Safe Star."]);
             if (st.fogYard) twL.push(["🌫️", "<b>Fog-of-War Yard:</b> Rival cards &amp; shield timers stay hidden."]);
-            if (st.onlineCards) twL.push(["🎴", "<b>Power Cards (Online):</b> Earn Lucky 6, Shield &amp; ±1 Nudge cards on captures and home!"]);
+            if (st.homeBounce) twL.push(["↩️", "<b>Home-Lane Bounce:</b> Over-rolling in the Home Lane rebounds back down instead of skipping."]);
+            if (st.faceToFace) twL.push(["🪑", "<b>Face-to-Face (180°):</b> Top player HUD is rotated 180° for across-the-table play."]);
+            if (st.onlineCards) twL.push(["🎴", "<b>5 Power Cards (Online):</b> Earn Lucky 6, Shield, ±1 Nudge, ❄️ Freeze &amp; ⚡ 2× Sprint!"]);
             if (st.cratesOn) twL.push(["🎁", "<b>Mystery Crates:</b> Surprise bonus tiles spawn on the track."]);
             api.showActiveTwists("🎲 Active Ludo Twists", twL);
           }
@@ -4711,7 +4981,7 @@ function preview(c, cw, t) {
             linesS.push("⏱ " + Math.floor(secsS / 60) + ":" + ("0" + (secsS % 60)).slice(-2) + (st.seed ? (" · 🌱 Seed: " + st.seed) : ""));
             api.shareMatchResult(linesS.join("\n"), b);
           }
-          else if (a === "rule" && (k === "rush" || k === "bounty" || k === "capUnlock" || k === "blockade" || k === "suddenDeath" || k === "revenge" || k === "lastStand" || k === "noMercy" || k === "starWarp" || k === "shieldSwap" || k === "fogYard" || k === "crates" || k === "onlineCards")) {
+          else if (a === "rule" && (k === "rush" || k === "bounty" || k === "capUnlock" || k === "blockade" || k === "suddenDeath" || k === "revenge" || k === "lastStand" || k === "noMercy" || k === "starWarp" || k === "shieldSwap" || k === "fogYard" || k === "homeBounce" || k === "faceToFace" || k === "crates" || k === "onlineCards")) {
             cfg[k] = !cfg[k];
             if (k === "bounty" && cfg.bounty) cfg.rush = false;
             if (k === "rush" && cfg.rush) cfg.bounty = false;
@@ -4731,6 +5001,14 @@ function preview(c, cw, t) {
           else if (a === "resume_pause") { playSfx("click"); ldSetPaused(false); }
           else if (a === "quit_now") { playSfx("click"); ldExitToSetup(); }
           else if (a === "nudgepick") { ldResolveNudge(k); }
+          else if (a === "freezepick") { ldResolveFreeze(k); }
+          else if (a === "tog_f2f" && st && !rm && st.players.length === 2) {
+            st.faceToFace = !st.faceToFace; cfg.faceToFace = st.faceToFace; saveLdRules();
+            var pdlEl = q(".lx-pdl", host); if (pdlEl) pdlEl.classList.toggle("lx-f2f", st.faceToFace);
+            var fb0 = q(".lx-f2f-btn", host); if (fb0) fb0.classList.toggle("on", st.faceToFace);
+            playSfx("click"); toast(st.faceToFace ? "🪑 Face-to-Face 180° ON" : "🪑 Standard View", "#06b6d4", true);
+            ldSaveGame();
+          }
           else if (a === "qmute") { setPref("mute", !C.P.mute); if (!C.P.mute) playSfx("click"); syncQuickTools(host); }
           else if (a === "qspeed") { cycleSpeed(); syncQuickTools(host); }
           else if (a === "copy" && rm) {
@@ -4741,7 +5019,7 @@ function preview(c, cw, t) {
             var invUrl = INVITE_BASE + rm.code + "&game=ludo";
             playSfx("click");
             if (navigator.share) {
-              navigator.share({ title: "Soboro Ludo Arena", text: "Join my Soboro Ludo match! Code: " + rm.code, url: invUrl }).catch(function () { copyText(invUrl); });
+              navigator.share({ title: (rm.data && rm.data.roomTitle) ? rm.data.roomTitle : "Soboro Ludo Arena", text: ((rm.data && rm.data.roomTitle) ? ("Join " + rm.data.roomTitle + " (Ludo)! Code: ") : "Join my Soboro Ludo match! Code: ") + rm.code, url: invUrl }).catch(function () { copyText(invUrl); });
             } else {
               copyText(invUrl);
               var labU = b.querySelector(".lx-t"); if (labU) { labU.textContent = "Copied!"; setTimeout(function () { labU.textContent = "Invite Link"; }, 1500); }
@@ -4756,7 +5034,18 @@ function preview(c, cw, t) {
           else if (a === "card") { var cpi = b.getAttribute("data-p"); if (canActNow() && (cpi == null || +cpi === st.turn)) useCard(k); }
           else if (a === "undo") { doUndo(); }
           else if (a === "roll") { rollDice(); }
-          else if (a === "emo") { sendEmoji(k); }
+          else if (a === "emo") { sendEmoji(k, false); }
+          else if (a === "qchat_open") { openQuickChatDrawer(function (tx) { sendEmoji(tx, false); }, function () { sendEmoji("🔔 Hurry up!", true); }); }
+          else if (a === "hurry") { sendEmoji("🔔 Hurry up!", true); }
+          else if (a === "turnsec") { setPref("turnSec", +k); playSfx("click"); renderSetup(); }
+          else if (a === "badges") { showBadgeModal("ludo", function () { if (view === "setup") renderSetup(); }); }
+          else if (a === "lobbadge" && rm && !rm.spectator) {
+            showBadgeModal("ludo", function (bid, lbl) {
+              var bu = {}; bu["players." + rm.uid + ".badge"] = lbl || "";
+              rm.F.updateDoc(rm.ref, bu).catch(function () { });
+              if (view === "lobby") renderLobby();
+            });
+          }
           else if (a === "automode") {
             var loc = ldIsLocal(), curM = (!loc && st && st.afkPilot) ? "pilot" : autoModeNow(loc), nxt = autoNext(curM, loc);
             if (st) { st.afkPilot = false; st.afkCount = 0; }
@@ -4765,18 +5054,18 @@ function preview(c, cw, t) {
               toast(nxt === "pilot" ? "🤖 PILOT COPILOT ON" : (nxt === "smart" ? "⚡ SMART AUTO" : "✋ AUTO OFF"), nxt === "pilot" ? "#10b981" : (nxt === "smart" ? "#f59e0b" : "#64748b"));
               updateHUD();
               if (!loc && st.awaitMove && !st.pendingNudge && canActNow() && st.validTokens && st.validTokens.length) {
-                var plA = st.players[st.turn], bm = bestMove(plA, st.validTokens, st.dice);
+                var allowA = !st._sprintMove, plA = st.players[st.turn], bm = bestMove(plA, st.validTokens, st.dice, allowA);
                 if (nxt === "pilot") {
                   ldFlashAndMove(plA, bm.t, st.dice, "🤖 PILOT");
                 } else if (nxt === "smart") {
-                  var prefA = (st.revenge && st.dice === 6) ? st.validTokens.slice().sort(function (a, b) {
+                  var prefA = (st.revenge && st.dice === 6 && allowA) ? st.validTokens.slice().sort(function (a, b) {
                     var ra = (plA.tokens[a] < 0 && plA.revenge && plA.revenge[a]) ? 1 : 0;
                     var rb = (plA.tokens[b] < 0 && plA.revenge && plA.revenge[b]) ? 1 : 0;
                     return ra - rb;
                   }) : st.validTokens;
                   var uniqA = prefA.filter(function (v, i) { return prefA.findIndex(function (w) { return plA.tokens[w] === plA.tokens[v]; }) === i; });
-                  var finsA = uniqA.filter(function (t) { return plA.tokens[t] >= 0 && ldDestStep(plA, plA.tokens[t], st.dice) === 56; });
-                  var hasCapA = uniqA.some(function (t) { return scoreMove(plA, t, st.dice).why === "capture an opponent"; });
+                  var finsA = uniqA.filter(function (t) { return plA.tokens[t] >= 0 && ldDestStep(plA, plA.tokens[t], st.dice, t, allowA) === 56; });
+                  var hasCapA = uniqA.some(function (t) { return scoreMove(plA, t, st.dice, allowA).why === "capture an opponent"; });
                   if (uniqA.length === 1) ldFlashAndMove(plA, uniqA[0], st.dice, "⚡ AUTO");
                   else if (finsA.length === 1 && !hasCapA) ldFlashAndMove(plA, finsA[0], st.dice, "⚡ HOME");
                 }
@@ -4790,7 +5079,7 @@ function preview(c, cw, t) {
             toast((spPl.pilot ? "🤖 " : "✋ ") + spPl.name + (spPl.pilot ? " Pilot ON" : " Manual"), spPl.pilot ? "#10b981" : spPl.color);
             updateHUD();
             if (spPl.pilot && spIdx === st.turn && st.awaitMove && canActNow() && st.validTokens && st.validTokens.length) {
-              var sbm = bestMove(spPl, st.validTokens, st.dice);
+              var sbm = bestMove(spPl, st.validTokens, st.dice, !st._sprintMove);
               ldFlashAndMove(spPl, sbm.t, st.dice, "🤖 PILOT");
             }
           } else if (a === "imback") {
@@ -4829,6 +5118,7 @@ function preview(c, cw, t) {
           var idx = e.target.getAttribute && e.target.getAttribute("data-ld-name");
           if (idx != null) cfg.names[+idx] = e.target.value.slice(0, 14);
           if (e.target.getAttribute && e.target.getAttribute("data-ld-myname")) cfg.myName = e.target.value.slice(0, 14);
+          if (e.target.getAttribute && e.target.getAttribute("data-ld-rtitle")) { cfg.roomTitle = normRoomTitle(e.target.value); saveRoomTitle(cfg.roomTitle); }
           if (e.target.id === "ld-code-in") { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); cfg.code = e.target.value; }
           if (e.target.id === "ld-seed-in") { e.target.value = normSeed(e.target.value); cfg.matchSeed = e.target.value; }
         });
@@ -4859,7 +5149,9 @@ function preview(c, cw, t) {
           if (key === "mute" || key === "speed" || key === "all") syncQuickTools(host);
           if ((key === "cam" || key === "camPow") && st && view === "game") { if (camModeNow() === "off") { ldCam.hold = null; st._camZoom = false; } kickLoop(); }
           if ((key === "eco" || key === "all") && cv && view === "game") { offKey = ""; resizeBoard(); }
-          if (key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "all") {
+          if (key === "badge" && view === "setup") { renderSetup(); }
+          if (key === "turnSec" && view === "setup" && cfg.mode === "online") { renderSetup(); }
+          if (key === "open" || key === "modal" || key === "autoMode" || key === "autoMove" || key === "powerCards" || key === "turnSec" || key === "all") {
             syncAutoBtn(q("#ld-auto-btn", host), ldIsLocal(), !!(st && st.afkPilot));
             if (st && view === "game") updateHUD();
           }

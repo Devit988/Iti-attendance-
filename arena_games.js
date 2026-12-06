@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.11.31 (3D Atmos HRTF + iOS Playback Session + Polished Arena Studio + Hardened Online Sync)
+/*! ITI CONNECT — Arena Games v5.12.5 (v5.12 Complete + Arena Studio Polish)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */
@@ -145,7 +145,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     dice: "ivory", trail: "spark", center: "jewel",
     speed: 1, mute: false, volume: 90, music: 0, dpos: "split", cam: "off", camPow: "normal", biteStyle: "classic", eco: false,
     powerCards: true, cinematicFx: true, boardShake: true, crowdAudio: true, showFps: false, wildSnakes: true, monsterSnakes: true, audioDyn: true, stereo: "atmos", autoRotate: true, wakeLock: true, backGuard: true,
-    diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal",
+    diceThrow: "classic", density: "cozy", watermark: "", callouts: "minimal", turnSec: 18,
     sfx: "arcade", voice: "off", voiceTts: false, track: "auto", trackL: "auto", trackS: "auto", sfxL: "auto", sfxS: "auto", ladderSfx: "classic", snakeSfx: "classic", hpow: "soft", haptic: true, autoMove: true, autoMode: "smart", hints: true
   };
 
@@ -666,7 +666,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   }
   function autoPillMeta(m, localOnly) {
     if (!localOnly && m === "pilot") return { cls: "mode-pilot", html: '<i class="lx-pdot"></i>Pilot', tip: "Pilot Copilot: auto-rolls & plays smart moves (tap Pilot pill or I'm Back to stop)" };
-    if (m === "smart") return { cls: "mode-smart", html: '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" style="display:block;flex:none"><path fill="currentColor" d="M9.4 1.2L3.1 9.1h4.2L6.4 14.8l6.5-8H8.6l.8-5.6z"/></svg>Auto', tip: localOnly ? "Smart Auto: auto-moves forced choices (tap each player's 🤖 button for Pilot)" : "Smart Auto: auto-moves forced choices & 18s turn timer fallback" };
+    if (m === "smart") return { cls: "mode-smart", html: '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true" style="display:block;flex:none"><path fill="currentColor" d="M9.4 1.2L3.1 9.1h4.2L6.4 14.8l6.5-8H8.6l.8-5.6z"/></svg>Auto', tip: localOnly ? "Smart Auto: auto-moves forced choices (tap each player's 🤖 button for Pilot)" : ("Smart Auto: auto-moves forced choices" + (normTurnSec(P.turnSec) > 0 ? (" & " + normTurnSec(P.turnSec) + "s turn timer") : "")) };
     return { cls: "mode-off", html: "Auto", tip: localOnly ? "Auto Off: full manual control (tap each player's 🤖 button for Pilot)" : "Auto Off: full manual control (tap to switch to Smart Auto)" };
   }
   function autoPillHTML(ns, id, localOnly) {
@@ -699,11 +699,11 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   function cardGainFx(ft, c) {
     if (!ft) return;
     c = c || {};
-    var prev = ft._cn, now = { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0, flute: c.flute | 0, trap: c.trap | 0 }, tNow = Date.now();
+    var prev = ft._cn, now = { gold: c.gold | 0, shield: c.shield | 0, nudge: c.nudge | 0, flute: c.flute | 0, trap: c.trap | 0, freeze: c.freeze | 0, sprint: c.sprint | 0 }, tNow = Date.now();
     ft._cn = now;
     if (!prev) return;
     ft._cg = ft._cg || {};
-    ["gold", "shield", "nudge", "flute", "trap"].forEach(function (k) {
+    ["gold", "shield", "nudge", "flute", "trap", "freeze", "sprint"].forEach(function (k) {
       var gained = now[k] > prev[k];
       if (gained) ft._cg[k] = tNow + 880;
       var rem = (ft._cg[k] || 0) - tNow;
@@ -783,9 +783,9 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   function drawPaintedPowerCard(c, kind, x, y, w, h) {
     var k = kind || "gold", rC = w * 0.14;
     var spC = api.getPowerCardSprite ? api.getPowerCardSprite(k) : null;
-    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : (k === "flute" ? "#10b981" : (k === "trap" ? "#d97706" : "#38bdf8")));
-    var txtCol = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : (k === "flute" ? "#a7f3d0" : (k === "trap" ? "#fde68a" : "#e0f2fe")));
-    var title = k === "gold" ? "LUCKY 6" : (k === "nudge" ? "±1 NUDGE" : (k === "flute" ? "FLUTE" : (k === "trap" ? "MUD TRAP" : "SHIELD")));
+    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : (k === "flute" ? "#10b981" : (k === "trap" ? "#d97706" : (k === "freeze" ? "#06b6d4" : (k === "sprint" ? "#f97316" : "#38bdf8")))));
+    var txtCol = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : (k === "flute" ? "#a7f3d0" : (k === "trap" ? "#fde68a" : (k === "freeze" ? "#cffafe" : (k === "sprint" ? "#fef08a" : "#e0f2fe")))));
+    var title = k === "gold" ? "LUCKY 6" : (k === "nudge" ? "±1 NUDGE" : (k === "flute" ? "FLUTE" : (k === "trap" ? "MUD TRAP" : (k === "freeze" ? "FREEZE" : (k === "sprint" ? "2× SPRINT" : "SHIELD")))));
     if (spC) {
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
       c.drawImage(spC, x, y, w, h);
@@ -796,7 +796,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       if (im0 && im0.complete && im0.naturalWidth > 0) c.drawImage(im0, x + w * 0.2, y + h * 0.22, w * 0.6, w * 0.6);
       else {
         c.save(); c.font = Math.round(w * 0.48) + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillText(k === "flute" ? "🪈" : (k === "trap" ? "🟤" : "🎴"), x + w * 0.5, y + h * 0.44);
+        c.fillText(k === "flute" ? "🪈" : (k === "trap" ? "🟤" : (k === "freeze" ? "❄️" : (k === "sprint" ? "⚡" : "🎴"))), x + w * 0.5, y + h * 0.44);
         c.restore();
       }
       c.save();
@@ -836,10 +836,10 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     var bw = (cast.bounds && cast.bounds.w != null) ? cast.bounds.w : W;
     var bh = (cast.bounds && cast.bounds.h != null) ? cast.bounds.h : H;
     var cx = cast.cx != null ? cast.cx : W * 0.5, cy = cast.cy != null ? cast.cy : H * 0.5;
-    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : (k === "flute" ? "#10b981" : (k === "trap" ? "#d97706" : "#38bdf8")));
-    var hi  = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : (k === "flute" ? "#a7f3d0" : (k === "trap" ? "#fde68a" : "#e0f2fe")));
-    var dk  = k === "gold" ? "#451a03" : (k === "nudge" ? "#2e1065" : (k === "flute" ? "#064e3b" : (k === "trap" ? "#451a03" : "#082f49")));
-    var rgb = k === "gold" ? "251,191,36" : (k === "nudge" ? "192,132,252" : (k === "flute" ? "16,185,129" : (k === "trap" ? "217,119,6" : "56,189,248")));
+    var col = k === "gold" ? "#fbbf24" : (k === "nudge" ? "#c084fc" : (k === "flute" ? "#10b981" : (k === "trap" ? "#d97706" : (k === "freeze" ? "#22d3ee" : (k === "sprint" ? "#f97316" : "#38bdf8")))));
+    var hi  = k === "gold" ? "#fef08a" : (k === "nudge" ? "#f5d0fe" : (k === "flute" ? "#a7f3d0" : (k === "trap" ? "#fde68a" : (k === "freeze" ? "#cffafe" : (k === "sprint" ? "#fef08a" : "#e0f2fe")))));
+    var dk  = k === "gold" ? "#451a03" : (k === "nudge" ? "#2e1065" : (k === "flute" ? "#064e3b" : (k === "trap" ? "#451a03" : (k === "freeze" ? "#083344" : (k === "sprint" ? "#431407" : "#082f49")))));
+    var rgb = k === "gold" ? "251,191,36" : (k === "nudge" ? "192,132,252" : (k === "flute" ? "16,185,129" : (k === "trap" ? "217,119,6" : (k === "freeze" ? "34,211,238" : (k === "sprint" ? "249,115,22" : "56,189,248")))));
     var base = Math.min(W, H), eco = ecoNow(), i;
 
     /* Trigger impact micro-shake + camera punch + burst once when card locks at center (never while paused) */
@@ -956,6 +956,32 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
           if (i) c.lineTo(Math.cos(ta) * rS, Math.sin(ta) * rS); else c.moveTo(Math.cos(ta) * rS, Math.sin(ta) * rS);
         }
         c.closePath(); c.fill(); c.stroke();
+        c.restore();
+      } else if (k === "freeze") {
+        /* Crystalline 6-spoke frost star + ice ring */
+        c.save(); c.translate(cx, cy); c.rotate(bu * 0.55); c.globalAlpha = ba * (lite ? 0.68 : 0.9);
+        c.strokeStyle = "#a5f3fc"; c.shadowColor = "#06b6d4"; c.shadowBlur = base * 0.05;
+        c.lineCap = "round"; c.lineWidth = Math.max(2.2, base * 0.012);
+        var iceR = base * (0.12 + 0.26 * easeB) * scL;
+        for (i = 0; i < 6; i++) {
+          var ia = i * TAU / 6;
+          c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(ia) * iceR, Math.sin(ia) * iceR); c.stroke();
+          var bxI = Math.cos(ia) * iceR * 0.65, byI = Math.sin(ia) * iceR * 0.65;
+          c.beginPath(); c.moveTo(bxI, byI); c.lineTo(bxI + Math.cos(ia + 0.55) * iceR * 0.24, byI + Math.sin(ia + 0.55) * iceR * 0.24);
+          c.moveTo(bxI, byI); c.lineTo(bxI + Math.cos(ia - 0.55) * iceR * 0.24, byI + Math.sin(ia - 0.55) * iceR * 0.24); c.stroke();
+        }
+        c.restore();
+      } else if (k === "sprint") {
+        /* Electric high-speed turbo chevron rays */
+        c.save(); c.translate(cx, cy); c.rotate(bu * 1.9); c.globalAlpha = ba * (lite ? 0.68 : 0.9);
+        c.strokeStyle = "#fde047"; c.shadowColor = "#f97316"; c.shadowBlur = base * 0.05;
+        c.lineCap = "round"; c.lineWidth = Math.max(2.4, base * 0.013);
+        var spR = base * (0.12 + 0.28 * easeB) * scL;
+        for (i = 0; i < 8; i++) {
+          var sa0 = i * TAU / 8;
+          c.beginPath(); c.moveTo(Math.cos(sa0) * spR * 0.45, Math.sin(sa0) * spR * 0.45);
+          c.lineTo(Math.cos(sa0 + 0.14) * spR, Math.sin(sa0 + 0.14) * spR); c.stroke();
+        }
         c.restore();
       } else {
         /* Violet-magenta spinning warp vortex arcs */
@@ -1111,20 +1137,166 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     emit("speed");
   }
   var SHOWCASE_NAMES = ["Nova", "Blaze", "Viper", "Apex"];
+  var QCHAT_PACK_KEY = "iti_ag_qcpack_v1";
+  var QCHAT_PACKS = [
+    { id: "classic", label: "🌐 Classic", items: ["Nice! 👏", "Oops! 😅", "GG 🤝", "Lucky! 🍀", "Wait for it…", "Rematch? 🔄"] },
+    { id: "desi",    label: "🏏 Desi",    items: ["Wah! 🔥", "Arre Yaar! 🤦", "Chhakka! 🎲", "Out Ho Gaya! 💥", "Khatam! 😂", "Jaldi Karo! ⏰"] },
+    { id: "bengali", label: "🐯 বাংলা",   items: ["Darun! 🔥", "Orey Baba! 😱", "Chhokka Boss! 🎲", "Khela Hobe! ⚡", "Ki Korle! 😂", "Tarataari! ⏰"] }
+  ];
   function onlineReactHTML(ns) {
     var ems = ["👏", "😂", "🔥", "😱"].map(function (em) {
       return '<button type="button" class="lx-uemo" data-' + ns + '="emo" data-k="' + em + '">' + em + '</button>';
     }).join("");
-    var qcs = ["Nice!", "Oops!", "GG"].map(function (tx) {
-      return '<button type="button" class="lx-qchat" data-' + ns + '="emo" data-k="' + tx + '">' + tx + '</button>';
-    }).join("");
-    return '<div class="lx-uemos">' + ems + qcs + '</div>';
+    return '<div class="lx-uemos">' + ems +
+      '<button type="button" class="lx-qchat lx-qchat-open" data-' + ns + '="qchat_open" title="Quick Chat Packs">💬 Chat</button>' +
+      '<button type="button" class="lx-uemo lx-bell-btn" data-' + ns + '="hurry" title="Ring Hurry Up! bell" aria-label="Hurry up bell">🔔</button></div>';
   }
-  function showHandoffBanner(wrapEl, name, col) {
+  function closeQuickChatDrawer() {
+    var old = document.getElementById("ag-qchat-drawer");
+    if (old) old.remove();
+  }
+  function openQuickChatDrawer(onSend, onBell) {
+    closeQuickChatDrawer();
+    var curPack = ls(QCHAT_PACK_KEY) || "classic";
+    if (!QCHAT_PACKS.some(function (pk) { return pk.id === curPack; })) curPack = "classic";
+    var wrap = document.createElement("div");
+    wrap.id = "ag-qchat-drawer"; wrap.className = "ag-qc-bg";
+    function paint() {
+      var pk = QCHAT_PACKS.filter(function (x) { return x.id === curPack; })[0] || QCHAT_PACKS[0];
+      wrap.innerHTML = '<div class="ag-qc-sheet" role="dialog" aria-modal="true" aria-label="Quick Chat">' +
+        '<div class="ag-qc-hd"><b>💬 Quick Chat</b>' +
+        '<button type="button" class="ag-qc-bell" data-qc-bell="1">🔔 Hurry Up!</button>' +
+        '<button type="button" class="ag-rules-x" data-qc-x="1" aria-label="Close">✕</button></div>' +
+        '<div class="ag-qc-tabs">' + QCHAT_PACKS.map(function (p) {
+          return '<button type="button" class="ag-qc-tab' + (p.id === curPack ? " on" : "") + '" data-qc-pk="' + p.id + '">' + p.label + '</button>';
+        }).join("") + '</div>' +
+        '<div class="ag-qc-grid">' + pk.items.map(function (tx) {
+          return '<button type="button" class="ag-qc-msg" data-qc-tx="' + esc(tx) + '">' + esc(tx) + '</button>';
+        }).join("") + '</div></div>';
+    }
+    paint();
+    wrap.addEventListener("click", function (ev) {
+      if (ev.target === wrap || ev.target.closest("[data-qc-x]")) { closeQuickChatDrawer(); playSfx("click"); return; }
+      var tb = ev.target.closest("[data-qc-pk]");
+      if (tb) { curPack = tb.getAttribute("data-qc-pk"); lsSet(QCHAT_PACK_KEY, curPack); playSfx("tab"); paint(); return; }
+      if (ev.target.closest("[data-qc-bell]")) { closeQuickChatDrawer(); if (onBell) onBell(); return; }
+      var mb = ev.target.closest("[data-qc-tx]");
+      if (mb) { var tx = mb.getAttribute("data-qc-tx"); closeQuickChatDrawer(); if (onSend) onSend(tx); }
+    });
+    document.body.appendChild(wrap);
+    playSfx("tab");
+  }
+  function triggerHurryFx(cardEl, wellEl) {
+    playSfx("bell"); vibrate("bell");
+    [cardEl, wellEl].forEach(function (el) {
+      if (!el) return;
+      el.classList.remove("lx-hurry-ping"); void el.offsetWidth; el.classList.add("lx-hurry-ping");
+      clearTimeout(el._hpT);
+      el._hpT = setTimeout(function () { if (el) el.classList.remove("lx-hurry-ping"); }, 920);
+    });
+  }
+  var RTITLE_KEY = "iti_ag_rtitle_v1";
+  function normRoomTitle(s) {
+    return String(s || "").replace(/[\r\n\t<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 22);
+  }
+  function savedRoomTitle() { return normRoomTitle(ls(RTITLE_KEY) || ""); }
+  function saveRoomTitle(v) { lsSet(RTITLE_KEY, normRoomTitle(v)); }
+
+  var BADGE_KEY = "iti_ag_badge_v1";
+  function getCareerBadgesState() {
+    var ld = loadJsonLS("iti_ld_life_v1") || {}, sl = loadJsonLS("iti_sl_life_v1") || {};
+    var lG = ld.games | 0, lW = ld.wins | 0, lB = ld.best | 0, lC = ld.cap | 0, l6 = ld.six | 0, lH = ld.home | 0, lX = ld.xp | 0;
+    var sG = sl.games | 0, sW = sl.wins | 0, sB = sl.best | 0, sL = sl.ladders | 0, sK = sl.blocked | 0, s6 = sl.six | 0, sX = sl.xp | 0;
+    var rows = [
+      { id: "rookie",     label: "🎲 Arena Rookie",   game: "all",    prog: 1,  target: 1,    hint: "Starter title" },
+      { id: "challenger", label: "⚡ Challenger",     game: "all",    prog: 1,  target: 1,    hint: "Starter title" },
+      { id: "ld_regular", label: "🎮 Ludo Regular",   game: "ludo",   prog: lG, target: 5,    hint: "Play 5 Ludo matches" },
+      { id: "ld_first",   label: "🏆 First Victory",  game: "ludo",   prog: lW, target: 1,    hint: "Win 1 Ludo match" },
+      { id: "ld_champ",   label: "👑 Ludo Champion",  game: "ludo",   prog: lW, target: 5,    hint: "Win 5 Ludo matches" },
+      { id: "ld_streak",  label: "🔥 Hot Streak",     game: "ludo",   prog: lB, target: 3,    hint: "3-win Ludo streak" },
+      { id: "ld_shooter", label: "🎯 Sharp Shooter",  game: "ludo",   prog: lC, target: 10,   hint: "10 Ludo captures" },
+      { id: "ld_six",     label: "🎲 Six Machine",    game: "ludo",   prog: l6, target: 25,   hint: "Roll 25 Ludo sixes" },
+      { id: "ld_home",    label: "🏠 Home Builder",   game: "ludo",   prog: lH, target: 20,   hint: "Bring 20 pieces home" },
+      { id: "ld_gm",      label: "💎 Grandmaster",    game: "ludo",   prog: lX, target: 1500, hint: "Reach 1500 Ludo XP" },
+      { id: "sl_regular", label: "🎮 Summit Regular", game: "snakes", prog: sG, target: 5,    hint: "Play 5 S&L matches" },
+      { id: "sl_first",   label: "🏆 First Summit",   game: "snakes", prog: sW, target: 1,    hint: "Win 1 S&L match" },
+      { id: "sl_king",    label: "👑 Summit King",    game: "snakes", prog: sW, target: 5,    hint: "Win 5 S&L matches" },
+      { id: "sl_streak",  label: "🔥 Climb Streak",   game: "snakes", prog: sB, target: 3,    hint: "3-win S&L streak" },
+      { id: "sl_ladder",  label: "🪜 Ladder Master",  game: "snakes", prog: sL, target: 15,   hint: "Climb 15 ladders" },
+      { id: "sl_tamer",   label: "🛡️ Snake Tamer",    game: "snakes", prog: sK, target: 5,    hint: "Block 5 snakes" },
+      { id: "sl_six",     label: "🎲 Lucky Six",      game: "snakes", prog: s6, target: 20,   hint: "Roll 20 S&L sixes" },
+      { id: "sl_apex",    label: "⚡ Apex Legend",    game: "snakes", prog: sX, target: 1375, hint: "Reach 1375 S&L XP" }
+    ];
+    return rows.map(function (r) {
+      r.unlocked = r.prog >= r.target;
+      return r;
+    });
+  }
+  function getEquippedBadge() { return (ls(BADGE_KEY) || "").trim(); }
+  function setEquippedBadge(id) { lsSet(BADGE_KEY, String(id || "").trim().slice(0, 20)); emit("badge"); }
+  function badgeLabelOf(idOrLbl) {
+    var v = String(idOrLbl || "").trim();
+    if (!v) return "";
+    var list = getCareerBadgesState();
+    for (var i = 0; i < list.length; i++) if (list[i].id === v) return list[i].label;
+    return v.slice(0, 20);
+  }
+  function badgePillHTML(val) {
+    var lbl = badgeLabelOf(val);
+    return lbl ? '<span class="lx-cbadge" title="Equipped Career Badge">' + esc(lbl) + '</span>' : '';
+  }
+  function showBadgeModal(filterGame, onPick) {
+    var old = document.getElementById("ag-badge-modal"); if (old) old.remove();
+    var curF = (filterGame === "ludo" || filterGame === "snakes") ? filterGame : "all";
+    var m = document.createElement("div");
+    m.id = "ag-badge-modal"; m.className = "ag-rules-bg";
+    function paint() {
+      var list = getCareerBadgesState(), curEq = getEquippedBadge();
+      var rows = curF === "all" ? list : list.filter(function (x) { return x.game === curF || x.game === "all"; });
+      var unlockedCnt = list.filter(function (x) { return x.unlocked; }).length;
+      m.innerHTML = '<div class="ag-rules-card" role="dialog" aria-modal="true" aria-label="Equip Career Badge">' +
+        '<div class="ag-rules-hd"><h3>🏅 Career Badges (' + unlockedCnt + '/' + list.length + ')</h3>' +
+        '<button type="button" class="ag-rules-x" aria-label="Close">✕</button></div>' +
+        '<div style="font-size:11px;font-weight:700;opacity:.78;margin:-4px 0 9px">Display an unlocked title on your corner card &amp; online lobby slot.</div>' +
+        '<div class="ag-hist-tabs">' +
+        [["all", "🏅 All"], ["ludo", "🎲 Ludo"], ["snakes", "🐍 S&L"]].map(function (t) {
+          return '<button type="button" class="ag-hist-tab' + (curF === t[0] ? " on" : "") + '" data-bf="' + t[0] + '">' + t[1] + '</button>';
+        }).join("") + '</div>' +
+        '<div class="ag-bd-grid">' +
+        '<button type="button" class="ag-bd-it' + (!curEq ? " eq" : "") + '" data-beq="">' +
+        '<span class="ag-bd-nm">🚫 No Badge</span><span class="ag-bd-sub">' + (!curEq ? "✓ Equipped" : "Hide title on card") + '</span></button>' +
+        rows.map(function (r) {
+          var isEq = curEq === r.id, pct = Math.min(100, Math.round((r.prog / r.target) * 100));
+          return '<button type="button" class="ag-bd-it' + (isEq ? " eq" : "") + (r.unlocked ? "" : " lock") + '" data-beq="' + r.id + '"' + (r.unlocked ? "" : " disabled") + '>' +
+            '<span class="ag-bd-nm">' + esc(r.label) + '</span>' +
+            '<span class="ag-bd-sub">' + (isEq ? "✓ Equipped" : (r.unlocked ? r.hint : ("🔒 " + Math.min(r.prog, r.target) + "/" + r.target + " · " + r.hint))) + '</span>' +
+            (r.unlocked ? '' : '<span class="ag-bd-bar"><i style="width:' + pct + '%"></i></span>') + '</button>';
+        }).join("") + '</div></div>';
+    }
+    paint();
+    m.addEventListener("click", function (ev) {
+      if (ev.target === m || ev.target.closest(".ag-rules-x")) { m.remove(); emit("modal"); return; }
+      var tb = ev.target.closest("[data-bf]");
+      if (tb) { curF = tb.getAttribute("data-bf"); playSfx("tab"); paint(); return; }
+      var eq = ev.target.closest("[data-beq]");
+      if (eq && !eq.disabled) {
+        var bid = eq.getAttribute("data-beq");
+        setEquippedBadge(bid);
+        playSfx("preset"); vibrate("tap");
+        if (onPick) { try { onPick(bid, badgeLabelOf(bid)); } catch (e) { } }
+        paint();
+      }
+    });
+    document.body.appendChild(m);
+    emit("modal");
+    playSfx("click");
+  }
+
+  function showHandoffBanner(wrapEl, name, col, flip180) {
     if (!wrapEl) return;
     var old = wrapEl.querySelector(".lx-handoff"); if (old) old.remove();
     var el = document.createElement("div");
-    el.className = "lx-handoff";
+    el.className = "lx-handoff" + (flip180 ? " lx-f2f-flip" : "");
     el.style.setProperty("--hc", col || "#fbbf24");
     el.innerHTML = '<span>🎲 ' + esc(name) + '\'s Turn</span>';
     wrapEl.appendChild(el);
@@ -1137,8 +1309,20 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; }
   }
   var TURN_MS = 18000;
+  function normTurnSec(v) {
+    var n = +v;
+    return (n === 0 || n === 10 || n === 18 || n === 30) ? n : 18;
+  }
+  function turnClockMs(overrideSec) {
+    var sec = overrideSec != null ? normTurnSec(overrideSec) : normTurnSec(P.turnSec);
+    return sec > 0 ? sec * 1000 : 0;
+  }
+  function turnClockTag(sec) {
+    var s = normTurnSec(sec);
+    return s === 0 ? "⏱️ Off" : ("⏱️ " + s + "s");
+  }
   function makeTurnTimer(opts) {
-    var warnT = 0, expT = 0, activeKey = "", activeIdx = -1, lastRun = false, lastCard = null;
+    var warnT = 0, expT = 0, activeKey = "", activeIdx = -1, lastRun = false, lastCard = null, lastDurMs = TURN_MS;
     var remMs = TURN_MS, segStart = 0, suspended = false;
     function clearTimers() { clearTimeout(warnT); clearTimeout(expT); warnT = 0; expT = 0; }
     function clearCard(cd) {
@@ -1148,7 +1332,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       if (b) { b.classList.remove("lx-trun"); b.style.animationPlayState = ""; }
     }
     function stop() {
-      clearTimers(); activeKey = ""; activeIdx = -1; lastRun = false; suspended = false; remMs = TURN_MS; segStart = 0;
+      clearTimers(); activeKey = ""; activeIdx = -1; lastRun = false; suspended = false; remMs = lastDurMs || TURN_MS; segStart = 0;
       clearCard(lastCard); lastCard = null;
     }
     function scheduleSeg(idx, k, msLeft) {
@@ -1156,13 +1340,14 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       if (!lastRun || activeKey !== k) return;
       segStart = Date.now();
       remMs = Math.max(250, msLeft);
-      if (remMs > 3500) {
+      var warnWin = Math.min(3500, Math.round((lastDurMs || TURN_MS) * 0.32));
+      if (remMs > warnWin) {
         warnT = setTimeout(function () {
           if (!lastRun || activeKey !== k || suspended) return;
           if (opts.isPaused && opts.isPaused()) { suspend(); return; }
           if (lastCard) lastCard.classList.add("lx-twarn");
           if (opts.onWarn) opts.onWarn(idx);
-        }, remMs - 3500);
+        }, remMs - warnWin);
       } else if (lastCard && !lastCard.classList.contains("lx-twarn")) {
         lastCard.classList.add("lx-twarn");
       }
@@ -1193,16 +1378,17 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     }
     return {
       stop: stop,
-      sync: function (idx, key, runReal) {
-        if (idx < 0 || !key) { stop(); return; }
+      sync: function (idx, key, runReal, durMs) {
+        var ms = durMs != null ? (+durMs || 0) : turnClockMs();
+        if (idx < 0 || !key || ms <= 0) { stop(); return; }
         var cd = opts.getCard(idx);
         if (!cd) { stop(); return; }
-        if (activeKey === key && lastRun === !!runReal && lastCard === cd) {
+        if (activeKey === key && lastRun === !!runReal && lastCard === cd && lastDurMs === ms) {
           resumeIfReady();
           return;
         }
         stop();
-        activeKey = key; activeIdx = idx; lastRun = !!runReal; lastCard = cd; remMs = TURN_MS;
+        activeKey = key; activeIdx = idx; lastRun = !!runReal; lastCard = cd; lastDurMs = ms; remMs = ms;
         if (!runReal) return;
         cd.classList.add("lx-has-tbar");
         var bar = cd.querySelector(".lx-tbar i");
@@ -1210,14 +1396,14 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
           bar.classList.remove("lx-trun");
           bar.style.animationPlayState = "";
           void bar.offsetWidth;
-          bar.style.setProperty("--td", TURN_MS + "ms");
+          bar.style.setProperty("--td", ms + "ms");
           bar.classList.add("lx-trun");
         }
         if (opts.isPaused && opts.isPaused()) {
           suspend();
           return;
         }
-        scheduleSeg(idx, key, TURN_MS);
+        scheduleSeg(idx, key, ms);
       }
     };
   }
@@ -1228,7 +1414,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     if (!cinematicFxOn()) return;
     try { var d = document.createElement("div"); d.className = "ag-flash"; d.style.setProperty("--fc", col || "#fff"); document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 700); } catch (e) { }
   }
-  var HAP = { tap: [8], select: [10], hop: [5], miss: [12, 24, 12], safe: [14, 30, 14], deploy: [16, 24, 36], turn: [18], roll: [10, 25, 10, 25, 16], six: [30, 30, 60], capture: [90, 40, 140, 40, 220], home: [40, 40, 70, 40, 120], win: [40, 40, 80, 40, 160, 60, 260], card: [12, 20, 24], gold: [20, 30, 20, 30, 50], shield: [24, 40, 24], nudge: [14, 24, 18], nudge_hit: [16, 20, 28], block: [35, 25, 60], refund: [8], levelup: [30, 40, 30, 40, 30, 40, 160], error: [40, 30, 40] };
+  var HAP = { tap: [8], select: [10], hop: [5], miss: [12, 24, 12], safe: [14, 30, 14], deploy: [16, 24, 36], turn: [18], roll: [10, 25, 10, 25, 16], six: [30, 30, 60], capture: [90, 40, 140, 40, 220], home: [40, 40, 70, 40, 120], win: [40, 40, 80, 40, 160, 60, 260], card: [12, 20, 24], gold: [20, 30, 20, 30, 50], shield: [24, 40, 24], nudge: [14, 24, 18], nudge_hit: [16, 20, 28], block: [35, 25, 60], refund: [8], levelup: [30, 40, 30, 40, 30, 40, 160], bell: [18, 45, 22], freeze: [18, 22, 30], sprint: [12, 18, 12, 18, 40], error: [40, 30, 40] };
   var iosSw = null;
   function iosTick() {   /* iOS Safari has no navigator.vibrate: a hidden "switch" checkbox gives a native tick when toggled inside a tap */
     try {
@@ -1308,6 +1494,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       if (s.density === "cozy" || s.density === "compact") p.density = s.density;
       if (s.callouts === "full" || s.callouts === "minimal" || s.callouts === "off") p.callouts = s.callouts;
       if (typeof s.watermark === "string") p.watermark = normWatermark(s.watermark);
+      if (s.turnSec != null) p.turnSec = normTurnSec(s.turnSec);
       if (typeof s.wildSnakes === "boolean") p.wildSnakes = s.wildSnakes;
       if (typeof s.monsterSnakes === "boolean") p.monsterSnakes = s.monsterSnakes;
       if (typeof s.audioDyn === "boolean") p.audioDyn = s.audioDyn;
@@ -4778,6 +4965,23 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
           R(420, 140, "sawtooth", 0.09, 20, 180, pos3(p3, -0.16, -0.35, 0.2), 0.22);
           R(620, 95, "sine", 0.08, 120, 980, pos3(p3, 0.16, -0.2, 0.2), 0.24);
           break;
+        case "bell":
+          R(1046.5, 210, "sine", 0.16, 0, 0, pos3(p3, -0.18, 1.0, 0), 0.36);
+          R(2093.0, 140, "sine", 0.06, 0, 0, pos3(p3, -0.18, 1.35, 0), 0.38);
+          R(1567.98, 280, "sine", 0.15, 120, 0, pos3(p3, 0.18, 1.2, 0), 0.42);
+          R(3135.96, 160, "sine", 0.05, 120, 0, pos3(p3, 0.18, 1.5, 0), 0.42);
+          break;
+        case "freeze":
+          noise(190, 0.10, 0, 4200, 8200, 1.8, "bandpass", pos3(p3, 0, 1.15, 0), true, 0.38);
+          RP("glass", 1318.5, 220, "sine", 0.12, 0, 987.77, pos3(p3, -0.25, 1.1, 0), 0.40);
+          RP("glass", 1760.0, 260, "sine", 0.11, 70, 1174.66, pos3(p3, 0.25, 1.4, 0), 0.42);
+          break;
+        case "sprint":
+          noise(170, 0.11, 0, 700, 4600, 1.3, "bandpass", pos3(p3, 0, 0.9, 0), true, 0.32);
+          R(440, 110, "triangle", 0.14, 0, 659.25, pos3(p3, -0.26, 0.7, 0), 0.28);
+          R(659.25, 120, "triangle", 0.15, 65, 987.77, pos3(p3, 0, 1.1, 0), 0.32);
+          R(987.77, 175, "sine", 0.14, 130, 1318.5, pos3(p3, 0.26, 1.55, 0), 0.38);
+          break;
         case "danger":
           tone(220, 110, "sawtooth", 0.09, 0, 0, -0.34, 0.24);
           tone(220, 110, "sawtooth", 0.09, 160, 0, 0.34, 0.24);
@@ -5020,6 +5224,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     if (key === "callouts" && val !== "full" && val !== "minimal" && val !== "off") return false;
     if (key === "stereo" && val !== "mono" && val !== "normal" && val !== "wide" && val !== "atmos") return false;
     if (key === "watermark") val = normWatermark(val);
+    if (key === "turnSec") val = normTurnSec(val);
     if (key === "mute" || key === "open" || key === "autoMove" || key === "haptic" || key === "hints" || key === "eco" || key === "powerCards" || key === "cinematicFx" || key === "boardShake" || key === "crowdAudio" || key === "showFps" || key === "wildSnakes" || key === "monsterSnakes" || key === "audioDyn" || key === "autoRotate" || key === "wakeLock" || key === "backGuard" || key === "voiceTts") val = !!val;
     if (key === "autoMove") P.autoMode = val ? "smart" : "off";
     if (key === "volume" || key === "music") { val = Math.max(0, Math.min(100, Math.round(+val) || 0)); }
@@ -5074,7 +5279,7 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz *{touch-action:pan-y}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-pf,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-pf *,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-avcats,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-avcats *,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-strip,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz .as-strip *{touch-action:pan-x pan-y!important}"+
       "html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz button,html.ag-game-on #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz canvas{touch-action:manipulation}"+
-      "html.ag-game-on #quiz-arena-root:has(.ag-playing.ag-peek-cz) .lx-tbar i.lx-trun,html.ag-game-on body:has(#ag-rules-modal) #quiz-arena-root .lx-tbar i.lx-trun{animation-play-state:paused!important}"+
+      "html.ag-game-on #quiz-arena-root:has(.ag-playing.ag-peek-cz) .lx-tbar i.lx-trun,html.ag-game-on body:has(#ag-rules-modal,#ag-badge-modal,#ag-qchat-drawer) #quiz-arena-root .lx-tbar i.lx-trun{animation-play-state:paused!important}"+
       "html.ag-game-on #quiz-arena-root{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)!important}"+
       "html.ag-game-on.ag-fps-on:not(.ag-fps-top) #quiz-arena-root:has(.lx-util-online){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important}"+
       "html.ag-game-on #quiz-arena-root #ld-race{height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:visible!important}"+
@@ -5718,7 +5923,44 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
       R + ".lx-br-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--ag-t2)}",
       R + ".lx-br-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       R + ".lx-br-chk{color:#4ade80;font-weight:900;flex:none}",
-      R + ".lx-br-champ{margin-bottom:12px;padding:12px;border-radius:16px;text-align:center;color:#fff;background:radial-gradient(100% 90% at 50% 0%,rgba(251,191,36,.42),rgba(15,23,42,.86));border:2px solid #fde047;box-shadow:0 10px 26px -8px var(--cc,#fbbf24)}"
+      R + ".lx-br-champ{margin-bottom:12px;padding:12px;border-radius:16px;text-align:center;color:#fff;background:radial-gradient(100% 90% at 50% 0%,rgba(251,191,36,.42),rgba(15,23,42,.86));border:2px solid #fde047;box-shadow:0 10px 26px -8px var(--cc,#fbbf24)}",
+      /* ---- v5.12 Phase 1: Quick-Chat Drawer, Bell Ping, Room Titles, Turn Clock & Career Badges ---- */
+      ".ag-qc-bg{position:fixed;inset:0;z-index:2147483510;display:flex;align-items:flex-end;justify-content:center;padding:10px;background:rgba(2,6,23,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:agFadeIn .16s ease-out}",
+      ".ag-qc-sheet{width:100%;max-width:440px;border-radius:20px;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);color:#f8fafc;background:linear-gradient(165deg,#1e1b4b,#0f172a);border:1.5px solid rgba(251,191,36,.52);box-shadow:0 -12px 40px -8px rgba(0,0,0,.85);animation:agQcUp .2s cubic-bezier(.2,1.2,.4,1)}",
+      "html.bright-mode .ag-qc-sheet{color:#0f172a;background:linear-gradient(165deg,#ffffff,#f1f5f9);border-color:rgba(217,119,6,.55)}",
+      "@keyframes agQcUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}",
+      ".ag-qc-hd{display:flex;align-items:center;gap:8px;margin-bottom:9px}",
+      ".ag-qc-hd b{flex:1;font-size:14.5px;font-weight:900}",
+      ".ag-qc-bell{padding:5px 10px;border-radius:999px;border:1.5px solid #fde047;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff!important;font-size:11.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px -4px rgba(245,158,11,.7)}",
+      ".ag-qc-bell:active{transform:scale(.94)}",
+      ".ag-qc-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:9px}",
+      ".ag-qc-tab{padding:6px 4px;border-radius:10px;border:1.2px solid rgba(148,163,184,.32);background:rgba(148,163,184,.12);color:inherit;font-size:11.5px;font-weight:800;cursor:pointer}",
+      ".ag-qc-tab.on{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f1300!important;border-color:#fef08a}",
+      ".ag-qc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}",
+      ".ag-qc-msg{padding:9px 8px;border-radius:12px;border:1.2px solid rgba(148,163,184,.28);background:rgba(148,163,184,.14);color:inherit;font-size:12.5px;font-weight:800;text-align:center;cursor:pointer;transition:transform .12s}",
+      ".ag-qc-msg:active{transform:scale(.95)}",
+      R + ".lx-qchat-open{background:linear-gradient(135deg,rgba(251,191,36,.32),rgba(245,158,11,.18))!important;border-color:rgba(253,224,71,.62)!important;color:#fef3c7!important}",
+      R + ".lx-bell-btn{background:rgba(245,158,11,.24)!important;border-color:rgba(253,224,71,.65)!important}",
+      R + ".lx-hurry-ping{animation:lxHurryPing .88s cubic-bezier(.36,.07,.19,.97) both!important}",
+      "@keyframes lxHurryPing{0%,100%{transform:scale(1)}15%,45%,75%{transform:scale(1.06) rotate(-2deg);box-shadow:0 0 0 3px #fde047,0 0 24px 4px rgba(245,158,11,.9)}30%,60%{transform:scale(1.06) rotate(2deg)}}",
+      R + ".lx-cbadge{display:inline-block;max-width:100%;padding:1px 5px;border-radius:999px;background:rgba(15,23,42,.56);border:1px solid rgba(253,224,71,.62);color:#fef08a;font-size:7.6px;line-height:1.2;font-weight:900;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.6)}",
+      R + ".lx-row.sl-three .lx-cbadge{display:none}",
+      R + ".lx-lob-badge{display:inline-block;margin-left:5px;padding:1.5px 6px;border-radius:999px;background:rgba(251,191,36,.2);border:1px solid rgba(251,191,36,.6);color:var(--ag-actx);font-size:9.5px;font-weight:900;vertical-align:1px}",
+      R + ".lx-rtitle-pill{flex:none;max-width:118px;padding:3px 7px;border-radius:999px;background:rgba(251,191,36,.2);border:1px solid rgba(251,191,36,.58);color:var(--ag-actx);font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      R + ".lx-lob-title{font-size:15px;font-weight:900;color:var(--ag-actx);margin:-2px 0 6px;letter-spacing:.01em}",
+      R + ".lx-clk-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}",
+      R + ".lx-clk-b{padding:6px 4px;border-radius:11px;border:1.4px solid var(--ag-bd);background:var(--ag-bg);color:var(--ag-t2);font-size:11px;font-weight:900;transition:.14s}",
+      R + ".lx-clk-b:active{transform:scale(.94)}",
+      R + ".lx-clk-b.on{background:linear-gradient(135deg,#fde047,#f59e0b);color:#1f1300!important;border-color:#fef08a;box-shadow:0 3px 10px -4px rgba(245,158,11,.7)}",
+      ".ag-bd-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;max-height:54vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}",
+      ".ag-bd-it{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 9px;border-radius:13px;border:1.5px solid rgba(148,163,184,.28);background:rgba(148,163,184,.12);color:inherit;text-align:left;cursor:pointer;transition:transform .12s,border-color .16s}",
+      ".ag-bd-it:active:not(:disabled){transform:scale(.96)}",
+      ".ag-bd-it.eq{border-color:#fde047;background:rgba(251,191,36,.22);box-shadow:0 0 0 1px #fde047}",
+      ".ag-bd-it.lock{opacity:.62;cursor:not-allowed}",
+      ".ag-bd-nm{font-size:12px;font-weight:900;line-height:1.2}",
+      ".ag-bd-sub{font-size:10px;font-weight:700;opacity:.78;line-height:1.2}",
+      ".ag-bd-bar{display:block;width:100%;height:4px;border-radius:99px;background:rgba(148,163,184,.25);margin-top:4px;overflow:hidden}",
+      ".ag-bd-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fbbf24,#f97316)}"
     ];
     var st = document.createElement("style"); st.id = "ag-style"; st.textContent = css.join("\n");
     document.head.appendChild(st);
@@ -5759,8 +6001,8 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     window.addEventListener("keydown", keyGuard, true);
     window.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      var md = document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal");
-      if (md) { var wasRules = md.id === "ag-rules-modal"; md.remove(); if (wasRules) emit("modal"); e.preventDefault(); e.stopImmediatePropagation(); }
+      var md = document.getElementById("ag-qchat-drawer") || document.getElementById("ag-badge-modal") || document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal");
+      if (md) { var wasMod = (md.id === "ag-rules-modal" || md.id === "ag-badge-modal"); md.remove(); if (wasMod) emit("modal"); e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
     window.addEventListener("resize", function () {
       clearTimeout(resizeT);
@@ -5800,7 +6042,10 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
   }
 
   var api = window.ArenaGames = {
-    version: "5.11.31",
+    version: "5.12.5",
+    showBadgeModal: showBadgeModal,
+    getEquippedBadge: getEquippedBadge,
+    badgeLabelOf: badgeLabelOf,
     getPrefs: copyPrefs,
     setPref: setPref,
     setVolume: setVolume,
@@ -5909,15 +6154,15 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
         ["🎲", "<b>Roll a 6</b> to bring a piece out of your yard and earn a bonus roll. Rolling <b>three 6s</b> in a row skips your turn."],
         ["⭐", "<b>Safe Stars &amp; Teleport:</b> Safe Stars protect pieces from capture. Enable <b>✨ Star Teleport</b> to spend a 6 on a Star and warp straight to the next clockwise Safe Star."],
         ["⚔️", "<b>Captures &amp; Home:</b> Landing on a rival sends them back to their yard and awards a bonus roll plus a <b>Power Card</b>. Multi-captures trigger <b>Double / Triple KO!</b> combos."],
-        ["🎴", "<b>Power Cards (Offline):</b> Use <b>✨ 6</b> (guaranteed 6), <b>🛡️ Shield</b> (blocks captures until next turn), or <b>🧲 ±1 Nudge</b> (shift your dice by +1 or -1 after rolling; tapping Keep refunds it)."],
+        ["🎴", "<b>5 Power Cards:</b> Use <b>✨ 6</b> (guaranteed 6), <b>🛡️ Shield</b> (blocks captures), <b>🧲 ±1 Nudge</b> (shift roll ±1), <b>❄️ Freeze</b> (skip a rival's next turn), and <b>⚡ 2× Sprint</b> (double your next non-6 roll up to 10 steps)."],
         ["🤝", "<b>2v2 Teams &amp; Safe Swap:</b> Opposite corners pair up and win once both teammates finish. With <b>🔄 2v2 Safe Swap</b>, a yard-stuck teammate can swap once per match onto their partner's Safe Star."],
-        ["🕹️", "<b>House Rules &amp; Brawl Modes:</b> Mix <b>⚔️ Bounty Hunt</b> (first to 5 KOs wins), <b>⚡ 15T Points Rush</b>, <b>🔓 Kill to Enter</b>, <b>🧱 Blockades</b>, <b>💀 Sudden Death</b> (no Safe Stars after T35), <b>🔥 Revenge Buff</b> &amp; <b>⚡ Last-Stand</b> (exit yard on 5/6), <b>🎯 No-Mercy</b> (snipe at Home gate), <b>🌫️ Fog-of-War</b>, and <b>🎁 Mystery Crates</b>."],
-        ["🎥", "<b>Studio &amp; Shortcuts:</b> Tune <b>Camera Zoom</b>, <b>Board Pop-Up Callouts (Full/Minimal/Off)</b>, <b>Dice Throw Physics</b> &amp; <b>Compact Spacing</b> in Arena Studio. Keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge."]
+        ["🕹️", "<b>House Rules &amp; Modes:</b> Mix <b>↩️ Home Bounce</b> (rebound on Home-lane over-roll), <b>🪑 Face-to-Face 180°</b> (tabletop 2P split HUD), <b>Bot Personalities &amp; Adaptive AI</b>, <b>⚔️ Bounty Hunt</b>, <b>⚡ 15T Rush</b>, <b>🔓 Kill to Enter</b>, <b>🧱 Blockades</b>, <b>💀 Sudden Death</b>, <b>🔥 Revenge</b>, <b>🎯 No-Mercy</b>, <b>✨ Star Teleport</b>, <b>🌫️ Fog</b>, and <b>🎁 Crates</b>."],
+        ["🎥", "<b>Studio &amp; Shortcuts:</b> Tune <b>Turn Clock (10s/18s/30s/Off)</b>, <b>Camera Zoom</b>, <b>Callouts</b> &amp; <b>Dice Throw</b> in Arena Studio. Keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge, <b>F</b> Freeze, <b>X</b> 2× Sprint."]
       ] : [
         ["🎯", "<b>Classic (100), Sprint (50) &amp; Twin-Token:</b> Race 1 or <b>2 Twin Tokens</b> to the summit. Pick <b>Exact</b>, <b>Bounce-Back</b>, or <b>Relaxed</b> finish rules on Setup."],
         ["🗺️", "<b>Maps &amp; Custom Builder:</b> Play <b>Standard</b>, <b>Daily IST</b>, <b>Shuffled</b>, or design your own layout in the <b>✏️ Board Builder</b> (playable offline and in Online Rooms)."],
         ["🎴", "<b>5 Power Cards (Offline):</b> Earn <b>✨ Lucky 6</b>, <b>🛡️ Snake Shield</b>, <b>🧲 ±1 Nudge</b>, <b>🪈 Charmer Flute</b> (land on a snake tail to ride UP to its head), and <b>🟤 Trap-Setter</b> (drop a 2-turn Mud Trap behind you to halt rivals)."],
-        ["⚡", "<b>Board Twists &amp; Weather:</b> Toggle <b>🌬️ High Wind</b> (+1 odd / -1 even rounds), <b>🌧️ Monsoon</b> (10s slide back 1), <b>✨ Golden Ladder</b> (2× XP + bonus roll), <b>☠️ Venom Poison</b> (-1 next roll on Viper/Mega bites), <b>⇄ Rival Swap Tiles</b>, <b>🪙 Coin Forge</b> (3 coins mint a card), <b>🌋 Escalation</b> (-1 ladder / +1 snake every 10 turns), <b>🔥 Sudden-Death Shrink</b>, <b>🌫️ Fog of War</b>, and <b>🎁 Mystery Crates</b>."],
+        ["⚡", "<b>Board Twists &amp; Modes:</b> Toggle <b>❤️ Survival Hearts (3 Lives)</b> (snake bites cost 1 Heart instead of sliding; 0 Hearts eliminates you!), <b>🥚 Snake Eggs</b> (3-turn countdown — crush for a free Power Card or let it hatch a new snake!), <b>🌬️ High Wind</b>, <b>🌧️ Monsoon</b>, <b>✨ Golden Ladder</b>, <b>☠️ Venom</b>, <b>⇄ Rival Swaps</b>, <b>🪙 Coin Forge</b>, <b>🌋 Escalation</b>, <b>🔥 Sudden Shrink</b>, <b>🌫️ Fog of War</b>, and <b>🎁 Crates</b>."],
         ["🐍", "<b>Shifting &amp; Endgame Snakes:</b> <b>Endgame Slither</b> smoothly glides snakes at 75/85/95 (36/42/46 on Sprint). Medium &amp; Hard also support <b>Frequent / Normal / Rare</b> periodic shifts. Tap any snake or ladder to inspect its exact jump."],
         ["🎥", "<b>Studio &amp; Shortcuts:</b> Adjust <b>Board Pop-Up Callouts (Full/Minimal/Off)</b>, <b>Camera Zoom</b> &amp; <b>Eco FX</b> in Arena Studio. Keys: <b>Space</b> roll, <b>P/Esc</b> pause, <b>G</b> Lucky 6, <b>S</b> Shield, <b>N</b> Nudge, <b>F</b> Flute, <b>T</b> Mud Trap."]
       ];
@@ -6098,6 +6343,20 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
     mixUniquePieces: mixUniquePieces,
     nextBracketMatch: nextBracketMatch,
     onlineReactHTML: onlineReactHTML,
+    openQuickChatDrawer: openQuickChatDrawer,
+    closeQuickChatDrawer: closeQuickChatDrawer,
+    triggerHurryFx: triggerHurryFx,
+    normTurnSec: normTurnSec,
+    turnClockMs: turnClockMs,
+    turnClockTag: turnClockTag,
+    normRoomTitle: normRoomTitle,
+    savedRoomTitle: savedRoomTitle,
+    saveRoomTitle: saveRoomTitle,
+    getEquippedBadge: getEquippedBadge,
+    setEquippedBadge: setEquippedBadge,
+    badgeLabelOf: badgeLabelOf,
+    badgePillHTML: badgePillHTML,
+    showBadgeModal: showBadgeModal,
     paintAvatarPickers: paintAvatarPickers,
     paintPiecePickers: paintPiecePickers,
     paintPodiumTokens: paintPodiumTokens,
@@ -6800,9 +7059,38 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
         R + ".lx-pfoot .lx-pcards .lx-pcd.flute{background-image:linear-gradient(160deg,#065f46,#022c22)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.trap{background-image:linear-gradient(160deg,#78350f,#451a03)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.flute .lx-pemo," + R + ".lx-pfoot .lx-pcards .lx-pcd.trap .lx-pemo{font-size:clamp(16px,2.5dvh,22px);line-height:1;margin-bottom:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}",
+        R + ".lx-pcd.freeze.has{border-color:rgba(103,232,249,.9);box-shadow:0 0 8px -2px rgba(6,182,212,.7)}",
+        R + ".lx-pcd.sprint.has{border-color:rgba(253,186,116,.9);box-shadow:0 0 8px -2px rgba(249,115,22,.7)}",
+        R + ".lx-pcd.freeze.live{opacity:1;background:linear-gradient(135deg,#06b6d4,#0284c7);border-color:#cffafe;box-shadow:0 0 12px -2px #22d3ee}",
+        R + ".lx-pcd.sprint.live{opacity:1;background:linear-gradient(135deg,#f97316,#ea580c);border-color:#fef08a;box-shadow:0 0 12px -2px #fb923c}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.freeze{background-image:linear-gradient(160deg,#155e75,#083344)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.sprint{background-image:linear-gradient(160deg,#9a3412,#431407)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.freeze .lx-pemo," + R + ".lx-pfoot .lx-pcards .lx-pcd.sprint .lx-pemo{font-size:clamp(16px,2.5dvh,22px);line-height:1;margin-bottom:9px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}",
         R + ".lx-buff.vnm{background:linear-gradient(135deg,#65a30d,#3f6212);border-color:#bef264}",
         R + ".lx-buff.cn{background:linear-gradient(135deg,#eab308,#b45309);border-color:#fef08a}",
         R + ".lx-buff.flt{background:linear-gradient(135deg,#059669,#0d9488);border-color:#a7f3d0}",
+        R + ".lx-buff.frz{background:linear-gradient(135deg,#06b6d4,#0369a1);border-color:#cffafe}",
+        R + ".lx-buff.spr{background:linear-gradient(135deg,#f97316,#eab308);border-color:#fef08a}",
+        R + ".lx-buff.elim{background:linear-gradient(135deg,#475569,#1e293b);border-color:#94a3b8;color:#fca5a5}",
+        R + ".sl-hearts{font-size:10px;line-height:1.1;letter-spacing:1px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}",
+        R + ".lx-pc.lx-elim{opacity:.52!important;filter:grayscale(.72)}",
+        R + ".lx-well.dice-sprint{border-color:#fde047!important;box-shadow:inset 0 0 16px rgba(249,115,22,.6),0 0 18px #f97316!important}",
+        R + ".lx-pbadge{display:inline-block;padding:1px 5px;border-radius:999px;background:rgba(15,23,42,.5);border:1px solid rgba(255,255,255,.38);color:#e0f2fe;font-size:7.6px;line-height:1.2;font-weight:900;white-space:nowrap}",
+        /* Phase 2: Face-to-Face 180° Split Tabletop HUD */
+        R + ".lx-f2f .lx-rt .lx-tcell{transform:rotate(180deg);transform-origin:center center}",
+        R + ".lx-f2f .lx-rt .lx-tcell .lx-pfoot .lx-pcards .lx-pcd{--fy:-74px;--cy:-20px}",
+        R + ".lx-f2f-btn.on{background:linear-gradient(135deg,#06b6d4,#2563eb)!important;border-color:#bae6fd!important;color:#fff!important}",
+        R + ".lx-handoff.lx-f2f-flip{transform:translate(-50%,-50%) rotate(180deg)!important}",
+        /* Phase 2: 5-column Bot Level grid & Bot Personality selector */
+        R + ".lx-g5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}",
+        R + ".lx-g5 .lx-tile{padding:.42rem .12rem;min-width:0}",
+        R + ".lx-g5 .arc-de{font-size:16px}",
+        R + ".lx-g5 .t{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        R + ".lx-bstyle-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}",
+        R + ".lx-bstyle-b{flex:1 1 auto;min-width:58px;padding:5px 6px;border-radius:10px;border:1.3px solid var(--ag-bd);background:var(--ag-bg);color:var(--ag-t2);font-size:10.5px;font-weight:800;text-align:center;transition:.14s}",
+        R + ".lx-bstyle-b:active{transform:scale(.94)}",
+        R + ".lx-bstyle-b.on{background:var(--ag-on);border-color:var(--ag-onb);color:var(--ag-actx)}",
+        R + ".lx-adapt-note{font-size:10.5px;font-weight:700;color:var(--ag-actx);margin-top:5px;text-align:center;opacity:.92}",
         R + ".lx-pcd.live{opacity:1;background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde047;box-shadow:0 0 12px -2px #fbbf24;animation:lxPcd 1.6s ease-in-out infinite}",
         R + ".lx-pcd.shield.live{opacity:1;background:linear-gradient(135deg,#38bdf8,#2563eb);border-color:#bae6fd;box-shadow:0 0 12px -2px #38bdf8}",
         R + ".lx-pcd.on{opacity:1;background:linear-gradient(135deg,#22c55e,#15803d);border-color:#fff;box-shadow:0 0 10px -1px #4ade80}",
@@ -6844,6 +7132,8 @@ try { if (!localStorage.getItem("iti_atmos_mig1")) { ["iti_ag_prefs_v2", "iti_as
         R + ".lx-pfoot .lx-pcards .lx-pcd.nudge.live{border-color:#e9d5ff;box-shadow:0 0 14px 2px rgba(168,85,247,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.flute.live{border-color:#a7f3d0;box-shadow:0 0 14px 2px rgba(16,185,129,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.trap.live{border-color:#fde68a;box-shadow:0 0 14px 2px rgba(217,119,6,.9),0 5px 12px -3px rgba(0,0,0,.7)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.freeze.live{border-color:#cffafe;box-shadow:0 0 14px 2px rgba(34,211,238,.92),0 5px 12px -3px rgba(0,0,0,.7)}",
+        R + ".lx-pfoot .lx-pcards .lx-pcd.sprint.live{border-color:#fef08a;box-shadow:0 0 14px 2px rgba(249,115,22,.92),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.on{animation:lxCardArm .45s cubic-bezier(.2,1.5,.4,1);border-color:#86efac;box-shadow:0 0 16px 3px rgba(74,222,128,.95),0 5px 12px -3px rgba(0,0,0,.7)}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.on b{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff!important}",
         R + ".lx-pfoot .lx-pcards .lx-pcd.zero{opacity:.64;filter:grayscale(.48) brightness(.86);border-color:rgba(255,255,255,.28)}",

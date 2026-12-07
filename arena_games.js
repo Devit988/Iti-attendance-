@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games v5.12.10 (Sound Fixes + Card Drawer Polish + Clean Mobile UI)
+/*! ITI CONNECT — Arena Games v5.12.14 (Camera Polish + Monster Snakes + Sound & UI)
  *  Load AFTER ./quiz_arena.js. Wraps #quiz-arena-root with a top switcher:
  *    Quiz & Clash (quiz_arena.js, untouched) | Ludo | Snakes & Ladders
  */

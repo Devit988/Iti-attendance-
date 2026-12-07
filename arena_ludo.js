@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.12.10 · Sound Fixes + Clean Mobile UI)
+/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.12.14 · Camera Polish + Sound & UI)
  *  Ludo Arena (registers itself as the "ludo" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -164,7 +164,7 @@
       if (!size || REDUCE) { ldCamReset(); return; }
       var dt = ldCam.lastNow ? Math.min(0.06, Math.max(0.004, (now - ldCam.lastNow) / 1000)) : 0.016;
       if (st && st.paused) {
-        if (ldCam.lastNow && ldCam.hold && ldCam.until) ldCam.until += (now - ldCam.lastNow);
+        if (ldCam.lastNow && ldCam.hold && ldCam.until) ldCam.until += Math.min(250, Math.max(0, now - ldCam.lastNow));
         ldCam.lastNow = now; return;
       }
       ldCam.lastNow = now;

@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.12.10 · Sound Fixes + Clean Mobile UI)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.12.14 · Camera Polish + Monster Snakes)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -749,21 +749,37 @@
       else { s = 0.06 * (1 - Math.min(1, (e - 760) / 300)); open = 0.08; }
       return { s: s, open: open, sh: sh, e: e };
     }
+    function softClamp(v, lo, hi, pad) {
+      if (v < lo + pad) { var d0 = (lo + pad) - v; return (lo + pad) - pad * (d0 / (d0 + pad)); }
+      if (v > hi - pad) { var d1 = v - (hi - pad); return (hi - pad) + pad * (d1 / (d1 + pad)); }
+      return v;
+    }
+    function monsterBw(isBoss) {
+      if (C.P.monsterSnakes === false) return 1;
+      return isBoss ? 1.44 : 1.18;
+    }
+    function monsterHalf(len, cw, mon, isBoss) {
+      return mon ? Math.max(3, Math.min(isBoss ? 10 : 8, Math.round(len / (cw * 1.25)))) : Math.max(2, Math.min(9, Math.round(len / (cw * 1.5))));
+    }
+    function monsterAmp(len, cw, mon, isBoss) {
+      if (!mon) return cw * 0.44;
+      return cw * (isBoss ? Math.min(1.08, 0.56 + len / (cw * 5.8)) : Math.min(0.92, 0.44 + len / (cw * 6.5)));
+    }
     function snakeGeo(k, now) {
       var f = cellCenter(k, size), t = cellCenter(SNAKES[k], size), cw = f.cw;
       var dx = t.x - f.x, dy = t.y - f.y, len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len, ny = dx / len;
       var si = snakeKeys.indexOf(k), meta = snakeMeta[k] || { id: k, colIdx: Math.max(0, si), spcIdx: Math.max(0, si) };
-      var dir = (meta.colIdx % 2) ? -1 : 1;
+      var dir = (meta.colIdx % 2) ? -1 : 1, isBoss = (k - SNAKES[k]) >= bossDropMin();
       var MON = C.P.monsterSnakes !== false;
-      var half = MON ? Math.max(3, Math.min(12, Math.round(len / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(len / (cw * 1.5))));
-      var amp = (MON ? cw * Math.min(1.45, 0.55 + len / (cw * 5)) : cw * 0.44) * dir, N = (lowFx || ecoNow()) ? 18 : 26, pts = [], i, tt, env, w, cum = [0];
-      var ph = REDUCE_SL ? 0 : Math.sin(snAnimOf(meta).phase) * 0.9;
+      var half = monsterHalf(len, cw, MON, isBoss);
+      var amp = monsterAmp(len, cw, MON, isBoss) * dir, N = (lowFx || ecoNow()) ? 18 : 26, pts = [], i, tt, env, w, cum = [0];
+      var ph = REDUCE_SL ? 0 : Math.sin(snAnimOf(meta).phase) * 0.9, shGeo = boardH(size), mPad = cw * 0.48, mLo = cw * 0.28;
       for (i = 0; i <= N; i++) {
-        tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.55);
+        tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.58);
         w = Math.sin(tt * Math.PI * half + ph) * amp * env;
-        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + ph * 1.4 + meta.colIdx) * amp * 0.16 * env;   /* coiling second wave: much longer path */
+        if (MON) w += Math.sin(tt * Math.PI * half * 1.65 + ph * 1.35 + meta.colIdx) * amp * (isBoss ? 0.16 : 0.12) * env;
         var px = f.x + dx * tt + nx * w, py = f.y + dy * tt + ny * w;
-        if (MON) { px = Math.max(cw * 0.32, Math.min(size - cw * 0.32, px)); py = Math.max(cw * 0.32, Math.min(boardH(size) - cw * 0.32, py)); }
+        if (MON) { px = softClamp(px, mLo, size - mLo, mPad); py = softClamp(py, mLo, shGeo - mLo, mPad); }
         pts.push([px, py]);
       }
       if (!REDUCE_SL && C.P.boardShake !== false && snThreat(k)) {
@@ -1174,6 +1190,7 @@
           if (fxok && st && st.busy && particles.length < 30 && spcTick("v" + spcIdx, now, 850)) spawnBurst(pts[0][0], pts[0][1] + cw * 0.12, ["#84cc16", "#bef264"], 1, { sp: 0.15, spr: 0.35, g: 0.09, sz: 1.8, szr: 0.7, d: 0.06 });
         }
       } else if (spc === "cobra") {
+        if (VENOM_HEADS && (!api.hasSlArt || api.hasSlArt().indexOf("H") < 0)) return;
         var hp = pts[2], ang = Math.atan2(pts[0][1] - pts[5][1], pts[0][0] - pts[5][0]), fl = thr ? 1 : (calm ? 0.55 : 0.5 + 0.18 * Math.sin(now * 0.004 + spcIdx));
         c.save(); c.translate(hp[0], hp[1]); c.rotate(ang);
         gl = c.createRadialGradient(0, 0, cw * 0.02, 0, 0, cw * (0.26 + 0.2 * fl));
@@ -1357,17 +1374,70 @@
     function headTarget(k) {
       if (biteFx && biteFx.k === k && biteFx.pos) return biteFx.pos;
       var pl = st && st.players[st.turn];
-      if (pl) { if (pl.anim) return pl.anim; return cellCenter(pl.pos, size); }
+      if (pl) {
+        if (pl.anim) return pl.anim;
+        var poss = activeTokPositions(pl);
+        if (poss.length > 1) {
+          var hc = cellCenter(k, size), bestP = cellCenter(poss[0], size), bestD = Math.hypot(bestP.x - hc.x, bestP.y - hc.y);
+          for (var ti = 1; ti < poss.length; ti++) {
+            var tp = cellCenter(poss[ti], size), dd = Math.hypot(tp.x - hc.x, tp.y - hc.y);
+            if (dd < bestD) { bestD = dd; bestP = tp; }
+          }
+          return bestP;
+        }
+        return cellCenter(poss[0] || pl.pos, size);
+      }
       return { x: size / 2, y: size / 2 };
     }
-    /* ===== MONSTER BODY: bone spines, rib scars, glowing belly seams & a barbed tail ===== */
-    function drawMonsterBody(c, g, col, now, bw) {
-      var pts = g.pts, cw = g.cw, N = pts.length - 1, dark = shade(col, -0.55), i, d, tt, th, sx, sy, dx0, dy0, ln, ux, uy, nx, ny;
+    /* ===== MONSTER BODY (Layered 3D): under-body spines/barbed tail/Boss aura + over-body armored scales & threat-reactive glowing veins ===== */
+    function drawMonsterUnder(c, g, col, now, bw, isBoss) {
+      var pts = g.pts, cw = g.cw, N = pts.length - 1, dark = shade(col, -0.58), i, d, tt, th, sx, sy, dx0, dy0, ln, ux, uy, nx, ny;
       var cIdx = g.meta ? g.meta.colIdx : g.si;
-      var BONE = ["#f5ead0", "#fde68a", "#bae6fd", "#fdba74", "#fde047"][((cIdx % 5) + 5) % 5];
+      var BONE = isBoss ? "#fde68a" : ["#f5ead0", "#fde68a", "#bae6fd", "#fdba74", "#fef08a"][((cIdx % 5) + 5) % 5];
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
-      /* Pass 1: batched rib scars */
-      c.strokeStyle = "rgba(15,10,30,.38)"; c.lineWidth = Math.max(1, cw * 0.02);
+      /* MEGA Boss subtle pulsing dragon aura beneath the body */
+      if (isBoss && !REDUCE_SL && !lowFx && !ecoNow()) {
+        var bPulse = 0.16 + 0.1 * Math.sin(now * 0.006);
+        c.save(); c.globalCompositeOperation = "lighter";
+        c.strokeStyle = "rgba(251,146,60," + bPulse.toFixed(3) + ")";
+        c.lineWidth = cw * 0.38;
+        c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0], pts[i][1]); c.stroke();
+        c.restore();
+      }
+      /* Lateral bone spines emerging cleanly from behind the dark body outline + barbed tail blade */
+      c.fillStyle = BONE;
+      c.strokeStyle = isBoss ? "#b45309" : dark;
+      c.lineWidth = Math.max(0.9, cw * (isBoss ? 0.022 : 0.017));
+      c.beginPath();
+      var stepS = isBoss ? 2 : 3;
+      for (i = 3; i < N - 1; i += stepS) {
+        tt = i / N; th = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
+        var sl = th * ((isBoss ? 1.05 : 0.82) - 0.42 * tt);
+        dx0 = pts[i + 1][0] - pts[i - 1][0]; dy0 = pts[i + 1][1] - pts[i - 1][1]; ln = Math.hypot(dx0, dy0) || 1;
+        ux = dx0 / ln; uy = dy0 / ln; nx = -uy; ny = ux; sx = pts[i][0]; sy = pts[i][1];
+        for (d = -1; d <= 1; d += 2) {
+          c.moveTo(sx - ux * th * 0.14 + nx * d * th * 0.28, sy - uy * th * 0.14 + ny * d * th * 0.28);
+          c.lineTo(sx + ux * sl * 0.55 + nx * d * (th * 0.44 + sl), sy + uy * sl * 0.55 + ny * d * (th * 0.44 + sl));
+          c.lineTo(sx + ux * th * 0.34 + nx * d * th * 0.28, sy + uy * th * 0.34 + ny * d * th * 0.28);
+          c.closePath();
+        }
+      }
+      var tdX = pts[N][0] - pts[N - 2][0], tdY = pts[N][1] - pts[N - 2][1], tLn = Math.hypot(tdX, tdY) || 1, bl = cw * (isBoss ? 0.50 : 0.38);
+      ux = tdX / tLn; uy = tdY / tLn; nx = -uy; ny = ux; sx = pts[N][0]; sy = pts[N][1];
+      c.moveTo(sx + ux * bl, sy + uy * bl);
+      c.lineTo(sx - ux * bl * 0.14 - nx * bl * (isBoss ? 0.36 : 0.28), sy - uy * bl * 0.14 - ny * bl * (isBoss ? 0.36 : 0.28));
+      c.lineTo(sx + ux * bl * 0.12, sy + uy * bl * 0.12);
+      c.lineTo(sx - ux * bl * 0.14 + nx * bl * (isBoss ? 0.36 : 0.28), sy - uy * bl * 0.14 + ny * bl * (isBoss ? 0.36 : 0.28));
+      c.closePath();
+      c.fill(); c.stroke();
+      c.restore();
+    }
+    function drawMonsterOver(c, g, col, now, bw, isBoss, thr) {
+      var pts = g.pts, cw = g.cw, N = pts.length - 1, dark = shade(col, -0.55), i, tt, th, sx, sy, dx0, dy0, ln, ux, uy, nx, ny;
+      var spcIdx = g.meta ? g.meta.spcIdx : g.si, spc = speciesOf(spcIdx);
+      c.save(); c.lineCap = "round"; c.lineJoin = "round";
+      /* Pass 1: batched flank rib seams */
+      c.strokeStyle = "rgba(15,10,30,.34)"; c.lineWidth = Math.max(1, cw * 0.018);
       c.beginPath();
       for (i = 4; i < N - 1; i += 2) {
         tt = i / N; th = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw * 0.42;
@@ -1376,79 +1446,108 @@
         c.moveTo(sx - nx, sy - ny); c.lineTo(sx + nx, sy + ny);
       }
       c.stroke();
-      /* Pass 2: batched lateral bone spines + barbed tail tip */
-      c.fillStyle = BONE; c.strokeStyle = dark; c.lineWidth = Math.max(0.8, cw * 0.016);
-      c.beginPath();
-      for (i = 3; i < N - 1; i += 3) {
-        tt = i / N; th = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
-        var sl = th * (0.85 - 0.45 * tt);
-        dx0 = pts[i + 1][0] - pts[i - 1][0]; dy0 = pts[i + 1][1] - pts[i - 1][1]; ln = Math.hypot(dx0, dy0) || 1;
-        ux = dx0 / ln; uy = dy0 / ln; nx = -uy; ny = ux; sx = pts[i][0]; sy = pts[i][1];
-        for (d = -1; d <= 1; d += 2) {
-          c.moveTo(sx - ux * th * 0.12 + nx * d * th * 0.42, sy - uy * th * 0.12 + ny * d * th * 0.42);
-          c.lineTo(sx - ux * sl * 0.9 + nx * d * (th * 0.42 + sl), sy - uy * sl * 0.9 + ny * d * (th * 0.42 + sl));
-          c.lineTo(sx + ux * th * 0.3 + nx * d * th * 0.46, sy + uy * th * 0.3 + ny * d * th * 0.46);
-          c.closePath();
-        }
-      }
-      var tdX = pts[N][0] - pts[N - 2][0], tdY = pts[N][1] - pts[N - 2][1], tLn = Math.hypot(tdX, tdY) || 1, bl = cw * 0.4;
-      ux = tdX / tLn; uy = tdY / tLn; nx = -uy; ny = ux; sx = pts[N][0]; sy = pts[N][1];
-      c.moveTo(sx + ux * bl, sy + uy * bl);
-      c.lineTo(sx - ux * bl * 0.1 - nx * bl * 0.3, sy - uy * bl * 0.1 - ny * bl * 0.3);
-      c.lineTo(sx + ux * bl * 0.1, sy + uy * bl * 0.1);
-      c.lineTo(sx - ux * bl * 0.1 + nx * bl * 0.3, sy - uy * bl * 0.1 + ny * bl * 0.3);
-      c.closePath();
-      c.fill(); c.stroke();
-      /* Pass 3: batched dorsal ridges */
-      c.fillStyle = dark;
+      /* Pass 2: armored dorsal chevron plates (gold-rimmed on MEGA Boss) */
+      c.fillStyle = isBoss ? "#451a03" : dark;
+      c.strokeStyle = isBoss ? "#fde047" : "rgba(255,255,255,.32)";
+      c.lineWidth = Math.max(0.7, cw * (isBoss ? 0.018 : 0.012));
       c.beginPath();
       for (i = 3; i < N - 1; i += 2) {
         tt = i / N; th = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
         dx0 = pts[i + 1][0] - pts[i - 1][0]; dy0 = pts[i + 1][1] - pts[i - 1][1]; ln = Math.hypot(dx0, dy0) || 1;
         ux = dx0 / ln; uy = dy0 / ln; nx = -uy; ny = ux; sx = pts[i][0]; sy = pts[i][1];
-        c.moveTo(sx + ux * th * 0.28, sy + uy * th * 0.28);
-        c.lineTo(sx - ux * th * 0.22 - nx * th * 0.15, sy - uy * th * 0.22 - ny * th * 0.15);
-        c.lineTo(sx - ux * th * 0.22 + nx * th * 0.15, sy - uy * th * 0.22 + ny * th * 0.15);
+        c.moveTo(sx - ux * th * 0.28, sy - uy * th * 0.28);
+        c.lineTo(sx + ux * th * 0.22 - nx * th * 0.19, sy + uy * th * 0.22 - ny * th * 0.19);
+        c.lineTo(sx + ux * th * 0.06, sy + uy * th * 0.06);
+        c.lineTo(sx + ux * th * 0.22 + nx * th * 0.19, sy + uy * th * 0.22 + ny * th * 0.19);
         c.closePath();
       }
-      c.fill();
+      c.fill(); c.stroke();
+      /* Pass 3: threat-reactive energy veins pulsing from tail -> head when player is in strike range (or ambiently on MEGA Boss) */
+      if ((thr || isBoss) && !REDUCE_SL) {
+        var vCol = spc === "viper" ? "190,242,100" : (spc === "volt" ? "103,232,249" : (spc === "inferno" ? "251,146,60" : (spc === "wraith" ? "147,197,253" : (isBoss ? "253,224,71" : "248,113,113"))));
+        var wavePos = 1 - ((now * (thr ? 0.0011 : 0.00055) + spcIdx * 0.37) % 1);
+        c.save(); c.globalCompositeOperation = "lighter";
+        for (i = 2; i < N - 1; i++) {
+          tt = i / N;
+          var distW = Math.abs(tt - wavePos);
+          if (distW > 0.26) continue;
+          var wInt = Math.pow(1 - distW / 0.26, 1.6) * (thr ? 0.85 : 0.45);
+          th = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
+          c.strokeStyle = "rgba(" + vCol + "," + wInt.toFixed(3) + ")";
+          c.lineWidth = Math.max(1.2, th * 0.24);
+          c.beginPath(); c.moveTo(pts[i - 1][0], pts[i - 1][1]); c.lineTo(pts[i][0], pts[i][1]); c.stroke();
+        }
+        c.restore();
+      }
       c.restore();
     }
+    /* Batched tapered snake body renderer (~70% fewer Canvas stroke() calls while keeping smooth taper & stripe bands) */
+    function drawSnakeBodyBands(c, pts, N, cw, bw, dark, mid, col, lite, glowCol, glowBlur) {
+      var step = Math.max(2, Math.ceil(N / 6)), i0, i1, j, tt, wd;
+      /* 1. Tapered dark outline (5-6 batched polylines) */
+      c.strokeStyle = dark;
+      if (glowBlur > 0) { c.shadowColor = glowCol; c.shadowBlur = glowBlur; }
+      for (i0 = N; i0 > 0; i0 = i1) {
+        i1 = Math.max(0, i0 - step);
+        tt = ((i0 + i1) * 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
+        c.lineWidth = wd + cw * 0.055;
+        c.beginPath(); c.moveTo(pts[i0][0], pts[i0][1]);
+        for (j = i0 - 1; j >= i1; j--) c.lineTo(pts[j][0], pts[j][1]);
+        c.stroke();
+      }
+      if (glowBlur > 0) c.shadowBlur = 0;
+      /* 2. Tapered alternating 3-segment color bands (~8-9 batched polylines) */
+      for (i0 = N; i0 > 0; i0 = i1) {
+        var grp = Math.floor(i0 / 3);
+        i1 = Math.max(0, grp * 3 - 1);
+        if (i1 >= i0) i1 = Math.max(0, i0 - 3);
+        tt = ((i0 + i1) * 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
+        c.strokeStyle = (grp % 2) ? mid : col;
+        c.lineWidth = wd;
+        c.beginPath(); c.moveTo(pts[i0][0], pts[i0][1]);
+        for (j = i0 - 1; j >= i1; j--) c.lineTo(pts[j][0], pts[j][1]);
+        c.stroke();
+      }
+      /* 3. Tapered specular dorsal highlight (5-6 batched polylines) */
+      c.strokeStyle = lite;
+      for (i0 = N; i0 > 0; i0 = i1) {
+        i1 = Math.max(0, i0 - step);
+        tt = ((i0 + i1) * 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw;
+        var hy = wd * 0.2;
+        c.lineWidth = wd * 0.28;
+        c.beginPath(); c.moveTo(pts[i0][0], pts[i0][1] - hy);
+        for (j = i0 - 1; j >= i1; j--) c.lineTo(pts[j][0], pts[j][1] - hy);
+        c.stroke();
+      }
+    }
     function drawSnake(c, k, now, skipHead) {
-      var g = geo(k, now), pts = g.pts, cw = g.cw, N = pts.length - 1, col = snCol(g.si, g.meta), i, tt, wd;
-      var dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), a, b2, thr = snThreat(k), bw = C.P.monsterSnakes !== false ? 1.3 : 1;
+      var g = geo(k, now), pts = g.pts, cw = g.cw, N = pts.length - 1, col = snCol(g.si, g.meta), i, tt;
+      var dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), thr = snThreat(k), isBoss = (k - SNAKES[k]) >= bossDropMin(), bw = monsterBw(isBoss);
       var spcIdx = g.meta ? g.meta.spcIdx : g.si;
       c.save(); c.lineCap = "round"; c.lineJoin = "round";
       if (speciesOf(spcIdx) === "wraith" && !REDUCE_SL) c.globalAlpha = (Math.sin(now * 0.0007 + spcIdx * 2) > 0.965) ? 0.28 : 0.74 + 0.2 * Math.sin(now * 0.004 + spcIdx);
-      c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = cw * 0.18;
-      c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.06, pts[i][1] + cw * 0.1); c.stroke();
-      for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        c.strokeStyle = dark; c.lineWidth = wd + cw * 0.055; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
+      c.strokeStyle = isBoss ? "rgba(0,0,0,.36)" : "rgba(0,0,0,.28)"; c.lineWidth = cw * 0.18 * bw;
+      c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.06 * bw, pts[i][1] + cw * 0.095 * bw); c.stroke();
+      if (bw > 1) drawMonsterUnder(c, g, col, now, bw, isBoss);
+      drawSnakeBodyBands(c, pts, N, cw, bw, dark, mid, col, lite, "", 0);
+      if (bw <= 1) {
+        /* diamond dorsal scale lozenges (classic mode only; monster mode renders armored chevron plates) */
+        c.fillStyle = alpha(dark, 0.62);
+        c.beginPath();
+        for (i = 3; i < N - 2; i += 2) {
+          tt = i / N; var sr = cw * (0.024 + 0.042 * (1 - tt));
+          var sdx = pts[i + 1][0] - pts[i - 1][0], sdy = pts[i + 1][1] - pts[i - 1][1], sln0 = Math.hypot(sdx, sdy) || 1;
+          var sux = sdx / sln0 * sr * 1.25, suy = sdy / sln0 * sr * 1.25, snx = -sdy / sln0 * sr * 0.68, sny = sdx / sln0 * sr * 0.68;
+          var spx = pts[i][0], spy = pts[i][1];
+          c.moveTo(spx + sux, spy + suy); c.lineTo(spx - snx, spy - sny); c.lineTo(spx - sux, spy - suy); c.lineTo(spx + snx, spy + sny); c.closePath();
+        }
+        c.fill();
+      } else {
+        drawMonsterOver(c, g, col, now, bw, isBoss, thr);
       }
-      for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        c.strokeStyle = (Math.floor(i / 3) % 2) ? mid : col; c.lineWidth = wd; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
-      }
-      for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        c.strokeStyle = lite; c.lineWidth = wd * 0.28; c.beginPath(); c.moveTo(a[0], a[1] - wd * 0.2); c.lineTo(b2[0], b2[1] - wd * 0.2); c.stroke();
-      }
-      /* diamond dorsal scale lozenges (batched without per-scale transforms) */
-      c.fillStyle = alpha(dark, 0.62);
-      c.beginPath();
-      for (i = 3; i < N - 2; i += 2) {
-        tt = i / N; var sr = cw * (0.024 + 0.042 * (1 - tt));
-        var sdx = pts[i + 1][0] - pts[i - 1][0], sdy = pts[i + 1][1] - pts[i - 1][1], sln0 = Math.hypot(sdx, sdy) || 1;
-        var sux = sdx / sln0 * sr * 1.25, suy = sdy / sln0 * sr * 1.25, snx = -sdy / sln0 * sr * 0.68, sny = sdx / sln0 * sr * 0.68;
-        var spx = pts[i][0], spy = pts[i][1];
-        c.moveTo(spx + sux, spy + suy); c.lineTo(spx - snx, spy - sny); c.lineTo(spx - sux, spy - suy); c.lineTo(spx + snx, spy + sny); c.closePath();
-      }
-      c.fill();
-      if (bw > 1) drawMonsterBody(c, g, col, now, bw);
       drawSpecies(c, g, now, k);
       if (swallowFx && swallowFx.k === k) {
-        var bp = pointAt(g, swallowFx.u), br = cw * (0.27 + 0.03 * Math.sin(now * 0.02));
+        var bp = pointAt(g, swallowFx.u), br = cw * (0.27 + 0.03 * Math.sin(now * 0.02)) * (isBoss ? 1.14 : 1);
         var bgd = c.createRadialGradient(bp[0] - br * 0.3, bp[1] - br * 0.3, br * 0.1, bp[0], bp[1], br);
         bgd.addColorStop(0, lite); bgd.addColorStop(1, mid);
         c.fillStyle = bgd; c.strokeStyle = dark; c.lineWidth = cw * 0.045;
@@ -1461,7 +1560,7 @@
       var of0 = cellCenter(pair.ok, size), ot0 = cellCenter(pair.ot, size);
       var nf0 = cellCenter(pair.nk, size), nt0 = cellCenter(pair.nt, size), cw = of0.cw;
       var meta = pair.meta || { id: pair.ok, colIdx: pair.si, spcIdx: pair.si };
-      var dir = (meta.colIdx % 2) ? -1 : 1, MON = C.P.monsterSnakes !== false, bw = MON ? 1.3 : 1;
+      var isBoss = !!pair.isBoss, dir = (meta.colIdx % 2) ? -1 : 1, MON = C.P.monsterSnakes !== false, bw = monsterBw(isBoss);
       /* Phase 1 (0..0.16): coil back & bare fangs; Phase 2 (0.16..1): head leads along sinuous S-path, tail follows */
       var coilU = Math.min(1, u / 0.16);
       var moveU = u <= 0.16 ? 0 : Math.min(1, (u - 0.16) / 0.84);
@@ -1479,58 +1578,49 @@
       var ty = ot0.y + tdy * tailE + tny * tailWeave;
       var dx = tx - fx, dy = ty - fy, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
       var nLen = Math.hypot(nt0.x - nf0.x, nt0.y - nf0.y) || 1;
-      var halfOld = MON ? Math.max(3, Math.min(12, Math.round(oLen / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(oLen / (cw * 1.5))));
-      var halfNew = MON ? Math.max(3, Math.min(12, Math.round(nLen / (cw * 1.15)))) : Math.max(2, Math.min(9, Math.round(nLen / (cw * 1.5))));
+      var halfOld = monsterHalf(oLen, cw, MON, isBoss);
+      var halfNew = monsterHalf(nLen, cw, MON, isBoss);
       var half = halfOld + (halfNew - halfOld) * headE;
-      var ampOld = (MON ? cw * Math.min(1.45, 0.55 + oLen / (cw * 5)) : cw * 0.44) * dir;
-      var ampNew = (MON ? cw * Math.min(1.45, 0.55 + nLen / (cw * 5)) : cw * 0.44) * dir;
+      var ampOld = monsterAmp(oLen, cw, MON, isBoss) * dir;
+      var ampNew = monsterAmp(nLen, cw, MON, isBoss) * dir;
       var amp = ampOld + (ampNew - ampOld) * headE;
-      var N = (lowFx || ecoNow()) ? 18 : 26, pts = [], i, tt, env, w;
+      var N = (lowFx || ecoNow()) ? 18 : 26, pts = [], i, tt, env, w, shSl = boardH(size), mPadS = cw * 0.48, mLoS = cw * 0.28;
       /* Continuous wave phase: exact match with snakeGeo at u=0 and u=1 while waves propagate strictly forward head-to-tail */
       var phBase = REDUCE_SL ? 0 : Math.sin(snAnimOf(meta).phase) * 0.9;
       var phTravel = REDUCE_SL ? 0 : TAU * 2 * headE;
       for (i = 0; i <= N; i++) {
-        tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.55);
+        tt = i / N; env = Math.pow(Math.sin(tt * Math.PI), 0.58);
         w = Math.sin(tt * Math.PI * half + phBase - phTravel) * amp * env;
-        if (MON) w += Math.sin(tt * Math.PI * half * 1.7 + phBase * 1.4 - phTravel * 1.5 + meta.colIdx) * amp * 0.16 * env;
+        if (MON) w += Math.sin(tt * Math.PI * half * 1.65 + phBase * 1.35 - phTravel * 1.5 + meta.colIdx) * amp * (isBoss ? 0.16 : 0.12) * env;
         var px = fx + dx * tt + nx * w, py = fy + dy * tt + ny * w;
-        if (MON) { px = Math.max(cw * 0.32, Math.min(size - cw * 0.32, px)); py = Math.max(cw * 0.32, Math.min(boardH(size) - cw * 0.32, py)); }
+        if (MON) { px = softClamp(px, mLoS, size - mLoS, mPadS); py = softClamp(py, mLoS, shSl - mLoS, mPadS); }
         pts.push([px, py]);
       }
-      var col = snCol(pair.si, meta), dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34), wd, a, b2;
-      c.save(); c.lineCap = "round"; c.lineJoin = "round";
-      c.strokeStyle = "rgba(0,0,0,.32)"; c.lineWidth = cw * 0.2;
-      c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.07, pts[i][1] + cw * 0.12); c.stroke();
-      if (!lowFx && !ecoNow()) { c.shadowColor = alpha(col, 0.65); c.shadowBlur = cw * 0.26; }
-      for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        c.strokeStyle = dark; c.lineWidth = wd + cw * 0.055; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
-      }
-      c.shadowBlur = 0;
-      for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        c.strokeStyle = (Math.floor(i / 3) % 2) ? mid : col; c.lineWidth = wd; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
-      }
-      for (i = N; i >= 1; i--) {
-        tt = (i - 0.5) / N; wd = cw * (0.045 + 0.16 * Math.pow(1 - tt, 0.7)) * bw; a = pts[i - 1]; b2 = pts[i];
-        c.strokeStyle = lite; c.lineWidth = wd * 0.28; c.beginPath(); c.moveTo(a[0], a[1] - wd * 0.2); c.lineTo(b2[0], b2[1] - wd * 0.2); c.stroke();
-      }
-      c.fillStyle = alpha(dark, 0.62);
-      c.beginPath();
-      for (i = 3; i < N - 2; i += 2) {
-        tt = i / N; var sr = cw * (0.024 + 0.042 * (1 - tt));
-        var sdx = pts[i + 1][0] - pts[i - 1][0], sdy = pts[i + 1][1] - pts[i - 1][1], sln0 = Math.hypot(sdx, sdy) || 1;
-        var sux = sdx / sln0 * sr * 1.25, suy = sdy / sln0 * sr * 1.25, snx = -sdy / sln0 * sr * 0.68, sny = sdx / sln0 * sr * 0.68;
-        var spx = pts[i][0], spy = pts[i][1];
-        c.moveTo(spx + sux, spy + suy); c.lineTo(spx - snx, spy - sny); c.lineTo(spx - sux, spy - suy); c.lineTo(spx + snx, spy + sny); c.closePath();
-      }
-      c.fill();
+      var col = snCol(pair.si, meta), dark = shade(col, -0.5), mid = shade(col, -0.14), lite = shade(col, 0.34);
       var jawOpen = u < 0.16 ? easeIO(coilU) * 0.65 : (0.65 * Math.cos(moveU * Math.PI * 0.5) + Math.sin(moveU * Math.PI) * 0.2);
       var gSl = { pts: pts, cw: cw, open: jawOpen, si: pair.si, meta: meta, slithering: u > 0.02 && u < 0.96, lookAt: nf0 };
-      if (bw > 1) drawMonsterBody(c, gSl, col, now, bw);
+      c.save(); c.lineCap = "round"; c.lineJoin = "round";
+      c.strokeStyle = isBoss ? "rgba(0,0,0,.38)" : "rgba(0,0,0,.30)"; c.lineWidth = cw * 0.19 * bw;
+      c.beginPath(); for (i = 0; i <= N; i++) c[i ? "lineTo" : "moveTo"](pts[i][0] + cw * 0.065 * bw, pts[i][1] + cw * 0.11 * bw); c.stroke();
+      if (bw > 1) drawMonsterUnder(c, gSl, col, now, bw, isBoss);
+      drawSnakeBodyBands(c, pts, N, cw, bw, dark, mid, col, lite, alpha(col, 0.65), (!lowFx && !ecoNow()) ? cw * 0.26 : 0);
+      if (bw <= 1) {
+        c.fillStyle = alpha(dark, 0.62);
+        c.beginPath();
+        for (i = 3; i < N - 2; i += 2) {
+          tt = i / N; var sr = cw * (0.024 + 0.042 * (1 - tt));
+          var sdx = pts[i + 1][0] - pts[i - 1][0], sdy = pts[i + 1][1] - pts[i - 1][1], sln0 = Math.hypot(sdx, sdy) || 1;
+          var sux = sdx / sln0 * sr * 1.25, suy = sdy / sln0 * sr * 1.25, snx = -sdy / sln0 * sr * 0.68, sny = sdx / sln0 * sr * 0.68;
+          var spx = pts[i][0], spy = pts[i][1];
+          c.moveTo(spx + sux, spy + suy); c.lineTo(spx - snx, spy - sny); c.lineTo(spx - sux, spy - suy); c.lineTo(spx + snx, spy + sny); c.closePath();
+        }
+        c.fill();
+      } else {
+        drawMonsterOver(c, gSl, col, now, bw, isBoss, gSl.slithering);
+      }
       drawSpecies(c, gSl, now, pair.nk);
       c.restore();
-      drawHead(c, pair.nk, now, gSl, pair.isBoss);
+      drawHead(c, pair.nk, now, gSl, isBoss);
     }
     function putToken(c, x, y, r, col, lift, an, pc) {
       var xf = (an && (an.sq || an.rot || an.a != null)) ? { rot: an.rot || 0, sq: an.sq || 0, a: an.a != null ? an.a : 1 } : null;
@@ -1614,25 +1704,11 @@
 
       /* Exact-Roll Finish Indicator now lives cleanly inside each player's footer tray below their dice card */
 
-      /* Tap-to-Inspect highlight beam */
+      /* Expire Tap-to-Inspect before snake dimming/cache check (beam draws above snakes right before tokens) */
+      var inspU = -1;
       if (inspectFx) {
-        var iu = (now - inspectFx.t0) / inspectFx.dur;
-        if (iu >= 1) inspectFx = null;
-        else {
-          var ia = iu > 0.72 ? (1 - iu) / 0.28 : 1;
-          var ifp = cellCenter(inspectFx.from, size), itp = cellCenter(inspectFx.to, size);
-          var icol = inspectFx.kind === "ladder" ? "#4ade80" : "#f87171";
-          ctx.save(); ctx.globalAlpha = ia;
-          ctx.strokeStyle = icol; ctx.lineWidth = Math.max(3, cw * 0.13); ctx.lineCap = "round";
-          ctx.shadowColor = icol; ctx.shadowBlur = cw * 0.55;
-          ctx.setLineDash([cw * 0.22, cw * 0.14]); ctx.lineDashOffset = -(now / 35);
-          ctx.beginPath(); ctx.moveTo(ifp.x, ifp.y); ctx.lineTo(itp.x, itp.y); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.lineWidth = Math.max(2, cw * 0.08);
-          ctx.beginPath(); ctx.arc(ifp.x, ifp.y, cw * 0.46, 0, TAU); ctx.stroke();
-          ctx.beginPath(); ctx.arc(itp.x, itp.y, cw * 0.46, 0, TAU); ctx.stroke();
-          ctx.restore();
-        }
+        inspU = (now - inspectFx.t0) / inspectFx.dur;
+        if (inspU >= 1) { inspectFx = null; inspU = -1; }
       }
 
       /* ladder glow + subtle spring sway while climbing */
@@ -1898,7 +1974,9 @@
         }
       } else {
         if (!snOff) { snOff = document.createElement("canvas"); snCtx = snOff.getContext("2d"); }
-        var curSnKey = size + "x" + sh0 + "|" + dpr + "|" + snakeKeys.join(",") + "|" + biting + "|" + swK + "|" + flK + "|" + (C.P.monsterSnakes !== false ? 1 : 0) + "|" + (C.P.wildSnakes !== false ? 1 : 0) + "|" + (api.getSnakeCols ? api.getSnakeCols().join(",") : "") + "|" + ((api.hasSlArt && api.hasSlArt()) || "") + "|" + (st.players[st.turn] ? st.players[st.turn].pos : 0);
+        var inspK = (inspectFx && inspectFx.kind === "snake" && SNAKES[inspectFx.from]) ? inspectFx.from : -1;
+        var turnPlSn = st.players[st.turn], turnPosKey = turnPlSn ? (st.twin && turnPlSn.tokens ? turnPlSn.tokens.join(",") : turnPlSn.pos) : 0;
+        var curSnKey = size + "x" + sh0 + "|" + dpr + "|" + snakeKeys.join(",") + "|" + biting + "|" + swK + "|" + flK + "|" + inspK + "|" + (st.busy ? 1 : 0) + "|" + (st.winner ? 1 : 0) + "|" + (C.P.monsterSnakes !== false ? 1 : 0) + "|" + (C.P.wildSnakes !== false ? 1 : 0) + "|" + (api.getSnakeCols ? api.getSnakeCols().join(",") : "") + "|" + ((api.hasSlArt && api.hasSlArt()) || "") + "|" + turnPosKey;
         var snInterval = REDUCE_SL ? 1e9 : ((lowFx || ecoNow() || rm) ? 60 : 28);
         if (snKey !== curSnKey || (!st.paused && (now - snOffT >= snInterval))) {
           snKey = curSnKey; snOffT = now;
@@ -1908,14 +1986,46 @@
           snCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
           for (i = 0; i < snakeKeys.length; i++) {
             sk = snakeKeys[i];
-            if (sk === biting || sk === swK || sk === flK) continue;
+            if (sk === biting || sk === swK || sk === flK || sk === inspK) continue;
             drawSnake(snCtx, sk, now, false);
           }
         }
-        ctx.drawImage(snOff, 0, 0, size, sh0);
+        if (inspK >= 0) {
+          ctx.save(); ctx.globalAlpha = 0.38;
+          ctx.drawImage(snOff, 0, 0, size, sh0);
+          ctx.restore();
+        } else {
+          ctx.drawImage(snOff, 0, 0, size, sh0);
+        }
+        if (inspK >= 0 && inspK !== biting && inspK !== swK && inspK !== flK) drawSnake(ctx, inspK, now, false);
         if (biting >= 0 && SNAKES[biting]) drawSnake(ctx, biting, now, true);
         if (swK >= 0 && swK !== biting && SNAKES[swK]) drawSnake(ctx, swK, now, false);
         if (flK >= 0 && flK !== biting && flK !== swK && SNAKES[flK]) drawSnake(ctx, flK, now, false);
+      }
+
+      /* Tap-to-Inspect highlight beam (drawn cleanly above snakes, below tokens) */
+      if (inspectFx && inspU >= 0) {
+        var ia = inspU > 0.72 ? (1 - inspU) / 0.28 : 1;
+        var ifp = cellCenter(inspectFx.from, size), itp = cellCenter(inspectFx.to, size);
+        var isBossIn = inspectFx.kind === "snake" && (inspectFx.from - inspectFx.to) >= bossDropMin();
+        var icol = inspectFx.kind === "ladder" ? "#4ade80" : (isBossIn ? "#fde047" : "#f87171");
+        ctx.save(); ctx.globalAlpha = ia;
+        ctx.strokeStyle = icol; ctx.lineWidth = Math.max(3, cw * (isBossIn ? 0.15 : 0.13)); ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.shadowColor = icol; ctx.shadowBlur = cw * 0.55;
+        ctx.setLineDash([cw * 0.22, cw * 0.14]); ctx.lineDashOffset = -(now / 35);
+        ctx.beginPath();
+        if (inspectFx.kind === "snake" && SNAKES[inspectFx.from]) {
+          var ig = geo(inspectFx.from, now), ipts = ig.pts;
+          for (var ii = 0; ii < ipts.length; ii++) ctx[ii ? "lineTo" : "moveTo"](ipts[ii][0], ipts[ii][1]);
+        } else {
+          ctx.moveTo(ifp.x, ifp.y); ctx.lineTo(itp.x, itp.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineWidth = Math.max(2, cw * 0.08);
+        ctx.beginPath(); ctx.arc(ifp.x, ifp.y, cw * 0.46, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.arc(itp.x, itp.y, cw * 0.46, 0, TAU); ctx.stroke();
+        ctx.restore();
       }
 
       /* tokens: resting first, moving on top (supports both Single & Twin-Token Climb) */
@@ -2199,12 +2309,14 @@
       cam.until = performance.now() + api.dur(holdMs || 950);
       kickLoop();
     }
+    function slCamReset() { cam.k = 1; cam.x = 0; cam.y = 0; cam.tx = 0; cam.ty = 0; cam.hold = null; cam.until = 0; cam.lastNow = 0; }
     function camTick(now) {
-      if (!cv || !st || !size || REDUCE_SL) return;
+      if (!cv || !st || !size) return;
+      if (REDUCE_SL) { slCamReset(); return; }
       now = now || performance.now();
       var dt = cam.lastNow ? Math.min(0.06, Math.max(0.004, (now - cam.lastNow) / 1000)) : 0.016;
       if (st.paused) {
-        if (cam.lastNow && cam.hold && cam.until) cam.until += (now - cam.lastNow);
+        if (cam.lastNow && cam.hold && cam.until) cam.until += Math.min(250, Math.max(0, now - cam.lastNow));
         cam.lastNow = now; return;
       }
       cam.lastNow = now;
@@ -2567,7 +2679,7 @@
     }
 
     function animateSlitherShift(newSnakes, onDone) {
-      if (st) st._camZoom = false; cam.hold = null;
+      if (st) st._camZoom = false; cam.hold = null; inspectFx = null;
       var g0 = gen, cw = cellCenter(1, size).cw, pairs = pairShiftSnakes(SNAKES, newSnakes), lastDust = 0;
       var stg = REDUCE_SL ? 20 : 85, gDur = REDUCE_SL ? 220 : 1080;
       var totalDur = Math.max(gDur, (pairs.length - 1) * stg + gDur);
@@ -2611,7 +2723,7 @@
     }
 
     function animateStaggeredSlither(newSnakes, movedPairs, label, onDone) {
-      if (st) st._camZoom = false; cam.hold = null;
+      if (st) st._camZoom = false; cam.hold = null; inspectFx = null;
       if (!movedPairs || !movedPairs.length) { animateSlitherShift(newSnakes, onDone); return; }
       var g0 = gen, cw = cellCenter(1, size).cw, sh0 = sizeH || boardH(size);
       var stg = REDUCE_SL ? 40 : 300, gDur = REDUCE_SL ? 180 : 940;
@@ -5213,17 +5325,43 @@
           popText("🎁 MYSTERY CRATE (Sq " + sq + ")", size / 2, Math.max(mcp.y - mcp.cw * 0.7, size * 0.14), "#e9d5ff", mcp.cw * 0.46, 1250, false, false, "inspect");
           playSfx("tap", slPan(mcp.x, mcp.y)); vibrate("tap"); kickLoop(); return;
         }
+        var tapNow = performance.now(), cwTap = cellCenter(1, size).cw;
         if (LADDERS[sq]) { kind = "ladder"; from = sq; to = LADDERS[sq]; }
         else if (SNAKES[sq]) { kind = "snake"; from = sq; to = SNAKES[sq]; }
         else {
           for (kk in LADDERS) if (LADDERS[kk] === sq) { kind = "ladder"; from = +kk; to = sq; break; }
-          if (!kind) for (kk in SNAKES) if (SNAKES[kk] === sq) { kind = "snake"; from = +kk; to = sq; break; }
+          if (!kind) for (kk in SNAKES) if (SNAKES[kk] === sq) { if (st.fog && !st.winner && Math.floor((+kk - 1) / 10) > Math.floor(fogRow + 0.45)) continue; kind = "snake"; from = +kk; to = sq; break; }
+          if (!kind && snakeKeys.length) {
+            var hitRad = Math.max(16, cwTap * 0.44), bestSnD = hitRad, bestSnK = 0;
+            for (var siT = 0; siT < snakeKeys.length; siT++) {
+              var skT = snakeKeys[siT];
+              if (st.fog && !st.winner && Math.floor((skT - 1) / 10) > Math.floor(fogRow + 0.45)) continue;
+              var gT = geo(skT, tapNow), ptsT = gT.pts;
+              for (var piT = 0; piT < ptsT.length - 1; piT++) {
+                var ax = ptsT[piT][0], ay = ptsT[piT][1], bx = ptsT[piT + 1][0], by = ptsT[piT + 1][1];
+                var abx = bx - ax, aby = by - ay, ab2 = abx * abx + aby * aby || 1;
+                var proj = Math.max(0, Math.min(1, ((tx - ax) * abx + (ty - ay) * aby) / ab2));
+                var dSeg = Math.hypot(tx - (ax + abx * proj), ty - (ay + aby * proj));
+                if (dSeg < bestSnD) { bestSnD = dSeg; bestSnK = skT; }
+              }
+            }
+            if (bestSnK) { kind = "snake"; from = bestSnK; to = SNAKES[bestSnK]; }
+          }
         }
         if (!kind) return;
-        inspectFx = { kind: kind, from: from, to: to, t0: performance.now(), dur: 2200 };
+        inspectFx = { kind: kind, from: from, to: to, t0: tapNow, dur: 2200 };
         var mp = cellCenter(sq, size), diffN = Math.abs(to - from);
         if (!st.busy && !st.winner) slCamFocus(mp.x, mp.y, 1.14, 1100);
-        popText((kind === "ladder" ? "🪜 " : "🐍 ") + from + " → " + to + (kind === "ladder" ? " (+" + diffN + ")" : " (-" + diffN + ")"), size / 2, Math.max(mp.y - mp.cw * 0.7, size * 0.14), kind === "ladder" ? "#86efac" : "#fca5a5", mp.cw * 0.5, 1350, false, false, "inspect");
+        var inspPre = "🪜 ", inspCol = "#86efac";
+        if (kind === "snake") {
+          var isBossI = diffN >= bossDropMin();
+          var spcIdxI = snakeMeta[from] ? snakeMeta[from].spcIdx : snakeKeys.indexOf(from);
+          var spcI = speciesOf(spcIdxI);
+          var spcMapI = { viper: "☠️ VIPER · ", cobra: "👑 COBRA · ", wraith: "👻 WRAITH · ", inferno: "🔥 INFERNO · ", volt: "⚡ VOLT · " };
+          inspPre = isBossI ? "🐉 MEGA BOSS · " : (spcMapI[spcI] || "🐍 ");
+          inspCol = isBossI ? "#fde047" : "#fca5a5";
+        }
+        popText(inspPre + from + " → " + to + (kind === "ladder" ? " (+" + diffN + ")" : " (-" + diffN + ")"), size / 2, Math.max(mp.y - mp.cw * 0.7, size * 0.14), inspCol, mp.cw * 0.48, 1450, false, false, "inspect");
         playSfx("tap", slPan(mp.x, mp.y)); vibrate("tap"); kickLoop();
       });
       if (!off) { off = document.createElement("canvas"); offCtx = off.getContext("2d"); }

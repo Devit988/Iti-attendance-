@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.12.10)
+/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.12.14)
  *  Arena Studio PRO + the Studio scroll & layout fix.
  *  Load AFTER ./arena_games.js (the core) and BEFORE ./arena_ludo.js and ./arena_snakes.js.
  */
@@ -4439,7 +4439,7 @@
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:.85rem"><button type="button" class="as-ft-btn gold" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="as-ft-btn" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + '<span class="as-rst-tx">Reset Studio</span></button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.10 · SW v374</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.14 · SW v378</div></div>';
 
     h += '</div></div></div>';
     return h;

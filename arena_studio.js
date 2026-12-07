@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.12.5)
+/*! ITI CONNECT — Arena Games: Studio (split out of arena_games.js v5.12.10)
  *  Arena Studio PRO + the Studio scroll & layout fix.
  *  Load AFTER ./arena_games.js (the core) and BEFORE ./arena_ludo.js and ./arena_snakes.js.
  */
@@ -3724,9 +3724,9 @@
       /* cabinet shell */
       X + ".ag-cz{--ag-tx:#f5f3ff;--ag-t2:#c9b8ff;--ag-bg:rgba(21,10,51,.92);--ag-bg2:#1d0f47;--ag-bd:#3b1f86;--ag-ac:#ffd400;--ag-actx:#ffe680;--ag-on:rgba(255,212,0,.18);--ag-onb:#ffd400;color:#f5f3ff;border:2px solid transparent!important;background:" + SHELL_BG + "!important;background-size:100% 100%,300% 300%!important;animation:asBorder 9s linear infinite;box-shadow:0 14px 34px -12px rgba(255,61,242,.5),0 0 0 1px rgba(0,0,0,.45)!important}",
       "html.ag-game-on:not(.bright-mode) #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz{background:" + SHELL_BG + "!important;background-size:100% 100%,300% 300%!important;color:#f5f3ff}",
-      X + ".ag-cz-h{background:linear-gradient(90deg,rgba(255,61,242,.3),rgba(34,231,255,.16) 62%,transparent)!important;padding:.8rem .9rem!important}",
+      X + ".ag-cz-h{background:linear-gradient(90deg,rgba(255,61,242,.3),rgba(34,231,255,.16) 62%,transparent)!important;padding:.58rem .78rem!important}",
       "html.ag-game-on:not(.bright-mode) #quiz-arena-root .ag-playing.ag-peek-cz .ag-cz #ag-cz-h{background:linear-gradient(90deg,#4a1163,#10223f)!important;border-bottom:2px solid rgba(34,231,255,.35)}",
-      X + ".ag-cz-ic{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#ffe14d,#ff7a1a)!important;color:#2b1200!important;box-shadow:0 3px 0 #a14a00,0 0 18px rgba(255,180,0,.65);animation:asFloat 2.6s ease-in-out infinite}",
+      X + ".ag-cz-ic{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#ffe14d,#ff7a1a)!important;color:#2b1200!important;box-shadow:0 3px 0 #a14a00,0 0 18px rgba(255,180,0,.65);animation:asFloat 2.6s ease-in-out infinite}",
       X + ".ag-cz-t{font-weight:900!important;letter-spacing:.07em;text-transform:uppercase;color:#fff!important;text-shadow:0 0 12px rgba(255,61,242,.95),0 2px 0 rgba(0,0,0,.45)}",
       X + ".as-badge{display:inline-block;margin-left:7px;padding:2px 7px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.08em;background:linear-gradient(135deg,#b6ff3b,#22e7ff)!important;color:#0b1030!important;box-shadow:0 2px 0 #0a7d8f;animation:asWob 2.6s ease-in-out infinite}",
       X + ".ag-cz-s{color:#b9a7ff!important;font-weight:700}",
@@ -3976,7 +3976,7 @@
     var R = "#quiz-arena-root ", c = [
       R + ".ag-cz{border-color:rgba(251,191,36,.35)!important}",
       R + ".ag-cz-h{background:linear-gradient(90deg,rgba(251,191,36,.09),transparent 65%)!important}",
-      R + ".ag-cz-ic{width:36px!important;height:36px!important;border-radius:.75rem!important;background:linear-gradient(135deg,rgba(251,191,36,.3),rgba(245,158,11,.12))!important;box-shadow:0 0 16px -4px rgba(251,191,36,.5)}",
+      R + ".ag-cz-ic{width:34px!important;height:34px!important;border-radius:11px!important;background:linear-gradient(135deg,rgba(251,191,36,.3),rgba(245,158,11,.12))!important;box-shadow:0 0 16px -4px rgba(251,191,36,.5)}",
       R + ".as-badge{font-size:9px;font-weight:900;letter-spacing:.08em;padding:2px 6px;border-radius:999px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#1f1300;margin-left:5px;vertical-align:1px}",
       R + ".as-pv{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--ag-bd);margin:.65rem 0;box-shadow:0 10px 24px -14px rgba(0,0,0,.7)}",
       R + ".as-pv-cv{display:block;width:100%;height:108px}",
@@ -4439,7 +4439,7 @@
       '<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:.85rem"><button type="button" class="as-ft-btn gold" data-as="lb">' + ico("trophy") + 'Leaderboard</button>' +
       '<button type="button" class="as-ft-btn" data-as="history">' + ico("history") + 'History</button>' +
       '<button type="button" class="ag-reset" style="margin:0" data-as="reset">' + ico("rotate-ccw") + '<span class="as-rst-tx">Reset Studio</span></button></div>' +
-      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.5 · SW v369</div></div>';
+      '<div style="text-align:center;font-size:10px;font-weight:800;opacity:.55;margin-top:8px;letter-spacing:.06em">Arena Build v5.12.10 · SW v374</div></div>';
 
     h += '</div></div></div>';
     return h;

@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.12.5 · Bugfix Hardening Pass)
+/*! ITI CONNECT — Arena Games: Ludo (split out of arena_games.js v5.12.10 · Sound Fixes + Clean Mobile UI)
  *  Ludo Arena (registers itself as the "ludo" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -2050,7 +2050,7 @@
           var wIdxR = st.players.indexOf(bestP);
           if (st.teams) st.winTeam = bestP.team;
           st.winner = bestP; st.busy = false; if (!rm) ldClearSave();
-          playSfx("win"); playVoice("win", 0, { priority: true });
+          var vWinR = playVoice("win", 0, { priority: true }); playSfx("win", 0, { stinger: !!vWinR });
           spawnConfetti(size / 2, size * 0.6, 26);
           later(function () { celebrateWin(bestP, 1, st.teams ? ("⚡ TEAM " + (bestP.team === 0 ? "A" : "B") + " WINS!") : "⚡ TIME UP · WINNER!"); }, 180);
           vibrate([40, 40, 80, 40, 160]);
@@ -2246,7 +2246,7 @@
         if (dest === 56) {
           addPts(pl, 50, lp.x, lp.y, "🏠");
           ldCamFocus(lp.x, lp.y, 1.46, 950);
-          bonus = true; stat(pIdx).home++; if (!rm || isActor) giveCard(pl, 0, lp); playSfx("home", ldPan(lp.x, lp.y, 1.25)); playCrowd("cheer", ldPan(lp.x, lp.y)); playVoice("home", ldPan(lp.x, lp.y)); feed("🏠 " + pl.name + " gets a piece home (" + pl.tokens.filter(function (v) { return v === 56; }).length + "/" + pl.tokens.length + ")");
+          bonus = true; stat(pIdx).home++; if (!rm || isActor) giveCard(pl, 0, lp); var vHmL = playVoice("home", ldPan(lp.x, lp.y)); playSfx("home", ldPan(lp.x, lp.y, 1.25), { stinger: !!vHmL }); playCrowd("cheer", ldPan(lp.x, lp.y)); feed("🏠 " + pl.name + " gets a piece home (" + pl.tokens.filter(function (v) { return v === 56; }).length + "/" + pl.tokens.length + ")");
           spawnSparks(lp.x, lp.y, pl.color, 24); spawnRing(lp.x, lp.y, "#fde047", size * 0.16); spawnConfetti(lp.x, lp.y, 28);
           ldPop("🏠 HOME!", lp.x, lp.y - size * 0.05, "#fde047", 1200);
           vibrate([40, 40, 70, 40, 120]);
@@ -2354,7 +2354,7 @@
                   if (st.bounty && bountyKOsOf(pIdx) >= BOUNTY_GOAL) {
                     if (st.teams) st.winTeam = pl.team;
                     st.winner = pl; st.busy = false; if (!rm) ldClearSave();
-                    playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true });
+                    var vWinB = playVoice("win", 0, { priority: true }); playSfx("win", 0, { stinger: !!vWinB }); playCrowd("cheer");
                     spawnConfetti(size / 2, size * 0.6, 32);
                     later(function () { celebrateWin(pl, 1, st.teams ? ("⚔️ TEAM " + (pl.team === 0 ? "A" : "B") + " BOUNTY WIN!") : "⚔️ BOUNTY CHAMPION!"); }, 180);
                     later(function () { fireworks(pl); }, 420);
@@ -2385,7 +2385,7 @@
             st.winTeam = pl.team;
           }
           ldCamFocus(size / 2, size / 2, 1.26, 1500);
-          st.winner = pl; st.busy = false; if (!rm) ldClearSave(); playSfx("win"); playVoice("win", 0, { priority: true });
+          st.winner = pl; st.busy = false; if (!rm) ldClearSave(); var vWinL = playVoice("win", 0, { priority: true }); playSfx("win", 0, { stinger: !!vWinL });
           spawnConfetti(size / 2, size * 0.6, 24); spawnConfetti(size * 0.2, size * 0.7, 6); spawnConfetti(size * 0.8, size * 0.7, 6);
           var placeNum = (st.order ? st.order.length : 0) + 1;
           later(function () { celebrateWin(pl, placeNum); }, 180); later(function () { fireworks(pl); }, 420);
@@ -3234,7 +3234,7 @@ function bindKeys() {
   if (keysBound) return; keysBound = true;
   document.addEventListener("keydown", function (e) {
     if (!st || view !== "game" || !host || !host.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (document.getElementById("ag-card-drawer")) { if (e.code === "Escape" || e.code === "KeyC") { e.preventDefault(); closeCardDrawer(); } return; }
+    if (document.getElementById("ag-card-drawer")) { if (e.code === "Escape" || e.code === "KeyC") { e.preventDefault(); closeCardDrawer(true); } return; }
     if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer")) return;
     var tg = (e.target && e.target.tagName) || ""; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "BUTTON") return;
     if (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) { if (e.code === "Escape") { e.preventDefault(); toggleInGameStudio(); } return; }
@@ -3289,9 +3289,9 @@ function profileHTML() {
   var h = '<div class="arc-prof arc-prof-ld lx-enter" style="animation-delay:.03s">' +
     '<div class="arc-prof-top">' +
       '<div class="arc-lv-badge"><span>LV</span><b>' + x.lv + '</b></div>' +
-      '<div class="arc-prof-meta"><div class="arc-prof-nm">' + TITLES[Math.min(TITLES.length - 1, x.lv - 1)] + (badgeLabelOf(getEquippedBadge()) ? ' <span class="lx-lob-badge">' + esc(badgeLabelOf(getEquippedBadge())) + '</span>' : '') + '</div>' +
-      '<div class="arc-prof-sub">⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</div></div>' +
-      '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-ld="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-ld="badges">🏅 Badge</button><button type="button" class="arc-pbtn" data-ld="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
+      '<div class="arc-prof-meta"><div class="arc-prof-nm">' + TITLES[Math.min(TITLES.length - 1, x.lv - 1)] + '</div>' +
+      '<div class="arc-prof-sub"><span>⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</span>' + (badgeLabelOf(getEquippedBadge()) ? '<span class="lx-lob-badge">' + esc(badgeLabelOf(getEquippedBadge())) + '</span>' : '') + '</div></div>' +
+      '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-ld="lb" title="Weekly Leaderboard">🏆 Ranks</button><button type="button" class="arc-pbtn" data-ld="badges" aria-label="Career Badges" title="Career Badges">🏅<span class="arc-pbtn-lbl"> Badge</span></button><button type="button" class="arc-pbtn" data-ld="history" aria-label="Match History" title="Match History">' + uiIco("pc_history", "📜") + '<span class="arc-pbtn-lbl">History</span></button></div>' +
     '</div>' +
     '<div class="arc-xp-bar"><i style="width:' + x.pc + '%"></i></div>';
   var mDone = D.m.filter(function (m) { return m.done; }).length;
@@ -3326,7 +3326,7 @@ function diffHTML() {
     ["mixed", "🎭 Mixed"]
   ];
   var aTier = adaptiveTier(), aLbl = aTier.charAt(0).toUpperCase() + aTier.slice(1), L0 = lifeLoad();
-  return '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">🤖</span><span>Bot Level &amp; Style</span></div>' +
+  return '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">' + ico("bot") + '</span><span>Bot Level &amp; Style</span></div>' +
     '<div class="lx-g5">' + items.map(function (d) {
       return '<button type="button" data-ld="diff" data-k="' + d[0] + '" class="lx-tile arc-t arc-diff' + (cur === d[0] ? " on" : "") + '" style="--tc:' + d[3] + ';--tc2:' + d[4] + ';--tsh:' + d[5] + '"><span class="arc-de">' + d[1] + '</span><span class="t">' + d[2] + '</span></button>';
     }).join("") + '</div>' +
@@ -3444,9 +3444,9 @@ function preview(c, cw, t) {
       st._lastRawDice = Math.max(1, Math.min(6, natVal | 0));
       st._sprintMove = !!(rawVal != null && val !== rawVal);
       if (isNatSix) {
-        st.sixes = (st.sixes || 0) + 1; playSfx("six", ldSeatPan(pl.seat)); vibrate([30, 30, 60]);
+        st.sixes = (st.sixes || 0) + 1; vibrate([30, 30, 60]);
         if (st.sixes >= 3) {
-          playCrowd("gasp", ldSeatPan(pl.seat)); playVoice("burn", ldSeatPan(pl.seat), { priority: true });
+          playCrowd("gasp", ldSeatPan(pl.seat)); var vBurnL = playVoice("burn", ldSeatPan(pl.seat), { priority: true }); playSfx("six", ldSeatPan(pl.seat), { stinger: !!vBurnL });
           setMsg(pl.name + " rolled three 6s! Turn skipped");
           toast("3 SIXES 💨", "#64748b");
           spawnSparks(size / 2, size / 2, "#94a3b8", 22);
@@ -3457,7 +3457,8 @@ function preview(c, cw, t) {
           return;
         }
         if (st.sixes === 2) playCrowd("cheer", ldSeatPan(pl.seat));
-        playVoice(st.sixes === 2 ? "double_six" : "six", ldSeatPan(pl.seat));
+        var vSixL = playVoice(st.sixes === 2 ? "double_six" : "six", ldSeatPan(pl.seat));
+        playSfx("six", ldSeatPan(pl.seat), { stinger: !!vSixL });
         toast(st.sixes === 2 ? "DOUBLE SIX! 🔥🔥" : "SIX! 🔥", pl.color, st.sixes !== 2);
         feed("🎲 " + pl.name + " rolled a SIX" + (st.sixes === 2 ? " — one more and the turn is lost!" : "!"));
         spawnSparks(size / 2, size / 2, pl.color, 18);
@@ -4543,10 +4544,10 @@ function preview(c, cw, t) {
       if (host) host.classList.toggle("ag-no-enter", inPlace);
       var m = cfg.mode, seats = seatMap(cfg.count), cols = seatColors(), i, h = '<div class="lx lx-gap">';
       h += '<div class="lx-hero lx-enter">' +
-        '<i class="lx-orb" style="color:' + cols[0] + ';width:14px;height:14px;left:54%;top:16%"></i>' +
-        '<i class="lx-orb" style="color:' + cols[1] + ';width:10px;height:10px;right:8%;top:10%;animation-delay:-2s"></i>' +
-        '<i class="lx-orb" style="color:' + cols[3] + ';width:12px;height:12px;right:12%;bottom:12%;animation-delay:-4s"></i>' +
-        '<i class="lx-orb" style="color:' + cols[2] + ';width:16px;height:16px;left:50%;bottom:14%;animation-delay:-1s"></i>' +
+        '<i class="lx-orb" style="color:' + cols[0] + ';width:12px;height:12px;right:26%;top:14%"></i>' +
+        '<i class="lx-orb" style="color:' + cols[1] + ';width:9px;height:9px;right:5%;top:10%;animation-delay:-2s"></i>' +
+        '<i class="lx-orb" style="color:' + cols[3] + ';width:10px;height:10px;right:6%;bottom:12%;animation-delay:-4s"></i>' +
+        '<i class="lx-orb" style="color:' + cols[2] + ';width:12px;height:12px;right:24%;bottom:12%;animation-delay:-1s"></i>' +
         '<div class="lx-hero-in"><div><div class="lx-title">LUDO<span>ARENA</span></div>' +
         '<div class="lx-sub">Roll. Race. Capture. Rule the board.</div></div>' +
         '<div class="lx-die" style="' + dieVars("#f59e0b") + '">' + cubeHTML(true) + '</div></div></div>';
@@ -4569,7 +4570,7 @@ function preview(c, cw, t) {
 
       /* DECK 1: Core Match Setup (Mode, Tokens, Bot Level, Players, Match Style) */
       h += '<div class="arc-deck arc-core lx-enter" style="animation-delay:.06s">';
-      h += '<div class="arc-sec-hd"><span class="arc-step">1</span><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Mode &amp; Players</span></div>';
+      h += '<div class="arc-sec-hd"><span class="arc-step">1</span><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">' + ico("gamepad-2") + '</span><span>Mode &amp; Setup</span></div>';
       h += '<div class="lx-g2 arc-mgrid">' + [
         ["ai", "bot", "vs Bots", "Solo arcade", "#3b82f6", "#4f46e5", "#1d4ed8"],
         ["local", "users", "Pass & Play", "Same phone", "#10b981", "#059669", "#047857"],
@@ -4579,27 +4580,27 @@ function preview(c, cw, t) {
         return '<button type="button" data-ld="mode" data-k="' + t[0] + '" class="lx-tile arc-t arc-mode' + (m === t[0] ? " on" : "") + '" style="--tc:' + t[4] + ';--tc2:' + t[5] + ';--tsh:' + t[6] + '"><span class="ic">' + ico(t[1]) + '</span><span class="arc-mt"><span class="t">' + t[2] + '</span><span class="s">' + t[3] + '</span></span></button>';
       }).join("") + '</div>';
 
-      h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ea580c">⚡</span><span>Tokens</span></div>';
-      h += '<div class="lx-g2">' +
-        '<button type="button" data-ld="turbo" data-k="1" class="lx-tile arc-t arc-mode' + (cfg.turbo ? " on" : "") + '" style="--tc:#f59e0b;--tc2:#ea580c;--tsh:#c2410c"><span class="ic">⚡</span><span class="arc-mt"><span class="t">Turbo</span><span class="s">2 tokens · fast</span></span></button>' +
-        '<button type="button" data-ld="turbo" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.turbo ? " on" : "") + '" style="--tc:#0ea5e9;--tc2:#2563eb;--tsh:#1d4ed8"><span class="ic">🏁</span><span class="arc-mt"><span class="t">Classic</span><span class="s">4 tokens · full</span></span></button></div>';
+      h += '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ea580c">' + ico("zap") + '</span><span>Tokens</span></div>';
+      h += '<div class="arc-seg">' +
+        '<button type="button" data-ld="turbo" data-k="1" class="arc-seg-b' + (cfg.turbo ? " on" : "") + '" style="--tc:#f59e0b;--tc2:#ea580c">⚡ Turbo <small>2 tokens</small></button>' +
+        '<button type="button" data-ld="turbo" data-k="0" class="arc-seg-b' + (!cfg.turbo ? " on" : "") + '" style="--tc:#0ea5e9;--tc2:#2563eb">🏁 Classic <small>4 tokens</small></button></div>';
 
       var hasLocBot = m === "local" && cfg.localBots.slice(0, cfg.count).some(Boolean);
       if (m === "ai" || m === "tourn" || hasLocBot || (cfg.showcase && m !== "online")) h += diffHTML();
       if (m !== "tourn" && !(cfg.showcase && m !== "online")) {
-        h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#8b5cf6;--c2:#ec4899">👥</span><span>' + (m === "online" ? "Room Size" : "Players") + '</span></div><div class="lx-g3">' +
+        h += '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#8b5cf6;--c2:#ec4899">' + ico("users") + '</span><span>' + (m === "online" ? "Room Size" : "Players") + '</span></div><div class="lx-g3">' +
           [2, 3, 4].map(function (n) {
             var pcT = n === 2 ? ["#06b6d4", "#2563eb", "#1d4ed8"] : (n === 3 ? ["#8b5cf6", "#6d28d9", "#5b21b6"] : ["#ec4899", "#db2777", "#9d174d"]);
             return '<button type="button" data-ld="count" data-k="' + n + '" class="lx-tile arc-t arc-pcount' + (cfg.count === n ? " on" : "") + '" style="--tc:' + pcT[0] + ';--tc2:' + pcT[1] + ';--tsh:' + pcT[2] + '"><span class="t">' + n + 'P</span><span class="dots">' + seatDots(n) + '</span></button>';
           }).join("") + '</div>';
       }
       if (m === "local" && cfg.count === 2 && !cfg.showcase && !cfg.localBots[0] && !cfg.localBots[1]) {
-        h += '<div style="margin-top:10px"><button type="button" data-ld="rule" data-k="faceToFace" class="lx-rtog arc-sw' + (cfg.faceToFace ? " on" : "") + '" style="--ac:#06b6d4;--ac2:#2563eb;width:100%"><span class="arc-sw-top"><b>🪑 Face-to-Face Tabletop (180°)</b><i class="arc-tog"></i></span><small>Flips top player HUD upside-down for across-the-table play</small></button></div>';
+        h += '<div style="margin-top:8px"><button type="button" data-ld="rule" data-k="faceToFace" class="lx-rtog arc-sw' + (cfg.faceToFace ? " on" : "") + '" style="--ac:#06b6d4;--ac2:#2563eb;width:100%"><span class="arc-sw-top"><b>🪑 Face-to-Face Tabletop (180°)</b><i class="arc-tog"></i></span><small>Flips top player HUD upside-down for across-the-table play</small></button></div>';
       }
       if (m !== "tourn" && (cfg.count === 4 || (cfg.showcase && m !== "online"))) {
-        h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#10b981;--c2:#0ea5e9">🤝</span><span>Match Style</span></div><div class="lx-g2">' +
-          '<button type="button" data-ld="teams" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.teams ? " on" : "") + '" style="--tc:#3b82f6;--tc2:#6366f1;--tsh:#1d4ed8"><span class="ic">👤</span><span class="arc-mt"><span class="t">Free-for-All</span><span class="s">Every player solo</span></span></button>' +
-          '<button type="button" data-ld="teams" data-k="1" class="lx-tile arc-t arc-mode' + (cfg.teams ? " on" : "") + '" style="--tc:#10b981;--tc2:#0d9488;--tsh:#047857"><span class="ic">🤝</span><span class="arc-mt"><span class="t">2v2 Teams</span><span class="s">Opposite corners</span></span></button></div>';
+        h += '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#10b981;--c2:#0ea5e9">' + ico("shield") + '</span><span>Match Style</span></div><div class="arc-seg">' +
+          '<button type="button" data-ld="teams" data-k="0" class="arc-seg-b' + (!cfg.teams ? " on" : "") + '" style="--tc:#3b82f6;--tc2:#6366f1">👤 Free-for-All</button>' +
+          '<button type="button" data-ld="teams" data-k="1" class="arc-seg-b' + (cfg.teams ? " on" : "") + '" style="--tc:#10b981;--tc2:#0d9488">🤝 2v2 Teams</button></div>';
       }
       h += '</div>';
 
@@ -4622,10 +4623,11 @@ function preview(c, cw, t) {
       if (m !== "online" && m !== "tourn" && cfg.showcase) ldChips.push(["📺 4-Bot 2×", "#8b5cf6"]);
       if (!ldChips.length) ldChips.push(["Classic Rules", "#64748b"]);
 
+      var ldChipVis = ldChips.slice(0, 3), ldMore = ldChips.length - ldChipVis.length;
       h += '<div class="arc-deck arc-twists' + (cfg.advOpen ? " open" : "") + ' lx-enter" style="animation-delay:.1s">';
       h += '<button type="button" class="arc-acc-hd" data-ld="tog_adv" aria-expanded="' + (cfg.advOpen ? "true" : "false") + '">' +
-        '<span class="arc-step">2</span><span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ec4899">🔥</span>' +
-        '<span class="arc-acc-t"><b>Rules &amp; Twists' + (m === "online" ? ' · Host' : ' · Optional') + '</b><span class="arc-chips">' + ldChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
+        '<span class="arc-step">2</span><span class="arc-sec-ic" style="--c1:#f59e0b;--c2:#ec4899">' + ico("flame") + '</span>' +
+        '<span class="arc-acc-t"><b>Rules &amp; Twists' + (m === "online" ? ' · Host' : '') + '</b><span class="arc-chips">' + ldChipVis.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + (ldMore > 0 ? '<i class="more">+' + ldMore + ' more</i>' : '') + '</span></span>' +
         '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
 
       if (cfg.advOpen) {
@@ -4661,7 +4663,7 @@ function preview(c, cw, t) {
       /* DECK 3: Seats / Online Room + Giant 3D Arcade Play Button */
       h += '<div class="arc-deck arc-seats lx-enter" style="animation-delay:.14s">';
       if (m === "online") {
-        h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
+        h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">' + ico("globe") + '</span><span>Online Match</span></div>';
         h += '<input class="lx-in arc-in" type="text" maxlength="14" data-ld-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
         h += '<input class="lx-in arc-in" style="margin-top:7px" type="text" maxlength="22" data-ld-rtitle="1" value="' + esc(cfg.roomTitle || "") + '" placeholder="🏷️ Room title (optional · e.g. Night Cup)">';
         var curClkL = normTurnSec(C.P.turnSec);
@@ -4678,7 +4680,7 @@ function preview(c, cw, t) {
         h += '<div class="arc-show-box">📺 <b>4-Bot Live Showcase</b> · 4 AI bots battle hands-free at <b>2× speed</b>. Open <b>✨ Arena Studio</b> anytime to preview themes live!</div>';
       } else {
         var nCntL = m === "tourn" ? 4 : cfg.count, seatsL = m === "tourn" ? [0, 1, 2, 3] : seats, canMixL = m === "tourn" || m === "local";
-        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Ready') + '</span></span>' +
+        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:6px;min-width:0"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">' + ico("crown") + '</span><span>' + (m === "tourn" ? '4P Cup' : 'Players') + '</span></span>' +
           '<span class="cp-mix-row"><button type="button" class="cp-mix arc-mix" data-ld="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix arc-mix" data-ld="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div>';
         h += '<div class="arc-seat-tip">Tap a piece to customize colour, shape &amp; avatar</div><div class="lx-g2">';
         for (i = 0; i < nCntL; i++) {

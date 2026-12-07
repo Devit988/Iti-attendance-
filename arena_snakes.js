@@ -1,4 +1,4 @@
-/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.12.5 · Bugfix Hardening Pass)
+/*! ITI CONNECT — Arena Games: Snakes & Ladders (split out of arena_games.js v5.12.10 · Sound Fixes + Clean Mobile UI)
  *  Offline + online Snakes & Ladders (registers itself as the "snakes" tab).
  *  Load AFTER ./arena_games.js (the core). Does not need the other game file.
  */
@@ -3122,6 +3122,17 @@
           rmUpdate(boardUp, 2, "board");
         }
       }
+      var prevTurn = st.turn;
+      var notifyTurnHandoff = function () {
+        if (!st || st.winner || rolledSix || prevTurn === nextTurn) return;
+        var np = st.players[nextTurn]; if (!np) return;
+        var isMyTurnS = rm ? (!rm.spectator && np.uid === rm.uid) : !np.bot;
+        if (isMyTurnS) { playSfx("turn", slCardPan(nextTurn)); vibrate("turn"); }
+        if (slIsLocal() && !np.bot && !np.pilot) {
+          var topFlipS = !!(st.faceToFace && host && q("#sl-chip-" + nextTurn, host) && q("#sl-chip-" + nextTurn, host).closest(".lx-tcell"));
+          showHandoffBanner(q(".bg-cv-wrap", host), np.name, np.color, topFlipS);
+        }
+      };
       var shouldShift = !rolledSix && (!rm || isActor) && st.maxShifts > 0 && st.shiftsDone < st.maxShifts && st.turnCount > 0 && (st.turnCount % st.shiftEvery === 0);
       var runPeriodicShift = function () {
         st.busy = true;
@@ -3133,7 +3144,7 @@
         setMsg(sMsg);
         if (rm && isActor) pushOnlineState(nextTurn, -1, sMsg, nextSnakes);
         updateHUD();
-        animateSlitherShift(nextSnakes, function () { continueAfterTurn(isActor); });
+        animateSlitherShift(nextSnakes, function () { notifyTurnHandoff(); continueAfterTurn(isActor); });
       };
       /* Staggered Endgame Slither milestones: 75 (1), 85 (2), 95 (2-3) or Sprint 36 / 42 / 46 */
       if (st.egSlither && (!rm || isActor)) {
@@ -3157,7 +3168,7 @@
             updateHUD();
             animateStaggeredSlither(egRes.next, egRes.moved, egLbl, function () {
               if (shouldShift) runPeriodicShift();
-              else continueAfterTurn(isActor);
+              else { notifyTurnHandoff(); continueAfterTurn(isActor); }
             });
             return;
           }
@@ -3182,13 +3193,9 @@
           popText("🐍 SLITHER NEAR " + nearEgTh + "+!", size / 2, (sizeH || boardH(size)) * 0.26, "#fca5a5", size * 0.044, 1050, true, true, "minor");
         }
       }
-      var prevTurn = st.turn;
       st.turn = nextTurn;
       setMsg(msg);
-      if (!rolledSix && slIsLocal() && prevTurn !== nextTurn && st.players[nextTurn] && !st.players[nextTurn].bot && !st.players[nextTurn].pilot) {
-        var topFlipS = !!(st.faceToFace && host && q("#sl-chip-" + nextTurn, host) && q("#sl-chip-" + nextTurn, host).closest(".lx-tcell"));
-        showHandoffBanner(q(".bg-cv-wrap", host), st.players[nextTurn].name, st.players[nextTurn].color, topFlipS);
-      }
+      notifyTurnHandoff();
       if (rm && isActor) pushOnlineState(nextTurn, -1, msg);
       continueAfterTurn(isActor);
     }
@@ -3224,9 +3231,9 @@
       return '<div class="arc-prof arc-prof-sl lx-enter" style="animation-delay:.03s">' +
         '<div class="arc-prof-top">' +
           '<div class="arc-lv-badge"><span>LV</span><b>' + lv + '</b></div>' +
-          '<div class="arc-prof-meta"><div class="arc-prof-nm">' + SL_TITLES[Math.min(SL_TITLES.length - 1, lv - 1)] + (badgeLabelOf(getEquippedBadge()) ? ' <span class="lx-lob-badge">' + esc(badgeLabelOf(getEquippedBadge())) + '</span>' : '') + '</div>' +
-          '<div class="arc-prof-sub">⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</div></div>' +
-          '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-sl="lb">🏆 Ranks</button><button type="button" class="arc-pbtn" data-sl="badges">🏅 Badge</button><button type="button" class="arc-pbtn" data-sl="history">' + uiIco("pc_history", "📜") + 'History</button></div>' +
+          '<div class="arc-prof-meta"><div class="arc-prof-nm">' + SL_TITLES[Math.min(SL_TITLES.length - 1, lv - 1)] + '</div>' +
+          '<div class="arc-prof-sub"><span>⚡ ' + L.xp + ' XP · 🏆 ' + L.wins + 'W / ' + L.games + 'G</span>' + (badgeLabelOf(getEquippedBadge()) ? '<span class="lx-lob-badge">' + esc(badgeLabelOf(getEquippedBadge())) + '</span>' : '') + '</div></div>' +
+          '<div class="arc-prof-acts"><button type="button" class="arc-pbtn gold" data-sl="lb" title="Weekly Leaderboard">🏆 Ranks</button><button type="button" class="arc-pbtn" data-sl="badges" aria-label="Career Badges" title="Career Badges">🏅<span class="arc-pbtn-lbl"> Badge</span></button><button type="button" class="arc-pbtn" data-sl="history" aria-label="Match History" title="Match History">' + uiIco("pc_history", "📜") + '<span class="arc-pbtn-lbl">History</span></button></div>' +
         '</div>' +
         '<div class="arc-xp-bar"><i style="width:' + pc + '%"></i></div>' +
         (bd.length ? '<div class="arc-badges">' + bd.slice(0, 4).map(function (x) { return '<span>' + x + '</span>'; }).join("") + '</div>' : '') +
@@ -3845,7 +3852,7 @@
       st._camZoom = cm === "all" || (cm === "big" && (isBig || isBounce || isWin)) || (cm === "special" && (isBounce || isWin));
       st._camScale = (isBounce || isWin) ? 1.42 : (val === 6 ? 1.38 : 1.32);
       slStat(pIdx).moves++; if (rolledSix) slStat(pIdx).six++;
-      if (rolledSix) { var sc6 = cellCenter(curPos, size); playSfx("six", slPan(sc6.x, sc6.y, 0.5)); playVoice("six", slPan(sc6.x, sc6.y, 0.5)); popText("SIX! 🔥", sc6.x, sc6.y - sc6.cw * 0.7, "#fde047", sc6.cw * 0.46, 760, false, false, "minor"); addRing(sc6.x, sc6.y, "#fde047", sc6.cw * 1.5, 520); }
+      if (rolledSix) { var sc6 = cellCenter(curPos, size), sc6p = slPan(sc6.x, sc6.y, 0.5), vSixS = playVoice("six", sc6p); playSfx("six", sc6p, { stinger: !!vSixS }); popText("SIX! 🔥", sc6.x, sc6.y - sc6.cw * 0.7, "#fde047", sc6.cw * 0.46, 760, false, false, "minor"); addRing(sc6.x, sc6.y, "#fde047", sc6.cw * 1.5, 520); }
       if (rawTarget > curMax && fRule === "exact") {
         var need = curMax - curPos, g0 = gen, p0 = cellCenter(curPos, size), p100 = cellCenter(curMax, size), cw0 = p100.cw, t0 = performance.now(), hit = false, pLast = 0;
         setMsg("Need exact " + need + " to finish!");
@@ -3944,7 +3951,7 @@
             var wIdxS = st.players.indexOf(champW);
             st.winner = champW; st.survivalWin = !hasPriorFin; st.busy = false; if (!rm) slClearSave();
             setMsg(hasPriorFin ? ("🏁 " + survW.name + " survived for podium!") : ("❤️ " + survW.name + " is the last survivor!"));
-            playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true });
+            var vWinS = playVoice("win", 0, { priority: true }); playSfx("win", 0, { stinger: !!vWinS }); playCrowd("cheer");
             celebrate(survW, hasPriorFin ? st.order.length : 1); vibrate([40, 40, 80]);
             if (rm && isActor) pushOnlineState(st.turn, wIdxS, "❤️ " + champW.name + " is the last survivor!");
             updateHUD();
@@ -3985,7 +3992,7 @@
           slCamFocus(p100c.x, p100c.y, 1.34, 1450);
           st.winner = pl; st.busy = false; if (!rm) slClearSave();
           setMsg(placeNum === 1 ? ("🏆 " + pl.name + " wins!") : ((placeNum === 2 ? "🥈 " : "🥉 ") + pl.name + " finished " + (placeNum === 2 ? "2nd!" : "3rd!")));
-          playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true });
+          var vWinS = playVoice("win", 0, { priority: true }); playSfx("win", 0, { stinger: !!vWinS }); playCrowd("cheer");
           celebrate(pl, placeNum);
           vibrate([40, 40, 80]);
           if (rm && isActor) pushOnlineState(st.turn, pIdx, pl.name + " wins!");
@@ -4060,7 +4067,7 @@
                 slCamFocus(bp100.x, bp100.y, 1.34, 1450);
                 st.winner = pl; st.busy = false; if (!rm) slClearSave();
                 setMsg(bPlaceNum === 1 ? ("🏆 " + pl.name + " wins!") : ((bPlaceNum === 2 ? "🥈 " : "🥉 ") + pl.name + " finished " + (bPlaceNum === 2 ? "2nd!" : "3rd!")));
-                playSfx("win"); playCrowd("cheer"); playVoice("win", 0, { priority: true }); celebrate(pl, bPlaceNum); vibrate([40, 40, 80]);
+                var vWinS = playVoice("win", 0, { priority: true }); playSfx("win", 0, { stinger: !!vWinS }); playCrowd("cheer"); celebrate(pl, bPlaceNum); vibrate([40, 40, 80]);
                 if (rm && isActor) pushOnlineState(st.turn, pIdx, pl.name + " wins!");
                 if (!rm && !st.showcase && st.players.length >= 3 && finRecord(st, pl)) { updateHUD(); later(slFinShow, Math.round(api.dur(3950))); return; }
                 later(function () { view = "result"; render(); }, Math.round(api.dur(4100)));
@@ -4851,7 +4858,7 @@
 
       /* DECK 1: Core Match Setup (Mode, Format, Difficulty, Players) */
       h += '<div class="arc-deck arc-core lx-enter" style="animation-delay:.06s">';
-      h += '<div class="arc-sec-hd"><span class="arc-step">1</span><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">🎮</span><span>Mode &amp; Format</span></div>';
+      h += '<div class="arc-sec-hd"><span class="arc-step">1</span><span class="arc-sec-ic" style="--c1:#3b82f6;--c2:#6366f1">' + ico("gamepad-2") + '</span><span>Mode &amp; Setup</span></div>';
       h += '<div class="lx-g2 arc-mgrid">' + [
         ["ai", "bot", "vs Bots", "Solo arcade", "#3b82f6", "#4f46e5", "#1d4ed8"],
         ["local", "users", "Pass & Play", "Same phone", "#10b981", "#059669", "#047857"],
@@ -4861,18 +4868,18 @@
         return '<button type="button" data-sl="mode" data-k="' + t[0] + '" class="lx-tile arc-t arc-mode' + (m === t[0] ? " on" : "") + '" style="--tc:' + t[4] + ';--tc2:' + t[5] + ';--tsh:' + t[6] + '"><span class="ic">' + ico(t[1]) + '</span><span class="arc-mt"><span class="t">' + t[2] + '</span><span class="s">' + t[3] + '</span></span></button>';
       }).join("") + '</div>';
 
-      h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#0ea5e9;--c2:#2563eb">🏁</span><span>Board Format' + (m === "online" ? ' · Host Picks' : '') + '</span></div>';
-      h += '<div class="lx-g2">' +
-        '<button type="button" data-sl="sprint" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.sprint ? " on" : "") + '" style="--tc:#0ea5e9;--tc2:#2563eb;--tsh:#1d4ed8"><span class="ic">🏁</span><span class="arc-mt"><span class="t">Classic 100</span><span class="s">10×10 full race</span></span></button>' +
-        '<button type="button" data-sl="sprint" data-k="1" class="lx-tile arc-t arc-mode' + (cfg.sprint ? " on" : "") + '" style="--tc:#f59e0b;--tc2:#ea580c;--tsh:#c2410c"><span class="ic">⚡</span><span class="arc-mt"><span class="t">50-Sq Sprint</span><span class="s">5×10 · 2-min</span></span></button></div>';
+      h += '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#0ea5e9;--c2:#2563eb">' + ico("flag") + '</span><span>Board Format' + (m === "online" ? ' · Host' : '') + '</span></div>';
+      h += '<div class="arc-seg">' +
+        '<button type="button" data-sl="sprint" data-k="0" class="arc-seg-b' + (!cfg.sprint ? " on" : "") + '" style="--tc:#0ea5e9;--tc2:#2563eb">🏁 Classic 100</button>' +
+        '<button type="button" data-sl="sprint" data-k="1" class="arc-seg-b' + (cfg.sprint ? " on" : "") + '" style="--tc:#f59e0b;--tc2:#ea580c">⚡ 50-Sq Sprint</button></div>';
       if (m !== "online" && m !== "tourn" && !cfg.showcase) {
-        h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#10b981;--c2:#0ea5e9">♟️</span><span>Climb Tokens</span></div>' +
-          '<div class="lx-g2">' +
-          '<button type="button" data-sl="twin" data-k="0" class="lx-tile arc-t arc-mode' + (!cfg.twin ? " on" : "") + '" style="--tc:#3b82f6;--tc2:#4f46e5;--tsh:#1d4ed8"><span class="ic">1️⃣</span><span class="arc-mt"><span class="t">Classic (1)</span><span class="s">Single climber</span></span></button>' +
-          '<button type="button" data-sl="twin" data-k="1" class="lx-tile arc-t arc-mode' + (cfg.twin ? " on" : "") + '" style="--tc:#10b981;--tc2:#0d9488;--tsh:#047857"><span class="ic">2️⃣</span><span class="arc-mt"><span class="t">Twin-Token (2)</span><span class="s">Race 2 tokens!</span></span></button></div>';
+        h += '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#10b981;--c2:#0ea5e9">' + ico("layers") + '</span><span>Climb Tokens</span></div>' +
+          '<div class="arc-seg">' +
+          '<button type="button" data-sl="twin" data-k="0" class="arc-seg-b' + (!cfg.twin ? " on" : "") + '" style="--tc:#3b82f6;--tc2:#4f46e5">1️⃣ Single (1)</button>' +
+          '<button type="button" data-sl="twin" data-k="1" class="arc-seg-b' + (cfg.twin ? " on" : "") + '" style="--tc:#10b981;--tc2:#0d9488">2️⃣ Twin (2)</button></div>';
       }
 
-      h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">🔥</span><span>' + (m === "online" ? "Difficulty · Host Picks" : "Difficulty") + '</span></div>';
+      h += '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#f97316;--c2:#ef4444">' + ico("flame") + '</span><span>' + (m === "online" ? "Difficulty · Host" : "Difficulty") + '</span></div>';
       var diffTheme = { easy: ["#22c55e", "#16a34a", "#15803d"], medium: ["#f59e0b", "#ea580c", "#b45309"], hard: ["#ef4444", "#dc2626", "#991b1b"] };
       h += '<div class="lx-g3">' + ["easy", "medium", "hard"].map(function (k) {
         var D = DIFFS[k], dt = diffTheme[k], spSub = cfg.sprint ? (k === "easy" ? "5 snakes" : (k === "medium" ? "6 · 2× shift" : "7 · 3× shift")) : D.sub;
@@ -4880,17 +4887,17 @@
       }).join("") + '</div><div class="arc-note">' + (cfg.sprint ? SPRINT_DIFFS[cfg.diff].note : DIFFS[cfg.diff].note) + '</div>';
       if (cfg.diff !== "easy") {
         var sfCur = cfg.shiftFreq || "normal";
-        h += '<div class="lx-lbl" style="margin-top:9px">Snake Shift Frequency</div><div class="lx-g3">' + [
-          ["frequent", "🔥", "Frequent", "Fast shifts", "#ef4444", "#dc2626", "#991b1b"],
-          ["normal", "⚖️", "Normal", "Balanced", "#f59e0b", "#d97706", "#b45309"],
-          ["rare", "🐢", "Rare", "Slower pace", "#0ea5e9", "#2563eb", "#1d4ed8"]
+        h += '<div class="lx-lbl" style="margin-top:8px;margin-bottom:4px">Snake Shift Pace</div><div class="arc-seg">' + [
+          ["frequent", "🔥", "Frequent", "#ef4444", "#dc2626"],
+          ["normal", "⚖️", "Normal", "#f59e0b", "#d97706"],
+          ["rare", "🐢", "Rare", "#0ea5e9", "#2563eb"]
         ].map(function (sf) {
-          return '<button type="button" data-sl="sfreq" data-k="' + sf[0] + '" class="lx-tile arc-t arc-compact' + (sfCur === sf[0] ? " on" : "") + '" style="--tc:' + sf[4] + ';--tc2:' + sf[5] + ';--tsh:' + sf[6] + '"><span class="ic">' + sf[1] + '</span><span class="t">' + sf[2] + '</span><span class="s">' + sf[3] + '</span></button>';
+          return '<button type="button" data-sl="sfreq" data-k="' + sf[0] + '" class="arc-seg-b' + (sfCur === sf[0] ? " on" : "") + '" style="--tc:' + sf[3] + ';--tc2:' + sf[4] + '">' + sf[1] + ' ' + sf[2] + '</button>';
         }).join("") + '</div>';
       }
 
       if (m !== "tourn" && !(cfg.showcase && m !== "online")) {
-        h += '<div class="arc-sec-hd" style="margin-top:12px"><span class="arc-sec-ic" style="--c1:#8b5cf6;--c2:#ec4899">👥</span><span>' + (m === "online" ? "Room Size" : "Players") + '</span></div><div class="lx-g3">' +
+        h += '<div class="arc-sec-hd" style="margin-top:9px"><span class="arc-sec-ic" style="--c1:#8b5cf6;--c2:#ec4899">' + ico("users") + '</span><span>' + (m === "online" ? "Room Size" : "Players") + '</span></div><div class="lx-g3">' +
           [2, 3, 4].map(function (n) {
             var pcT = n === 2 ? ["#06b6d4", "#2563eb", "#1d4ed8"] : (n === 3 ? ["#8b5cf6", "#6d28d9", "#5b21b6"] : ["#ec4899", "#db2777", "#9d174d"]);
             return '<button type="button" data-sl="count" data-k="' + n + '" class="lx-tile arc-t arc-pcount' + (cfg.count === n ? " on" : "") + '" style="--tc:' + pcT[0] + ';--tc2:' + pcT[1] + ';--tsh:' + pcT[2] + '"><span class="t">' + n + 'P</span><span class="dots">' +
@@ -4898,7 +4905,7 @@
           }).join("") + '</div>';
       }
       if (m === "local" && cfg.count === 2 && !cfg.showcase && !cfg.localBots[0] && !cfg.localBots[1]) {
-        h += '<div style="margin-top:10px"><button type="button" data-sl="p4" data-k="faceToFace" class="lx-rtog arc-sw' + (cfg.faceToFace ? " on" : "") + '" style="--ac:#06b6d4;--ac2:#2563eb;width:100%"><span class="arc-sw-top"><b>🪑 Face-to-Face Tabletop (180°)</b><i class="arc-tog"></i></span><small>Flips top player HUD upside-down for across-the-table play</small></button></div>';
+        h += '<div style="margin-top:8px"><button type="button" data-sl="p4" data-k="faceToFace" class="lx-rtog arc-sw' + (cfg.faceToFace ? " on" : "") + '" style="--ac:#06b6d4;--ac2:#2563eb;width:100%"><span class="arc-sw-top"><b>🪑 Face-to-Face Tabletop (180°)</b><i class="arc-tog"></i></span><small>Flips top player HUD upside-down for across-the-table play</small></button></div>';
       }
       h += '</div>';
 
@@ -4924,10 +4931,11 @@
       if (cfg.crates) slChips.push(["🎁 Crates", "#ec4899"]);
       if (m !== "online" && m !== "tourn" && cfg.showcase) slChips.push(["📺 4-Bot 2×", "#8b5cf6"]);
 
+      var slChipVis = slChips.slice(0, 3), slMore = slChips.length - slChipVis.length;
       h += '<div class="arc-deck arc-twists' + (cfg.advOpen ? " open" : "") + ' lx-enter" style="animation-delay:.1s">';
       h += '<button type="button" class="arc-acc-hd" data-sl="tog_adv" aria-expanded="' + (cfg.advOpen ? "true" : "false") + '">' +
-        '<span class="arc-step">2</span><span class="arc-sec-ic" style="--c1:#a855f7;--c2:#ec4899">⚡</span>' +
-        '<span class="arc-acc-t"><b>Map &amp; Twists · Optional</b><span class="arc-chips">' + slChips.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + '</span></span>' +
+        '<span class="arc-step">2</span><span class="arc-sec-ic" style="--c1:#a855f7;--c2:#ec4899">' + ico("zap") + '</span>' +
+        '<span class="arc-acc-t"><b>Map &amp; Twists' + (m === "online" ? ' · Host' : '') + '</b><span class="arc-chips">' + slChipVis.map(function (ch) { return '<i style="--ch:' + ch[1] + '">' + ch[0] + '</i>'; }).join("") + (slMore > 0 ? '<i class="more">+' + slMore + ' more</i>' : '') + '</span></span>' +
         '<span class="arc-acc-pill">' + (cfg.advOpen ? "Hide ▴" : "Edit ▾") + '</span></button>';
 
       if (cfg.advOpen) {
@@ -4990,7 +4998,7 @@
       /* DECK 3: Seats / Online Room + Giant 3D Arcade Play Button */
       h += '<div class="arc-deck arc-seats lx-enter" style="animation-delay:.14s">';
       if (m === "online") {
-        h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">🌐</span><span>Online Match</span></div>';
+        h += '<div class="arc-sec-hd"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#ec4899;--c2:#8b5cf6">' + ico("globe") + '</span><span>Online Match</span></div>';
         h += '<input class="lx-in arc-in" type="text" maxlength="14" data-sl-myname="1" value="' + esc(cfg.myName) + '" placeholder="Your player name">';
         h += '<input class="lx-in arc-in" style="margin-top:7px" type="text" maxlength="22" data-sl-rtitle="1" value="' + esc(cfg.roomTitle || "") + '" placeholder="🏷️ Room title (optional · e.g. Night Cup)">';
         var curClkS = normTurnSec(C.P.turnSec);
@@ -5007,7 +5015,7 @@
         h += '<div class="arc-show-box">📺 <b>4-Bot Live Showcase</b> · 4 AI bots battle hands-free at <b>2× speed</b>. Open <b>✨ Arena Studio</b> anytime to preview themes live!</div>';
       } else {
         var nCnt = m === "tourn" ? 4 : cfg.count, canMix = m === "tourn" || m === "local";
-        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">♟️</span><span>' + (m === "tourn" ? '4 Cup Contestants' : 'Players &amp; Ready') + '</span></span>' +
+        h += '<div class="arc-sec-hd" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:6px;min-width:0"><span class="arc-step">3</span><span class="arc-sec-ic" style="--c1:#22c55e;--c2:#14b8a6">' + ico("crown") + '</span><span>' + (m === "tourn" ? '4P Cup' : 'Players') + '</span></span>' +
           '<span class="cp-mix-row"><button type="button" class="cp-mix arc-mix" data-sl="mixpieces" title="Give every player a unique piece">🎲 Pieces</button><button type="button" class="cp-mix arc-mix" data-sl="mixavatars" title="Give every player a unique avatar">🎭 Avatars</button></span></div>';
         h += '<div class="arc-seat-tip">Tap a piece to customize colour, shape &amp; avatar</div><div class="lx-g2">';
         for (i = 0; i < nCnt; i++) {
@@ -5033,7 +5041,8 @@
       h += '</div>';
       if (m !== "online") {
         var slModeNm = cfg.showcase && m !== "tourn" ? "📺 4-Bot 2×" : (m === "tourn" ? "🏆 4P Cup" : (m === "local" ? "👥 Pass & Play" : "🤖 vs Bots"));
-        var slSubD = (m === "tourn" ? "4P Knockout" : (cfg.count + "P")) + " · " + (cfg.sprint ? "⚡ 50-Sq Sprint" : "🏁 100-Sq") + " · " + DIFFS[cfg.diff].name;
+        var slTwCnt = slChips.filter(function (ch) { return ch[0] !== "🗺️ Standard" && ch[0] !== "🎯 Exact"; }).length;
+        var slSubD = (m === "tourn" ? "4P Cup" : (cfg.count + "P")) + " · " + (cfg.sprint ? "⚡ 50-Sq" : "🏁 100-Sq") + (cfg.twin && !cfg.showcase && m !== "tourn" ? " · Twin (2)" : "") + " · " + DIFFS[cfg.diff].name + (slTwCnt > 0 ? (" · " + slTwCnt + " twist" + (slTwCnt > 1 ? "s" : "")) : "");
         var slBtnCls = cfg.showcase && m !== "tourn" ? " show" : (m === "tourn" ? " cup" : "");
         var slBtnTxt = cfg.showcase && m !== "tourn" ? "WATCH 2×" : (m === "tourn" ? "BUILD CUP" : "PLAY NOW");
         h += '<div class="arc-dock"><div class="arc-dock-info"><div class="arc-dock-t">' + slModeNm + '</div><div class="arc-dock-s">' + slSubD + '</div></div>' +
@@ -5041,10 +5050,10 @@
       }
       h += '</div>';
       var hero = '<div class="sl-hero">' +
-        '<i class="sl-orb" style="color:' + cols[0] + ';width:14px;height:14px;left:54%;top:16%"></i>' +
-        '<i class="sl-orb" style="color:' + cols[1] + ';width:10px;height:10px;right:8%;top:10%;animation-delay:-2s"></i>' +
-        '<i class="sl-orb" style="color:' + (cols[3] || cols[0]) + ';width:12px;height:12px;right:30%;bottom:12%;animation-delay:-4s"></i>' +
-        '<i class="sl-orb" style="color:' + (cols[2] || cols[1]) + ';width:16px;height:16px;left:50%;bottom:14%;animation-delay:-1s"></i>' +
+        '<i class="sl-orb" style="color:' + cols[0] + ';width:12px;height:12px;right:28%;top:14%"></i>' +
+        '<i class="sl-orb" style="color:' + cols[1] + ';width:9px;height:9px;right:5%;top:10%;animation-delay:-2s"></i>' +
+        '<i class="sl-orb" style="color:' + (cols[3] || cols[0]) + ';width:10px;height:10px;right:24%;bottom:12%;animation-delay:-4s"></i>' +
+        '<i class="sl-orb" style="color:' + (cols[2] || cols[1]) + ';width:11px;height:11px;right:7%;bottom:14%;animation-delay:-1s"></i>' +
         '<div class="sl-hero-in"><div><div class="sl-title">SNAKES<span>&amp; LADDERS</span></div>' +
         '<div class="sl-sub">Climb. Slide. Race to ' + (cfg.sprint ? '50' : '100') + '.</div></div>' +
         '<div class="sl-art"><svg viewBox="0 0 90 90" aria-hidden="true"><g stroke="#fbbf24" stroke-linecap="round" fill="none"><path d="M14 84L38 10M30 86L54 12" stroke-width="4"/><path d="M17.6 72.9L33.6 74.9M22.4 58.1L38.4 60.1M27.2 43.3L43.2 45.3M32 28.5L48 30.5" stroke-width="3"/></g><path d="M70 12C90 24 50 36 66 52S84 72 62 84" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round"/><path d="M70 12C90 24 50 36 66 52S84 72 62 84" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="70" cy="10" r="7" fill="#16a34a"/><circle cx="67.5" cy="8" r="1.8" fill="#fff"/><circle cx="72.5" cy="8" r="1.8" fill="#fff"/><path d="M70 17v6M70 23l-2 3M70 23l2 3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></div></div></div>';
@@ -5540,7 +5549,7 @@
           window._slKeysBound = true;
           document.addEventListener("keydown", function (e) {
             if (!st || view !== "game" || !host || !host.offsetParent || e.ctrlKey || e.metaKey || e.altKey) return;
-            if (document.getElementById("ag-card-drawer")) { if (e.code === "Escape" || e.code === "KeyC") { e.preventDefault(); closeCardDrawer(); } return; }
+            if (document.getElementById("ag-card-drawer")) { if (e.code === "Escape" || e.code === "KeyC") { e.preventDefault(); closeCardDrawer(true); } return; }
             if (document.getElementById("ag-rules-modal") || document.getElementById("ag-hist-modal") || document.getElementById("ag-lb-modal") || document.getElementById("ag-badge-modal") || document.getElementById("ag-qchat-drawer")) return;
             var tg = (e.target && e.target.tagName) || ""; if (tg === "INPUT" || tg === "TEXTAREA" || tg === "BUTTON") return;
             if (C.root && C.root.querySelector(".ag-wrap.ag-peek-cz")) { if (e.code === "Escape") { e.preventDefault(); toggleInGameStudio(); } return; }

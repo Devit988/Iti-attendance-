@@ -1,11 +1,12 @@
 /* Soboro service worker v3 (Lean Shell + Persistent On-Demand Art Cache)
    - Offline core app shell + default Royal Kingdom & active S&L/Avatar/Chor-Police sprites
    - Optional extra Arena themes & piece packs cache automatically on first use in ASSETS_CACHE
-   - Persistent ASSETS_CACHE survives JS version bumps so updates stay fast on mobile data
+   - Persistent ASSETS_CACHE survives JS version bumps; art is cache-first with NO background refresh
+     (rename a file, e.g. bg_royal_v2.jpg, or bump ASSETS_CACHE when you change an image)
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, arena_studio.js, arena_ludo.js, arena_snakes.js, or sw.js. */
-var VERSION = "v394";
+var VERSION = "v414";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v5";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
@@ -35,6 +36,7 @@ var CORE_ART = [
 var CDN_PRECACHE = [
   "https://cdn.tailwindcss.com/3.4.17",
   "https://unpkg.com/lucide@0.468.0",
+  "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js",   /* PDF tools (index.html LIB_URL): keep versions in sync */
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js",
@@ -46,7 +48,16 @@ var CDN_HOSTS = ["cdn.tailwindcss.com", "unpkg.com", "www.gstatic.com", "fonts.g
 self.addEventListener("install", function (e) {
   /* No skipWaiting here: the page shows a "Refresh" banner and sends SKIP_WAITING. */
   e.waitUntil(Promise.all([
-    caches.open(CACHE).then(function (c) { return Promise.all(SHELL.map(function (u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (r && r.ok) return c.put(u, r); }).catch(function () {}); })); }).catch(function () {}),
+    /* index.html is critical: if it can't be cached the install fails and the old worker stays active. */
+    caches.open(CACHE).then(function (c) {
+      return Promise.all(SHELL.map(function (u) {
+        var critical = (u === "./index.html" || u === "./");
+        return fetch(u, { cache: "no-cache" }).then(function (r) {
+          if (r && r.ok) return c.put(u, r);
+          if (critical) throw new Error("shell fetch failed: " + u);
+        }, function (err) { if (critical) throw err; });
+      }));
+    }),
     caches.open(ASSETS_CACHE).then(function (c) {
       return Promise.all(CORE_ART.map(function (u) {
         return c.match(u).then(function (hit) { return hit || c.add(u).catch(function () {}); });
@@ -97,6 +108,7 @@ self.addEventListener("fetch", function (e) {
   /* Third-party libraries/fonts: serve from cache, refresh in background. */
   if (url.origin !== self.location.origin) {
     if (CDN_HOSTS.indexOf(url.hostname) < 0) return;
+    if (url.hostname === "www.gstatic.com" && url.pathname.indexOf("/firebasejs/") !== 0) return;
     e.respondWith(
       caches.open(CDN_CACHE).then(function (c) {
         return c.match(req).then(function (hit) {
@@ -114,19 +126,19 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  /* Same-origin ./assets/ art packs: cache-first in persistent ASSETS_CACHE, refresh in background. */
+  /* Same-origin ./assets/ art packs: cache-first, fetched once, never re-downloaded in the background. */
   if (/\/assets\//.test(url.pathname)) {
     e.respondWith(
       caches.open(ASSETS_CACHE).then(function (c) {
         return c.match(req).then(function (hit) {
-          var net = fetch(req).then(function (res) {
+          if (hit) return hit;
+          return fetch(req).then(function (res) {
             if (res && res.ok) {
-              return c.put(req, res.clone()).then(function () { return res; });
+              var copy = res.clone();
+              e.waitUntil(c.put(req, copy).catch(function () {}));
             }
             return res;
-          }).catch(function () { return hit || Response.error(); });
-          if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
-          return net;
+          });
         });
       })
     );
@@ -134,9 +146,9 @@ self.addEventListener("fetch", function (e) {
   }
 
   /* Same-origin app shell & JS: network first, falling back to cache after 4 s on weak connections.
-     Navigations with a query string (?tab=, ?ui=) share one cache entry (index.html). */
+     All navigations (/, /index.html, ?tab=, ?ui=) share one cache entry (index.html). */
   var pageKey = "./index.html";
-  var cacheKey = (req.mode === "navigate" && url.search) ? pageKey : req;
+  var cacheKey = (req.mode === "navigate") ? pageKey : req;
   /* Look only in the current shell cache so entries from other caches are never returned. */
   var fromCache = function (key) {
     return caches.open(CACHE).then(function (c) { return c.match(key); });

@@ -4292,7 +4292,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
 
           <div id="body-daily-rollcall" class="accordion-body">
             <div class="accordion-inner space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+            <div class="rc-oldnav flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
               <div class="glass-ctl inline-flex items-center gap-0.5 pl-1 pr-1 py-0.5 rounded-full text-[11px] font-bold text-amber-300">
                 <button type="button" onclick="shiftSelectedDay(-1)" title="Previous Day" aria-label="Previous day" class="glass-arrow w-6 h-6 rounded-full flex items-center justify-center text-sm leading-none transition btn-tap">‹</button>
                 <span id="rollcall-day-date-pill" class="px-1.5 whitespace-nowrap tabular-nums">Tue, 17 Nov 2026</span>
@@ -4337,36 +4337,31 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
               </div>
             </div>
               <!-- Admin Bulk Roll Call Toolbar -->
-              <div class="admin-only hidden flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                <button type="button" onclick="markAllPresent()"
-                  class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition btn-tap">
-                  All Present
-                </button>
-                <button type="button" onclick="markAllAbsent()"
-                  class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[11px] font-bold transition btn-tap">
-                  All Absent
-                </button>
-                <button type="button" onclick="openPartialAttendanceModal()"
-                  class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-bold transition btn-tap">
-                  Partial P/A
-                </button>
-                <button type="button" onclick="copyPreviousDayAttendance()"
-                  class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[11px] font-bold transition btn-tap">
-                  Copy Previous Day
-                </button>
-                <div class="w-full flex items-center gap-1.5 pt-1">
-                  <span class="text-[11px] font-bold text-slate-400 shrink-0">Roll</span>
-                  <input id="rr-from" type="number" inputmode="numeric" min="1" placeholder="From" class="w-16 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
-                  <span class="text-slate-500 text-xs">to</span>
-                  <input id="rr-to" type="number" inputmode="numeric" min="1" placeholder="To" class="w-16 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white" />
-                  <button type="button" onclick="markRollRange('P')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold btn-tap">Present</button>
-                  <button type="button" onclick="markRollRange('A')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold btn-tap">Absent</button>
-                  <button type="button" onclick="markRollRange('X')" class="px-2.5 py-1.5 rounded-lg bg-violet-500/15 border border-violet-500/40 text-violet-300 text-[11px] font-bold btn-tap">P/A</button>
+              <div class="admin-only hidden qm-tools">
+                <div class="qm-tr qm-tr3">
+                  <button type="button" onclick="markAllPresent()" class="qt qt-p btn-tap">All Present</button>
+                  <button type="button" onclick="markAllAbsent()" class="qt qt-a btn-tap">All Absent</button>
+                  <button type="button" onclick="clearDayAttendance()" class="qt qt-c btn-tap">Clear Day</button>
                 </div>
-                <button type="button" onclick="clearDayAttendance()"
-                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold transition btn-tap">
-                  Clear Day
-                </button>
+                <div class="qm-tr qm-tr2">
+                  <button type="button" onclick="openPartialAttendanceModal()" class="qt qt-y btn-tap">Partial P/A</button>
+                  <button type="button" onclick="copyPreviousDayAttendance()" class="qt qt-s btn-tap">Copy Previous Day</button>
+                </div>
+                <details class="qm-range">
+                  <summary>Mark by roll range</summary>
+                  <div class="qm-range-in">
+                    <div class="qm-range-row">
+                      <input id="rr-from" type="number" inputmode="numeric" min="1" placeholder="From roll" aria-label="From roll number" />
+                      <span>to</span>
+                      <input id="rr-to" type="number" inputmode="numeric" min="1" placeholder="To roll" aria-label="To roll number" />
+                    </div>
+                    <div class="qm-tr qm-tr3">
+                      <button type="button" onclick="markRollRange('P')" class="qt qt-p btn-tap">Present</button>
+                      <button type="button" onclick="markRollRange('A')" class="qt qt-a btn-tap">Absent</button>
+                      <button type="button" onclick="markRollRange('X')" class="qt qt-x btn-tap">P/A</button>
+                    </div>
+                  </div>
+                </details>
               </div>
 
               <div id="daily-rollcall-list" class="space-y-2"></div>
@@ -5891,11 +5886,12 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
             <input type="date" id="clsreq-date" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
           </div>
         </div>
-        <div class="flex items-center justify-between gap-2 shrink-0">
-          <div id="clsreq-sum" class="text-[11px] font-bold text-slate-300"></div>
-          <div class="flex gap-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap shrink-0">
+          <div id="clsreq-sum" class="text-[11px] font-bold text-slate-300 min-w-0"></div>
+          <div class="flex gap-1.5 ml-auto">
             <button type="button" id="clsreq-allp" class="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">All present</button>
             <button type="button" id="clsreq-alla" class="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[10px] font-bold">All absent</button>
+            <button type="button" id="clsreq-clr" class="px-2 py-1 rounded-lg bg-slate-500/15 border border-slate-500/40 text-slate-300 text-[10px] font-bold">Clear all</button>
           </div>
         </div>
         <div id="clsreq-rows" class="space-y-1 overflow-y-auto min-h-0 pr-0.5" style="max-height:44vh"></div>
@@ -8822,7 +8818,7 @@ service cloud.firestore {
                     isX ? "bg-violet-500 border-violet-400 text-white" : "bg-slate-900 border-slate-700 text-slate-400 hover:text-violet-300"
                   }">P/A</button>
               </div>`
-            : `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border shrink-0 whitespace-nowrap ${
+            : `<span class="rc-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${
                 isP
                   ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
                   : isA
@@ -8830,19 +8826,23 @@ service cloud.firestore {
                   : isX
                   ? "bg-violet-500/15 border-violet-500/30 text-violet-400"
                   : "bg-slate-900 border-slate-800 text-slate-400"
-              }">${isP ? "Present" : isA ? "Absent" : isX ? "Proxy (P/A)" : "Unmarked"}</span>`;
+              }"><i class="rc-dot"></i>${isP ? "Present" : isA ? "Absent" : isX ? "Proxy (P/A)" : "Unmarked"}</span>`;
 
+          const pctNum = Math.max(0, Math.min(100, Number(st.pct) || 0));
+          const lvl = pctNum >= 85 ? "rc-ok" : pctNum >= 75 ? "rc-mid" : "rc-low";
+          const stCls = isP ? "rc-s-p" : isA ? "rc-s-a" : isX ? "rc-s-x" : "rc-s-n";
           return `
             <div onclick="openTraineeReport('${tr.id}')"
-              class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950 border border-slate-800/90 hover:border-slate-700 cursor-pointer transition ${rw.cardRibbonClass}">
-              <div class="min-w-0 flex-1 space-y-0.5">
+              class="rc-row ${stCls} flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950 border border-slate-800/90 hover:border-slate-700 cursor-pointer transition ${rw.cardRibbonClass}">
+              <span class="rc-roll" aria-label="Roll number ${escapeHTML(tr.rno || "--")}">${escapeHTML(String(tr.rno || "--"))}</span>
+              <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 min-w-0 pt-1">
-                  <span class="font-mono text-[11px] font-extrabold text-amber-400 shrink-0">R.${escapeHTML(tr.rno || "--")}</span>
                   <span class="text-xs sm:text-[13px] font-bold text-white truncate">${rw.displayNameHTML}</span>
                   ${rw.badgesHTML}
                 </div>
-                <div class="text-[10px] font-medium text-slate-400">
-                  ${st.presentDays}/${st.workingDays}d (${st.pct}%)
+                <div class="rc-meter ${lvl}" title="Overall attendance">
+                  <span class="rc-track"><i style="width:${pctNum}%"></i></span>
+                  <span class="rc-meter-tx">${st.presentDays}/${st.workingDays}d &middot; ${st.pct}%</span>
                 </div>
               </div>
               ${actionHTML}
@@ -11761,11 +11761,18 @@ service cloud.firestore {
           }
         }
 
+        let dot = "";
+        if (!isHol && iso <= getTodayISO()) {
+          if (getDayAttendanceBuckets(iso).hasRecord) dot = '<i class="wk-dot wk-ok"></i>';
+          else if (typeof isAdminUnlocked !== "undefined" && isAdminUnlocked) dot = '<i class="wk-dot wk-pend"></i>';
+        }
+        const todayCls = iso === getTodayISO() ? " wk-today" : "";
         html += `
           <button type="button" onclick="selectCalendarDate('${iso}')"
-            class="py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center transition btn-tap ${cls}">
+            class="wk-day relative py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center transition btn-tap ${cls}${todayCls}">
             <span class="text-[9px] font-bold opacity-80">${days[i]}</span>
             <span class="text-xs font-extrabold mt-0.5">${String(d.getDate()).padStart(2, "0")}</span>
+            ${dot}
           </button>
         `;
       }
@@ -11852,7 +11859,7 @@ service cloud.firestore {
         const specialHolidays = monthHolidays.filter((h) => !h.title.includes("Weekly Off"));
         const displayItems = specialHolidays.length ? specialHolidays : monthHolidays;
         summaryBox.innerHTML = `
-          <div class="flex items-center justify-between text-[11px]">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]">
             <span class="font-bold text-rose-400">Holidays in ${escapeHTML(title.textContent)} (${monthHolidays.length} Days Off)</span>
             <span class="text-[10px] text-slate-400">Sun &amp; Sat Weekly Off</span>
           </div>
@@ -18168,9 +18175,9 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
       var hol = getHolidayEntry(iso);
       var isToday = iso === getTodayISO();
       var head = '<span class="flex items-center gap-2 min-w-0">' +
-        '<i data-lucide="calendar-check" class="w-4 h-4 text-amber-400 shrink-0"></i>' +
+        '<span class="ts-ico"><i data-lucide="calendar-check" class="w-4 h-4"></i></span>' +
         '<span class="min-w-0"><span class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-400 leading-none">' + (isToday ? "Today" : "Selected day") + '</span>' +
-        '<span class="block text-[13px] font-bold text-slate-200 truncate mt-0.5">' + escapeHTML(formatDayAndDate(iso)) + '</span></span></span>';
+        '<span class="block text-[15px] font-bold text-slate-200 truncate mt-1">' + escapeHTML(formatDayAndDate(iso)) + '</span></span></span>';
       var bar = "";
       var body, lists = "";
       function nameList(arr, title, tc, bc) {
@@ -18694,37 +18701,63 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
 
 <script id="pending-days-script">
 (function () {
+  /* Admin-only: lists working days this month with no attendance record. Hidden for everyone else. */
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  var lastSig = null;
   window.renderPendingDays = function () {
     var el = document.getElementById("pending-days"); if (!el) return;
     try {
-      var now = new Date(), days = [], sel = (typeof selectedDateStr !== "undefined" && selectedDateStr) || "";
+      var admin = (typeof isAdminUnlocked !== "undefined") && isAdminUnlocked;
+      if (window.__wkAdmin !== admin) { window.__wkAdmin = admin; try { if (typeof renderWeeklyStrip === "function") renderWeeklyStrip(); } catch (e) {} }
+      if (!admin) { if (lastSig !== "off") { el.classList.add("hidden"); el.innerHTML = ""; lastSig = "off"; } return; }
+      var now = new Date(), todayK = iso(now), days = [], working = 0, sel = (typeof selectedDateStr !== "undefined" && selectedDateStr) || "";
       for (var d = 1; d <= now.getDate(); d++) {
         var dt = new Date(now.getFullYear(), now.getMonth(), d), k = iso(dt);
         if (getHolidayEntry(k)) continue;
+        working++;
         if (getDayAttendanceBuckets(k).hasRecord) continue;
-        days.push({ k: k, w: dt.toLocaleDateString("en-US", { weekday: "short" }), n: d });
+        days.push({ k: k, w: dt.toLocaleDateString("en-US", { weekday: "short" }), n: d, today: k === todayK });
       }
+      var sig = days.map(function (x) { return x.k; }).join(",") + "|" + working + "|" + sel;
+      if (sig === lastSig) return; lastSig = sig;
       if (!days.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      var done = working - days.length, pct = working ? Math.round(done / working * 100) : 0;
+      var oldest = days.filter(function (x) { return !x.today; })[0];
+      days.sort(function (a, b) { return a.k < b.k ? 1 : -1; }); /* newest first */
       el.classList.remove("hidden");
-      el.innerHTML = '<div class="flex items-center justify-between gap-2 mb-2"><span class="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-wide text-rose-400"><span class="sb-blink" style="margin:0"></span>Pending days</span><span class="text-[11px] font-bold text-slate-400">' + days.length + ' unmarked this month</span></div>' +
-        '<div class="flex flex-wrap gap-1.5">' + days.map(function (x) {
-          return '<button type="button" onclick="onDatePickerChange(\'' + x.k + '\')" class="pd-chip' + (x.k === sel ? ' pd-on' : '') + '"><span class="pd-w">' + x.w + '</span><b>' + x.n + '</b></button>';
-        }).join("") + '</div>';
+      el.innerHTML =
+        '<div class="flex items-center justify-between gap-2">' +
+          '<span class="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-wide text-rose-400"><span class="sb-blink" style="margin:0"></span>Pending days <span class="pd-count">' + days.length + '</span></span>' +
+          '<span class="text-[10px] font-bold text-slate-400">Admin</span></div>' +
+        '<div class="pd-bar mt-2"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="flex items-center justify-between mt-1 text-[10px] font-semibold text-slate-400"><span>' + done + ' of ' + working + ' working days marked</span><span>' + pct + '%</span></div>' +
+        '<div class="pd-row mt-2.5">' + days.map(function (x) {
+          return '<button type="button" onclick="onDatePickerChange(\'' + x.k + '\')" class="pd-chip' + (x.k === sel ? ' pd-on' : '') + '"><span class="pd-w">' + (x.today ? 'Today' : x.w) + '</span><b>' + x.n + '</b></button>';
+        }).join("") + '</div>' +
+        (oldest ? '<button type="button" onclick="onDatePickerChange(\'' + oldest.k + '\')" class="pd-go mt-2.5">Mark oldest pending (' + oldest.w + ' ' + oldest.n + ') &rarr;</button>' : '');
     } catch (e) { console.error(e); }
   };
   var o = window.renderTodayAttStrip;
   if (typeof o === "function") window.renderTodayAttStrip = function () { var r = o.apply(this, arguments); window.renderPendingDays(); return r; };
+  /* Admin lock/unlock has no event, so re-check lightly (render is skipped when nothing changed). */
+  setInterval(function () { window.renderPendingDays(); }, 1500);
   window.renderPendingDays();
 })();
 </script>
 <style>
-.pd-chip{display:flex;flex-direction:column;align-items:center;min-width:42px;padding:4px 8px;border-radius:10px;border:1px solid rgba(248,113,113,.4);background:rgba(239,68,68,.1);color:#fca5a5;font-size:13px;line-height:1.1}
+.pd-chip{display:flex;flex-direction:column;align-items:center;flex:0 0 auto;min-width:46px;padding:5px 9px;border-radius:10px;border:1px solid rgba(248,113,113,.4);background:rgba(239,68,68,.1);color:#fca5a5;font-size:14px;line-height:1.1}
 .pd-chip .pd-w{font-size:9px;font-weight:700;text-transform:uppercase;opacity:.85}
 .pd-chip.pd-on{background:#ef4444;border-color:#ef4444;color:#fff}
+.pd-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pd-row::-webkit-scrollbar{display:none}
+.pd-count{display:inline-block;min-width:18px;padding:0 6px;border-radius:9999px;background:#ef4444;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.pd-bar{height:5px;border-radius:9999px;background:rgba(148,163,184,.25);overflow:hidden}
+.pd-bar i{display:block;height:100%;border-radius:9999px;background:linear-gradient(90deg,#34d399,#10b981)}
+.pd-go{width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(248,113,113,.45);background:rgba(239,68,68,.12);color:#fca5a5;font-size:12px;font-weight:800}
 html.bright-mode #pending-days{background-color:rgba(255,255,255,.7)!important}
 html.bright-mode .pd-chip{color:#b91c1c;background:rgba(254,226,226,.9)}
 html.bright-mode .pd-chip.pd-on{background:#dc2626;color:#fff}
+html.bright-mode .pd-go{color:#b91c1c;background:rgba(254,226,226,.9)}
 </style>
 
 <script type="module" id="att-requests">
@@ -18837,7 +18870,10 @@ html.bright-mode .pd-chip.pd-on{background:#dc2626;color:#fff}
     const old = $("attreq-open-row"); if (old) old.remove();
     const row = document.createElement("div");
     row.id = "attreq-open-row"; row.className = "ar-row mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2";
-    row.innerHTML = '<button type="button" onclick="itiAttReqOpen()" class="ar-btn ar-req btn-tap"><i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i><span>Request update</span></button>';
+    /* "Request update" only makes sense once the day has attendance; an unmarked day gets "Submit class attendance" instead */
+    let marked = true;
+    try { marked = !!getDayAttendanceBuckets(selectedDateStr || getTodayISO()).hasRecord; } catch (e) {}
+    row.innerHTML = marked ? '<button type="button" onclick="itiAttReqOpen()" class="ar-btn ar-req btn-tap"><i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i><span>Request update</span></button>' : '';
     el.appendChild(row); icons();
   }
   const origStrip = window.renderTodayAttStrip;
@@ -18990,15 +19026,15 @@ html.bright-mode .pd-chip.pd-on{background:#dc2626;color:#fff}
   function drawRows() {
     const host = $("clsreq-rows"); if (!host) return;
     host.innerHTML = sorted().map((t) => {
-      const v = marks[t.id] || "P";
-      const btn = (k, lab) => '<button type="button" data-id="' + escapeHTML(t.id) + '" data-v="' + k + '" class="px-2.5 py-1 text-[10.5px] font-extrabold border ' + (v === k ? SEG[k] : "bg-slate-900 border-slate-700 text-slate-400") + '" style="' + (k === "P" ? "border-radius:8px 0 0 8px" : k === "X" ? "border-radius:0 8px 8px 0" : "") + '">' + lab + '</button>';
-      return '<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800"><span class="text-xs font-semibold text-white truncate min-w-0">' + (t.rno ? '<span class="text-amber-400 font-mono text-[10.5px] mr-1">' + escapeHTML(String(t.rno)) + '.</span>' : "") + escapeHTML(t.name || "") + '</span><span class="flex shrink-0">' + btn("P", "P") + btn("A", "A") + btn("X", "P/A") + '</span></div>';
+      const v = marks[t.id] === undefined ? "P" : marks[t.id];
+      const btn = (k, lab) => '<button type="button" data-id="' + escapeHTML(t.id) + '" data-v="' + k + '" class="px-3 py-2.5 text-[11px] font-extrabold border ' + (v === k ? SEG[k] : "bg-slate-900 border-slate-700 text-slate-400") + '" style="' + (k === "P" ? "border-radius:8px 0 0 8px" : k === "X" ? "border-radius:0 8px 8px 0" : "") + '">' + lab + '</button>';
+      return '<div' + (v === "" ? ' data-un="1"' : "") + ' class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border ' + (v === "" ? "bg-amber-500/10 border-amber-500/70" : "bg-slate-900/70 border-slate-800") + '"><span class="text-xs font-semibold text-white truncate min-w-0">' + (t.rno ? '<span class="text-amber-400 font-mono text-[10.5px] mr-1">' + escapeHTML(String(t.rno)) + '.</span>' : "") + escapeHTML(t.name || "") + '</span><span class="flex shrink-0">' + btn("P", "P") + btn("A", "A") + btn("X", "P/A") + '</span></div>';
     }).join("");
     sum();
   }
   function sum() {
-    let p = 0, a = 0, x = 0; sorted().forEach((t) => { const v = marks[t.id] || "P"; if (v === "P") p++; else if (v === "A") a++; else x++; });
-    const el = $("clsreq-sum"); if (el) el.innerHTML = '<span class="text-emerald-400">P ' + p + '</span> &middot; <span class="text-rose-400">A ' + a + '</span> &middot; <span class="text-violet-400">P/A ' + x + '</span>';
+    let p = 0, a = 0, x = 0, u = 0; sorted().forEach((t) => { const v = marks[t.id] === undefined ? "P" : marks[t.id]; if (v === "P") p++; else if (v === "A") a++; else if (v === "X") x++; else u++; });
+    const el = $("clsreq-sum"); if (el) el.innerHTML = '<span class="text-emerald-400">P ' + p + '</span> &middot; <span class="text-rose-400">A ' + a + '</span> &middot; <span class="text-violet-400">P/A ' + x + '</span>' + (u ? ' &middot; <span class="text-amber-500">Unmarked ' + u + '</span>' : "");
   }
   window.itiClsReqOpen = function () {
     const m = $("modal-clsreq"); if (!m) return;
@@ -19018,6 +19054,8 @@ html.bright-mode .pd-chip.pd-on{background:#dc2626;color:#fff}
   });
   $("clsreq-allp").addEventListener("click", () => { sorted().forEach((t) => { marks[t.id] = "P"; }); drawRows(); });
   $("clsreq-alla").addEventListener("click", () => { sorted().forEach((t) => { marks[t.id] = "A"; }); drawRows(); });
+  /* Clear all: nobody is marked, so every trainee must be tapped (P / A / P/A) before sending */
+  $("clsreq-clr").addEventListener("click", () => { sorted().forEach((t) => { marks[t.id] = ""; }); say(""); drawRows(); });
 
   $("clsreq-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -19033,7 +19071,10 @@ html.bright-mode .pd-chip.pd-on{background:#dc2626;color:#fff}
     if (log.some((x) => x.d === iso)) return say("You already sent class attendance for this day.", "err");
     if (log.length >= 3) return say("Daily limit reached. Try again tomorrow.", "err");
     if (!ensureDb()) return say("Cloud storage is not connected. Please try later.", "err");
-    const out = {}; sorted().forEach((t) => { out[String(t.id)] = marks[t.id] || "P"; });
+    const missing = sorted().filter((t) => marks[t.id] === "").length;
+    if (missing) { const first = document.querySelector("#clsreq-rows [data-un]"); if (first && first.scrollIntoView) first.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    if (missing) return say(missing + " trainee" + (missing === 1 ? " is" : "s are") + " not marked yet. Tap P, A or P/A for each.", "err");
+    const out = {}; sorted().forEach((t) => { out[String(t.id)] = marks[t.id] === undefined ? "P" : marks[t.id]; });
     const btn = $("clsreq-send"); btn.disabled = true; say("Sending…");
     try {
       const cid = String(by.id).slice(0, 80) + "_" + iso;   /* one class request per student per day, enforced by the rules */
@@ -19055,11 +19096,15 @@ html.bright-mode .pd-chip.pd-on{background:#dc2626;color:#fff}
   function addBtn() {
     const row = $("attreq-open-row"); if (!row) return;
     const iso = selectedDateStr || getTodayISO();
-    if (iso > getTodayISO() || (typeof getHolidayEntry === "function" && getHolidayEntry(iso)) || getDayAttendanceBuckets(iso).hasRecord) return;
+    if (iso > getTodayISO() || (typeof getHolidayEntry === "function" && getHolidayEntry(iso)) || getDayAttendanceBuckets(iso).hasRecord) {
+      if (!row.children.length) row.remove(); /* nothing to offer (future day, holiday) */
+      return;
+    }
     const b = document.createElement("button");
     b.type = "button"; b.setAttribute("onclick", "itiClsReqOpen()");
     b.className = "ar-btn ar-cls btn-tap";
     b.innerHTML = '<i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Submit class attendance</span>';
+    if (!row.querySelector(".ar-req")) b.style.gridColumn = "1 / -1";
     row.insertBefore(b, row.firstChild); icons();
   }
   const origStrip = window.renderTodayAttStrip;
@@ -34407,6 +34452,565 @@ html.bright-mode #modal-attreq label, html.bright-mode #modal-attreq p, html.bri
 html.bright-mode #modal-attreq select, html.bright-mode #modal-attreq textarea, html.bright-mode #modal-attreq input{background-color:rgba(255,255,255,.8)!important;color:rgb(var(--c900))!important;border-color:rgba(148,163,184,.5)!important;color-scheme:light}
 html.bright-mode #attreq-list > div{background-color:rgba(255,255,255,.7)!important;border-color:rgba(148,163,184,.35)!important}
 </style>
+<style id="ts-polish">
+/* Today attendance card + action buttons: softer, roomier, clearer */
+#today-att-strip{padding:14px 16px!important;border-radius:22px!important}
+.ts-ico{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:13px;color:#fbbf24;background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(245,158,11,.10));border:1px solid rgba(251,191,36,.35)}
+.ts-ico svg{width:18px;height:18px}
+html.bright-mode .ts-ico{color:#b45309;background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:rgba(217,119,6,.35)}
+#attreq-open-row{margin-top:14px!important;padding-top:14px!important;gap:10px!important}
+.ar-btn{min-height:52px;padding:8px 12px;border-radius:16px;font-size:13px;gap:8px;letter-spacing:.1px;border-width:1px;box-shadow:0 6px 14px -8px rgba(0,0,0,.45)}
+.ar-btn > svg,.ar-btn > i{flex:none;width:30px!important;height:30px!important;padding:7px;border-radius:50%;background:rgba(255,255,255,.16)}
+.ar-btn > span{flex:1;text-align:center}
+.ar-cls{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:transparent;color:#fff;box-shadow:0 8px 16px -8px rgba(2,132,199,.75)}
+.ar-req{background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(245,158,11,.10));border-color:rgba(251,191,36,.55);color:#fcd34d}
+.ar-req > svg,.ar-req > i{background:rgba(245,158,11,.22)}
+html.bright-mode .ar-cls{background:linear-gradient(135deg,#0ea5e9,#0284c7);border-color:transparent;color:#fff}
+html.bright-mode .ar-req{background:linear-gradient(135deg,#fffbeb,#fef3c7);border-color:rgba(217,119,6,.45);color:#92400e;box-shadow:0 6px 14px -9px rgba(180,83,9,.5)}
+html.bright-mode .ar-req > svg,html.bright-mode .ar-req > i{background:rgba(245,158,11,.22)}
+.ar-btn:active{transform:scale(.97)}
+
+/* Cards and dialogs follow the "Translucent effects" switch: OFF = solid panels, ON = same glass everywhere */
+html.no-glass:not(.bright-mode) #today-att-strip,
+html.no-glass:not(.bright-mode) #pending-days,
+html.no-glass:not(.bright-mode) #attreq-admin{background-color:rgb(var(--c900b))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.no-glass.bright-mode #today-att-strip,
+html.no-glass.bright-mode #pending-days,
+html.no-glass.bright-mode #attreq-admin,
+html.no-glass.bright-mode #modal-clsreq > div,
+html.no-glass.bright-mode #modal-attreq > div,
+html.no-glass.bright-mode #clsreq-list > div{background-color:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.no-glass.bright-mode #modal-clsreq > div > div:first-child,
+html.no-glass.bright-mode #modal-attreq > div > div:first-child{background-color:#f8fafc!important}
+html.no-glass.bright-mode #modal-clsreq select,
+html.no-glass.bright-mode #modal-clsreq input,
+html.no-glass.bright-mode #modal-attreq select,
+html.no-glass.bright-mode #modal-attreq textarea,
+html.no-glass.bright-mode #modal-attreq input,
+html.no-glass.bright-mode #clsreq-rows > div{background-color:#fff!important}
+html.no-glass:not(.bright-mode) #modal-clsreq > div,
+html.no-glass:not(.bright-mode) #modal-attreq > div{background-color:rgb(var(--c900b))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not(.no-glass) #pending-days,
+html:not(.no-glass) #attreq-admin{background-color:rgb(var(--c900b) / .52)!important;-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+html.bright-mode:not(.no-glass) #pending-days,
+html.bright-mode:not(.no-glass) #attreq-admin{background-color:rgba(255,255,255,.58)!important}
+</style>
+<style id="wk-swipe-css">
+#weekly-strip{touch-action:pan-y;will-change:transform}
+#wk-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#wk-nav .wk-mid{flex:1;min-width:0;text-align:center;line-height:1.2}
+#wk-nav .wk-mid b{display:block;font-size:13px;font-weight:800;color:#e2e8f0}
+#wk-nav .wk-mid span{display:block;margin-top:2px;font-size:10px;font-weight:700;letter-spacing:.2px;color:#94a3b8}
+.wk-arr{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid rgba(148,163,184,.35);background:rgba(148,163,184,.12);color:#cbd5e1;transition:transform .15s ease,background-color .15s ease,border-color .15s ease,color .15s ease}
+.wk-arr svg{width:18px;height:18px}
+.wk-arr:active{transform:scale(.9)}
+.wk-arr.wk-hot{background:rgb(var(--a5));border-color:rgb(var(--a5));color:#fff;transform:scale(1.12)}
+html.bright-mode #wk-nav .wk-mid b{color:#0f172a}
+html.bright-mode #wk-nav .wk-mid span{color:#64748b}
+html.bright-mode .wk-arr{color:#475569;background:rgba(255,255,255,.8);border-color:rgba(148,163,184,.5)}
+html.bright-mode .wk-arr.wk-hot{color:#fff}
+@keyframes wkNudge{0%{transform:none}30%{transform:translateX(-16px)}62%{transform:translateX(9px)}100%{transform:none}}
+#weekly-strip.wk-nudge{animation:wkNudge .9s ease-in-out}
+@media (prefers-reduced-motion:reduce){#weekly-strip.wk-nudge{animation:none}}
+
+/* ---- Attendance Calendar card: cleaner, roomier look ---- */
+#daily-calendar-card{padding:16px!important;border-radius:22px!important;row-gap:14px}
+#daily-calendar-card > div:first-child .w-8.h-8{width:38px!important;height:38px!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(251,191,36,.28),rgba(245,158,11,.10))!important}
+#daily-calendar-card h2{font-size:16px!important;font-weight:800!important}
+#daily-calendar-card #daily-date-picker{min-height:42px;border-radius:14px!important;font-size:13px!important}
+#daily-calendar-card #daily-date-picker + button{min-height:42px;padding:0 16px!important;border-radius:14px!important;font-size:13px!important}
+#holiday-calendar-accordion:not(.accordion-open) > .accordion-inner{padding:0!important;border:0!important}
+#wk-nav{padding:4px;border-radius:9999px;background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.22);margin-bottom:12px}
+#wk-nav .wk-arr{width:38px;height:38px;background:rgba(148,163,184,.16);border-color:transparent}
+#wk-nav .wk-mid b{font-size:14px}
+#weekly-strip{gap:7px!important}
+#weekly-strip > .wk-day{min-height:66px;border-radius:17px!important;padding:8px 2px 14px!important}
+#weekly-strip > .wk-day > span:first-child{font-size:10px!important;letter-spacing:.6px}
+#weekly-strip > .wk-day > span:nth-child(2){font-size:17px!important;margin-top:2px!important}
+#weekly-strip > .wk-day.cal-selected{background:linear-gradient(165deg,rgb(var(--a1)),rgb(var(--a2)/.7))!important;border-color:rgb(var(--a4))!important;color:rgb(var(--a8))!important;box-shadow:0 6px 12px -8px rgb(var(--a5)/.55)}
+html:not(.bright-mode) #weekly-strip > .wk-day.cal-selected{background:linear-gradient(165deg,rgb(var(--a5)/.26),rgb(var(--a5)/.14))!important;border-color:rgb(var(--a5)/.8)!important;color:rgb(var(--a2))!important}
+#weekly-strip > .wk-day.cal-selected > span{opacity:1!important}
+#weekly-strip > .wk-day.cal-selected.wk-today::after{content:"";position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;background:rgb(var(--a6))}
+#weekly-strip > .wk-day.wk-today:not(.cal-selected){box-shadow:inset 0 0 0 2px rgb(var(--a5)/.65)}
+.wk-dot{position:absolute;left:50%;bottom:6px;width:6px;height:6px;margin-left:-3px;border-radius:50%}
+.wk-ok{background:#10b981}.wk-pend{background:#ef4444}
+#wk-legend{display:flex;justify-content:center;gap:14px;margin-top:10px;font-size:10px;font-weight:700;color:#94a3b8}
+#wk-legend span{display:inline-flex;align-items:center;gap:5px}
+#wk-legend .wk-dot{position:static;margin:0;width:7px;height:7px}
+.wk-ring{display:inline-block;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px rgb(var(--a5)/.8)}
+html.bright-mode #wk-nav{background:rgba(255,255,255,.7);border-color:rgba(148,163,184,.4)}
+html.bright-mode #wk-nav .wk-arr{background:#f1f5f9}
+html.bright-mode #wk-legend{color:#64748b}
+html.no-glass.bright-mode #daily-calendar-card{background-color:#fff!important}
+html.no-glass:not(.bright-mode) #daily-calendar-card{background-color:rgb(var(--c900b))!important}
+
+/* header fully opaque so content never shows through it while scrolling */
+html.bright-mode #main-header{background-color:#fff!important}
+/* phones: the date field duplicated the week bar and the monthly calendar */
+@media (max-width:639px){.wk-hide-sm{display:none!important}}
+#wk-nav .wk-mid.wk-jump{cursor:pointer}
+#wk-nav .wk-mid.wk-jump span{color:rgb(var(--a6));font-weight:800;text-decoration:underline;text-underline-offset:2px}
+html:not(.bright-mode) #wk-nav .wk-mid.wk-jump span{color:rgb(var(--a3))}
+#holiday-calendar-accordion.accordion-open > .accordion-inner{padding-top:14px!important}
+#wk-legend{margin-top:12px;margin-bottom:2px}
+</style>
+<script id="wk-swipe-js">
+/* Week strip: drag-to-swipe with finger follow, arrow buttons, week label, one-time nudge hint */
+(function () {
+  var strip = document.getElementById("weekly-strip");
+  if (!strip || document.getElementById("wk-nav")) return;
+  var reduce = false; try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+  var nav = document.createElement("div"); nav.id = "wk-nav";
+  nav.innerHTML = '<button type="button" class="wk-arr" id="wk-prev" aria-label="Previous week">' + svg("M15 18l-6-6 6-6") + '</button>' +
+    '<div class="wk-mid"><b id="wk-label"></b><span id="wk-sub"></span></div>' +
+    '<button type="button" class="wk-arr" id="wk-next" aria-label="Next week">' + svg("M9 18l6-6-6-6") + '</button>';
+  strip.parentNode.insertBefore(nav, strip);
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function label() {
+    try {
+      var b = parseISO(selectedDateStr), sun = new Date(b); sun.setDate(b.getDate() - b.getDay());
+      var sat = new Date(sun); sat.setDate(sun.getDate() + 6);
+      var txt = sun.getFullYear() !== sat.getFullYear() ? sun.getDate() + " " + MON[sun.getMonth()] + " " + sun.getFullYear() + " \u2013 " + sat.getDate() + " " + MON[sat.getMonth()] + " " + sat.getFullYear()
+        : sun.getMonth() !== sat.getMonth() ? sun.getDate() + " " + MON[sun.getMonth()] + " \u2013 " + sat.getDate() + " " + MON[sat.getMonth()] + " " + sat.getFullYear()
+        : sun.getDate() + " \u2013 " + sat.getDate() + " " + MON[sat.getMonth()] + " " + sat.getFullYear();
+      var t = parseISO(getTodayISO()), ts = new Date(t); ts.setDate(t.getDate() - t.getDay());
+      var w = Math.round((sun - ts) / 604800000);
+      var rel = w === 0 ? "This week" : w === -1 ? "Last week" : w === 1 ? "Next week" : w < 0 ? (-w) + " weeks ago" : "In " + w + " weeks";
+      document.getElementById("wk-label").textContent = txt;
+      var lg = document.getElementById("wk-legend");
+      if (!lg) { lg = document.createElement("div"); lg.id = "wk-legend"; strip.parentNode.insertBefore(lg, strip.nextSibling); }
+      var adm = (typeof isAdminUnlocked !== "undefined") && isAdminUnlocked;
+      lg.innerHTML = '<span><i class="wk-dot wk-ok"></i>Marked</span>' + (adm ? '<span><i class="wk-dot wk-pend"></i>Pending</span>' : '') + (w === 0 ? '<span><i class="wk-ring"></i>Today</span>' : '');
+      var sw = 0; try { sw = +localStorage.getItem("wk_swipes") || 0; } catch (e) {}
+      var onToday = selectedDateStr === getTodayISO();
+      document.getElementById("wk-sub").textContent = rel + (!onToday ? " \u00B7 tap for today" : sw < 4 ? " \u00B7 swipe to change" : "");
+      var mid = document.querySelector("#wk-nav .wk-mid"); if (mid) mid.classList.toggle("wk-jump", !onToday);
+    } catch (e) {}
+  }
+  new MutationObserver(label).observe(strip, { childList: true });
+  var pk = document.getElementById("daily-date-picker"); if (pk && pk.parentElement) pk.parentElement.classList.add("wk-hide-sm");
+  nav.querySelector(".wk-mid").addEventListener("click", function () { try { if (selectedDateStr !== getTodayISO()) selectToday(); } catch (e) {} });
+  label();
+
+  var busy = false;
+  function go(dir) {
+    if (busy) return; busy = true;
+    try { localStorage.setItem("wk_swipes", String((+localStorage.getItem("wk_swipes") || 0) + 1)); } catch (e) {}
+    var d1 = reduce ? 0 : 140, d2 = reduce ? 0 : 220;
+    strip.style.transition = d1 ? "transform .14s ease-in,opacity .14s ease-in" : "none";
+    strip.style.transform = "translateX(" + (-dir * 64) + "px)"; strip.style.opacity = "0";
+    setTimeout(function () {
+      try { shiftSelectedDay(dir * 7); } catch (e) { console.error(e); }
+      strip.style.transition = "none"; strip.style.transform = "translateX(" + (dir * 64) + "px)"; strip.style.opacity = "0";
+      void strip.offsetWidth;
+      strip.style.transition = d2 ? "transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s ease-out" : "none";
+      strip.style.transform = ""; strip.style.opacity = "";
+      setTimeout(function () { strip.style.transition = ""; busy = false; }, d2 + 20);
+    }, d1);
+  }
+  function hot(dir) { document.getElementById("wk-prev").classList.toggle("wk-hot", dir < 0); document.getElementById("wk-next").classList.toggle("wk-hot", dir > 0); }
+  function springBack() { strip.style.transition = "transform .25s cubic-bezier(.2,.8,.2,1),opacity .25s"; strip.style.transform = ""; strip.style.opacity = ""; hot(0); setTimeout(function () { strip.style.transition = ""; }, 270); }
+  document.getElementById("wk-prev").addEventListener("click", function () { go(-1); });
+  document.getElementById("wk-next").addEventListener("click", function () { go(1); });
+
+  var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0;   /* 0 idle, 1 tracking, 2 dragging */
+  strip.addEventListener("touchstart", function (e) {
+    if (busy || e.touches.length !== 1) { mode = 0; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dx = 0; mode = 1;
+    strip.classList.remove("wk-nudge"); strip.style.transition = "none";
+  }, { passive: true });
+  strip.addEventListener("touchmove", function (e) {
+    if (!mode) return;
+    var t = e.touches[0]; dx = t.clientX - x0; var dy = t.clientY - y0;
+    if (mode === 1) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { mode = 0; strip.style.transition = ""; return; }
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) mode = 2; else return;
+    }
+    var pull = Math.max(-120, Math.min(120, dx * 0.7));
+    strip.style.transform = "translateX(" + pull + "px)";
+    strip.style.opacity = String(1 - Math.min(Math.abs(pull) / 260, 0.4));
+    hot(Math.abs(dx) > 45 ? (dx < 0 ? 1 : -1) : 0);
+  }, { passive: true });
+  function end() {
+    if (mode !== 2) { mode = 0; strip.style.transition = ""; return; }
+    mode = 0; hot(0);
+    var v = Math.abs(dx) / Math.max(1, Date.now() - t0);
+    if (Math.abs(dx) > 60 || (Math.abs(dx) > 30 && v > 0.5)) { strip.style.transition = ""; busy = false; go(dx < 0 ? 1 : -1); }
+    else springBack();
+  }
+  strip.addEventListener("touchend", end, { passive: true });
+  strip.addEventListener("touchcancel", function () { if (mode === 2) springBack(); mode = 0; }, { passive: true });
+
+  /* one-time nudge the first time the strip is on screen, so people discover the swipe */
+  try {
+    if (!reduce && "IntersectionObserver" in window && !localStorage.getItem("wk_hint_seen")) {
+      var io = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        io.disconnect();
+        setTimeout(function () { strip.classList.add("wk-nudge"); setTimeout(function () { strip.classList.remove("wk-nudge"); }, 1000); }, 500);
+        try { localStorage.setItem("wk_hint_seen", "1"); } catch (e) {}
+      }, { threshold: 0.7 });
+      io.observe(strip);
+    }
+  } catch (e) {}
+})();
+</script>
+<style id="rc-total-css">
+#daily-trainee-section{scroll-margin:100px 0 140px}
+#rc-total-strip{display:none;margin-top:12px;padding:12px;border-radius:16px;background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.25)}
+#rc-total-strip .rc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#rc-total-strip .rc-day{font-size:11px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:#94a3b8}
+#rc-total-strip .rc-pct{font-size:15px;font-weight:800;color:rgb(var(--a4))}
+#rc-total-strip .rc-chips{display:flex;flex-wrap:wrap;gap:6px}
+#rc-total-strip .rc-chip{display:inline-flex;align-items:baseline;gap:4px;padding:4px 10px;border-radius:12px;border:1px solid;font-size:10px;font-weight:800}
+#rc-total-strip .rc-chip b{font-size:15px;font-weight:800}
+#rc-total-strip .rc-t{color:#cbd5e1;background:rgba(148,163,184,.14);border-color:rgba(148,163,184,.35)}
+#rc-total-strip .rc-p{color:#6ee7b7;background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.4)}
+#rc-total-strip .rc-a{color:#fda4af;background:rgba(244,63,94,.14);border-color:rgba(244,63,94,.4)}
+#rc-total-strip .rc-x{color:#c4b5fd;background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.4)}
+#rc-total-strip .rc-bar{display:flex;height:6px;border-radius:9999px;overflow:hidden;gap:1px;margin-top:9px;background:rgba(148,163,184,.25)}
+#rc-total-strip .rc-bar i{display:block}
+html.bright-mode #rc-total-strip{background:#f8fafc;border-color:rgba(148,163,184,.4)}
+html.bright-mode #rc-total-strip .rc-day{color:#64748b}
+html.bright-mode #rc-total-strip .rc-pct{color:rgb(var(--a7))}
+html.bright-mode #rc-total-strip .rc-t{color:#475569;background:#f1f5f9}
+html.bright-mode #rc-total-strip .rc-p{color:#047857;background:#ecfdf5}
+html.bright-mode #rc-total-strip .rc-a{color:#be123c;background:#fff1f2}
+html.bright-mode #rc-total-strip .rc-x{color:#6d28d9;background:#f5f3ff}
+
+#rc-total-strip .rc-sec{margin-top:10px;padding-top:9px;border-top:1px solid rgba(148,163,184,.25)}
+#rc-total-strip .rc-st{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+#rc-total-strip .rc-sec.rc-p .rc-st{color:#34d399}#rc-total-strip .rc-sec.rc-a .rc-st{color:#fb7185}#rc-total-strip .rc-sec.rc-x .rc-st{color:#a78bfa}
+#rc-total-strip .rc-sec.rc-p,#rc-total-strip .rc-sec.rc-a,#rc-total-strip .rc-sec.rc-x{background:none;border-left:0;border-right:0;border-bottom:0;border-radius:0}
+#rc-total-strip .rc-names{display:flex;flex-wrap:wrap;gap:5px}
+#rc-total-strip .rc-n{display:inline-block;padding:3px 8px;border-radius:9px;border:1px solid;font-size:10.5px;font-weight:600}
+#rc-total-strip .rc-n em{font-style:normal;opacity:.6}
+#rc-total-strip .rc-share{display:flex;justify-content:flex-end;margin-top:12px}
+#rc-total-strip .rc-share button{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:9999px;border:1px solid rgba(16,185,129,.45);background:rgba(16,185,129,.14);color:#6ee7b7;font-size:11px;font-weight:800}
+html.bright-mode #rc-total-strip .rc-share button{color:#047857;background:#ecfdf5}
+#rc-total-strip{scroll-margin-top:100px}
+html.bright-mode #rc-total-strip .rc-sec.rc-p,html.bright-mode #rc-total-strip .rc-sec.rc-a,html.bright-mode #rc-total-strip .rc-sec.rc-x{background:none}
+html.bright-mode #rc-total-strip .rc-sec.rc-p .rc-st{color:#047857}html.bright-mode #rc-total-strip .rc-sec.rc-a .rc-st{color:#be123c}html.bright-mode #rc-total-strip .rc-sec.rc-x .rc-st{color:#6d28d9}
+</style>
+<style id="rc-polish-css">
+/* roll badge, attendance meter and status pill for the trainee rows */
+.rc-row{position:relative}
+.rc-roll{flex:0 0 auto;min-width:30px;height:30px;padding:0 6px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;color:#cbd5e1;background:rgba(148,163,184,.16);border:1px solid rgba(148,163,184,.3)}
+.rc-s-p .rc-roll{color:#6ee7b7;background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.4)}
+.rc-s-a .rc-roll{color:#fda4af;background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.45)}
+.rc-s-x .rc-roll{color:#c4b5fd;background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.45)}
+.rc-meter{display:flex;align-items:center;gap:8px;margin-top:5px}
+.rc-track{flex:0 1 84px;min-width:48px;height:5px;border-radius:9999px;background:rgba(148,163,184,.25);overflow:hidden}
+.rc-track i{display:block;height:100%;border-radius:inherit;background:#34d399}
+.rc-mid .rc-track i{background:#fbbf24}.rc-low .rc-track i{background:#fb7185}
+.rc-meter-tx{font-size:10px;font-weight:600;color:#94a3b8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-low .rc-meter-tx{color:#fb7185}
+.rc-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+/* summary tile: fold the long Present list */
+#rc-total-strip .rc-fold{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:2px 0;background:none;border:0;text-align:left;cursor:pointer;font:inherit;letter-spacing:.5px;text-transform:uppercase}
+#rc-total-strip .rc-fold{font-size:10px;font-weight:800}
+#rc-total-strip .rc-fold-tx{padding:2px 9px;border-radius:9999px;border:1px solid currentColor;font-size:9.5px;letter-spacing:.3px;opacity:.9}
+#rc-total-strip .rc-sec.rc-open .rc-fold{margin-bottom:6px}
+#rc-total-strip .rc-names[hidden]{display:none}
+html.bright-mode .rc-roll{color:#475569;background:#f1f5f9}
+html.bright-mode .rc-s-p .rc-roll{color:#047857;background:#ecfdf5}
+html.bright-mode .rc-s-a .rc-roll{color:#be123c;background:#fff1f2}
+html.bright-mode .rc-s-x .rc-roll{color:#6d28d9;background:#f5f3ff}
+html.bright-mode .rc-meter-tx{color:#64748b}
+html.bright-mode .rc-low .rc-meter-tx{color:#be123c}
+html.bright-mode #rc-total-strip .rc-fold{color:inherit}
+@media (prefers-reduced-motion:no-preference){.rc-track i{transition:width .5s ease}}
+</style>
+<style id="qm-tools-css">
+/* stop wide children from stretching the accordion grid past the card */
+#body-daily-rollcall.accordion-body{grid-template-columns:minmax(0,1fr)}
+.accordion-body>.accordion-inner{min-width:0}
+/* the date arrows now live in the summary card */
+#body-daily-rollcall .rc-oldnav{display:none}
+#daily-trainee-section #pa-overview,#daily-trainee-section #daily-rollcall-list{display:none!important}
+/* the Selected Day card already shows the full summary, so the second summary stays hidden */
+#rc-total-strip{display:none!important}
+/* the fold arrow only controls the admin tools, so viewers do not need it */
+#daily-trainee-section:not(.qm-admin) button[aria-label="Toggle Trainee Attendance"]{display:none}
+#daily-trainee-section:not(.qm-admin) [data-acc="daily-rollcall"]{cursor:default}
+.qm-tools{padding:10px;border-radius:16px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.08)}
+.qm-tr{display:grid;gap:6px}
+.qm-tr3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qm-tr2{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+.qt{padding:10px 4px;border-radius:12px;border:1px solid;font-size:12px;font-weight:800;line-height:1.15;touch-action:manipulation}
+.qt-p{color:#6ee7b7;background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.4)}
+.qt-a{color:#fda4af;background:rgba(244,63,94,.14);border-color:rgba(244,63,94,.4)}
+.qt-x{color:#c4b5fd;background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.4)}
+.qt-y{color:#fcd34d;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4)}
+.qt-s{color:#7dd3fc;background:rgba(14,165,233,.14);border-color:rgba(14,165,233,.4)}
+.qt-c{color:#cbd5e1;background:rgba(148,163,184,.16);border-color:rgba(148,163,184,.4)}
+.qm-range{margin-top:8px;border-top:1px solid rgba(148,163,184,.25);padding-top:6px}
+.qm-range summary{display:flex;align-items:center;justify-content:space-between;padding:6px 2px;font-size:11.5px;font-weight:800;color:#94a3b8;cursor:pointer;list-style:none;touch-action:manipulation}
+.qm-range summary::-webkit-details-marker{display:none}
+.qm-range summary::after{content:"\25BE";font-size:12px}
+.qm-range[open] summary::after{content:"\25B4"}
+.qm-range-in{padding-top:6px}
+.qm-range-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px;font-weight:700;color:#94a3b8}
+.qm-range-row input{flex:1 1 0;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid rgba(148,163,184,.4);background:rgba(15,23,42,.5);color:#f1f5f9;font-size:13px;font-weight:700}
+html.bright-mode .qm-tools{background:rgba(255,255,255,.6)}
+html.bright-mode .qt-p{color:#047857;background:#ecfdf5}
+html.bright-mode .qt-a{color:#be123c;background:#fff1f2}
+html.bright-mode .qt-x{color:#6d28d9;background:#f5f3ff}
+html.bright-mode .qt-y{color:#b45309;background:#fffbeb}
+html.bright-mode .qt-s{color:#0369a1;background:#f0f9ff}
+html.bright-mode .qt-c{color:#475569;background:#f1f5f9}
+html.bright-mode .qm-range summary,html.bright-mode .qm-range-row{color:#64748b}
+html.bright-mode .qm-range-row input{background:#fff;color:#0f172a}
+</style>
+<style id="qm-css">
+/* Admin quick-mark: every trainee on one screen, no scrolling */
+#qm-panel{display:none;padding:10px;border-radius:16px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.08)}
+#qm-panel .qm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#qm-panel .qm-ttl{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#94a3b8}
+#qm-panel .qm-seg{display:inline-flex;padding:2px;border-radius:9999px;border:1px solid rgba(148,163,184,.35);background:rgba(148,163,184,.12)}
+#qm-panel .qm-seg button{padding:4px 11px;border-radius:9999px;border:0;background:transparent;color:#94a3b8;font-size:11px;font-weight:800;touch-action:manipulation}
+#qm-panel .qm-seg button[aria-pressed=true]{background:#f59e0b;color:#0f172a}
+#qm-panel .qm-brush{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px}
+#qm-panel .qm-brush button{display:flex;align-items:center;justify-content:center;gap:5px;padding:8px 4px;border-radius:12px;border:2px solid transparent;font-size:12px;font-weight:800;touch-action:manipulation;transition:transform .12s}
+#qm-panel .qm-brush button:active{transform:scale(.97)}
+#qm-panel .qm-brush button b{min-width:20px;padding:1px 6px;border-radius:9999px;background:rgba(0,0,0,.22);font-size:11px}
+#qm-panel .qm-b-p{color:#6ee7b7;background:rgba(16,185,129,.13);border-color:rgba(16,185,129,.35)!important}
+#qm-panel .qm-b-a{color:#fda4af;background:rgba(244,63,94,.13);border-color:rgba(244,63,94,.35)!important}
+#qm-panel .qm-b-x{color:#c4b5fd;background:rgba(139,92,246,.13);border-color:rgba(139,92,246,.35)!important}
+#qm-panel .qm-brush button[aria-pressed=true]{box-shadow:0 0 0 2px currentColor;border-color:transparent!important}
+#qm-panel .qm-hint{margin:0 0 8px;font-size:10.5px;font-weight:600;color:#94a3b8}
+#qm-panel .qm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#qm-panel .qm-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:6px 3px;border-radius:12px;border:1.5px dashed rgba(148,163,184,.45);background:rgba(148,163,184,.08);color:#cbd5e1;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .1s}
+#qm-panel .qm-cell:active{transform:scale(.94)}
+#qm-panel .qm-cell b{font:800 16px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+#qm-panel .qm-cell span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:700;opacity:.85}
+#qm-panel .qm-cell i{position:absolute;top:3px;right:5px;font-style:normal;font-size:9px;font-weight:800}
+#qm-panel .qm-cell.qm-p{border:1.5px solid rgba(16,185,129,.55);background:rgba(16,185,129,.16);color:#6ee7b7}
+#qm-panel .qm-cell.qm-a{border:1.5px solid rgba(244,63,94,.6);background:rgba(244,63,94,.2);color:#fda4af}
+#qm-panel .qm-cell.qm-x{border:1.5px solid rgba(139,92,246,.6);background:rgba(139,92,246,.2);color:#c4b5fd}
+#qm-panel .qm-left{margin-top:8px;font-size:11px;font-weight:700;text-align:center;color:#fbbf24}
+html.bright-mode #qm-panel{background:rgba(255,255,255,.6)}
+html.bright-mode #qm-panel .qm-seg button{color:#64748b}
+html.bright-mode #qm-panel .qm-b-p,html.bright-mode #qm-panel .qm-cell.qm-p{color:#047857}
+html.bright-mode #qm-panel .qm-b-a,html.bright-mode #qm-panel .qm-cell.qm-a{color:#be123c}
+html.bright-mode #qm-panel .qm-b-x,html.bright-mode #qm-panel .qm-cell.qm-x{color:#6d28d9}
+html.bright-mode #qm-panel .qm-brush button b{background:rgba(255,255,255,.7)}
+html.bright-mode #qm-panel .qm-cell{color:#475569}
+html.bright-mode #qm-panel .qm-left{color:#b45309}
+@media (max-width:340px){#qm-panel .qm-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+<script id="qm-js">
+(function () {
+  var list = document.getElementById("daily-rollcall-list");
+  if (!list || document.getElementById("qm-panel")) return;
+  var panel = document.createElement("div"); panel.id = "qm-panel";
+  list.parentNode.insertBefore(panel, list);
+  var sec = document.getElementById("daily-trainee-section");
+  var brush = "P", mode = "grid", lastAdmin = null, lastIso = null;
+  function flag(on) { if (sec) sec.classList.toggle("qm-on", !!on); }
+
+  function admin() { try { return !!isAdminUnlocked; } catch (e) { return false; } }
+  function first(n) { return String(n || "").trim().split(/\s+/)[0] || ""; }
+  function paint() {
+    try {
+      lastAdmin = admin(); lastIso = selectedDateStr;
+      if (sec) {
+        var hasRec = false, isHol = false;
+        try { hasRec = !!getDayAttendanceBuckets(selectedDateStr).hasRecord; isHol = !!getHolidayEntry(selectedDateStr); } catch (e) {}
+        sec.style.display = lastAdmin ? "" : "none";
+        sec.classList.toggle("qm-admin", lastAdmin);
+      }
+      if (!lastAdmin || getHolidayEntry(selectedDateStr) || !appState.trainees.length) {
+        panel.style.display = "none"; list.style.display = ""; flag(false); return;
+      }
+      panel.style.display = "block";
+      var rec = attDayRec(selectedDateStr), c = { P: 0, A: 0, X: 0 }, un = 0;
+      appState.trainees.forEach(function (t) { var v = rec[t.id]; if (c[v] != null) c[v]++; else un++; });
+      var top = '<div class="qm-top"><span class="qm-ttl">Quick mark</span></div>';
+      list.style.display = mode === "grid" ? "none" : "";
+      flag(mode === "grid");
+      if (mode !== "grid") { panel.innerHTML = top; return; }
+      var br = function (k, label, cls) { return '<button type="button" class="' + cls + '" data-qm-brush="' + k + '" aria-pressed="' + (brush === k) + '">' + label + '<b>' + c[k] + '</b></button>'; };
+      var cells = appState.trainees.map(function (t) {
+        var v = rec[t.id] || "", k = v === "P" ? "qm-p" : v === "A" ? "qm-a" : v === "X" ? "qm-x" : "";
+        var tag = v === "X" ? "P/A" : v;
+        return '<button type="button" class="qm-cell ' + k + '" data-qm-id="' + escapeHTML(String(t.id)) + '" aria-label="' + escapeHTML((t.rno || "") + " " + (t.name || "") + (v ? ", " + (v === "P" ? "present" : v === "A" ? "absent" : "proxy") : ", not marked")) + '">' + (tag ? '<i>' + tag + '</i>' : '') + '<b>' + escapeHTML(String(t.rno || "--")) + '</b><span>' + escapeHTML(first(t.name)) + '</span></button>';
+      }).join("");
+      var hint = { P: "Present", A: "Absent", X: "P/A" }[brush];
+      panel.innerHTML = top +
+        '<div class="qm-brush">' + br("P", "Present", "qm-b-p") + br("A", "Absent", "qm-b-a") + br("X", "P/A", "qm-b-x") + '</div>' +
+        '<p class="qm-hint">Tap a name to mark it <strong>' + hint + '</strong>. Tap again to clear.</p>' +
+        '<div class="qm-grid">' + cells + '</div>' +
+        (un ? '<div class="qm-left">' + un + ' not marked yet</div>' : '');
+    } catch (e) { console.error(e); }
+  }
+  panel.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target : null; if (!el) return;
+    var m = el.closest("[data-qm-mode]");
+    if (m) { mode = m.getAttribute("data-qm-mode") === "list" ? "list" : "grid"; try { localStorage.setItem("sb_qm_mode", mode); } catch (e) {} paint(); return; }
+    var b = el.closest("[data-qm-brush]");
+    if (b) { brush = b.getAttribute("data-qm-brush"); paint(); return; }
+    var c = el.closest("[data-qm-id]");
+    if (c) { try { toggleTraineeAttendance(c.getAttribute("data-qm-id"), brush); } catch (e) {} paint(); }
+  });
+  var o = window.renderDailyRollCall;
+  if (typeof o === "function") {
+    window.renderDailyRollCall = renderDailyRollCall = function () { var r = o.apply(this, arguments); paint(); return r; };
+  }
+  /* after "All Present" the next job is picking the absentees, and the other way round */
+  [["markAllPresent", "A"], ["markAllAbsent", "P"]].forEach(function (x) {
+    var f = window[x[0]];
+    if (typeof f === "function") window[x[0]] = function () { var r = f.apply(this, arguments); brush = x[1]; paint(); return r; };
+  });
+  /* admin lock/unlock and day changes made elsewhere: re-check lightly */
+  setInterval(function () { if (admin() !== lastAdmin || selectedDateStr !== lastIso) paint(); }, 1500);
+  paint();
+})();
+</script>
+<style id="rc-compact-css">
+#rc-total-strip .rc-day2{font-size:15px;font-weight:800;color:rgb(var(--a4));font-variant-numeric:tabular-nums}
+#rc-total-strip .rc-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rc-total-strip .rc-pill2{padding:4px 11px;border-radius:9999px;border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.14);color:#fcd34d;font-size:11px;font-weight:800;white-space:nowrap}
+#rc-total-strip .rc-pill2.rc-pill-r{border-color:rgba(244,63,94,.45);background:rgba(244,63,94,.14);color:#fda4af}
+#rc-total-strip.rc-compact{padding:10px 14px}
+#rc-total-strip.rc-compact .rc-empty{margin-top:8px}
+html.bright-mode #rc-total-strip .rc-day2{color:rgb(var(--a7))}
+html.bright-mode #rc-total-strip .rc-pill2{color:#b45309;background:#fffbeb}
+html.bright-mode #rc-total-strip .rc-pill2.rc-pill-r{color:#be123c;background:#fff1f2}
+</style>
+<style id="rc-summary-css">
+#rc-total-strip{padding:14px}
+#rc-total-strip .rc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#rc-total-strip .rc-hl{min-width:0}
+#rc-total-strip .rc-datenav{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9999px;border:1px solid rgba(148,163,184,.35);background:rgba(148,163,184,.12)}
+#rc-total-strip .rc-datenav .rc-day{padding:0 8px;font-size:12px;font-weight:800;letter-spacing:.2px;text-transform:none;color:inherit;white-space:nowrap;font-variant-numeric:tabular-nums}
+#rc-total-strip .rc-nav{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;touch-action:manipulation}
+#rc-total-strip .rc-nav:active{background:rgba(148,163,184,.3)}
+#rc-total-strip .rc-sub{margin:6px 0 0 6px;font-size:11px;font-weight:700;color:#94a3b8}
+#rc-total-strip .rc-ring{position:relative;flex:0 0 58px;width:58px;height:58px}
+#rc-total-strip .rc-ring svg{display:block}
+#rc-total-strip .rc-rt,#rc-total-strip .rc-rp{fill:none;stroke-width:5}
+#rc-total-strip .rc-rt{stroke:rgba(148,163,184,.28)}
+#rc-total-strip .rc-rp{stroke:#34d399;stroke-linecap:round}
+#rc-total-strip .rc-ring.rc-mid .rc-rp{stroke:#fbbf24}
+#rc-total-strip .rc-ring.rc-low .rc-rp{stroke:#fb7185}
+#rc-total-strip .rc-rn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#6ee7b7;font-variant-numeric:tabular-nums}
+#rc-total-strip .rc-rn small{font-size:9px;margin-left:1px;opacity:.8}
+#rc-total-strip .rc-ring.rc-mid .rc-rn{color:#fcd34d}
+#rc-total-strip .rc-ring.rc-low .rc-rn{color:#fda4af}
+#rc-total-strip .rc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
+#rc-total-strip .rc-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;border-radius:14px;border:1px solid}
+#rc-total-strip .rc-tile b{font-size:21px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+#rc-total-strip .rc-tile span{font-size:9.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;opacity:.9}
+#rc-total-strip .rc-bar{margin-top:12px;height:7px}
+#rc-total-strip .rc-all{margin-top:10px;padding:8px 10px;border-radius:12px;text-align:center;font-size:11.5px;font-weight:800;color:#6ee7b7;background:rgba(16,185,129,.12);border:1px dashed rgba(16,185,129,.4)}
+#rc-total-strip .rc-empty{padding:10px 12px;border-radius:12px;text-align:center;font-size:12px;font-weight:700;color:#cbd5e1;background:rgba(148,163,184,.12);border:1px dashed rgba(148,163,184,.4)}
+#rc-total-strip .rc-sec.rc-p{border-top:0;padding-top:0}
+#rc-total-strip .rc-sec.rc-p .rc-fold{padding:9px 12px;border-radius:12px;border:1px solid rgba(16,185,129,.35);background:rgba(16,185,129,.08)}
+#rc-total-strip .rc-sec.rc-p.rc-open .rc-fold{margin-bottom:8px}
+#rc-total-strip .rc-fold-tx{border:0;padding:0;font-size:10px;letter-spacing:.4px}
+#rc-total-strip .rc-fold-tx::after{content:" \25BE"}
+#rc-total-strip .rc-sec.rc-open .rc-fold-tx::after{content:" \25B4"}
+#rc-total-strip .rc-share{margin-top:12px}
+#rc-total-strip .rc-share button{width:100%;justify-content:center;padding:10px 14px;font-size:12px}
+html.bright-mode #rc-total-strip .rc-datenav{background:#fff;border-color:rgba(148,163,184,.45)}
+html.bright-mode #rc-total-strip .rc-sub{color:#64748b}
+html.bright-mode #rc-total-strip .rc-rn{color:#047857}
+html.bright-mode #rc-total-strip .rc-ring.rc-mid .rc-rn{color:#b45309}
+html.bright-mode #rc-total-strip .rc-ring.rc-low .rc-rn{color:#be123c}
+html.bright-mode #rc-total-strip .rc-all{color:#047857;background:#ecfdf5}
+html.bright-mode #rc-total-strip .rc-empty{color:#475569;background:#f1f5f9}
+html.bright-mode #rc-total-strip .rc-sec.rc-p .rc-fold{background:#ecfdf5}
+@media (prefers-reduced-motion:no-preference){#rc-total-strip .rc-rp{transition:stroke-dashoffset .6s ease}}
+</style>
+<script id="rc-total-js">
+/* Trainee Attendance tile: total / present / absent for the selected marked day, visible even when collapsed.
+   Tapping a marked day brings that tile into view. */
+(function () {
+  var body = document.getElementById("body-daily-rollcall"), sec = document.getElementById("daily-trainee-section");
+  if (!body || !sec || document.getElementById("rc-total-strip")) return;
+  var strip = document.createElement("div"); strip.id = "rc-total-strip"; strip.setAttribute("role", "region"); strip.setAttribute("aria-label", "Attendance summary");
+  body.parentNode.insertBefore(strip, body);
+  var presentOpen = false;
+  function names(arr, title, cls) {
+    if (!arr.length) return "";
+    var fold = cls === "rc-p" && arr.length > 0;
+    var rows = arr.slice().sort(function (x, y) { return String(x.rno || "").localeCompare(String(y.rno || ""), undefined, { numeric: true }); }).map(function (t) {
+      return '<span class="rc-n ' + cls + '">' + (t.rno ? '<em>' + escapeHTML(String(t.rno)) + '.</em> ' : '') + escapeHTML(t.name || "") + '</span>';
+    }).join("");
+    if (fold) {
+      return '<div class="rc-sec ' + cls + (presentOpen ? ' rc-open' : '') + '"><button type="button" class="rc-st rc-fold" aria-expanded="' + presentOpen + '" data-rc-fold="1"><span>' + title + ' (' + arr.length + ')</span><span class="rc-fold-tx">' + (presentOpen ? 'Hide' : 'Show') + '</span></button><div class="rc-names"' + (presentOpen ? '' : ' hidden') + '>' + rows + '</div></div>';
+    }
+    return '<div class="rc-sec ' + cls + '"><div class="rc-st">' + title + ' (' + arr.length + ')</div><div class="rc-names">' + rows + '</div></div>';
+  }
+  var SHARE_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
+  function nav(d, label) { return '<button type="button" class="rc-nav" data-rc-nav="' + d + '" aria-label="' + label + '">' + (d < 0 ? "\u2039" : "\u203A") + '</button>'; }
+  function head(day, sub, ring) {
+    return '<div class="rc-head"><div class="rc-hl"><div class="rc-day2">' + day + '</div><div class="rc-sub">' + sub + '</div></div>' + (ring || "") + '</div>';
+  }
+  function ringSVG(pct) {
+    var c = 2 * Math.PI * 22, lvl = pct >= 85 ? "rc-ok" : pct >= 75 ? "rc-mid" : "rc-low";
+    return '<div class="rc-ring ' + lvl + '" role="img" aria-label="' + pct + ' percent present"><svg viewBox="0 0 56 56" width="58" height="58" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rc-rt"/><circle cx="28" cy="28" r="22" class="rc-rp" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - pct / 100)).toFixed(2) + '" transform="rotate(-90 28 28)"/></svg><span class="rc-rn">' + pct + '<small>%</small></span></div>';
+  }
+  function upd() {
+    try {
+      var iso = selectedDateStr || getTodayISO();
+      var day = parseISO(iso).toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
+      var hol = getHolidayEntry(iso);
+      var line = function (pill, cls) { return '<div class="rc-line"><span class="rc-day2">' + day + '</span><span class="rc-pill2 ' + (cls || "") + '">' + pill + '</span></div>'; };
+      strip.classList.remove("rc-compact");
+      if (hol) {
+        strip.classList.add("rc-compact");
+        strip.innerHTML = line("Institute closed", "rc-pill-r") + '<div class="rc-empty">' + escapeHTML(hol.title || "Holiday") + (hol.info ? '<div style="margin-top:4px;font-weight:600;opacity:.85">' + escapeHTML(hol.info) + '</div>' : '') + '</div>';
+        strip.style.display = "block"; return;
+      }
+      var b = getDayAttendanceBuckets(iso);
+      if (!b.hasRecord) {
+        strip.innerHTML = "";
+        strip.style.display = "none"; return;
+      }
+      var P = b.present.length, A = b.absent.length, X = b.proxy.length, T = P + A + X;
+      var pc = (typeof PROXY_COUNTS_AS_PRESENT !== "undefined" && PROXY_COUNTS_AS_PRESENT) ? X : 0;
+      var pct = T ? Math.round((P + pc) / T * 100) : 0;
+      var seg = function (n, c) { return n ? '<i style="flex:' + n + ' 1 0;background:' + c + '"></i>' : ""; };
+      var tile = function (n, l, c) { return '<div class="rc-tile ' + c + '"><b>' + n + '</b><span>' + l + '</span></div>'; };
+      strip.innerHTML = head(day, T + " trainees", ringSVG(pct)) +
+        '<div class="rc-tiles">' + tile(T, "Total", "rc-t") + tile(P, "Present", "rc-p") + tile(A, "Absent", "rc-a") + (X ? tile(X, "P/A", "rc-x") : "") + '</div>' +
+        '<div class="rc-bar">' + seg(P, "#34d399") + seg(X, "#a78bfa") + seg(A, "#fb7185") + '</div>' +
+        ((A || X) ? "" : '<div class="rc-all">Everyone is present</div>') +
+        names(b.absent, "Absent", "rc-a") + names(b.proxy, "Proxy (P/A)", "rc-x") + names(b.present, "Present", "rc-p") +
+        '<div class="rc-share"><button type="button" onclick="try{shareDayAttendancePNG()}catch(e){}">' + SHARE_SVG + 'Share PNG on WhatsApp</button></div>';
+      strip.style.display = "block";
+    } catch (e) { console.error(e); }
+  }
+  strip.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target : null;
+    if (!el) return;
+    var nv = el.closest("[data-rc-nav]");
+    if (nv) { try { shiftSelectedDay(+nv.getAttribute("data-rc-nav")); } catch (e) {} upd(); return; }
+    if (!el.closest("[data-rc-fold]")) return;
+    presentOpen = !presentOpen; upd();
+  });
+  var o = window.renderTodayAttStrip;
+  if (typeof o === "function") window.renderTodayAttStrip = function () { var r = o.apply(this, arguments); upd(); return r; };
+  var oSel = window.selectCalendarDate;
+  if (typeof oSel === "function") window.selectCalendarDate = function (iso) {
+    var r = oSel.apply(this, arguments);
+    try {
+      upd();
+      if (getDayAttendanceBuckets(iso).hasRecord && !getHolidayEntry(iso)) {
+        setTimeout(function () { try { sec.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 380);
+      }
+    } catch (e) {}
+    return r;
+  };
+  upd();
+})();
+</script>
+
+
+
 <script id="polish-script">
 (function () {
   /* shrink the header tagline until the whole line fits */
@@ -34890,6 +35494,370 @@ html:not(.bright-mode) #sb-png-style button[data-s][aria-pressed=true]::after,ht
     if(tg)tg.addEventListener("click",go);
   }
   polish("sb-png-style");polish("sb-hdr-style");polish("sb-sotd-style");polish("sb-tod-style");polish("sb-bg-style");
+})();
+</script>
+<style id="dn-css">
+/* ===== Attendance: one tappable date header, finger-follow day swipe, tappable names ===== */
+#today-att-strip{touch-action:pan-y;will-change:auto}
+.dn-head{position:relative;flex:1 1 auto;min-width:0;border-radius:16px;padding:2px 6px 2px 2px;margin:-2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s ease}
+.dn-head > .min-w-0{flex:1 1 auto}
+.dn-head:active{background:rgb(var(--a5)/.12)}
+.dn-head .dn-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;font-size:16px;cursor:pointer;z-index:1}
+.dn-back{position:relative;z-index:2;flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:9999px;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;color:#fcd34d;background:rgba(245,158,11,.16);border:1px solid rgba(251,191,36,.5);touch-action:manipulation}
+.dn-back svg{width:13px;height:13px;flex:none}
+.dn-back:active{transform:scale(.94)}
+.dn-hint{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;padding:6px 10px;border-radius:9999px;font-size:10.5px;font-weight:700;color:#94a3b8;background:rgba(148,163,184,.10);border:1px dashed rgba(148,163,184,.35)}
+.dn-hint svg{width:12px;height:12px;flex:none;opacity:.8}
+.dn-chip{cursor:pointer;padding-top:6px!important;padding-bottom:6px!important;padding-left:9px!important;padding-right:9px!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,box-shadow .12s ease}
+#today-att-strip .flex-wrap.gap-1{gap:6px}
+#today-att-strip .max-h-36{max-height:none!important;overflow:visible!important}
+.dn-chip:active{transform:scale(.94);box-shadow:0 0 0 2px rgb(var(--a5)/.35)}
+.dn-chip:focus-visible{outline:2px solid rgb(var(--a5));outline-offset:1px}
+/* small chevron so names read as tappable (opens the trainee report); decorative, not part of the text */
+.dn-chip::after{content:"\203A";flex:none;margin-left:auto;padding-left:6px;font-weight:800;font-size:1.1em;line-height:1;opacity:.45}
+#today-att-strip .flex-wrap.gap-1{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--dn-rows,1),auto);gap:6px}   /* reads down the left column, then the right */
+#today-att-strip .dn-chip{display:flex;align-items:center;min-width:0}
+.dn-chip > .opacity-60{flex:none;margin-right:5px}
+.dn-chip .dn-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn-chip:active::after{opacity:.9}
+/* progress bar: thicker, clearer colours, tiny segments stay visible, grows in on each redraw */
+#today-att-strip > .dn-bar{height:9px!important;gap:3px!important;margin-top:12px!important;background:rgba(148,163,184,.25)!important;border-radius:9999px}
+.dn-bar > span{min-width:7px;border-radius:9999px;transform-origin:left center;animation:dnBarIn .7s cubic-bezier(.2,.8,.2,1) both}
+.dn-bar > span:nth-child(2){animation-delay:.08s}.dn-bar > span:nth-child(3){animation-delay:.16s}
+.dn-bar > [class*="emerald"]{background:linear-gradient(90deg,#10b981,#34d399)!important}
+.dn-bar > [class*="violet"]{background:linear-gradient(90deg,#7c3aed,#a78bfa)!important}
+.dn-bar > [class*="rose"]{background:linear-gradient(90deg,#f43f5e,#fb7185)!important}
+@keyframes dnBarIn{from{transform:scaleX(0);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.dn-bar > span{animation:none}}
+#dn-dock{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:min(calc(100vw - 20px),520px);box-sizing:border-box;z-index:45;display:flex;align-items:center;gap:6px;padding:6px;border-radius:20px;color:#e2e8f0;background:rgba(15,23,42,.93);border:1px solid rgba(148,163,184,.38);box-shadow:0 12px 28px -12px rgba(0,0,0,.65);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transform:translate(-50%,-150%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .25s}
+#dn-dock.dn-on{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+.dn-date{position:relative;flex:1 1 auto;min-width:0;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;overflow:hidden;cursor:pointer;font-weight:800;font-size:13px;line-height:1;white-space:nowrap;border:1px solid rgb(var(--a5)/.55);background:rgb(var(--a5)/.14);color:rgb(var(--a3))}
+.dn-date svg{flex:none;width:15px;height:15px}
+.dn-lbl{overflow:hidden;text-overflow:ellipsis}
+.dn-date .dn-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;font-size:16px;cursor:pointer}
+.dn-today{flex:none;height:38px;padding:0 12px;border-radius:12px;font-weight:800;font-size:12px;border:1px solid rgba(251,191,36,.55);background:rgba(245,158,11,.16);color:#fcd34d;touch-action:manipulation}
+.dn-today:active{transform:scale(.94)}
+.dn-hide{display:none!important}
+.dn-cnt{flex:none;height:38px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;border:1px solid rgba(148,163,184,.32);background:rgba(148,163,184,.13);color:inherit;white-space:nowrap;touch-action:manipulation}
+.dn-cnt i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px}
+.dn-cnt .dn-p{background:#34d399}.dn-cnt .dn-a{background:#fb7185}.dn-cnt .dn-x{background:#a78bfa}
+html.bright-mode #dn-dock{color:#0f172a;background:rgba(255,255,255,.95);border-color:rgba(148,163,184,.55)}
+html.bright-mode .dn-date{color:rgb(var(--a7));background:rgb(var(--a1));border-color:rgb(var(--a5))}
+html.bright-mode .dn-back,html.bright-mode .dn-today{color:#92400e;background:#fffbeb;border-color:rgba(217,119,6,.45)}
+html.bright-mode .dn-hint{color:#64748b;background:#f8fafc;border-color:rgba(148,163,184,.5)}
+@media (max-width:360px){.dn-today{padding:0 9px}.dn-cnt{padding:0 8px}}
+@media (prefers-reduced-motion:reduce){#dn-dock{transition:none}.dn-chip{transition:none}}
+
+/* live preview of the target day in the card header while swiping */
+.dn-head.dn-pv > .min-w-0{opacity:.62;transition:opacity .12s ease}
+.dn-head.dn-pv-on > .min-w-0{opacity:1}
+.dn-head.dn-pv-on > .min-w-0 > span:first-child{color:rgb(var(--a4))!important}
+.dn-head.dn-pv-on > .min-w-0 > span:nth-child(2){color:rgb(var(--a4))!important}
+html.bright-mode .dn-head.dn-pv-on > .min-w-0 > span:first-child,html.bright-mode .dn-head.dn-pv-on > .min-w-0 > span:nth-child(2){color:rgb(var(--a7))!important}
+.dn-head.dn-pv .dn-back{opacity:.35}
+/* attendance ring */
+.dn-ring{position:relative;flex:none;width:54px;height:54px;margin-left:4px;display:inline-grid;place-items:center;color:var(--rc)}
+.dn-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.dn-ring circle{fill:none;stroke-width:6}
+.dn-ring .t{stroke:rgba(148,163,184,.28)}
+.dn-ring .v{stroke:var(--rc);stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1)}
+.dn-ring b{position:relative;display:inline-flex;align-items:flex-start;font-size:15px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.dn-ring b small{font-size:7.5px;font-weight:800;margin:1px 0 0 1px;opacity:.85}
+.dn-ring.g{--rc:#34d399}.dn-ring.b{--rc:#38bdf8}.dn-ring.a{--rc:#fbbf24}.dn-ring.r{--rc:#fb7185}
+html.bright-mode .dn-ring.g{--rc:#059669}html.bright-mode .dn-ring.b{--rc:#0284c7}html.bright-mode .dn-ring.a{--rc:#d97706}html.bright-mode .dn-ring.r{--rc:#e11d48}
+@media (prefers-reduced-motion:reduce){.dn-ring .v{transition:none}.dn-head.dn-pv > .min-w-0{transition:none}}
+/* tiles (names) glide + pop in when the day changes; direction follows the swipe */
+.dn-tin{animation:dnTileIn .36s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--dd,0ms)}
+@keyframes dnTileIn{from{opacity:0;transform:translateX(var(--dx,16px)) scale(.9)}to{opacity:1;transform:none}}
+/* swipe preview label: slides in when the drag starts, pops when the release threshold is reached */
+.dn-lbl-in,.dn-lbl-pop{transform-origin:left center}
+.dn-lbl-in{animation:dnLblIn .18s ease-out both}
+.dn-lbl-pop{animation:dnLblPop .32s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes dnLblIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes dnLblPop{0%{transform:scale(.82)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.dn-tin,.dn-lbl-in,.dn-lbl-pop{animation:none}}
+</style>
+<script id="dn-js">
+(function () {
+  if (window.__dnInit) return; window.__dnInit = true;
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var reduce = false; try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var SV = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+  var CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>';
+  function $(id) { return document.getElementById(id); }
+  function iso() { try { return selectedDateStr || getTodayISO(); } catch (e) { return ""; } }
+  function isToday() { try { return iso() === getTodayISO(); } catch (e) { return true; } }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function shortOf(i) { try { var d = parseISO(i); return DOW[d.getDay()] + ", " + d.getDate() + " " + MON[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? " " + d.getFullYear() : ""); } catch (e) { return i; } }
+  function offsetISO(delta) { try { var d = parseISO(iso()); d.setDate(d.getDate() + delta); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); } catch (e) { return ""; } }
+  function swipes() { try { return +localStorage.getItem("dn_sw") || 0; } catch (e) { return 0; } }
+  function bump() { try { localStorage.setItem("dn_sw", String(swipes() + 1)); } catch (e) {} }
+
+  function counts() {
+    try {
+      var i = iso();
+      try { if (getHolidayEntry(i)) return "Holiday"; } catch (e) {}
+      var b = getDayAttendanceBuckets(i);
+      if (!b.hasRecord) return "Not marked";
+      return '<span><i class="dn-p"></i>' + b.present.length + '</span><span><i class="dn-a"></i>' + b.absent.length + '</span>' +
+        (b.proxy && b.proxy.length ? '<span><i class="dn-x"></i>' + b.proxy.length + '</span>' : "");
+    } catch (e) { return ""; }
+  }
+
+  /* Custom order for the Selected Day name lists (display only).
+     Each rule is [roll to move, roll it should follow]; it applies inside a list only when both are in it. */
+  var PIN_AFTER = [];   /* empty = normal roll-number order. Example rule: [["08", "02"]] puts 08 right after 02 */
+  function rollOf(c) { var r = c.querySelector(".opacity-60"); return r ? r.textContent.replace(/[^0-9A-Za-z]/g, "") : ""; }
+  function sameRoll(a, b) { return a !== "" && b !== "" && (a === b || (!isNaN(+a) && !isNaN(+b) && +a === +b)); }
+  function pinChips(el) {
+    el.querySelectorAll(".flex-wrap.gap-1").forEach(function (box) {
+      PIN_AFTER.forEach(function (rule) {
+        var mv = null, anchor = null;
+        Array.prototype.slice.call(box.children).forEach(function (c) {
+          var r = rollOf(c); if (sameRoll(r, rule[0])) mv = c; if (sameRoll(r, rule[1])) anchor = c;
+        });
+        if (mv && anchor && mv !== anchor) anchor.insertAdjacentElement("afterend", mv);
+      });
+      box.style.setProperty("--dn-rows", String(Math.max(1, Math.ceil(box.children.length / 2))));   /* half the names per column */
+    });
+  }
+
+  /* names -> tappable (opens the existing trainee report) */
+  function tagChips(el) {
+    var list = [];
+    try { var b = getDayAttendanceBuckets(iso()); list = [].concat(b.present, b.absent, b.proxy || []); } catch (e) { return 0; }
+    var norm = function (s) { return String(s).replace(/\s+/g, " ").trim(); };
+    var map = {};
+    list.forEach(function (t) { if (t) map[norm((t.rno ? t.rno + ". " : "") + (t.name || ""))] = t.id; });
+    var n = 0;
+    el.querySelectorAll(".flex-wrap > span").forEach(function (c) {
+      var id = map[norm(c.textContent)];
+      if (id == null) return;
+      c.setAttribute("data-tid", id); c.setAttribute("role", "button"); c.tabIndex = 0;
+      c.setAttribute("aria-label", "Open report for " + norm(c.textContent));
+      c.classList.add("dn-chip"); n++;
+      if (!c.querySelector(".dn-nm")) {   /* wrap the name so it can ellipsize while the number and chevron stay put */
+        var nm = document.createElement("span"); nm.className = "dn-nm";
+        Array.prototype.slice.call(c.childNodes).forEach(function (k) { if (!(k.nodeType === 1 && k.classList.contains("opacity-60"))) nm.appendChild(k); });
+        c.appendChild(nm);
+      }
+    });
+    return n;
+  }
+
+  /* the card's own date header becomes the date picker (no second date row) */
+  /* percentage -> colour-coded progress ring */
+  function ringify(el) {
+    var C = 113.097;
+    el.querySelectorAll("span.text-amber-400").forEach(function (sp) {
+      var m = /^(\d{1,3})%$/.exec(sp.textContent.trim()); if (!m) return;
+      var pct = Math.min(100, +m[1]), cls = pct >= 90 ? "g" : pct >= 75 ? "b" : pct >= 50 ? "a" : "r";
+      var r = document.createElement("span"); r.className = "dn-ring " + cls; r.setAttribute("role", "img");
+      r.setAttribute("aria-label", "Attendance " + pct + " percent"); r.title = "Attendance " + pct + "%";
+      r.innerHTML = '<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="t" cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/></svg><b>' + pct + '<small>%</small></b>';
+      sp.replaceWith(r);
+      var tn = r.querySelector("b").firstChild;
+      if (!reduce && tn) {   /* number counts up while the ring fills */
+        tn.nodeValue = "0"; var t0 = null;
+        var step = function (ts) { if (t0 === null) t0 = ts; var k = Math.min(1, (ts - t0) / 700); tn.nodeValue = String(Math.round(pct * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      }
+      var v = r.querySelector(".v");
+      requestAnimationFrame(function () { requestAnimationFrame(function () { v.style.strokeDashoffset = String(C * (1 - pct / 100)); }); });
+    });
+  }
+
+  /* staggered tile animation when the selected day changes (swipe, date picker or Today button).
+     Only the name tiles animate. If the card is redrawn again within the animation window
+     (e.g. a data sync), the new tiles continue from the elapsed time instead of snapping in. */
+  var lastIso = null, pend = null;
+  function tileIn(el, dir, elapsed) {
+    if (reduce) return;
+    var n = 0;
+    el.querySelectorAll(".flex-wrap.gap-1 > span").forEach(function (c) {
+      c.style.setProperty("--dx", (dir * 22) + "px");
+      c.style.setProperty("--dd", (Math.min(n * 30, 360) - elapsed) + "ms");
+      c.classList.remove("dn-tin"); void c.offsetWidth; c.classList.add("dn-tin"); n++;
+      var done = function () { c.classList.remove("dn-tin"); c.style.removeProperty("--dd"); c.style.removeProperty("--dx"); c.removeEventListener("animationend", done); };
+      c.addEventListener("animationend", done);
+    });
+  }
+
+  function enhance() {
+    var el = $("today-att-strip"); if (!el) return;
+    var curIso = iso();
+    if (lastIso && curIso !== lastIso) pend = { dir: curIso > lastIso ? 1 : -1, t: Date.now() };
+    lastIso = curIso;
+    el.querySelectorAll("#dn-hint").forEach(function (n) { n.remove(); });
+    var ico = el.querySelector(".ts-ico"), head = ico && ico.parentElement;
+    if (head && !head.classList.contains("dn-head")) {
+      head.classList.add("dn-head");
+      var pk = document.createElement("input"); pk.type = "date"; pk.className = "dn-pick"; pk.setAttribute("aria-label", "Pick a date");
+      head.appendChild(pk);
+    }
+    if (head) {
+      var pk2 = head.querySelector(".dn-pick"); if (pk2) pk2.value = iso();
+      head.querySelectorAll(".dn-back").forEach(function (n) { n.remove(); });
+      if (!isToday()) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "dn-back"; b.setAttribute("data-dn", "today");
+        b.innerHTML = SV("M3 12a9 9 0 1 0 3-6.7M3 4v5h5") + "Today";
+        head.appendChild(b);
+      }
+    }
+    var tagged = tagChips(el);
+    pinChips(el);
+    ringify(el);
+    for (var bi = 0; bi < el.children.length; bi++) { var bc = el.children[bi]; if (bc.classList.contains("h-1.5") && bc.classList.contains("overflow-hidden")) { bc.classList.add("dn-bar"); break; } }   /* the attendance bar only, never a button row */
+    if (pend) { var ago = Date.now() - pend.t; if (ago < 750) tileIn(el, pend.dir, ago); else pend = null; }
+    if (tagged && swipes() < 3) {
+      var h = document.createElement("div"); h.id = "dn-hint"; h.className = "dn-hint";
+      h.innerHTML = SV("M15 18l-6-6 6-6") + '<span>Swipe for other days \u00B7 tap the date to pick \u00B7 tap a name</span>' + SV("M9 18l6-6-6-6");
+      el.insertBefore(h, el.firstChild);
+    }
+    updateDock();
+  }
+
+  /* floating date bar: appears once the Selected Day card is scrolled out of view */
+  function dock() {
+    var d = $("dn-dock"); if (d) return d;
+    d = document.createElement("div"); d.id = "dn-dock"; d.setAttribute("role", "toolbar"); d.setAttribute("aria-label", "Attendance date");
+    document.body.appendChild(d); return d;
+  }
+  function updateDock() {
+    var d = dock();
+    d.innerHTML = '<label class="dn-date" aria-label="Pick a date">' + CAL + '<span class="dn-lbl">' + esc(shortOf(iso())) + '</span>' +
+      '<input type="date" class="dn-pick" value="' + esc(iso()) + '" aria-label="Pick a date"></label>' +
+      '<button type="button" class="dn-cnt" data-dn="top" aria-label="Show attendance details">' + counts() + '</button>' +
+      '<button type="button" class="dn-today' + (isToday() ? " dn-hide" : "") + '" data-dn="today">Today</button>';
+    check();
+  }
+  function check() {
+    var d = $("dn-dock"); if (!d) return;
+    var v = $("view-daily"), s = $("today-att-strip"), hd = s && s.querySelector(".dn-head"), show = false;
+    if (v && !v.classList.contains("hidden") && v.offsetParent !== null && s) show = (hd || s).getBoundingClientRect().bottom < 6;
+    d.classList.toggle("dn-on", show);
+  }
+  var tick = false;
+  function sched() { if (tick) return; tick = true; requestAnimationFrame(function () { tick = false; check(); }); }
+  document.addEventListener("scroll", sched, { passive: true, capture: true });
+  window.addEventListener("resize", sched);
+  try { var v0 = $("view-daily"); if (v0) new MutationObserver(sched).observe(v0, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+
+  function toCard() {
+    var s = $("today-att-strip"); if (!s) return;
+    window.scrollTo({ top: Math.max(0, s.getBoundingClientRect().top + window.pageYOffset - 12), behavior: reduce ? "auto" : "smooth" });
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var chip = t.closest("#today-att-strip [data-tid]");
+    if (chip) { try { openTraineeReport(chip.getAttribute("data-tid")); } catch (er) { console.error(er); } return; }
+    var b = t.closest("[data-dn]"); if (!b) return;
+    var a = b.getAttribute("data-dn");
+    if (a === "today") { try { selectToday(); } catch (er) {} }
+    else if (a === "top") toCard();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var c = e.target && e.target.closest && e.target.closest("#today-att-strip [data-tid]");
+    if (c) { e.preventDefault(); c.click(); }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t || !t.classList || !t.classList.contains("dn-pick") || !t.value) return;
+    try { onDatePickerChange(t.value); } catch (er) { console.error(er); }
+  });
+
+  /* ---- swipe: card follows the finger; the header previews the target day; release commits ---- */
+  var strip = $("today-att-strip"), busy = false, saved = null;
+  function parts() {
+    var h = strip && strip.querySelector(".dn-head"); if (!h) return null;
+    /* the head itself is a .min-w-0, so pick its direct text block (label + date), not the icon tile */
+    var inner = null, i;
+    for (i = 0; i < h.children.length; i++) { var c = h.children[i]; if (c.classList.contains("min-w-0") && !c.classList.contains("ts-ico") && c.children.length >= 2) { inner = c; break; } }
+    return inner ? { head: h, label: inner.children[0], date: inner.children[1] } : null;
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }   /* no-op where unsupported (e.g. iOS) */
+  function replay(el, cls) { el.classList.remove("dn-lbl-in", "dn-lbl-pop"); void el.offsetWidth; el.classList.add(cls); }
+  var pvArmed = false;
+  function preview(dx, armed) {
+    var p = parts(); if (!p) return;
+    if (!saved) { saved = { l: p.label.textContent, d: p.date.textContent }; replay(p.label, "dn-lbl-in"); }
+    if (armed !== pvArmed) { pvArmed = armed; if (armed) replay(p.label, "dn-lbl-pop"); }
+    var dir = dx < 0 ? 1 : -1, tgt = offsetISO(dir), txt = shortOf(tgt);
+    try { txt = formatDayAndDate(tgt); } catch (e) {}
+    p.label.textContent = armed ? "Release to open" : (dir > 0 ? "Next day \u2192" : "\u2190 Previous day");
+    p.date.textContent = txt;
+    p.head.classList.add("dn-pv"); p.head.classList.toggle("dn-pv-on", !!armed);
+  }
+  function unpreview() {
+    var p = parts();
+    if (p && saved) { p.label.textContent = saved.l; p.date.textContent = saved.d; }
+    if (p) { p.head.classList.remove("dn-pv", "dn-pv-on"); p.label.classList.remove("dn-lbl-in", "dn-lbl-pop"); }
+    saved = null; pvArmed = false;
+  }
+  function springBack() {
+    unpreview();
+    strip.style.transition = reduce ? "none" : "transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s ease";
+    strip.style.transform = ""; strip.style.opacity = "";
+    setTimeout(function () { strip.style.transition = ""; }, 300);
+  }
+  function commit(dir) {
+    busy = true; bump(); buzz(14); unpreview();
+    var w = Math.min(120, strip.offsetWidth * 0.3), d1 = reduce ? 0 : 110, d2 = reduce ? 0 : 260;
+    strip.style.transition = d1 ? "transform .11s ease-in,opacity .11s ease-in" : "none";
+    strip.style.transform = "translateX(" + (-dir * w) + "px)"; strip.style.opacity = "0";
+    setTimeout(function () {
+      try { shiftSelectedDay(dir); } catch (e) { console.error(e); }
+      strip.style.transition = "none"; strip.style.transform = "translateX(" + (dir * w) + "px)"; strip.style.opacity = "0";
+      void strip.offsetWidth;
+      strip.style.transition = d2 ? "transform .26s cubic-bezier(.16,1,.3,1),opacity .2s ease-out" : "none";
+      strip.style.transform = ""; strip.style.opacity = "";
+      setTimeout(function () { strip.style.transition = ""; busy = false; }, d2 + 20);
+    }, d1);
+  }
+  if (strip) {
+    var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, armed = false;   /* 0 idle, 1 tracking, 2 dragging */
+    var need = function () { return Math.max(64, strip.offsetWidth * 0.2); };
+    strip.addEventListener("touchstart", function (e) {
+      if (busy || e.touches.length !== 1 || (e.target.closest && e.target.closest("input"))) { mode = 0; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dx = 0; mode = 1; armed = false;
+      strip.style.transition = "none";
+    }, { passive: true });
+    strip.addEventListener("touchmove", function (e) {
+      if (!mode) return;
+      var t = e.touches[0]; dx = t.clientX - x0; var dy = t.clientY - y0;
+      if (mode === 1) {
+        if (Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx)) { mode = 0; strip.style.transition = ""; return; }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) mode = 2; else return;
+      }
+      /* rubber band: easy at first, firmer further out */
+      var a = Math.abs(dx), pull = (dx < 0 ? -1 : 1) * (a < 90 ? a * 0.75 : 67 + (a - 90) * 0.25);
+      pull = Math.max(-130, Math.min(130, pull));
+      strip.style.transform = "translateX(" + pull + "px)";
+      strip.style.opacity = String(1 - Math.min(Math.abs(pull) / 340, 0.3));
+      var now = armed ? a >= need() - 14 : a >= need();   /* small hysteresis: no pop/buzz flicker when the finger hovers at the threshold */
+      if (now !== armed) { armed = now; buzz(now ? 12 : 6); }
+      preview(dx, armed);
+    }, { passive: true });
+    strip.addEventListener("touchend", function () {
+      if (mode !== 2) { mode = 0; strip.style.transition = ""; return; }
+      mode = 0;
+      var v = Math.abs(dx) / Math.max(1, Date.now() - t0);
+      if (Math.abs(dx) >= need() || (Math.abs(dx) > 30 && v > 0.45)) { strip.style.transition = ""; commit(dx < 0 ? 1 : -1); }
+      else springBack();
+    }, { passive: true });
+    strip.addEventListener("touchcancel", function () { if (mode === 2) springBack(); mode = 0; }, { passive: true });
+  }
+
+  /* re-run after every redraw of the Selected Day card (runs last in the wrapper chain) */
+  var prev = window.renderTodayAttStrip;
+  window.renderTodayAttStrip = function () {
+    var r = typeof prev === "function" ? prev.apply(this, arguments) : undefined;
+    try { enhance(); } catch (e) { console.error(e); }
+    return r;
+  };
+  try { window.renderTodayAttStrip(); } catch (e) {}
 })();
 </script>
 </body>

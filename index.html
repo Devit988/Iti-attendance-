@@ -3539,7 +3539,7 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
           </div>
 
           <div id="dv-quick" class="flex gap-2 overflow-x-auto pb-0.5" aria-label="Quick jump">
-            <button type="button" onclick="switchTab('daily')" class="shrink-0 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-amber-400 text-xs font-bold flex items-center gap-1.5 transition btn-tap"><i data-lucide="calendar-check-2" class="w-3.5 h-3.5"></i><span>Daily</span></button>
+            <button type="button" id="dv-daily-chip" onclick="switchTab('daily')" style="position:relative" class="shrink-0 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-amber-400 text-xs font-bold flex items-center gap-1.5 transition btn-tap"><i data-lucide="calendar-check-2" class="w-3.5 h-3.5"></i><span>Daily</span></button>
             <button type="button" onclick="switchTab('monthly')" class="shrink-0 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-amber-400 text-xs font-bold flex items-center gap-1.5 transition btn-tap"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i><span>80% Chart</span></button>
             <button type="button" onclick="switchTab('videos')" class="shrink-0 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-amber-400 text-xs font-bold flex items-center gap-1.5 transition btn-tap"><i data-lucide="play-circle" class="w-3.5 h-3.5"></i><span>Videos</span></button>
             <button type="button" onclick="switchTab('results')" class="shrink-0 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-amber-400 text-xs font-bold flex items-center gap-1.5 transition btn-tap"><i data-lucide="award" class="w-3.5 h-3.5"></i><span>Results</span></button>
@@ -4167,8 +4167,27 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
       <!-- ================================================================= -->
       <section id="view-daily" class="tab-view hidden animate-panel space-y-4">
         <div id="focus-daily" hidden></div>
-        <div id="dv-top3" class="bg-[#0f172a] border border-slate-800/90 rounded-2xl p-3 shadow-xl"><div class="dv-skel" style="height:5rem"></div></div>
-        <div id="today-att-strip" class="bg-[#0f172a] border border-slate-800/90 rounded-2xl px-3 py-2.5 shadow-xl"></div>
+        <div id="today-att-strip" class="bg-[#0f172a] border border-slate-800/90 rounded-2xl px-3.5 py-3 shadow-xl"></div>
+        <div id="pending-days" class="hidden bg-[#0f172a] border border-rose-500/30 rounded-2xl px-3.5 py-3 shadow-xl"></div>
+        <div id="attreq-admin" class="hidden bg-[#0f172a] border border-amber-500/30 rounded-2xl px-3.5 py-3 shadow-xl">
+          <button type="button" id="attreq-toggle" class="w-full flex items-center justify-between gap-2 text-left">
+            <span class="flex items-center gap-2 text-[13px] font-bold text-slate-200"><i data-lucide="inbox" class="w-4 h-4 text-amber-400"></i>Attendance requests</span>
+            <span id="attreq-count" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-[11px] font-extrabold text-amber-400">0</span>
+          </button>
+          <div id="attreq-body" class="hidden mt-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300 pb-2 border-b border-slate-800">
+              <label class="flex items-center gap-1.5 font-bold"><input type="checkbox" id="rem-on" class="accent-amber-500" />Remind me if unmarked</label>
+              <input type="time" id="rem-time" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" id="attreq-all" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px]">Approve all single</button>
+              <button type="button" id="attreq-clear" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-bold text-[10px]">Clear decided</button>
+            </div>
+            <div id="attreq-auth" class="hidden text-[11px] text-amber-300"></div>
+            <div id="clsreq-list" class="space-y-2"></div>
+            <div id="attreq-list" class="space-y-2 max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
         <div id="daily-calendar-card" class="bg-[#0f172a] border border-slate-800/90 rounded-2xl p-3.5 sm:p-4 shadow-xl space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="flex items-center justify-between gap-2 min-w-0 flex-1">
@@ -5854,6 +5873,78 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
   <!-- ===================================================================== -->
   <!-- MODAL: REQUEST A SONG (STUDENTS)                                        -->
   <!-- ===================================================================== -->
+  <div id="modal-clsreq" class="fixed inset-0 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3" style="z-index:80">
+    <div class="bg-[#0f172a] border border-slate-700/90 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col" style="max-height:92vh">
+      <div class="flex items-center justify-between px-4 py-3 bg-[#0c1322] border-b border-slate-800 shrink-0">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="users" class="w-4 h-4 text-amber-400"></i>Submit class attendance</h3>
+        <button type="button" onclick="itiClsReqClose()" aria-label="Close" class="p-1 rounded-lg text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="clsreq-form" class="p-4 space-y-2.5 flex flex-col min-h-0" autocomplete="off" novalidate>
+        <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input type="text" id="clsreq-hp" tabindex="-1" autocomplete="off" /></label></div>
+        <div class="grid grid-cols-2 gap-2 shrink-0">
+          <div>
+            <label for="clsreq-who" class="block text-[11px] font-semibold text-slate-400 mb-1">Your name *</label>
+            <select id="clsreq-who" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500"></select>
+          </div>
+          <div>
+            <label for="clsreq-date" class="block text-[11px] font-semibold text-slate-400 mb-1">Date *</label>
+            <input type="date" id="clsreq-date" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <div id="clsreq-sum" class="text-[11px] font-bold text-slate-300"></div>
+          <div class="flex gap-1.5">
+            <button type="button" id="clsreq-allp" class="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">All present</button>
+            <button type="button" id="clsreq-alla" class="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[10px] font-bold">All absent</button>
+          </div>
+        </div>
+        <div id="clsreq-rows" class="space-y-1 overflow-y-auto min-h-0 pr-0.5" style="max-height:44vh"></div>
+        <input type="text" id="clsreq-note" maxlength="200" placeholder="Note for admin (optional)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500 shrink-0" />
+        <p id="clsreq-msg" class="text-[11px] min-h-[1rem] shrink-0" role="status" aria-live="polite"></p>
+        <button type="submit" id="clsreq-send" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition btn-tap disabled:opacity-50 shrink-0">Send for approval</button>
+        <p class="text-[10px] text-slate-400 shrink-0">Tap P / A / P/A for each trainee. Nothing changes until the admin approves.</p>
+        <div id="clsreq-mine" class="shrink-0"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-attreq" class="fixed inset-0 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" style="z-index:80">
+    <div class="bg-[#0f172a] border border-slate-700/90 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-[#0c1322] border-b border-slate-800">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="clipboard-check" class="w-4 h-4 text-amber-400"></i>Request attendance update</h3>
+        <button type="button" onclick="itiAttReqClose()" aria-label="Close" class="p-1 rounded-lg text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="attreq-form" class="p-4 space-y-2.5" autocomplete="off" novalidate>
+        <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website<input type="text" id="attreq-hp" tabindex="-1" autocomplete="off" /></label></div>
+        <div>
+          <label for="attreq-who" class="block text-[11px] font-semibold text-slate-400 mb-1">Your name *</label>
+          <select id="attreq-who" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="attreq-date" class="block text-[11px] font-semibold text-slate-400 mb-1">Date *</label>
+            <input type="date" id="attreq-date" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label for="attreq-want" class="block text-[11px] font-semibold text-slate-400 mb-1">Change to *</label>
+            <select id="attreq-want" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500">
+              <option value="P">Present</option><option value="X">Proxy (P/A)</option>
+            </select>
+          </div>
+        </div>
+        <p id="attreq-cur" class="text-[11px] text-slate-400 min-h-[1rem]"></p>
+        <div>
+          <label for="attreq-reason" class="block text-[11px] font-semibold text-slate-400 mb-1">Reason *</label>
+          <textarea id="attreq-reason" rows="3" maxlength="200" placeholder="e.g. I was present but marked absent by mistake" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500 resize-none"></textarea>
+        </div>
+        <p id="attreq-msg" class="text-[11px] min-h-[1rem]" role="status" aria-live="polite"></p>
+        <button type="submit" id="attreq-send" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition btn-tap disabled:opacity-50">Send request</button>
+        <p class="text-[10px] text-slate-400">The admin reviews every request before attendance is changed. Up to 3 requests per day.</p>
+        <div id="attreq-mine"></div>
+      </form>
+    </div>
+  </div>
+
   <div id="modal-song-request" class="fixed inset-0 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" style="z-index:80">
     <div class="bg-[#0f172a] border border-slate-700/90 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-4 py-3 bg-[#0c1322] border-b border-slate-800">
@@ -6587,16 +6678,17 @@ service cloud.firestore {
     function adminEmail() { return portal().get('settings', {}).get('adminEmail', ''); }
     function isAdmin() {
       return request.auth != null &amp;&amp; request.auth.token.email != null
+        &amp;&amp; request.auth.token.email_verified == true
         &amp;&amp; adminEmail() != ''
         &amp;&amp; adminEmail().lower() == request.auth.token.email.lower();
     }
     match /iti_portals/{portalId} {
       allow read: if true;
-      allow write: if isAdmin() || (adminEmail() == '' &amp;&amp; request.auth != null);
+      allow write: if isAdmin();
     }
     match /iti_portals/{portalId}/media/{mediaId} {
       allow read: if true;
-      allow write: if isAdmin() || (adminEmail() == '' &amp;&amp; request.auth != null);
+      allow write: if isAdmin();
     }
     // NCVT IDs + marks: private copy is admin-only; the public copy exists only while the admin publishes results
     match /iti_portals/{portalId}/trainee_data/private {
@@ -6606,8 +6698,8 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
-    // SECURITY: the first two rules allow any signed-in user to write ONLY while
-    // settings.adminEmail is empty. Set adminEmail right after first setup so this stops applying.
+    // SECURITY: only the admin can write. settings.adminEmail must already be set;
+    // if it is ever cleared, restore it in the Firebase console.
     // Public comments (no email stored here)
     match /iti_portals/{portalId}/comments/{cid} {
       allow read: if resource.data.status == 'visible' || isAdmin();
@@ -6642,6 +6734,39 @@ service cloud.firestore {
         &amp;&amp; request.resource.data.createdAt == request.time;
       allow read, update, delete: if isAdmin();
     }
+    // Attendance update requests from students: max 3 per trainee per day (doc id = trainee_date_1..3, create-only).
+    // Anyone can read ONE request by its id (so the student sees Approved/Rejected); only the admin can list/change/delete.
+    match /iti_portals/{portalId}/attendance_requests/{cid} {
+      function sid() { return request.resource.data.trId + '_' + request.resource.data.date; }
+      allow create: if request.resource.data.keys().hasOnly(['trId','name','rno','date','want','reason','status','createdAt'])
+        &amp;&amp; request.resource.data.trId is string &amp;&amp; request.resource.data.trId.size() &gt; 0 &amp;&amp; request.resource.data.trId.size() &lt;= 80
+        &amp;&amp; request.resource.data.name is string &amp;&amp; request.resource.data.name.size() &lt;= 60
+        &amp;&amp; request.resource.data.rno is string &amp;&amp; request.resource.data.rno.size() &lt;= 20
+        &amp;&amp; request.resource.data.date is string &amp;&amp; request.resource.data.date.size() == 10
+        &amp;&amp; request.resource.data.want in ['P','X']
+        &amp;&amp; request.resource.data.reason is string &amp;&amp; request.resource.data.reason.size() &gt;= 5 &amp;&amp; request.resource.data.reason.size() &lt;= 200
+        &amp;&amp; request.resource.data.status == 'pending'
+        &amp;&amp; request.resource.data.createdAt == request.time
+        &amp;&amp; cid.size() == sid().size() + 2
+        &amp;&amp; cid[0:sid().size()] == sid()
+        &amp;&amp; cid[sid().size():sid().size() + 2] in ['_1','_2','_3'];
+      allow get: if true;
+      allow list, update, delete: if isAdmin();
+    }
+    // Whole-class attendance submitted by a student: max 1 per student per day (doc id = student_date)
+    match /iti_portals/{portalId}/class_att_requests/{cid} {
+      allow create: if request.resource.data.keys().hasOnly(['byId','byName','date','marks','note','status','createdAt'])
+        &amp;&amp; request.resource.data.byId is string &amp;&amp; request.resource.data.byId.size() &gt; 0 &amp;&amp; request.resource.data.byId.size() &lt;= 80
+        &amp;&amp; request.resource.data.byName is string &amp;&amp; request.resource.data.byName.size() &lt;= 60
+        &amp;&amp; request.resource.data.date is string &amp;&amp; request.resource.data.date.size() == 10
+        &amp;&amp; request.resource.data.marks is map &amp;&amp; request.resource.data.marks.size() &gt; 0 &amp;&amp; request.resource.data.marks.size() &lt;= 120
+        &amp;&amp; request.resource.data.note is string &amp;&amp; request.resource.data.note.size() &lt;= 200
+        &amp;&amp; request.resource.data.status == 'pending'
+        &amp;&amp; request.resource.data.createdAt == request.time
+        &amp;&amp; cid == request.resource.data.byId + '_' + request.resource.data.date;
+      allow get: if true;
+      allow list, update, delete: if isAdmin();
+    }
     // Private visitor emails: write-only for visitors, readable by admin only
     match /iti_portals/{portalId}/feedback_private/{cid} {
       allow create: if mode() != 'off'
@@ -6659,6 +6784,7 @@ service cloud.firestore {
     // ---- Quiz Arena: live rooms (Classic 2-4P + 1v1 Tug of War), players sign in anonymously ----
     match /battles/{code} {
       function signedIn() { return request.auth != null; }
+      function isLb() { return code.matches('^lb_[0-9]{4}-W[0-9]{2}$'); }
       function isMember() { return signedIn() &amp;&amp; (request.auth.uid in resource.data.players.keys()); }
       function isHost() { return signedIn() &amp;&amp; resource.data.hostId == request.auth.uid; }
       function isTug() { return resource.data.get('battleType', '') == 'tug'; }
@@ -6674,8 +6800,44 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
 
-      allow create: if signedIn()
-        &amp;&amp; request.resource.data.keys().hasOnly(['status','hostId','maxPlayers','questionCount','categoryLabel','qIds','startedAt','expireAt','players',
+      function themeUntouched() {
+        // only the host may change the shared board look (ld.theme / sl.theme)
+        return isHost()
+          || (request.resource.data.get('ld', {}).get('theme', null) == resource.data.get('ld', {}).get('theme', null)
+              &amp;&amp; request.resource.data.get('sl', {}).get('theme', null) == resource.data.get('sl', {}).get('theme', null));
+      }
+
+      // Ludo / Snakes &amp; Ladders online rooms (ITI CONNECT Arena Games)
+      function validGameRoomCreate() {
+        return request.resource.data.keys().hasOnly([
+            'gameType','status','hostId','maxPlayers','turbo','expireAt','players','config','roomTitle','turnSec',
+            'powerCards','crates','coins',
+            'teams','rush','bounty','capUnlock','blockade','suddenDeath','revenge','lastStand','noMercy','starWarp','shieldSwap','fogYard','homeBounce','survival','snakeEggs',
+            'diff','shiftFreq','weather','goldLadder','venom','escalation','shrink','swaps','sprint','fog','finishRule','egSlither','mapMode'])
+          &amp;&amp; request.resource.data.keys().hasAll(['gameType','status','hostId','maxPlayers','players','expireAt'])
+          &amp;&amp; request.resource.data.gameType in ['ludo', 'snakes', 'chorpolice']
+          &amp;&amp; request.resource.data.status == 'waiting'
+          &amp;&amp; request.resource.data.hostId == request.auth.uid
+          &amp;&amp; ((request.resource.data.gameType in ['ludo', 'snakes'] &amp;&amp; request.resource.data.maxPlayers in [2, 3, 4])
+              || (request.resource.data.gameType == 'chorpolice' &amp;&amp; request.resource.data.maxPlayers in [2, 3, 4, 5, 6]))
+          &amp;&amp; request.resource.data.players.keys().hasOnly([request.auth.uid]);
+      }
+
+      function validLbCreate() {
+        return isLb()
+          &amp;&amp; request.resource.data.keys().hasOnly(['gameType','week','expireAt','entries'])
+          &amp;&amp; request.resource.data.gameType == 'leaderboard'
+          &amp;&amp; request.resource.data.entries.keys().hasOnly([request.auth.uid]);
+      }
+      function validLbUpdate() {
+        return isLb()
+          &amp;&amp; resource.data.gameType == 'leaderboard'
+          &amp;&amp; changed().hasOnly(['entries','expireAt','week','gameType'])
+          &amp;&amp; request.resource.data.entries.diff(resource.data.entries).affectedKeys().hasOnly([request.auth.uid]);
+      }
+
+      allow create: if signedIn() &amp;&amp; (validGameRoomCreate() || validLbCreate() ||
+        (request.resource.data.keys().hasOnly(['status','hostId','maxPlayers','questionCount','categoryLabel','qIds','startedAt','expireAt','players',
                                                  'battleType','rope','roundIndex','roundStartAt','lastRes','winnerId','endReason','forfeitId'])
         &amp;&amp; request.resource.data.keys().hasAll(['status','hostId','maxPlayers','questionCount','qIds','players','expireAt'])
         &amp;&amp; request.resource.data.status == 'waiting'
@@ -6685,19 +6847,24 @@ service cloud.firestore {
         &amp;&amp; request.resource.data.qIds is list &amp;&amp; request.resource.data.qIds.size() &lt;= 60
         &amp;&amp; request.resource.data.players.keys().hasOnly([request.auth.uid])
         &amp;&amp; request.resource.data.get('battleType', 'classic') in ['classic', 'tug']
-        &amp;&amp; (request.resource.data.get('battleType', 'classic') != 'tug' || request.resource.data.maxPlayers == 2);
+        &amp;&amp; (request.resource.data.get('battleType', 'classic') != 'tug' || request.resource.data.maxPlayers == 2)));
 
       allow delete: if isHost();
 
       allow update: if signedIn() &amp;&amp; (
-        // host: start, rematch (finished -&gt; waiting), reset questions/players
-        (isHost()
-          &amp;&amp; changed().hasOnly(['status','qIds','startedAt','players','rope','roundIndex','roundStartAt','lastRes','winnerId','endReason','forfeitId','finishedAt'])
-          &amp;&amp; (statusOk() || (resource.data.status == 'finished' &amp;&amp; request.resource.data.status == 'waiting')))
+        validLbUpdate()
+        // host: start, rematch (finished -&gt; waiting OR playing), reset questions/players
+        || (isHost()
+          &amp;&amp; changed().hasOnly(['status','turbo','teams','diff','powerCards','crates','coins','qIds','startedAt','players','rope','roundIndex','roundStartAt','lastRes','winnerId','endReason','forfeitId','finishedAt','ld','sl','config','cp'])
+          &amp;&amp; (statusOk() || (resource.data.status == 'finished' &amp;&amp; request.resource.data.status in ['waiting', 'playing'])))
         // any player in the room: score sync, tug answers, round resolution, forfeit, finish
         || (isMember() &amp;&amp; statusOk()
-          &amp;&amp; changed().hasOnly(['players','status','startedAt','rope','roundIndex','roundStartAt','lastRes','winnerId','endReason','forfeitId','finishedAt'])
+          &amp;&amp; changed().hasOnly(['players','status','startedAt','rope','roundIndex','roundStartAt','lastRes','winnerId','endReason','forfeitId','finishedAt','ld','sl','cp'])
+          &amp;&amp; themeUntouched()
           &amp;&amp; (isTug() || changedPlayers().hasOnly([request.auth.uid])))
+        // spectator: any signed-in user may add/remove only their own entry in spectators
+        || (changed().hasOnly(['spectators'])
+          &amp;&amp; request.resource.data.get('spectators', {}).diff(resource.data.get('spectators', {})).affectedKeys().hasOnly([request.auth.uid]))
         // join: add only yourself while the room is waiting and has space
         || (!isMember() &amp;&amp; resource.data.status == 'waiting'
           &amp;&amp; changed().hasOnly(['players'])
@@ -6707,7 +6874,8 @@ service cloud.firestore {
       );
     }
   }
-}</pre>
+}
+</pre>
           </div>
         </div>
 
@@ -17998,7 +18166,12 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
       var iso = selectedDateStr || getTodayISO();
       var label = (iso === getTodayISO() ? "Today \u00B7 " : "") + formatDayAndDate(iso);
       var hol = getHolidayEntry(iso);
-      var head = '<span class="text-[11px] font-bold text-slate-300 truncate">' + escapeHTML(label) + '</span>';
+      var isToday = iso === getTodayISO();
+      var head = '<span class="flex items-center gap-2 min-w-0">' +
+        '<i data-lucide="calendar-check" class="w-4 h-4 text-amber-400 shrink-0"></i>' +
+        '<span class="min-w-0"><span class="block text-[10px] font-extrabold uppercase tracking-wider text-amber-400 leading-none">' + (isToday ? "Today" : "Selected day") + '</span>' +
+        '<span class="block text-[13px] font-bold text-slate-200 truncate mt-0.5">' + escapeHTML(formatDayAndDate(iso)) + '</span></span></span>';
+      var bar = "";
       var body, lists = "";
       function nameList(arr, title, tc, bc) {
         if (!arr.length) return "";
@@ -18012,27 +18185,30 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
           '<div class="flex flex-wrap gap-1 max-h-36 overflow-y-auto">' + rows + '</div></div>';
       }
       if (hol) {
-        body = '<span class="text-[11px] font-bold text-rose-400 truncate">' + escapeHTML(hol.title || "Holiday") + '</span>';
+        body = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-[11px] font-bold text-rose-400 truncate max-w-[55%]"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>' + escapeHTML(hol.title || "Holiday") + '</span>';
       } else {
         var b = getDayAttendanceBuckets(iso);
         if (!b.hasRecord) {
-          body = '<span class="text-[11px] font-semibold text-slate-400">Not marked yet</span>';
+          body = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-400"><span class="sb-blink" style="margin-right:0"></span>Not marked yet</span>';
         } else {
           var total = b.present.length + b.absent.length + b.proxy.length;
           var pct = total ? Math.round((b.present.length + (PROXY_COUNTS_AS_PRESENT ? b.proxy.length : 0)) / total * 100) : 0;
           function chip(n, t, c) { return '<span class="inline-flex items-baseline gap-1 px-2 py-0.5 rounded-lg border ' + c + '"><b class="text-sm font-extrabold">' + n + '</b><span class="text-[10px] font-bold">' + t + '</span></span>'; }
+          var seg = function (n, c) { return n ? '<span class="' + c + '" style="flex:' + n + ' 1 0"></span>' : ""; };
+          bar = total ? '<div class="flex h-1.5 w-full rounded-full overflow-hidden gap-px mt-2.5 bg-slate-800/70">' + seg(b.present.length, "bg-emerald-400") + seg(b.proxy.length, "bg-violet-400") + seg(b.absent.length, "bg-rose-400") + '</div>' : "";
           body = '<span class="flex items-center gap-1.5 shrink-0">' +
             chip(b.present.length, "Present", "bg-emerald-500/15 border-emerald-500/30 text-emerald-400") +
             chip(b.absent.length, "Absent", "bg-rose-500/15 border-rose-500/30 text-rose-400") +
             (b.proxy.length ? chip(b.proxy.length, "P/A", "bg-violet-500/15 border-violet-500/30 text-violet-400") : "") +
             chip(total, "Total", "bg-slate-800/70 border-slate-700 text-slate-300") +
-            '<span class="text-[10px] font-bold text-amber-400 pl-0.5">' + pct + '%</span></span>';
+            '<span class="text-sm font-extrabold text-amber-400 pl-1">' + pct + '%</span></span>';
           lists = nameList(b.present, "Present", "text-emerald-400", "bg-emerald-500/10 border-emerald-500/25 text-emerald-300") +
                   nameList(b.absent, "Absent", "text-rose-400", "bg-rose-500/10 border-rose-500/25 text-rose-300") +
                   nameList(b.proxy, "Proxy (P/A)", "text-violet-400", "bg-violet-500/10 border-violet-500/25 text-violet-300");
         }
       }
-      el.innerHTML = '<div class="flex items-center justify-between gap-2 flex-wrap">' + head + body + '</div>' + lists;
+      el.innerHTML = '<div class="flex items-center justify-between gap-2 flex-wrap">' + head + body + '</div>' + bar + lists;
+      try { if (window.lucide && lucide.createIcons) lucide.createIcons(); } catch (_) {}
     } catch (e) { console.error(e); }
   };
   var orig = window.renderDailyRollCall;
@@ -18488,6 +18664,473 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
       else if (act === "del") { if (!confirm("Delete this comment permanently?")) return; await deleteDoc(doc(col, id)); showToast("Comment deleted", "info"); }
     } catch (err) { showToast("Action failed – sign in with Google Admin", "error"); }
   });
+</script>
+
+<script id="req-badge">
+(function () {
+  var prev = null;
+  function tick() {
+    try {
+      var n = (typeof isAdminUnlocked !== "undefined" && isAdminUnlocked) ? ((window.__arN || 0) + (window.__crN || 0)) : 0;
+      var chip = document.getElementById("dv-daily-chip");
+      if (chip) {
+        var b = chip.querySelector(".req-badge");
+        if (n > 0) {
+          if (!b) { b = document.createElement("span"); b.className = "req-badge"; chip.appendChild(b); }
+          b.textContent = n > 9 ? "9+" : String(n);
+        } else if (b) b.remove();
+      }
+      if (prev !== null && n > prev) { try { showToast("New attendance request (" + n + " waiting)", "info"); } catch (e) {} }
+      prev = (typeof isAdminUnlocked !== "undefined" && isAdminUnlocked) ? n : null;
+    } catch (e) {}
+  }
+  setInterval(tick, 1500);
+})();
+</script>
+<style>
+.req-badge{position:absolute;top:-6px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 2px rgba(15,23,42,.9);animation:sbBlink 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.req-badge{animation:none}}
+</style>
+
+<script id="pending-days-script">
+(function () {
+  function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  window.renderPendingDays = function () {
+    var el = document.getElementById("pending-days"); if (!el) return;
+    try {
+      var now = new Date(), days = [], sel = (typeof selectedDateStr !== "undefined" && selectedDateStr) || "";
+      for (var d = 1; d <= now.getDate(); d++) {
+        var dt = new Date(now.getFullYear(), now.getMonth(), d), k = iso(dt);
+        if (getHolidayEntry(k)) continue;
+        if (getDayAttendanceBuckets(k).hasRecord) continue;
+        days.push({ k: k, w: dt.toLocaleDateString("en-US", { weekday: "short" }), n: d });
+      }
+      if (!days.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+      el.classList.remove("hidden");
+      el.innerHTML = '<div class="flex items-center justify-between gap-2 mb-2"><span class="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-wide text-rose-400"><span class="sb-blink" style="margin:0"></span>Pending days</span><span class="text-[11px] font-bold text-slate-400">' + days.length + ' unmarked this month</span></div>' +
+        '<div class="flex flex-wrap gap-1.5">' + days.map(function (x) {
+          return '<button type="button" onclick="onDatePickerChange(\'' + x.k + '\')" class="pd-chip' + (x.k === sel ? ' pd-on' : '') + '"><span class="pd-w">' + x.w + '</span><b>' + x.n + '</b></button>';
+        }).join("") + '</div>';
+    } catch (e) { console.error(e); }
+  };
+  var o = window.renderTodayAttStrip;
+  if (typeof o === "function") window.renderTodayAttStrip = function () { var r = o.apply(this, arguments); window.renderPendingDays(); return r; };
+  window.renderPendingDays();
+})();
+</script>
+<style>
+.pd-chip{display:flex;flex-direction:column;align-items:center;min-width:42px;padding:4px 8px;border-radius:10px;border:1px solid rgba(248,113,113,.4);background:rgba(239,68,68,.1);color:#fca5a5;font-size:13px;line-height:1.1}
+.pd-chip .pd-w{font-size:9px;font-weight:700;text-transform:uppercase;opacity:.85}
+.pd-chip.pd-on{background:#ef4444;border-color:#ef4444;color:#fff}
+html.bright-mode #pending-days{background-color:rgba(255,255,255,.7)!important}
+html.bright-mode .pd-chip{color:#b91c1c;background:rgba(254,226,226,.9)}
+html.bright-mode .pd-chip.pd-on{background:#dc2626;color:#fff}
+</style>
+
+<script type="module" id="att-requests">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, doc, setDoc, getDoc, updateDoc, deleteDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const PID = "chhotojagulia_elec_2025_27", LOG_KEY = "devit_ar_log", WHO_KEY = "devit_ar_who", MINE_KEY = "devit_ar_mine";
+  const $ = (id) => document.getElementById(id);
+  let db = null, col = null, unsub = null, openedAt = 0;
+  const NAMES = { P: "Present", A: "Absent", X: "P/A" };
+
+  function ensureDb() {
+    if (db) return true;
+    try {
+      const cfg = getActiveFirebaseConfig();
+      if (!cfg || !cfg.projectId) return false;
+      const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+      db = getFirestore(app); col = collection(db, "iti_portals", PID, "attendance_requests");
+      return true;
+    } catch (e) { return false; }
+  }
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+  const clean = (x) => String(x == null ? "" : x).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+  const icons = () => { try { if (window.lucide) lucide.createIcons(); } catch (e) {} };
+  function say(t, kind) { const m = $("attreq-msg"); if (!m) return; m.textContent = t || ""; m.style.color = kind === "err" ? "#fb7185" : kind === "ok" ? "#34d399" : "#94a3b8"; }
+  const curOf = (iso, id) => { const v = appState.attendance && appState.attendance[iso] && appState.attendance[iso][id]; return v || ""; };
+  const todayISO = () => getTodayISO();
+
+  /* ---------- student: my recent requests with their result ---------- */
+  function mineList() { return lsGet(MINE_KEY, "[]").filter((x) => Date.now() - x.t < 7 * 86400000).slice(-8); }
+  function mineAdd(c, id) { const l = mineList(); l.push({ c, id, t: Date.now() }); try { localStorage.setItem(MINE_KEY, JSON.stringify(l.slice(-8))); } catch (e) {} }
+  window.itiMineAdd = mineAdd;
+  window.itiMineRender = async function (hostId) {
+    const host = $(hostId); if (!host) return;
+    const l = mineList().reverse(); if (!l.length || !ensureDb()) { host.innerHTML = ""; return; }
+    const rows = await Promise.all(l.map(async (x) => {
+      try {
+        const d = await getDoc(doc(db, "iti_portals", PID, x.c, x.id)); if (!d.exists()) return null;
+        const v = d.data() || {}, st = v.status === "approved" ? ["Approved", "#34d399"] : v.status === "rejected" ? ["Rejected", "#fb7185"] : ["Pending", "#fbbf24"];
+        const title = x.c === "class_att_requests" ? "Class attendance" : (NAMES[v.want] || "Update");
+        return '<div class="flex items-start justify-between gap-2 text-[11px]"><span class="text-slate-300 min-w-0">' + escapeHTML(title) + " &middot; " + escapeHTML(formatDisplayDate(String(v.date || ""))) +
+          (v.status === "rejected" && v.adminNote ? '<span class="block text-slate-400">Reason: ' + escapeHTML(String(v.adminNote)) + "</span>" : "") + '</span><b style="color:' + st[1] + '" class="shrink-0">' + st[0] + "</b></div>";
+      } catch (e) { return null; }
+    }));
+    const ok = rows.filter(Boolean);
+    host.innerHTML = ok.length ? '<div class="pt-2 mt-1 border-t border-slate-800 space-y-1"><div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">My recent requests</div>' + ok.join("") + "</div>" : "";
+  };
+
+  /* ---------- student side ---------- */
+  function showCurrent() {
+    const id = $("attreq-who").value, iso = $("attreq-date").value, el = $("attreq-cur"); if (!el) return;
+    if (!id || !iso) { el.textContent = ""; return; }
+    const c = curOf(iso, id), hol = typeof getHolidayEntry === "function" && getHolidayEntry(iso);
+    el.textContent = hol ? "That day is a holiday." : "Currently recorded: " + (c ? NAMES[c] || c : "Not marked");
+  }
+  window.itiAttReqOpen = function () {
+    const m = $("modal-attreq"); if (!m) return;
+    const sel = $("attreq-who"), list = (appState.trainees || []).slice().sort((a, b) => String(a.rno || "").localeCompare(String(b.rno || ""), undefined, { numeric: true }));
+    sel.innerHTML = '<option value="">Select your name</option>' + list.map((t) => '<option value="' + escapeHTML(t.id) + '">' + (t.rno ? escapeHTML(String(t.rno)) + ". " : "") + escapeHTML(t.name || "") + '</option>').join("");
+    try { sel.value = localStorage.getItem(WHO_KEY) || ""; } catch (e) {}
+    const d = $("attreq-date"); d.max = todayISO(); d.value = (selectedDateStr && selectedDateStr <= todayISO()) ? selectedDateStr : todayISO();
+    $("attreq-reason").value = ""; say(""); showCurrent(); window.itiMineRender("attreq-mine"); openedAt = Date.now(); m.classList.remove("hidden"); icons();
+  };
+  window.itiAttReqClose = function () { const m = $("modal-attreq"); if (m) m.classList.add("hidden"); };
+  document.addEventListener("click", (e) => { if (e.target && e.target.id === "modal-attreq") window.itiAttReqClose(); });
+  $("attreq-who").addEventListener("change", showCurrent);
+  $("attreq-date").addEventListener("change", showCurrent);
+
+  $("attreq-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if ($("attreq-hp").value) return;
+    if (Date.now() - openedAt < 2500) return say("Please take a moment to fill in the form.", "err");
+    const trId = $("attreq-who").value, iso = $("attreq-date").value, want = $("attreq-want").value, reason = clean($("attreq-reason").value).slice(0, 200);
+    const tr = (appState.trainees || []).find((t) => t.id === trId);
+    if (!tr) return say("Please select your name.", "err");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > todayISO()) return say("Choose a valid date (not in the future).", "err");
+    if (typeof getHolidayEntry === "function" && getHolidayEntry(iso)) return say("That day is a holiday.", "err");
+    if (curOf(iso, trId) === want) return say("You are already marked " + NAMES[want] + " on that day.", "err");
+    if (reason.length < 5) return say("Please write a short reason (at least 5 characters).", "err");
+    const log = lsGet(LOG_KEY, "[]").filter((x) => Date.now() - x.t < 86400000), key = trId + "|" + iso;
+    if (log.filter((x) => x.k === key).length >= 3) return say("You already sent 3 requests for this day.", "err");
+    if (log.length && Date.now() - log[log.length - 1].t < 30000) return say("Please wait a few seconds before another request.", "err");
+    if (log.length >= 5) return say("Daily limit reached (5 requests). Try again tomorrow.", "err");
+    if (!ensureDb()) return say("Cloud storage is not connected. Please try later.", "err");
+    const btn = $("attreq-send"); btn.disabled = true; say("Sending…");
+    try {
+      const body = { trId: String(tr.id).slice(0, 80), name: String(tr.name || "").slice(0, 60), rno: String(tr.rno || "").slice(0, 20), date: iso, want, reason, status: "pending", createdAt: serverTimestamp() };
+      let sentId = "", lastErr = null;
+      for (let n = 1; n <= 3 && !sentId; n++) {          /* slot n of 3 per trainee per day; a taken slot is refused by the rules */
+        const id = body.trId + "_" + iso + "_" + n;
+        try { await setDoc(doc(db, "iti_portals", PID, "attendance_requests", id), body); sentId = id; } catch (er) { lastErr = er; if (!er || er.code !== "permission-denied") throw er; }
+      }
+      if (!sentId) throw lastErr || new Error("limit");
+      mineAdd("attendance_requests", sentId);
+      log.push({ t: Date.now(), k: key }); try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); localStorage.setItem(WHO_KEY, trId); } catch (x) {}
+      say("Sent! The admin will review your request.", "ok");
+      try { showToast("Attendance request sent", "success"); } catch (x) {}
+      setTimeout(window.itiAttReqClose, 1400);
+    } catch (err) {
+      const code = err && err.code;
+      say(code === "permission-denied" ? "Could not send: you may have used all 3 requests for this day, or the admin has not published the latest Firestore rules."
+        : code === "unavailable" || code === "deadline-exceeded" ? "No connection right now. Please check your internet."
+        : "Could not send (" + (code || "error") + "). Please try again.", "err");
+    } finally { btn.disabled = false; }
+  });
+
+  /* "Request update" button inside the Today strip (students and admin) */
+  function addBtn() {
+    const el = $("today-att-strip"); if (!el) return;
+    const old = $("attreq-open-row"); if (old) old.remove();
+    const row = document.createElement("div");
+    row.id = "attreq-open-row"; row.className = "ar-row mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2";
+    row.innerHTML = '<button type="button" onclick="itiAttReqOpen()" class="ar-btn ar-req btn-tap"><i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i><span>Request update</span></button>';
+    el.appendChild(row); icons();
+  }
+  const origStrip = window.renderTodayAttStrip;
+  if (typeof origStrip === "function") {
+    window.renderTodayAttStrip = function () { const r = origStrip.apply(this, arguments); try { addBtn(); } catch (e) { console.error(e); } return r; };
+    window.renderTodayAttStrip();
+  }
+
+  /* ---------- admin side ---------- */
+  function ago(ms) { if (!ms) return "Just now"; const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "Just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago"; }
+  function render(rows) {
+    const cnt = $("attreq-count"), list = $("attreq-list"); if (!cnt || !list) return;
+    window.__arN = rows.length; cnt.textContent = String(rows.length + (window.__crN || 0));
+    list.innerHTML = rows.length ? rows.map((r) => {
+      const c = curOf(r.date, r.trId);
+      return '<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">' +
+        '<div class="flex items-center justify-between gap-2"><span class="font-bold text-white truncate">' + (r.rno ? escapeHTML(r.rno) + ". " : "") + escapeHTML(r.name) + '</span><span class="text-[10px] text-slate-400 shrink-0">' + ago(r.ms) + '</span></div>' +
+        '<div class="text-[11px] text-slate-300">' + escapeHTML(formatDisplayDate(r.date)) + ' &bull; <span class="text-slate-400">' + escapeHTML(c ? NAMES[c] || c : "Not marked") + '</span> &rarr; <b class="text-amber-400">' + escapeHTML(NAMES[r.want] || r.want) + '</b></div>' +
+        '<div class="text-[11px] text-slate-400 break-words">&ldquo;' + escapeHTML(r.reason) + '&rdquo;</div>' +
+        '<div class="flex gap-1.5 pt-0.5"><button type="button" data-ar="ok" data-id="' + escapeHTML(r.id) + '" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px]">Approve</button>' +
+        '<button type="button" data-ar="no" data-id="' + escapeHTML(r.id) + '" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-[10px]">Reject</button></div></div>';
+    }).join("") : '<div class="p-2 text-[11px] text-slate-400 text-center" id="attreq-empty">No pending single requests.</div>';
+    list._rows = rows;
+  }
+  function stopAdmin() { if (unsub) { try { unsub(); } catch (e) {} unsub = null; } const p = $("attreq-admin"); if (p) p.classList.add("hidden"); }
+  function startAdmin() {
+    const panel = $("attreq-admin"); if (!panel) return;
+    if (!isAdminUnlocked) { stopAdmin(); return; }
+    panel.classList.remove("hidden");
+    if (unsub || Date.now() < (window.__arFail || 0) || !ensureDb()) return;
+    const auth = $("attreq-auth");
+    try {
+      unsub = onSnapshot(query(col, orderBy("createdAt", "desc"), limit(100)), (snap) => {
+        if (auth) auth.classList.add("hidden");
+        window.__arDecided = snap.docs.filter((d) => (d.data() || {}).status !== "pending").map((d) => d.id);
+        render(snap.docs.filter((d) => (d.data() || {}).status === "pending").reverse().map((d) => { const v = d.data() || {}; return { id: d.id, trId: String(v.trId || ""), name: String(v.name || ""), rno: String(v.rno || ""), date: String(v.date || ""), want: String(v.want || "P"), reason: String(v.reason || ""), ms: v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : 0 }; }));
+      }, (err) => {
+        unsub = null; window.__arFail = Date.now() + 30000;
+        if (auth) {
+          auth.classList.remove("hidden");
+          auth.innerHTML = (err && err.code === "permission-denied")
+            ? 'Sign in as admin to see requests (and publish the latest Firestore rules). <button type="button" id="attreq-signin" class="underline font-bold">Sign in with Google</button>'
+            : 'Could not load requests (' + escapeHTML((err && err.code) || "error") + ').';
+          const b = $("attreq-signin"); if (b) b.onclick = async () => { try { if (window.fbkAdminSignIn) await window.fbkAdminSignIn(); } catch (e) {} window.__arFail = 0; window.__crFail = 0; setTimeout(startAdmin, 600); };
+        }
+      });
+    } catch (e) { unsub = null; }
+  }
+  $("attreq-toggle").addEventListener("click", () => { $("attreq-body").classList.toggle("hidden"); icons(); });
+  function applyOne(r) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) || isNaN(Date.parse(r.date))) return false;
+    if (!(appState.trainees || []).some((t) => t.id === r.trId)) return false;
+    if (!appState.attendance[r.date]) appState.attendance[r.date] = {};
+    appState.attendance[r.date][r.trId] = r.want;
+    try { if (typeof attSyncExternal === "function") attSyncExternal(r.date, r.trId, r.want); } catch (x) {}
+    return true;
+  }
+  function refreshAfter() {
+    saveLocalState(true);
+    try { renderDailyRollCall(false); } catch (x) {}
+    try { renderEligibilityChart(); } catch (x) {}
+    try { window.renderTodayAttStrip(); } catch (x) {}
+  }
+  const decide = (id, status, note) => updateDoc(doc(col, id), { status, adminNote: note || "", decidedAt: Date.now() });
+  $("attreq-list").addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("[data-ar]"); if (!b || !isAdminUnlocked) return;
+    const id = b.getAttribute("data-id"), r = ($("attreq-list")._rows || []).find((x) => x.id === id); if (!r) return;
+    const approve = b.getAttribute("data-ar") === "ok";
+    let note = "";
+    if (approve) {
+      if (!applyOne(r)) { showToast("Invalid request (bad date or unknown trainee) – reject it", "error"); return; }
+      refreshAfter();
+    } else {
+      const n = prompt("Reason for rejecting (the student will see this). Leave empty for none:", ""); if (n === null) return; note = clean(n).slice(0, 120);
+    }
+    try { await decide(id, approve ? "approved" : "rejected", note); showToast(approve ? "Approved – attendance updated" : "Request rejected", approve ? "success" : "info"); }
+    catch (err) { showToast("Could not save the decision – sign in as admin", "error"); }
+  });
+  $("attreq-all").addEventListener("click", async () => {
+    if (!isAdminUnlocked) return;
+    const rows = ($("attreq-list")._rows || []).slice(); if (!rows.length) return showToast("No single requests to approve", "info");
+    if (!confirm("Approve all " + rows.length + " single attendance requests?")) return;
+    let done = 0; const ok = [];
+    rows.forEach((r) => { if (applyOne(r)) { done++; ok.push(r.id); } });
+    if (done) refreshAfter();
+    try { await Promise.all(ok.map((id) => decide(id, "approved", ""))); } catch (err) { showToast("Some decisions could not be saved – sign in as admin", "error"); }
+    showToast(done + " request" + (done === 1 ? "" : "s") + " approved" + (done < rows.length ? " (" + (rows.length - done) + " invalid left)" : ""), "success");
+  });
+  $("attreq-clear").addEventListener("click", async () => {
+    if (!isAdminUnlocked) return;
+    const ids = (window.__arDecided || []).slice(); if (!ids.length) return showToast("Nothing to clear", "info");
+    if (!confirm("Delete " + ids.length + " decided single requests? Students lose the result and can send new requests for those days.")) return;
+    try { await Promise.all(ids.map((id) => deleteDoc(doc(col, id)))); showToast("History cleared", "info"); } catch (err) { showToast("Could not clear – sign in as admin", "error"); }
+  });
+
+  /* ---------- daily reminder (this device, while the app is open) ---------- */
+  const REM_KEY = "devit_rem";
+  const remGet = () => { const r = lsGet(REM_KEY, "{}"); return { on: !!r.on, time: /^\d{2}:\d{2}$/.test(r.time || "") ? r.time : "10:30", last: r.last || "" }; };
+  const remSet = (r) => { try { localStorage.setItem(REM_KEY, JSON.stringify(r)); } catch (e) {} };
+  { const r = remGet(); $("rem-on").checked = r.on; $("rem-time").value = r.time; }
+  $("rem-on").addEventListener("change", async () => {
+    const r = remGet(); r.on = $("rem-on").checked; remSet(r);
+    if (r.on) { try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch (e) {} showToast("Reminder on for " + r.time, "success"); }
+  });
+  $("rem-time").addEventListener("change", () => { const r = remGet(); r.time = $("rem-time").value || "10:30"; r.last = ""; remSet(r); });
+  function remCheck() {
+    const r = remGet(); if (!r.on) return;
+    const now = new Date(), hm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), iso = getTodayISO();
+    if (hm < r.time || r.last === iso) return;
+    if (getHolidayEntry(iso) || getDayAttendanceBuckets(iso).hasRecord) return;
+    r.last = iso; remSet(r);
+    const msg = "Today's attendance is not marked yet.";
+    try { showToast(msg, "error"); } catch (e) {}
+    try {
+      if ("Notification" in window && Notification.permission === "granted") {
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then((reg) => reg.showNotification("Soboro", { body: msg, tag: "att-reminder", data: { tab: "daily" } })).catch(() => {});
+        else new Notification("Soboro", { body: msg });
+      }
+    } catch (e) {}
+  }
+  setInterval(remCheck, 30000); setTimeout(remCheck, 4000);
+  setInterval(() => { try { startAdmin(); } catch (e) {} }, 1500);
+</script>
+
+<script type="module" id="class-att-requests">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, doc, setDoc, updateDoc, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const PID = "chhotojagulia_elec_2025_27", LOG_KEY = "devit_cr_log", WHO_KEY = "devit_ar_who";
+  const $ = (id) => document.getElementById(id);
+  const NAMES = { P: "Present", A: "Absent", X: "P/A" };
+  let db = null, col = null, unsub = null, openedAt = 0, marks = {};
+
+  function ensureDb() {
+    if (db) return true;
+    try {
+      const cfg = getActiveFirebaseConfig(); if (!cfg || !cfg.projectId) return false;
+      const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+      db = getFirestore(app); col = collection(db, "iti_portals", PID, "class_att_requests"); return true;
+    } catch (e) { return false; }
+  }
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+  const clean = (x) => String(x == null ? "" : x).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
+  const icons = () => { try { if (window.lucide) lucide.createIcons(); } catch (e) {} };
+  const sorted = () => (appState.trainees || []).slice().sort((a, b) => String(a.rno || "").localeCompare(String(b.rno || ""), undefined, { numeric: true }));
+  function say(t, kind) { const m = $("clsreq-msg"); if (!m) return; m.textContent = t || ""; m.style.color = kind === "err" ? "#fb7185" : kind === "ok" ? "#34d399" : "#94a3b8"; }
+
+  /* ---------- student side ---------- */
+  const SEG = { P: "bg-emerald-500 text-white border-emerald-500", A: "bg-rose-500 text-white border-rose-500", X: "bg-violet-500 text-white border-violet-500" };
+  function drawRows() {
+    const host = $("clsreq-rows"); if (!host) return;
+    host.innerHTML = sorted().map((t) => {
+      const v = marks[t.id] || "P";
+      const btn = (k, lab) => '<button type="button" data-id="' + escapeHTML(t.id) + '" data-v="' + k + '" class="px-2.5 py-1 text-[10.5px] font-extrabold border ' + (v === k ? SEG[k] : "bg-slate-900 border-slate-700 text-slate-400") + '" style="' + (k === "P" ? "border-radius:8px 0 0 8px" : k === "X" ? "border-radius:0 8px 8px 0" : "") + '">' + lab + '</button>';
+      return '<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800"><span class="text-xs font-semibold text-white truncate min-w-0">' + (t.rno ? '<span class="text-amber-400 font-mono text-[10.5px] mr-1">' + escapeHTML(String(t.rno)) + '.</span>' : "") + escapeHTML(t.name || "") + '</span><span class="flex shrink-0">' + btn("P", "P") + btn("A", "A") + btn("X", "P/A") + '</span></div>';
+    }).join("");
+    sum();
+  }
+  function sum() {
+    let p = 0, a = 0, x = 0; sorted().forEach((t) => { const v = marks[t.id] || "P"; if (v === "P") p++; else if (v === "A") a++; else x++; });
+    const el = $("clsreq-sum"); if (el) el.innerHTML = '<span class="text-emerald-400">P ' + p + '</span> &middot; <span class="text-rose-400">A ' + a + '</span> &middot; <span class="text-violet-400">P/A ' + x + '</span>';
+  }
+  window.itiClsReqOpen = function () {
+    const m = $("modal-clsreq"); if (!m) return;
+    const sel = $("clsreq-who");
+    sel.innerHTML = '<option value="">Select your name</option>' + sorted().map((t) => '<option value="' + escapeHTML(t.id) + '">' + (t.rno ? escapeHTML(String(t.rno)) + ". " : "") + escapeHTML(t.name || "") + '</option>').join("");
+    try { sel.value = localStorage.getItem(WHO_KEY) || ""; } catch (e) {}
+    const d = $("clsreq-date"), td = getTodayISO(); d.max = td; d.value = (selectedDateStr && selectedDateStr <= td) ? selectedDateStr : td;
+    marks = {}; sorted().forEach((t) => { marks[t.id] = "P"; });
+    try { if (window.itiMineRender) window.itiMineRender("clsreq-mine"); } catch (x) {}
+    $("clsreq-note").value = ""; say(""); drawRows(); openedAt = Date.now(); m.classList.remove("hidden"); icons();
+  };
+  window.itiClsReqClose = function () { const m = $("modal-clsreq"); if (m) m.classList.add("hidden"); };
+  document.addEventListener("click", (e) => { if (e.target && e.target.id === "modal-clsreq") window.itiClsReqClose(); });
+  $("clsreq-rows").addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button[data-id]"); if (!b) return;
+    marks[b.getAttribute("data-id")] = b.getAttribute("data-v"); drawRows();
+  });
+  $("clsreq-allp").addEventListener("click", () => { sorted().forEach((t) => { marks[t.id] = "P"; }); drawRows(); });
+  $("clsreq-alla").addEventListener("click", () => { sorted().forEach((t) => { marks[t.id] = "A"; }); drawRows(); });
+
+  $("clsreq-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if ($("clsreq-hp").value) return;
+    if (Date.now() - openedAt < 4000) return say("Please check each name before sending.", "err");
+    const byId = $("clsreq-who").value, iso = $("clsreq-date").value, note = clean($("clsreq-note").value).slice(0, 200);
+    const by = (appState.trainees || []).find((t) => t.id === byId);
+    if (!by) return say("Please select your name.", "err");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > getTodayISO()) return say("Choose a valid date (not in the future).", "err");
+    if (typeof getHolidayEntry === "function" && getHolidayEntry(iso)) return say("That day is a holiday.", "err");
+    if (getDayAttendanceBuckets(iso).hasRecord) return say("Attendance is already marked for this day. Use “Request attendance update” for a single correction.", "err");
+    const log = lsGet(LOG_KEY, "[]").filter((x) => Date.now() - x.t < 86400000);
+    if (log.some((x) => x.d === iso)) return say("You already sent class attendance for this day.", "err");
+    if (log.length >= 3) return say("Daily limit reached. Try again tomorrow.", "err");
+    if (!ensureDb()) return say("Cloud storage is not connected. Please try later.", "err");
+    const out = {}; sorted().forEach((t) => { out[String(t.id)] = marks[t.id] || "P"; });
+    const btn = $("clsreq-send"); btn.disabled = true; say("Sending…");
+    try {
+      const cid = String(by.id).slice(0, 80) + "_" + iso;   /* one class request per student per day, enforced by the rules */
+      await setDoc(doc(db, "iti_portals", PID, "class_att_requests", cid), { byId: String(by.id).slice(0, 80), byName: String(by.name || "").slice(0, 60), date: iso, marks: out, note, status: "pending", createdAt: serverTimestamp() });
+      try { if (window.itiMineAdd) window.itiMineAdd("class_att_requests", cid); } catch (x) {}
+      log.push({ t: Date.now(), d: iso }); try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); localStorage.setItem(WHO_KEY, byId); } catch (x) {}
+      say("Sent! The admin will review it.", "ok");
+      try { showToast("Class attendance sent for approval", "success"); } catch (x) {}
+      setTimeout(window.itiClsReqClose, 1400);
+    } catch (err) {
+      const code = err && err.code;
+      say(code === "permission-denied" ? "Could not send: you may have already sent this day, or the admin has not published the latest Firestore rules."
+        : code === "unavailable" || code === "deadline-exceeded" ? "No connection right now. Please check your internet."
+        : "Could not send (" + (code || "error") + "). Please try again.", "err");
+    } finally { btn.disabled = false; }
+  });
+
+  /* second button next to "Request attendance update" while the selected day is unmarked */
+  function addBtn() {
+    const row = $("attreq-open-row"); if (!row) return;
+    const iso = selectedDateStr || getTodayISO();
+    if (iso > getTodayISO() || (typeof getHolidayEntry === "function" && getHolidayEntry(iso)) || getDayAttendanceBuckets(iso).hasRecord) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("onclick", "itiClsReqOpen()");
+    b.className = "ar-btn ar-cls btn-tap";
+    b.innerHTML = '<i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Submit class attendance</span>';
+    row.insertBefore(b, row.firstChild); icons();
+  }
+  const origStrip = window.renderTodayAttStrip;
+  if (typeof origStrip === "function") {
+    window.renderTodayAttStrip = function () { const r = origStrip.apply(this, arguments); try { addBtn(); } catch (e) { console.error(e); } return r; };
+    window.renderTodayAttStrip();
+  }
+
+  /* ---------- admin side ---------- */
+  function ago(ms) { if (!ms) return "Just now"; const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? "Just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " d ago"; }
+  function recount(n) {
+    window.__crN = n; const c = $("attreq-count"); if (c) c.textContent = String((window.__arN || 0) + n);
+  }
+  function render(rows) {
+    const list = $("clsreq-list"); if (!list) return; recount(rows.length);
+    list.innerHTML = rows.map((r) => {
+      let p = 0, a = 0, x = 0; const absent = [], proxy = [];
+      Object.keys(r.marks).forEach((id) => {
+        const t = (appState.trainees || []).find((q) => String(q.id) === id), nm = t ? (t.rno ? t.rno + ". " : "") + t.name : id, v = r.marks[id];
+        if (v === "A") { a++; absent.push(nm); } else if (v === "X") { x++; proxy.push(nm); } else p++;
+      });
+      const same = rows.filter((q) => q.date === r.date).length;
+      return '<div class="p-2.5 rounded-xl bg-slate-900 border border-sky-500/30 text-xs space-y-1">' +
+        '<div class="flex items-center justify-between gap-2"><span class="font-bold text-white truncate">Class attendance &bull; ' + escapeHTML(formatDisplayDate(r.date)) + '</span><span class="text-[10px] text-slate-400 shrink-0">' + ago(r.ms) + '</span></div>' +
+        '<div class="text-[11px] text-slate-400">By ' + escapeHTML(r.byName || "Student") + (same > 1 ? ' &bull; <span class="text-amber-400">' + same + ' requests for this day</span>' : '') + '</div>' +
+        '<div class="text-[11px] font-bold"><span class="text-emerald-400">P ' + p + '</span> &middot; <span class="text-rose-400">A ' + a + '</span> &middot; <span class="text-violet-400">P/A ' + x + '</span></div>' +
+        (absent.length ? '<div class="text-[11px] text-rose-300 break-words">Absent: ' + escapeHTML(absent.join(", ")) + '</div>' : '') +
+        (proxy.length ? '<div class="text-[11px] text-violet-300 break-words">P/A: ' + escapeHTML(proxy.join(", ")) + '</div>' : '') +
+        (r.note ? '<div class="text-[11px] text-slate-400 break-words">&ldquo;' + escapeHTML(r.note) + '&rdquo;</div>' : '') +
+        '<div class="flex gap-1.5 pt-0.5"><button type="button" data-cr="ok" data-id="' + escapeHTML(r.id) + '" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-[10px]">Approve</button>' +
+        '<button type="button" data-cr="no" data-id="' + escapeHTML(r.id) + '" class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold text-[10px]">Reject</button></div></div>';
+    }).join("");
+    list._rows = rows;
+  }
+  function stopAdmin() { if (unsub) { try { unsub(); } catch (e) {} unsub = null; } const l = $("clsreq-list"); if (l) l.innerHTML = ""; recount(0); }
+  function startAdmin() {
+    if (!isAdminUnlocked) { if (unsub) stopAdmin(); return; }
+    if (unsub || Date.now() < (window.__crFail || 0) || !ensureDb()) return;
+    try {
+      unsub = onSnapshot(query(col, orderBy("createdAt", "desc"), limit(60)), (snap) => {
+        render(snap.docs.filter((d) => (d.data() || {}).status === "pending").reverse().map((d) => { const v = d.data() || {}; return { id: d.id, byName: String(v.byName || ""), date: String(v.date || ""), marks: (v.marks && typeof v.marks === "object") ? v.marks : {}, note: String(v.note || ""), ms: v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : 0 }; }));
+      }, () => { unsub = null; window.__crFail = Date.now() + 30000; });
+    } catch (e) { unsub = null; }
+  }
+  $("clsreq-list").addEventListener("click", async (e) => {
+    const b = e.target.closest && e.target.closest("[data-cr]"); if (!b || !isAdminUnlocked) return;
+    const id = b.getAttribute("data-id"), r = ($("clsreq-list")._rows || []).find((x) => x.id === id); if (!r) return;
+    const approve = b.getAttribute("data-cr") === "ok";
+    if (approve) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) || isNaN(Date.parse(r.date))) { showToast("Invalid date in request – reject it", "error"); return; }
+      if (getDayAttendanceBuckets(r.date).hasRecord && !confirm("Attendance for " + formatDisplayDate(r.date) + " is already marked. Overwrite it with this request?")) return;
+      if (!appState.attendance[r.date]) appState.attendance[r.date] = {};
+      (appState.trainees || []).forEach((t) => {
+        const v = r.marks[String(t.id)];
+        if (v === "P" || v === "A" || v === "X") {
+          appState.attendance[r.date][t.id] = v;
+          try { if (typeof attSyncExternal === "function") attSyncExternal(r.date, t.id, v); } catch (x) {}
+        }
+      });
+      if (!Object.keys(appState.attendance[r.date]).length) delete appState.attendance[r.date];
+      saveLocalState(true);
+      try { renderDailyRollCall(false); } catch (x) {}
+      try { renderEligibilityChart(); } catch (x) {}
+      try { window.renderTodayAttStrip(); } catch (x) {}
+    }
+    let note = "";
+    if (!approve) { const n = prompt("Reason for rejecting (the student will see this). Leave empty for none:", ""); if (n === null) return; note = clean(n).slice(0, 120); }
+    try { await updateDoc(doc(col, id), { status: approve ? "approved" : "rejected", adminNote: note, decidedAt: Date.now() }); showToast(approve ? "Approved – class attendance saved" : "Request rejected", approve ? "success" : "info"); }
+    catch (err) { showToast("Could not clear the request – sign in as admin", "error"); }
+  });
+  setInterval(() => { try { startAdmin(); } catch (e) {} }, 1500);
 </script>
 
 <script type="module" id="song-requests">
@@ -33730,6 +34373,39 @@ html.bright-mode #lk-bar button.pri{color:#fff}
 
 <style id="polish-style">
 .swipe-fade{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+html.bright-mode #modal-clsreq > div, html.bright-mode #clsreq-list > div{background-color:rgba(255,255,255,.7)!important;border-color:rgba(148,163,184,.35)!important}
+html.bright-mode #modal-clsreq > div > div:first-child{background-color:rgba(255,255,255,.5)!important}
+html.bright-mode #modal-clsreq h3, html.bright-mode #modal-clsreq .text-white, html.bright-mode #clsreq-list .text-white{color:rgb(var(--c900))!important}
+html.bright-mode #modal-clsreq label, html.bright-mode #modal-clsreq p, html.bright-mode #clsreq-list .text-slate-400{color:rgb(var(--c600))!important}
+html.bright-mode #modal-clsreq select, html.bright-mode #modal-clsreq input, html.bright-mode #clsreq-rows > div{background-color:rgba(255,255,255,.8)!important;color:rgb(var(--c900))!important;border-color:rgba(148,163,184,.5)!important;color-scheme:light}
+#modal-clsreq select, #modal-clsreq input[type=date]{color-scheme:dark}
+.sb-att .sb-h{white-space:nowrap}
+.sb-np{color:#d97706!important;font-weight:700!important;cursor:pointer}
+.sb-np .sb-blink{margin:0 0 0 6px;width:6px;height:6px;vertical-align:0;display:inline-block}
+.sb-alert{display:flex;align-items:center;gap:6px;width:100%;margin:6px 0 2px;padding:5px 9px;border-radius:10px;font-size:11px;font-weight:800;line-height:1.2;text-align:left;color:#fecaca;background:rgba(239,68,68,.14);border:1px solid rgba(248,113,113,.45);cursor:pointer}
+.sb-alert .sb-blink{margin:0;flex:none}
+.sb-alert .sb-arr{margin-left:auto;opacity:.8}
+.sb-alert-hol{cursor:default;color:#bae6fd;background:rgba(14,165,233,.14);border-color:rgba(56,189,248,.45)}
+html.bright-mode .sb-alert{color:#b91c1c;background:rgba(254,226,226,.85);border-color:rgba(239,68,68,.5)}
+html.bright-mode .sb-alert-hol{color:#0369a1;background:rgba(224,242,254,.9);border-color:rgba(14,165,233,.5)}
+.sb-blink{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:6px;vertical-align:1px;box-shadow:0 0 0 0 rgba(239,68,68,.7);animation:sbBlink 1.1s ease-in-out infinite}
+@keyframes sbBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(239,68,68,.6)}50%{opacity:.25;box-shadow:0 0 0 6px rgba(239,68,68,0)}}
+@media (prefers-reduced-motion:reduce){.sb-blink{animation:none}}
+.ar-row > .ar-btn:only-child{grid-column:1/-1}
+.ar-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border-radius:14px;font-size:12px;font-weight:800;line-height:1.15;text-align:center;border:1px solid;transition:transform .12s ease}
+.ar-btn:active{transform:scale(.97)}
+.ar-cls{background:rgba(14,165,233,.16);border-color:rgba(56,189,248,.5);color:#7dd3fc}
+.ar-req{background:rgba(245,158,11,.16);border-color:rgba(251,191,36,.5);color:#fcd34d}
+html.bright-mode .ar-cls{background:#0284c7;border-color:#0284c7;color:#fff}
+html.bright-mode .ar-req{background:rgb(var(--a1));border-color:rgb(var(--a5));color:rgb(var(--a7))}
+html.bright-mode .ar-row{border-color:rgba(148,163,184,.35)!important}
+#modal-attreq select, #modal-attreq textarea, #modal-attreq input[type=date]{color-scheme:dark}
+html.bright-mode #modal-attreq > div, html.bright-mode #attreq-admin{background-color:rgba(255,255,255,.7)!important;border-color:rgba(148,163,184,.35)!important}
+html.bright-mode #modal-attreq > div > div:first-child{background-color:rgba(255,255,255,.5)!important}
+html.bright-mode #modal-attreq h3, html.bright-mode #attreq-list .text-white, html.bright-mode #attreq-admin .text-slate-200{color:rgb(var(--c900))!important}
+html.bright-mode #modal-attreq label, html.bright-mode #modal-attreq p, html.bright-mode #attreq-list .text-slate-400, html.bright-mode #attreq-list .text-slate-300{color:rgb(var(--c600))!important}
+html.bright-mode #modal-attreq select, html.bright-mode #modal-attreq textarea, html.bright-mode #modal-attreq input{background-color:rgba(255,255,255,.8)!important;color:rgb(var(--c900))!important;border-color:rgba(148,163,184,.5)!important;color-scheme:light}
+html.bright-mode #attreq-list > div{background-color:rgba(255,255,255,.7)!important;border-color:rgba(148,163,184,.35)!important}
 </style>
 <script id="polish-script">
 (function () {
@@ -33795,7 +34471,7 @@ html.bright-mode #lk-bar button.pri{color:#fff}
     var h='<div class="sb-h"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M7.5 16l2.5-2.5 2 2 4.5-4.5"/></svg><span>Attendance</span></div>'
      +'<div class="sb-b"><div class="sb-n"><div><b>'+(has?t.p:"–")+'</b><small><i class="sb-d" style="background:#34d399"></i>Present</small></div><div><b>'+(has?t.a:"–")+'</b><small><i class="sb-d" style="background:#fb7185"></i>Absent</small></div></div>'
      +'<div class="sb-r"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6.5"/><circle class="sb-arc" cx="36" cy="36" r="30" fill="none" stroke="'+(pct>=80?"#34d399":"#fb7185")+'" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="'+(188.5*(1-pct/100)).toFixed(1)+'"/></svg><span class="sb-pct '+(pct>=100?"sb-100":"")+'" data-to="'+(has?pct:"")+'">'+(has?pct+"%":"–")+'</span></div></div>'
-     +(has&&label!=="Today"?(hol?'<div class="sb-f" style="color:#0284c7;font-weight:700">Today: '+hol.title.replace(/[&<>"]/g,"")+'</div>':'<div class="sb-f" style="color:#d97706;font-weight:700">Today not marked yet</div>'):'')
+     +(hol?'<div class="sb-f" style="color:#0284c7;font-weight:700">Today: '+hol.title.replace(/[&<>"]/g,"")+'</div>':((!has||label!=="Today")?'<div class="sb-f sb-np" onclick="try{switchTab(\'daily\')}catch(e){}">Today not marked yet<i class="sb-blink" aria-hidden="true"></i></div>':''))
      +'<div class="sb-f">'+(has?label+" • "+t.n+" trainees":"No attendance marked yet")+'</div>'
      +'<div class="sb-f sb-dl"><b>'+dl+'</b> day'+(dl===1?"":"s")+' left in '+d.getFullYear()+'</div>'
      +'<div class="sb-yb" role="progressbar" aria-label="Year progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(yPct)+'"><i style="width:'+yPct.toFixed(1)+'%"></i></div>';

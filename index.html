@@ -3239,6 +3239,21 @@ html.bright-mode #view-docs .docEd-edited { color: rgb(var(--a7)); }
 #modal-trainee-report input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 #modal-trainee-report input[type="number"]::-webkit-outer-spin-button,
 #modal-trainee-report input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* merit estimate inside the Chart / Result trainee cards */
+#focus-chart .tl-inner, #focus-result .tl-inner { background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(148, 163, 184, 0.2); }
+#focus-chart .tl-input, #focus-result .tl-input {
+  width: 100%; min-width: 0; padding: 0.55rem 0.75rem; border-radius: 0.75rem;
+  font-size: 13px; font-weight: 600; color: #fff;
+  background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(148, 163, 184, 0.2);
+  outline: none; transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+#focus-chart .tl-input::placeholder, #focus-result .tl-input::placeholder { color: rgba(148, 163, 184, 0.75); font-weight: 500; }
+#focus-chart .tl-input:focus, #focus-result .tl-input:focus { border-color: rgb(var(--a5)); }
+#focus-chart .tl-input.tl-auto, #focus-result .tl-input.tl-auto { border-color: rgba(52, 211, 153, 0.55); background-color: rgba(16, 185, 129, 0.10); color: #6ee7b7; }
+#focus-chart input[type="number"], #focus-result input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+#focus-chart input[type="number"]::-webkit-outer-spin-button, #focus-chart input[type="number"]::-webkit-inner-spin-button,
+#focus-result input[type="number"]::-webkit-outer-spin-button, #focus-result input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 #view-tools input[type="date"].tl-input { min-height: 2.45rem; -webkit-appearance: none; appearance: none; text-align: left; color-scheme: dark; }
 
 /* formula cards + eligibility status */
@@ -3255,6 +3270,11 @@ html.bright-mode #modal-trainee-report .tl-input { color: rgb(var(--c900)); back
 html.bright-mode #modal-trainee-report .tl-input::placeholder { color: #64748b; }
 html.bright-mode #modal-trainee-report .tl-input:focus { border-color: rgb(var(--a6)); }
 html.bright-mode #modal-trainee-report .tl-input.tl-auto { color: #065f46; background-color: #d1fae5; border-color: #6ee7b7; }
+html.bright-mode #focus-chart .tl-inner, html.bright-mode #focus-result .tl-inner { background-color: rgba(255, 255, 255, 0.6); border-color: rgba(148, 163, 184, 0.35); }
+html.bright-mode #focus-chart .tl-input, html.bright-mode #focus-result .tl-input { color: rgb(var(--c900)); background-color: rgba(255, 255, 255, 0.6); border-color: rgba(148, 163, 184, 0.35); }
+html.bright-mode #focus-chart .tl-input::placeholder, html.bright-mode #focus-result .tl-input::placeholder { color: #64748b; }
+html.bright-mode #focus-chart .tl-input:focus, html.bright-mode #focus-result .tl-input:focus { border-color: rgb(var(--a6)); }
+html.bright-mode #focus-chart .tl-input.tl-auto, html.bright-mode #focus-result .tl-input.tl-auto { color: #065f46; background-color: #d1fae5; border-color: #6ee7b7; }
 html.bright-mode #view-tools input[type="date"].tl-input { color-scheme: light; }
 html.bright-mode #view-tools .tl-fm-eq { color: rgb(var(--a8)); }
 html.bright-mode #view-tools .tl-st-ok   { color: #065f46; background-color: #d1fae5; border-color: #6ee7b7; }
@@ -3527,14 +3547,19 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
               <div id="dv-att-sub" class="mt-1 text-[11px] font-semibold text-slate-400 leading-snug"></div>
               <div id="dv-att-bar" class="hidden mt-2 w-full h-1.5 rounded-full bg-slate-800/80 overflow-hidden"><div id="dv-att-bar-fill" class="h-full rounded-full" style="width:0"></div></div>
             </button>
-            <button type="button" id="dv-notice-card" onclick="dvOpenLatestNotice()"
+            <button type="button" id="dv-notice-card" onclick="dvOpenLatestNotice()" style="position:relative;overflow:hidden;isolation:isolate"
               class="dv-glance-card flex flex-col items-start justify-start text-left min-w-0 w-full bg-[#0f172a] border border-slate-800/90 rounded-2xl p-3 shadow-xl transition btn-tap">
               <div class="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">
                 <i data-lucide="megaphone" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i><span class="truncate">Latest Notice</span>
+                <span id="dv-fest-toggle" role="button" tabindex="0" aria-label="Turn festive animation on or off" class="hidden ml-auto shrink-0 text-sm leading-none select-none" style="padding:2px 4px;cursor:pointer">❄️</span>
               </div>
               <div id="dv-notice-main" class="mt-1.5 text-sm font-extrabold text-white leading-snug dv-clamp2"><div class="dv-skel" style="height:1.1rem"></div></div>
               <div id="dv-notice-sub" class="mt-1 text-[11px] font-semibold text-slate-400 leading-snug"></div>
               <div id="dv-notice-extra" class="mt-1.5 text-[10.5px] font-semibold text-slate-500 leading-snug"></div>
+              <div id="dv-dino" class="hidden" style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:-1" onclick="event.stopPropagation()">
+                <style>#dv-notice-card.dv-game-on > div:not(#dv-dino){pointer-events:none}#dv-notice-card.dv-game-on #dv-fest-toggle{pointer-events:auto}</style>
+                <canvas id="dv-dino-cv" role="img" aria-label="Runner mini game. Tap to jump." style="position:absolute;left:0;top:0;display:block;width:100%;height:100%;touch-action:pan-y;-webkit-tap-highlight-color:transparent;cursor:pointer"></canvas>
+              </div>
             </button>
           </div>
 
@@ -4429,8 +4454,8 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
                 <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
               </div>
               <div class="min-w-0">
-                <h2 class="text-sm sm:text-base font-bold text-white truncate">80% NCVT Attendance Eligibility Chart</h2>
-                <p class="text-[11px] text-slate-400 truncate">Filter by specific month &amp; year or view complete attendance data</p>
+                <h2 class="text-sm sm:text-base font-bold text-white truncate">80% NCVT Eligibility</h2>
+                <p class="text-[11px] text-slate-400 truncate">Attendance by month or for the full course</p>
               </div>
             </div>
 
@@ -4467,18 +4492,21 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
 
                 <div class="flex items-center gap-1.5">
                   <label for="eligibility-specific-month" class="text-[10px] font-bold text-slate-400">Month:</label>
-                  <input type="month" id="eligibility-specific-month" onchange="setChartSpecificMonth(this.value)"
-                    class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-semibold text-white focus:outline-none focus:border-amber-500" />
+                  <select id="eligibility-specific-month" onchange="setChartSpecificMonth(this.value)" aria-label="Choose a month"
+                    class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-semibold text-white focus:outline-none focus:border-amber-500 max-w-[130px]">
+                    <option value="">All months</option>
+                  </select>
                 </div>
               </div>
 
               <div id="eligibility-summary-cards" class="grid grid-cols-3 gap-2"></div>
-              <div id="monthly-attendance-count-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+              <div id="monthly-attendance-count-grid"></div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div class="flex items-center gap-3 text-slate-400">
                   <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ≥ 80% Eligible</span>
-                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Shortage</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Below 80%</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-0.5 h-3 bg-amber-400"></span> 80% line</span>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <button type="button" onclick="openLowAttendanceAlert()" class="admin-only hidden px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-bold flex items-center gap-1 btn-tap">&lt;80% Alert</button>
@@ -4495,7 +4523,12 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
                 </div>
               </div>
 
-              <div id="eligibility-list" class="space-y-2"></div>
+              <div id="eligibility-filter" class="flex items-center gap-1.5"></div>
+              <div>
+                <div id="eligibility-head" class="px-2 pb-1"></div>
+                <div id="eligibility-list" class="space-y-1.5"></div>
+                <p class="text-[10px] text-slate-400 mt-2 leading-snug"><b class="text-emerald-400">Miss N</b> = days the trainee can still skip and stay at 80%. <b class="text-rose-400">Need N</b> = days to attend in a row to reach 80%. Tap a heading to sort, tap a row for details.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -7278,26 +7311,6 @@ service cloud.firestore {
         <div id="report-perf-card" class="perf-card">
           <div id="report-academics-grid" class="grid grid-cols-3 gap-2 text-center"></div>
           <div id="report-combined-card" class="p-2.5 rounded-xl bg-slate-950 border border-amber-500/30 text-center"></div>
-          <div id="report-merit-card" class="tl-inner rounded-xl p-2.5 space-y-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <div class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0"><i data-lucide="train-front" class="w-3.5 h-3.5"></i></div>
-              <div class="min-w-0">
-                <div class="text-[11px] font-extrabold text-white truncate">Railway &amp; PSU Apprenticeship Merit</div>
-                <div class="text-[10px] text-slate-400">Estimate = (10th % + ITI %) &divide; 2</div>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-left">
-              <label class="block min-w-0">
-                <span class="block text-[10px] font-semibold text-slate-400 mb-1">10th Class <span class="text-amber-400">%</span></span>
-                <input type="number" inputmode="decimal" step="any" min="0" max="100" id="merit-10th" placeholder="e.g. 72.5" autocomplete="off" oninput="updateMeritScore(true)" class="tl-input" />
-              </label>
-              <div class="block min-w-0">
-                <span class="block text-[10px] font-semibold text-slate-400 mb-1">ITI % <span class="text-amber-400">(stored)</span></span>
-                <div id="merit-iti" class="tl-input tl-auto" style="display:flex;align-items:center;min-height:2.3rem">--</div>
-              </div>
-            </div>
-            <div id="merit-result" aria-live="polite"></div>
-          </div>
 
         <div id="report-period-bar" class="relative flex items-center gap-1 bg-slate-950 p-1 pb-2 rounded-xl border border-slate-800" role="tablist" aria-label="Attendance period">
           <button type="button" onclick="switchReportPeriod('ALL')" data-rperiod="ALL" role="tab" class="report-period-btn flex-1 py-1 rounded-lg text-[11px] font-bold text-amber-300"><span>All Days</span></button>
@@ -11899,48 +11912,120 @@ service cloud.firestore {
       return { presentDays, workingDays: countedDays, pct, proxyDays };
     }
 
+    let eligibilityFilter = "all"; /* all | ok | low */
+    let eligibilitySort = { key: "pct", dir: "desc" }; /* rno | name | present | pct */
+    let eligibilityBars = false; /* compact rows by default; "Bars" chip adds the progress bar under each row */
+    try { eligibilityBars = localStorage.getItem("soboro_elig_bars") === "1"; } catch (e) {}
+    function toggleEligibilityBars() {
+      eligibilityBars = !eligibilityBars;
+      try { localStorage.setItem("soboro_elig_bars", eligibilityBars ? "1" : "0"); } catch (e) {}
+      renderEligibilityChart();
+    }
+    function setEligibilityFilter(f) {
+      eligibilityFilter = f === "ok" || f === "low" ? f : "all";
+      renderEligibilityChart();
+    }
+    function setEligibilitySort(key) {
+      const first = { pct: "desc", present: "desc", rno: "asc", name: "asc" };
+      if (eligibilitySort.key === key) eligibilitySort.dir = eligibilitySort.dir === "asc" ? "desc" : "asc";
+      else eligibilitySort = { key, dir: first[key] || "asc" };
+      renderEligibilityChart();
+    }
+
+    /* Margin: days a trainee can still miss and stay at 80%, or must attend in a row to reach it.
+       (P + x) / (W + x) >= 0.8  =>  x >= 4W - 5P ;   P / (W + y) >= 0.8  =>  y <= (5P - 4W) / 4 */
+    function eligibilityMargin(st) {
+      if (!st.workingDays) return { label: "–", cls: "text-slate-400", tip: "No attendance recorded yet" };
+      if (st.pct >= 80) {
+        const miss = Math.max(0, Math.floor((5 * st.presentDays - 4 * st.workingDays) / 4));
+        return miss > 0
+          ? { label: "Miss " + miss, cls: "bg-emerald-500/15 border border-emerald-500/30 text-emerald-400", tip: "Can miss " + miss + " more day" + (miss === 1 ? "" : "s") + " and stay eligible" }
+          : { label: "Edge", cls: "bg-amber-500/15 border border-amber-500/40 text-amber-500", tip: "On the edge – any more absence drops below 80%" };
+      }
+      const need = Math.max(1, 4 * st.workingDays - 5 * st.presentDays);
+      return { label: "Need " + need, cls: "bg-rose-500/15 border border-rose-500/30 text-rose-400", tip: "Attend the next " + need + " day" + (need === 1 ? "" : "s") + " in a row to reach 80%" };
+    }
+
     function renderEligibilityChart() {
       const cards = document.getElementById("eligibility-summary-cards");
       const monthlyGrid = document.getElementById("monthly-attendance-count-grid");
       const list = document.getElementById("eligibility-list");
+      const head = document.getElementById("eligibility-head");
+      const filterBar = document.getElementById("eligibility-filter");
       if (!cards || !list) return;
 
+      const COLS = "grid grid-cols-[1.9rem_minmax(0,1fr)_2.5rem_2.5rem_3.6rem] gap-x-1 items-center";
       const dates = getFilteredAttendanceDates(currentChartPeriod);
       const rewardMaps = computeRewardMaps();
       let eligibleCount = 0;
       let shortageCount = 0;
+      let sumPresent = 0;
+      let sumWorking = 0;
 
-      const rows = appState.trainees
-        .map((tr) => {
-          const st = calculateTraineeStats(tr.id, currentChartPeriod);
-          if (st.pct >= 80) eligibleCount++;
-          else shortageCount++;
-          return { tr, st };
-        })
-        .sort((a, b) => {
-          if (b.st.pct !== a.st.pct) return b.st.pct - a.st.pct;
-          if (b.st.presentDays !== a.st.presentDays) return b.st.presentDays - a.st.presentDays;
-          return String(a.tr.rno || "").localeCompare(String(b.tr.rno || ""), undefined, { numeric: true });
-        });
+      const rows = appState.trainees.map((tr) => {
+        const st = calculateTraineeStats(tr.id, currentChartPeriod);
+        if (st.pct >= 80) eligibleCount++;
+        else shortageCount++;
+        sumPresent += st.presentDays;
+        sumWorking += st.workingDays;
+        return { tr, st };
+      });
 
+      /* ---- summary tiles ---- */
+      const total = eligibleCount + shortageCount;
+      const classAvg = sumWorking ? Math.round((sumPresent / sumWorking) * 100) : 0;
+      const eligW = total ? Math.round((eligibleCount / total) * 100) : 0;
+      cards.className = "grid grid-cols-3 gap-2";
       cards.innerHTML = `
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-center">
+        <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-center">
           <div class="text-sm sm:text-base font-extrabold text-white">${dates.length}</div>
           <div class="text-[10px] text-slate-400 font-semibold">Working Days</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-center">
-          <div class="text-sm sm:text-base font-extrabold text-emerald-400">${eligibleCount}</div>
-          <div class="text-[10px] text-emerald-300 font-semibold">≥ 80% Eligible</div>
+        <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-center">
+          <div class="text-sm sm:text-base font-extrabold ${classAvg >= 80 ? "text-emerald-400" : "text-rose-400"}">${classAvg}%</div>
+          <div class="text-[10px] text-slate-400 font-semibold">Class Average</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/30 text-center">
-          <div class="text-sm sm:text-base font-extrabold text-rose-400">${shortageCount}</div>
-          <div class="text-[10px] text-rose-300 font-semibold">Below 80%</div>
+        <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-center">
+          <div class="text-sm sm:text-base font-extrabold text-white">${total}</div>
+          <div class="text-[10px] text-slate-400 font-semibold">Trainees</div>
+        </div>
+        <div class="col-span-3 space-y-1">
+          <div class="flex w-full h-2.5 rounded-full overflow-hidden bg-slate-800" role="img" aria-label="${eligibleCount} eligible, ${shortageCount} below 80 percent">
+            <div class="h-full bg-emerald-500" style="width:${eligW}%"></div>
+            <div class="h-full bg-rose-500" style="width:${total ? 100 - eligW : 0}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span class="text-emerald-400">${eligibleCount} eligible (≥ 80%)</span>
+            <span class="text-rose-400">${shortageCount} below 80%</span>
+          </div>
         </div>
       `;
 
+      /* ---- month picker: only months that have data ---- */
+      const monthSel = document.getElementById("eligibility-specific-month");
+      const allDates = getFilteredAttendanceDates("ALL");
+      if (monthSel) {
+        const months = Array.from(new Set(allDates.map((iso) => iso.slice(0, 7)))).sort().reverse();
+        const sig = months.join(",");
+        if (monthSel.dataset.sig !== sig) {
+          monthSel.dataset.sig = sig;
+          monthSel.innerHTML =
+            `<option value="">All months</option>` +
+            months
+              .map((ym) => {
+                const [y, m] = ym.split("-").map(Number);
+                return `<option value="${ym}">${new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</option>`;
+              })
+              .join("");
+        }
+        monthSel.value = currentChartPeriod === "MONTH" ? currentChartSpecificMonth : "";
+      }
+
+      /* ---- month-by-month: one compact row per month (tap to open that month) ---- */
       if (monthlyGrid) {
+        const trendDates = currentChartPeriod === "MONTH" ? allDates : dates; /* keep context when one month is selected */
         const monthMap = {};
-        dates.forEach((iso) => {
+        trendDates.forEach((iso) => {
           const ym = iso.slice(0, 7);
           if (!monthMap[ym]) monthMap[ym] = { days: 0, presentMarks: 0, totalMarks: 0 };
           monthMap[ym].days++;
@@ -11952,56 +12037,103 @@ service cloud.firestore {
             }
           });
         });
-
-        const monthKeys = Object.keys(monthMap).sort().reverse();
-        monthlyGrid.innerHTML = monthKeys.length
-          ? monthKeys
-              .map((ym) => {
-                const [y, m] = ym.split("-").map(Number);
-                const label = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
-                const info = monthMap[ym];
-                const avgPct = info.totalMarks ? Math.round((info.presentMarks / info.totalMarks) * 100) : 100;
-                return `
-                  <div class="p-2 rounded-lg bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2">
-                    <div>
-                      <div class="text-xs font-bold text-white">${label}</div>
-                      <div class="text-[10px] text-slate-400">${info.days} Working Days</div>
-                    </div>
-                    <div class="text-right">
-                      <div class="text-xs font-extrabold ${avgPct >= 80 ? "text-emerald-400" : "text-rose-400"}">${avgPct}%</div>
-                      <div class="text-[10px] text-slate-400">${info.presentMarks} P</div>
-                    </div>
-                  </div>
-                `;
-              })
-              .join("")
-          : `<div class="col-span-full text-[11px] text-slate-400 text-center py-2">No monthly attendance records for this filter.</div>`;
+        const monthKeys = Object.keys(monthMap).sort().reverse(); /* newest first */
+        if (!monthKeys.length) {
+          monthlyGrid.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-2">No monthly attendance records for this filter.</div>`;
+        } else {
+          const rowsHTML = monthKeys
+            .map((ym) => {
+              const [y, m] = ym.split("-").map(Number);
+              const label = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+              const info = monthMap[ym];
+              const pct = info.totalMarks ? Math.round((info.presentMarks / info.totalMarks) * 100) : 0;
+              const ok = pct >= 80;
+              const active = currentChartPeriod === "MONTH" && currentChartSpecificMonth === ym;
+              return `
+                <button type="button" onclick="setChartSpecificMonth('${ym}')" class="w-full grid grid-cols-[4.4rem_minmax(0,1fr)_2.4rem_2rem] gap-x-2 items-center px-2 py-1.5 rounded-lg text-left btn-tap ${active ? "bg-amber-500/15 border border-amber-500/50" : "border border-transparent"}">
+                  <span class="text-[11px] font-bold text-white">${label}</span>
+                  <span class="relative h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                    <span class="block h-full rounded-full ${ok ? "bg-emerald-500" : "bg-rose-500"}" style="width:${Math.min(100, pct)}%"></span>
+                    <span class="absolute top-0 bottom-0 left-[80%] w-0.5 bg-amber-400"></span>
+                  </span>
+                  <span class="text-[11px] font-extrabold text-right ${ok ? "text-emerald-400" : "text-rose-400"}">${pct}%</span>
+                  <span class="text-[10px] text-slate-400 text-right">${info.days}d</span>
+                </button>`;
+            })
+            .join("");
+          monthlyGrid.innerHTML = `
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-1.5">
+              <div class="flex items-center justify-between px-2 pt-1 pb-1">
+                <span class="text-[11px] font-bold text-white">By month</span>
+                <span class="text-[10px] text-slate-400">Tap a month to open it</span>
+              </div>
+              <div class="max-h-56 overflow-y-auto">${rowsHTML}</div>
+            </div>`;
+        }
       }
 
-      list.innerHTML = rows
+      /* ---- filter chips ---- */
+      if (filterBar) {
+        const chip = (key, label, n) =>
+          `<button type="button" onclick="setEligibilityFilter('${key}')" class="${
+            eligibilityFilter === key
+              ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950"
+              : "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300"
+          } transition btn-tap">${label} <span class="opacity-80">${n}</span></button>`;
+        filterBar.innerHTML = chip("all", "All", total) + chip("ok", "Eligible", eligibleCount) + chip("low", "Below 80%", shortageCount) +
+          `<button type="button" onclick="toggleEligibilityBars()" aria-pressed="${eligibilityBars}" class="ml-auto ${
+            eligibilityBars ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950" : "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300"
+          } transition btn-tap">Bars</button>`;
+      }
+
+      /* ---- table heading (tap to sort) ---- */
+      if (head) {
+        const th = (key, label, align) => {
+          const on = eligibilitySort.key === key;
+          const arrow = on ? (eligibilitySort.dir === "asc" ? " ▲" : " ▼") : "";
+          return `<button type="button" onclick="setEligibilitySort('${key}')" class="text-[10px] font-bold uppercase tracking-wide whitespace-nowrap py-1 ${align} ${on ? "text-amber-500" : "text-slate-400"} btn-tap">${label}${arrow}</button>`;
+        };
+        head.innerHTML = `<div class="${COLS}">${th("rno", "No", "text-left")}${th("name", "Name", "text-left")}${th("present", "Days", "text-center")}${th("pct", "%", "text-right")}<span class="text-[10px] font-bold uppercase tracking-wide text-slate-400 text-center">Margin</span></div>`;
+      }
+
+      /* ---- trainee table ---- */
+      const dirMul = eligibilitySort.dir === "asc" ? 1 : -1;
+      const byRno = (x, y) => String(x.tr.rno || "").localeCompare(String(y.tr.rno || ""), undefined, { numeric: true });
+      const shown = rows
+        .filter(({ st }) => (eligibilityFilter === "ok" ? st.pct >= 80 : eligibilityFilter === "low" ? st.pct < 80 : true))
+        .sort((x, y) => {
+          let d = 0;
+          if (eligibilitySort.key === "rno") d = byRno(x, y);
+          else if (eligibilitySort.key === "name") d = String(x.tr.name || "").localeCompare(String(y.tr.name || ""));
+          else if (eligibilitySort.key === "present") d = x.st.presentDays - y.st.presentDays || x.st.pct - y.st.pct;
+          else d = x.st.pct - y.st.pct || x.st.presentDays - y.st.presentDays;
+          return d * dirMul || byRno(x, y);
+        });
+      if (!shown.length) {
+        list.innerHTML = `<div class="text-[11px] text-slate-400 text-center py-4">${
+          eligibilityFilter === "low" ? "Nobody is below 80% 🎉" : "No trainees to show for this filter."
+        }</div>`;
+        return;
+      }
+      list.innerHTML = shown
         .map(({ tr, st }) => {
           const ok = st.pct >= 80;
-          const barColor = ok ? "bg-emerald-500" : "bg-rose-500";
-          const pctColor = ok ? "text-emerald-400" : "text-rose-400";
           const rw = getTraineeRewardMeta(tr, rewardMaps, "attendance");
+          const mg = eligibilityMargin(st);
           return `
-            <div onclick="openTraineeReport('${tr.id}')"
-              class="p-2.5 rounded-xl bg-slate-950 border border-slate-800/90 hover:border-slate-700 cursor-pointer space-y-1.5 transition ${rw.cardRibbonClass}">
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-1.5 min-w-0 flex-wrap pt-1">
-                  <span class="font-mono text-[11px] font-bold text-amber-400 shrink-0">R.${escapeHTML(tr.rno || "--")}</span>
-                  <span class="font-bold text-white truncate">${rw.displayNameHTML}</span>
-                  ${rw.badgesHTML}
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-[11px] text-slate-400">${st.presentDays}/${st.workingDays}d</span>
-                  <span class="text-xs font-extrabold ${pctColor}">${st.pct}%</span>
-                </div>
+            <div onclick="openTraineeReport('${tr.id}')" title="${mg.tip}"
+              class="px-2 ${eligibilityBars ? "pt-2 pb-1.5" : "py-2"} rounded-xl bg-slate-950 border border-slate-800/90 hover:border-slate-700 cursor-pointer transition ${rw.cardRibbonClass}">
+              <div class="${COLS} text-xs">
+                <span class="font-mono text-[11px] font-bold text-amber-400">${escapeHTML(tr.rno || "--")}</span>
+                <span class="flex items-center gap-1 min-w-0"><span class="font-bold text-white leading-tight min-w-0 break-words">${rw.displayNameHTML}</span><span class="shrink-0 flex items-center">${rw.badgesHTML}</span></span>
+                <span class="text-[11px] text-slate-400 text-center">${st.presentDays}/${st.workingDays}</span>
+                <span class="text-xs font-extrabold text-right ${ok ? "text-emerald-400" : "text-rose-400"}">${st.pct}%</span>
+                <span class="text-center"><span class="inline-block px-1 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${mg.cls}">${mg.label}</span></span>
               </div>
-              <div class="relative w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div class="h-full rounded-full ${barColor}" style="width: ${Math.min(100, st.pct)}%"></div>
-                <div class="absolute top-0 bottom-0 left-[80%] w-0.5 bg-amber-400" title="80% NCVT Threshold"></div>
-              </div>
+              ${eligibilityBars ? `<div class="relative w-full h-1.5 mt-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full ${ok ? "bg-emerald-500" : "bg-rose-500"}" style="width:${Math.min(100, st.pct)}%"></div>
+                <div class="absolute top-0 bottom-0 left-[80%] w-0.5 bg-amber-400"></div>
+              </div>` : ""}
             </div>
           `;
         })
@@ -12250,7 +12382,6 @@ service cloud.firestore {
           <div class="text-[10px] ${res.y2Published ? "text-slate-400" : "text-amber-200/80"}">${res.y2Published ? `${res.y1} + ${res.y2} = ${res.tot}` : "2nd Year not published — 1st Year only"}</div>`;
       }
 
-      renderMeritCard(tr);
       updateReportPeriodSections(tr);
 
       if (window.lucide) lucide.createIcons();
@@ -12377,54 +12508,29 @@ service cloud.firestore {
       return { val: null, prov: false };
     }
 
-    function renderMeritCard(tr) {
-      const card = document.getElementById("report-merit-card");
-      if (!card || !tr) return;
-      const inp = document.getElementById("merit-10th");
-      let saved = "";
-      try { saved = localStorage.getItem(MERIT_LS_PREFIX + tr.id) || ""; } catch (e) {}
-      if (inp) inp.value = saved;
-      updateMeritScore(false);
+    /* Railway & PSU apprenticeship merit estimate. Shown inside the Chart and Result trainee cards
+       (section = "chart" | "result"); the 10th % is remembered per trainee in localStorage. */
+    function meritItiHTML(iti) {
+      return iti.val === null
+        ? "--"
+        : `<span>${iti.val.toFixed(1)}%</span>${iti.prov ? '<span style="font-size:9px;font-weight:700;opacity:.85;margin-left:4px">1st yr</span>' : ""}`;
     }
 
-    function updateMeritScore(save) {
-      const tr = appState.trainees.find((t) => t.id === activeReportTraineeId);
-      const inp = document.getElementById("merit-10th");
-      const itiBox = document.getElementById("merit-iti");
-      const out = document.getElementById("merit-result");
-      if (!tr || !inp || !itiBox || !out) return;
-
-      const iti = meritItiPercent(tr);
-      itiBox.innerHTML = iti.val === null
-        ? "--"
-        : `<span>${iti.val.toFixed(1)}%</span>${iti.prov ? '<span style="font-size:9px;font-weight:700;opacity:.85">1st yr</span>' : ""}`;
-
-      const raw = String(inp.value).trim();
-      const t10 = parseFloat(raw);
-      const valid = raw !== "" && isFinite(t10) && t10 >= 0 && t10 <= 100;
-
-      if (save) {
-        try {
-          if (valid) localStorage.setItem(MERIT_LS_PREFIX + tr.id, raw);
-          else if (raw === "") localStorage.removeItem(MERIT_LS_PREFIX + tr.id);
-        } catch (e) {}
-      }
-
+    function meritResultHTML(raw, iti) {
+      raw = String(raw == null ? "" : raw).trim();
       if (raw === "") {
-        out.innerHTML = `<div class="text-[10px] text-slate-400 text-center px-1">Enter the 10th class percentage to see the estimated RRC Railway Apprenticeship merit score.</div>`;
-        return;
+        return `<div class="text-[10px] text-slate-400 text-center px-1">Enter the 10th class percentage to see the estimated RRC Railway Apprenticeship merit score.</div>`;
       }
-      if (!valid) {
-        out.innerHTML = `<div class="text-[11px] font-semibold text-rose-400 text-center">Enter a percentage between 0 and 100.</div>`;
-        return;
+      const t10 = parseFloat(raw);
+      if (!(isFinite(t10) && t10 >= 0 && t10 <= 100)) {
+        return `<div class="text-[11px] font-semibold text-rose-400 text-center">Enter a percentage between 0 and 100.</div>`;
       }
       if (iti.val === null) {
-        out.innerHTML = `<div class="text-[11px] font-semibold text-amber-300 text-center">No ITI marks are stored for this trainee yet, so the merit score cannot be calculated.</div>`;
-        return;
+        return `<div class="text-[11px] font-semibold text-amber-300 text-center">No ITI marks are stored for this trainee yet, so the merit score cannot be calculated.</div>`;
       }
       const merit = (t10 + iti.val) / 2;
       const ok10 = t10 >= 50;
-      out.innerHTML = `
+      return `
         <div class="rounded-xl px-3 py-2 text-center" style="background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.35)">
           <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Estimated RRC Merit Score</div>
           <div class="text-lg font-extrabold text-amber-300 leading-tight">${merit.toFixed(2)}%</div>
@@ -12432,6 +12538,48 @@ service cloud.firestore {
         </div>
         <div class="text-[10px] ${ok10 ? "text-emerald-400" : "text-rose-400"} font-semibold text-center">${ok10 ? "10th is 50% or more, the usual RRC minimum." : "10th is below 50%. Most RRC notices ask for at least 50% in 10th."}</div>
         ${iti.prov ? '<div class="text-[10px] text-slate-400 text-center">Uses the 1st-year % only. It updates when 2nd-year marks are published.</div>' : ""}`;
+    }
+
+    function meritBlockHTML(tr, section) {
+      let saved = "";
+      try { saved = localStorage.getItem(MERIT_LS_PREFIX + tr.id) || ""; } catch (e) {}
+      const iti = meritItiPercent(tr);
+      return `
+        <div class="tl-inner pv-s rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400 shrink-0"><i data-lucide="train-front" class="w-3.5 h-3.5"></i></div>
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold text-white truncate">Railway &amp; PSU Apprenticeship Merit</div>
+              <div class="text-[10px] text-slate-400">Estimate = (10th % + ITI %) &divide; 2</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-left">
+            <label class="block min-w-0">
+              <span class="block text-[10px] font-semibold text-slate-400 mb-1">10th Class <span class="text-amber-400">%</span></span>
+              <input type="number" inputmode="decimal" step="any" min="0" max="100" id="merit-10th-${section}" data-tid="${escapeHTML(tr.id)}" value="${escapeHTML(saved)}" placeholder="e.g. 72.5" autocomplete="off" oninput="updateMeritScore('${section}')" class="tl-input" />
+            </label>
+            <div class="block min-w-0">
+              <span class="block text-[10px] font-semibold text-slate-400 mb-1">ITI % <span class="text-amber-400">(stored)</span></span>
+              <div id="merit-iti-${section}" class="tl-input tl-auto" style="display:flex;align-items:center;min-height:2.3rem">${meritItiHTML(iti)}</div>
+            </div>
+          </div>
+          <div id="merit-result-${section}" aria-live="polite">${meritResultHTML(saved, iti)}</div>
+        </div>`;
+    }
+
+    function updateMeritScore(section) {
+      const inp = document.getElementById("merit-10th-" + section);
+      const out = document.getElementById("merit-result-" + section);
+      if (!inp || !out) return;
+      const tr = appState.trainees.find((t) => t.id === inp.dataset.tid);
+      if (!tr) return;
+      const raw = String(inp.value).trim();
+      const t10 = parseFloat(raw);
+      try {
+        if (raw === "") localStorage.removeItem(MERIT_LS_PREFIX + tr.id);
+        else if (isFinite(t10) && t10 >= 0 && t10 <= 100) localStorage.setItem(MERIT_LS_PREFIX + tr.id, raw);
+      } catch (e) {}
+      out.innerHTML = meritResultHTML(raw, meritItiPercent(tr));
     }
 
     function downloadSingleTraineeCardPNG() {
@@ -15705,7 +15853,8 @@ service cloud.firestore {
       }
       var marksHTML = marks.length ? marks.join("") : noData();
       return '<div class="space-y-1.5"><div class="text-[10px] font-bold text-slate-400">Attendance chart</div>' + att + "</div>" +
-        '<div class="space-y-1.5"><div class="text-[10px] font-bold text-slate-400">Marks chart</div>' + marksHTML + "</div>";
+        '<div class="space-y-1.5"><div class="text-[10px] font-bold text-slate-400">Marks chart</div>' + marksHTML + "</div>" +
+        meritBlockHTML(tr, "chart");
     }
 
     function resultBody(tr) {
@@ -15730,7 +15879,7 @@ service cloud.firestore {
       var btn = (hasY1 || hasCons)
         ? '<div class="flex justify-end"><button type="button" class="focus-view-btn" onclick="openResultDetailsModal(\'' + tr.id + '\')"><i data-lucide="award" class="w-3.5 h-3.5 shrink-0"></i><span>View Marksheet</span></button></div>'
         : "";
-      return row("1st Year NCVT", y1HTML) + row("2nd Year NCVT", y2HTML) + row("Total Combined (1st + 2nd)", consHTML) + row("Internal Assessment", intHTML) + btn;
+      return row("1st Year NCVT", y1HTML) + row("2nd Year NCVT", y2HTML) + row("Total Combined (1st + 2nd)", consHTML) + row("Internal Assessment", intHTML) + btn + meritBlockHTML(tr, "result");
     }
 
     var META = {
@@ -15768,6 +15917,8 @@ service cloud.firestore {
         "</div>";
       var inner = header + meta.body(tr);
       var sig = tr.id + "|" + inner;
+      var ae = document.activeElement;
+      if (!host.hidden && ae && ae.tagName === "INPUT" && host.contains(ae) && host.dataset.fid === tr.id) return;   // never replace a field while it is being typed in
       if (!host.hidden && host.dataset.sig === sig) return;      // nothing changed: no re-render, no replayed animation
       var isNew = host.hidden || host.dataset.fid !== tr.id;
       host.dataset.sig = sig;
@@ -17613,6 +17764,7 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
 
     try {
       var n = (appState.notices || [])[0];
+      if (window.dvDinoShow) window.dvDinoShow(!n);
       if (!n) { nMain.textContent = "No notices yet"; nSub.textContent = ""; var nx0 = $("dv-notice-extra"); if (nx0) nx0.textContent = ""; }
       else {
         nMain.textContent = n.title || "Notice";
@@ -17627,6 +17779,292 @@ html.vl-sm{font-size:14.5px}html.vl-lg{font-size:18px}
       }
     } catch (e) { nMain.textContent = "Notices"; nSub.textContent = ""; }
   }
+
+  /* ---------- Home: mini runner game (shown only while there are no notices) ---------- */
+  (function () {
+    var wrap, cv, ctx, W = 0, H = 96, dpr = 1, inited = false, visible = true, shown = false;
+    var state = "idle", raf = 0, lastT = 0, best = 0, score = 0, dist = 0, tick = 0;
+    var GROUND = H - 16, PW = 16, PH = 18, PX = 22, GRAV = 0.6, JUMP = -7.4, APEX = 45, TOP = 56;
+    var py = 0, vy = 0, speed = 2.7, obs = [], nextGap = 0, stars = [], clouds = [], parts = [];
+    var night = 0, nightTarget = 0, nextNight = 250, lastMile = 0, flash = 0, hurt = 0, shake = 0, squash = 0, wasAir = false, overT = 0, flk = [], lastAct = 0;
+    var RM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    try { best = parseInt(localStorage.getItem("soboro_runner_best") || "0", 10) || 0; } catch (e) {}
+    function bright() { return document.documentElement.classList.contains("bright-mode"); }
+    function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+    function mix(a, b, t) { var x = hex(a), y = hex(b); return "rgb(" + Math.round(x[0] + (y[0] - x[0]) * t) + "," + Math.round(x[1] + (y[1] - x[1]) * t) + "," + Math.round(x[2] + (y[2] - x[2]) * t) + ")"; }
+    function pal() {
+      var b = bright();
+      var d = b ? { bg: "#fcfaf6", bg2: "#f6efe4", gr: "#cdbfac", o: "#475569", t: "#7a6a58", p: "#d97706" } : { bg: "#0b1630", gr: "#475569", o: "#94a3b8", t: "#94a3b8", p: "#fbbf24" };
+      var n = b ? { bg: "#262325", gr: "#76695d", o: "#cbd5e1", t: "#ece4d8", p: "#fbbf24" } : { bg: "#020617", gr: "#475569", o: "#94a3b8", t: "#94a3b8", p: "#fbbf24" };
+      return { wall: mix("#c08457", "#6b4a33", night), wallD: mix("#a56a3f", "#4f3724", night), roof: mix("#b91c1c", "#7f1d1d", night), brick: mix("#9a3412", "#6b210b", night), frame: mix("#7c2d12", "#431407", night),
+        snow: mix("#fffffe", "#c3c3c6", night), leaf: mix("#16a34a", "#14532d", night), trunk: "#78350f", smoke: "#a9a39c", dH: d.bg, dH2: d.bg2 || d.bg, nH: n.bg, bg: mix(d.bg, n.bg, night), gr: mix(d.gr, n.gr, night), o: mix(d.o, n.o, night), t: mix(d.t, n.t, night), p: mix(d.p, n.p, night) };
+    }
+    function setApex() { APEX = Math.max(30, Math.min(58, GROUND - TOP - PH - 6)); JUMP = -Math.sqrt(2 * GRAV * APEX); }
+    function measureTop() {
+      try {
+        var r = cv.getBoundingClientRect(), b = 0;
+        ["dv-notice-main", "dv-notice-sub"].forEach(function (id) { var e = document.getElementById(id); if (e) { var q = e.getBoundingClientRect(); if (q.height > 0) b = Math.max(b, q.bottom - r.top); } });
+        TOP = Math.max(40, Math.min(Math.round(H * 0.55), Math.round(b) + 6));
+      } catch (e) { TOP = 60; }
+    }
+    function cy() { return TOP + 6 + Math.random() * Math.max(6, Math.min(40, GROUND - TOP - 34)); }
+    function resize() {
+      if (!cv) return;
+      var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      H = Math.max(80, Math.min(280, Math.round(h))); GROUND = H - 16; measureTop(); setApex();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = w; var nw = Math.round(W * dpr), nh = Math.round(H * dpr);
+      if (!ctx || cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+      if (!stars.length || stars._t !== TOP) for (var i = (stars = [], stars._t = TOP, 0); i < 8; i++) stars.push({ x: Math.random() * W, y: TOP + 4 + Math.random() * Math.max(10, GROUND - TOP - 24) });
+      if (!clouds.length || clouds._t !== TOP) for (var c = (clouds = [], clouds._t = TOP, 0); c < 3; c++) clouds.push({ x: Math.random() * W, y: cy(), w: 22 + Math.random() * 16, v: 0.12 + Math.random() * 0.14 });
+      if (flk.length !== 14) { flk = []; for (var fi = 0; fi < 14; fi++) flk.push({ x: Math.random() * W, y: Math.random() * GROUND, v: 0.14 + Math.random() * 0.24, r: 1 + Math.random() * 1.3, ph: Math.random() * 6 }); }
+      draw();
+    }
+    function reset() {
+      py = 0; vy = 0; speed = 2.7; obs = []; dist = 0; score = 0; nextGap = 90;
+      nightTarget = 0; nextNight = 250; lastMile = 0; flash = 0; hurt = 0; shake = 0; squash = 0; wasAir = false; parts = [];
+    }
+    function puff(x, y, n, color, up) {
+      if (RM) return;
+      for (var i = 0; i < n; i++) parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * 2.4 - (up ? 0 : speed * 0.3), vy: -(Math.random() * (up ? 3 : 1.4)), l: 1, s: 1 + Math.random() * 2, c: color });
+    }
+    function ensureLoop() {
+      lastAct = tick;
+      if (raf || !shown || !visible || document.hidden) return;
+      if (RM && state !== "running") return;
+      lastT = 0; raf = requestAnimationFrame(loop);
+    }
+    function jump() {
+      if (state === "over" && !RM && overT < 25) return;
+      if (state === "idle" || state === "over") { reset(); state = "running"; ensureLoop(); }
+      if (py === 0) { vy = JUMP; squash = 0.9; puff(PX + PW / 2, GROUND, 4, null, false); }
+    }
+    function spawn() {
+      var mh = Math.max(12, Math.min(24, APEX * 0.55)), h = 10 + Math.floor(Math.random() * (mh - 10 + 1)), w = 8 + Math.floor(Math.random() * 6);
+      obs.push({ x: W + 10, w: w, h: h });
+      nextGap = 70 + Math.random() * 70 + speed * 14;
+    }
+    function hit(o) {
+      var px = PX + 2, pw = PW - 4, ptop = GROUND - py - PH + 2;
+      return px < o.x + o.w - 1 && px + pw > o.x + 1 && ptop + (PH - 2) > GROUND - o.h + 1;
+    }
+    function end() {
+      state = "over"; overT = 0; hurt = 1; shake = RM ? 0 : 1;
+      puff(PX + PW / 2, GROUND - py - PH / 2, 16, pal().p, true);
+      if (score > best) { best = score; try { localStorage.setItem("soboro_runner_best", String(best)); } catch (e) {} }
+      try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+    }
+    function anim(k) {
+      tick += k;
+      for (var i = 0; i < clouds.length; i++) { var c = clouds[i]; c.x -= (c.v + (state === "running" ? speed * 0.06 : 0)) * k; if (c.x + c.w < 0) { c.x = W + 4; c.y = cy(); } }
+      night += (nightTarget - night) * 0.025 * k;
+      flash = Math.max(0, flash - 0.03 * k); hurt = Math.max(0, hurt - 0.04 * k);
+      shake = Math.max(0, shake - 0.06 * k); squash *= Math.pow(0.86, k);
+      for (var fk = 0; fk < flk.length; fk++) { var f = flk[fk]; f.y += f.v * k; f.x += Math.sin(tick / 40 + f.ph) * 0.25 * k - (state === "running" ? speed * 0.15 * k : 0); if (f.y > GROUND) { f.y = -2; f.x = Math.random() * W; } if (f.x < -3) f.x = W + 2; }
+      if (state === "over") { overT += k; if (overT > 100) { state = "idle"; overT = 0; dist = 0; obs = []; py = 0; vy = 0; parts = []; hurt = 0; shake = 0; squash = 0; wasAir = false; } }
+      for (var j = parts.length - 1; j >= 0; j--) { var q = parts[j]; q.x += q.vx * k; q.y += q.vy * k; q.vy += 0.15 * k; q.l -= 0.04 * k; if (q.l <= 0) parts.splice(j, 1); }
+    }
+    function step(k) {
+      dist += speed * k; score = Math.floor(dist / 10);
+      speed = Math.min(6.2, 2.7 + dist / 1800);
+      vy += GRAV * k; py -= vy * k;
+      if (py <= 0) { if (wasAir) { squash = -0.9; puff(PX + PW / 2, GROUND, 5, null, false); } py = 0; vy = 0; wasAir = false; } else wasAir = true;
+      if (py === 0 && Math.floor(tick / 7) !== Math.floor((tick - k) / 7)) puff(PX + 2, GROUND, 1, null, false);
+      if (score >= nextNight) { nightTarget = nightTarget ? 0 : 1; nextNight += 250; }
+      var mile = Math.floor(score / 100); if (mile > lastMile) { lastMile = mile; flash = 1; }
+      for (var i = 0; i < obs.length; i++) obs[i].x -= speed * k;
+      while (obs.length && obs[0].x + obs[0].w < -4) obs.shift();
+      nextGap -= speed * k;
+      if (nextGap <= 0) spawn();
+      for (var j = 0; j < obs.length; j++) if (hit(obs[j])) { end(); return; }
+    }
+    function loop(t) {
+      if (!visible || document.hidden || !shown) { raf = 0; return; }
+      if (RM && state !== "running") { raf = 0; return; }
+      raf = requestAnimationFrame(loop);
+      if (!lastT) { lastT = t; return; }
+      var dt = t - lastT;
+      if (state !== "running" && dt < 33) return;
+      lastT = t; var k = Math.min(3, dt / 16.667);
+      anim(k); if (state === "running") step(k);
+      draw();
+      if (state === "idle" && tick - lastAct > 5400) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    function pine(c, cx, base, th, wmax, deco) {
+      var trunk = Math.max(3, Math.round(wmax / 6)), tierH = Math.max(9, Math.round(th * 0.46)), j, q, w;
+      ctx.fillStyle = c.trunk; ctx.fillRect(cx - trunk / 2, base - trunk, trunk, trunk);
+      for (j = 0; j < 3; j++) {
+        var wj = wmax * (1 - j * 0.24), by = base - trunk - j * tierH * 0.62;
+        for (q = 0; q < tierH; q += 3) {
+          w = Math.max(2, wj * (1 - q / tierH));
+          ctx.fillStyle = q + 3 >= tierH ? c.snow : c.leaf;
+          ctx.fillRect(cx - w / 2, by - q - 3, w, 3);
+        }
+      }
+      if (deco) {
+        var cols = ["#ef4444", "#fbbf24", "#38bdf8", "#f472b6"], i;
+        for (i = 0; i < 7; i++) {
+          var ly = base - trunk - 7 - i * (th - 14) / 7, lx = cx + (((i * 7) % 5) - 2) * (wmax * 0.16) * (1 - i / 9);
+          ctx.globalAlpha = 0.5 + 0.5 * Math.sin(tick / 9 + i * 1.7); ctx.fillStyle = cols[i % 4]; ctx.fillRect(lx - 1, ly, 3, 3);
+        }
+        ctx.globalAlpha = 1; ctx.fillStyle = "#fde047";
+        var sp = 1 + Math.round(Math.sin(tick / 10));
+        ctx.fillRect(cx - 1, base - th - 3, 3, 3 + sp); ctx.fillRect(cx - 2 - sp, base - th - 2, 5 + 2 * sp, 2);
+      }
+    }
+    function house(c, hx) {
+      var hw = 58, hh = 34, top = GROUND - hh, i, w, k, t;
+      if (hx > W + 4 || hx + hw + 10 < 0) return;
+      /* warm light spilling onto the snow */
+      ctx.save(); ctx.globalAlpha = 0.14 + 0.1 * night; ctx.fillStyle = "#fde68a"; ctx.translate(hx + 28, GROUND + 3); ctx.scale(1, 0.25); ctx.beginPath(); ctx.arc(0, 0, 24, 0, 6.2832); ctx.fill(); ctx.restore();
+      ctx.fillStyle = c.wall; ctx.fillRect(hx, top, hw, hh);
+      ctx.fillStyle = c.wallD; ctx.fillRect(hx, top + 12, hw, 1); ctx.fillRect(hx, top + 24, hw, 1);
+      ctx.fillStyle = c.brick; ctx.fillRect(hx + 40, top - 26, 7, 16);
+      ctx.fillStyle = c.snow; ctx.fillRect(hx + 39, top - 28, 9, 3);
+      for (i = 0; i < 6; i++) {
+        w = hw + 10 - i * 10;
+        ctx.fillStyle = c.roof; ctx.fillRect(hx + hw / 2 - w / 2, top - 4 * (i + 1), w, 4);
+        ctx.fillStyle = c.snow; ctx.fillRect(hx + hw / 2 - w / 2 + 1, top - 4 * (i + 1), w - 2, 2);
+      }
+      /* door (open, dark cosy interior) */
+      var dx = hx + 18, dw = 20, dh = 26, dy = GROUND - dh;
+      ctx.fillStyle = c.frame; ctx.fillRect(dx - 2, dy - 2, dw + 4, dh + 2);
+      ctx.fillStyle = "#4a2208"; ctx.fillRect(dx, dy, dw, dh);
+      ctx.globalAlpha = 0.18 + 0.06 * Math.sin(tick / 15); ctx.fillStyle = "#fbbf24"; ctx.fillRect(dx, dy + dh - 6, dw, 6); ctx.globalAlpha = 1;
+      /* wreath */
+      ctx.fillStyle = "#15803d"; ctx.fillRect(dx + dw / 2 - 3, dy - 9, 6, 6); ctx.fillStyle = "#ef4444"; ctx.fillRect(dx + dw / 2 - 1, dy - 7, 2, 2);
+      /* lit window */
+      var wx = hx + 43, wy = top + 7;
+      ctx.fillStyle = c.frame; ctx.fillRect(wx - 1, wy - 1, 12, 12);
+      ctx.globalAlpha = 0.85 + 0.15 * Math.sin(tick / 11); ctx.fillStyle = "#fde68a"; ctx.fillRect(wx, wy, 10, 10); ctx.globalAlpha = 1;
+      ctx.fillStyle = c.frame; ctx.fillRect(wx + 4, wy, 2, 10); ctx.fillRect(wx, wy + 4, 10, 2);
+      ctx.fillStyle = c.snow; ctx.fillRect(wx - 2, wy + 11, 14, 2);
+      /* chimney smoke */
+      ctx.fillStyle = c.smoke;
+      for (k = 0; k < 4; k++) {
+        t = ((tick / 45) + k / 4) % 1;
+        ctx.globalAlpha = (1 - t) * 0.55; ctx.beginPath(); ctx.arc(hx + 43 + Math.sin(t * 5 + k) * 3, top - 31 - t * 22, 1.5 + t * 3, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function draw() {
+      if (!ctx || !W) return;
+      var c = pal(), i;
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+      if (shake > 0) ctx.translate((Math.random() - 0.5) * 6 * shake, (Math.random() - 0.5) * 4 * shake);
+      var sk = ctx.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, c.dH); sk.addColorStop(1, c.dH2);
+      ctx.fillStyle = sk; ctx.fillRect(-4, -4, W + 8, H + 8);
+      var nr = hex(c.nH).join(","), ng = ctx.createLinearGradient(0, TOP - 10, 0, TOP + 26);
+      ng.addColorStop(0, "rgba(" + nr + ",0)"); ng.addColorStop(1, "rgba(" + nr + "," + Math.min(1, Math.max(0, night)).toFixed(3) + ")");
+      ctx.fillStyle = ng; ctx.fillRect(-4, TOP - 10, W + 8, H - TOP + 14);
+      /* stars (night) */
+      ctx.fillStyle = "#fff";
+      for (i = 0; i < stars.length; i++) { ctx.globalAlpha = night * (0.35 + 0.65 * Math.abs(Math.sin(tick / 22 + i * 1.7))); ctx.fillRect(stars[i].x, stars[i].y, 2, 2); }
+      /* sun / moon */
+      var sx = W - 24, sy0 = Math.round(TOP + (GROUND - TOP) * 0.3);
+      ctx.globalAlpha = 1 - night; ctx.fillStyle = "#fbbf24"; ctx.beginPath(); ctx.arc(sx, sy0 + night * 60, 7, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = night; ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(sx, sy0 + 60 - night * 60, 6, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = c.bg; ctx.beginPath(); ctx.arc(sx + 3, sy0 + 58 - night * 60, 5, 0, 6.2832); ctx.fill();
+      /* clouds */
+      ctx.globalAlpha = 0.22; ctx.fillStyle = c.t;
+      for (i = 0; i < clouds.length; i++) { var cl = clouds[i]; ctx.fillRect(cl.x, cl.y, cl.w, 5); ctx.fillRect(cl.x + 5, cl.y - 4, cl.w * 0.55, 5); }
+      ctx.globalAlpha = 1;
+      /* falling snow inside the tile (the page overlay already covers Christmas week) */
+      if (!(window.dvFestMode && window.dvFestMode() === "christmas")) {
+        ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(150,140,130,.45)"; ctx.lineWidth = 0.7;
+        for (i = 0; i < flk.length; i++) { ctx.beginPath(); ctx.arc(flk[i].x, flk[i].y, flk[i].r, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+      }
+      /* snowy ground */
+      ctx.fillStyle = c.snow; ctx.fillRect(0, GROUND, W, H - GROUND + 4);
+      ctx.fillStyle = c.gr; ctx.fillRect(0, GROUND, W, 2);
+      ctx.globalAlpha = 0.55;
+      for (var g = 0; g < W; g += 22) ctx.fillRect(((g - (dist % 22) + 22) % W), GROUND + 7, 6, 1);
+      ctx.globalAlpha = 1;
+      /* winter home scene: scrolls away when the run starts */
+      var ox = -dist;
+      pine(c, 82 + ox, GROUND, 26, 18, false);
+      house(c, 2 + ox);
+      pine(c, W - 28 + ox, GROUND, 52, 34, true);
+      /* obstacles: snowy pines */
+      for (i = 0; i < obs.length; i++) { var o = obs[i]; pine(c, o.x + o.w / 2, GROUND, o.h, o.w + 6, false); }
+      /* player: squash & stretch, idle bob, blink */
+      var bob = state === "idle" && !RM ? Math.abs(Math.sin(tick / 14)) * 3 : 0;
+      var sxs = 1 - 0.25 * squash, sys = 1 + 0.35 * squash;
+      ctx.save();
+      ctx.translate(PX + PW / 2, GROUND - py - bob); ctx.scale(sxs, sys);
+      if (state === "over") ctx.rotate(0.35);
+      var run = state === "running" && py === 0 ? (Math.floor(tick / 5) % 2) : 0;
+      ctx.fillStyle = c.p;
+      ctx.fillRect(-PW / 2, -PH, PW, PH - 4);
+      ctx.fillRect(-PW / 2 + 2, -4, 4, 4 - (run ? 2 : 0));
+      ctx.fillRect(PW / 2 - 6, -4, 4, 4 - (run ? 0 : 2));
+      ctx.fillRect(-PW / 2 - 3, -PH + 3, 4, 3);
+      var fm = window.dvFestMode && window.dvFestMode();
+      if (fm === "christmas") { ctx.fillStyle = "#ef4444"; ctx.fillRect(-3, -PH - 5, 10, 5); ctx.fillStyle = "#fff"; ctx.fillRect(-4, -PH - 1, 12, 2); ctx.fillRect(6, -PH - 8, 3, 3); }
+      else if (fm === "newyear") { ctx.fillStyle = "#a855f7"; ctx.fillRect(0, -PH - 4, 8, 4); ctx.fillRect(2, -PH - 8, 4, 4); ctx.fillStyle = "#fde047"; ctx.fillRect(2, -PH - 11, 3, 3); }
+      ctx.fillStyle = c.p;
+      ctx.fillStyle = c.bg;
+      if (state === "over") { ctx.fillRect(PW / 2 - 7, -PH + 3, 5, 1); ctx.fillRect(PW / 2 - 6, -PH + 2, 1, 4); }
+      else if (!(state === "idle" && (tick % 110) < 6)) ctx.fillRect(PW / 2 - 6, -PH + 4, 3, 3);
+      ctx.restore();
+      /* particles */
+      for (i = 0; i < parts.length; i++) { var q = parts[i]; ctx.globalAlpha = Math.max(0, q.l); ctx.fillStyle = q.c || c.t; ctx.fillRect(q.x, q.y, q.s, q.s); }
+      ctx.globalAlpha = 1;
+      /* hurt flash */
+      if (hurt > 0) { ctx.fillStyle = "rgba(244,63,94," + (hurt * 0.28) + ")"; ctx.fillRect(-4, -4, W + 8, H + 8); }
+      /* text */
+      ctx.font = "700 10px system-ui,sans-serif"; ctx.textBaseline = "top"; ctx.textAlign = "left";
+      var blink = flash > 0 && Math.floor(flash * 8) % 2 === 0;
+      ctx.fillStyle = blink ? c.p : c.t;
+      ctx.fillText("HI " + best + "   " + (blink ? "\u2605 " : "") + score, 8, TOP + 4);
+      ctx.textAlign = "center"; ctx.fillStyle = c.t;
+      var ty = Math.round(TOP + (GROUND - TOP) * 0.32);
+      if (state === "idle") { ctx.globalAlpha = RM ? 1 : 0.55 + 0.45 * Math.sin(tick / 12); ctx.fillText("Tap to play", W / 2, ty); ctx.globalAlpha = 1; }
+      if (state === "over") ctx.fillText("Game over \u2022 tap to retry", W / 2, ty);
+      ctx.restore();
+    }
+    function bind() {
+      if (inited) return; inited = true;
+      wrap = document.getElementById("dv-dino"); cv = document.getElementById("dv-dino-cv");
+      if (!wrap || !cv) return;
+      var pd = null;
+      cv.addEventListener("pointerdown", function (e) {
+        e.stopPropagation();
+        if (state === "running") { e.preventDefault(); jump(); return; }
+        pd = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      });
+      cv.addEventListener("pointerup", function (e) {
+        e.stopPropagation();
+        if (pd && pd.id === e.pointerId && Math.abs(e.clientX - pd.x) < 10 && Math.abs(e.clientY - pd.y) < 10) jump();
+        pd = null;
+      });
+      cv.addEventListener("pointercancel", function () { pd = null; });
+      cv.addEventListener("click", function (e) { e.stopPropagation(); });
+      document.addEventListener("keydown", function (e) {
+        if (!shown || !visible || state !== "running") return;
+        var tg = e.target && e.target.tagName;
+        if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || (e.target && e.target.isContentEditable)) return;
+        if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); jump(); }
+      });
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) ensureLoop(); });
+      if ("ResizeObserver" in window) { try { var ro = new ResizeObserver(function () { resize(); }); ro.observe(wrap); ["dv-notice-main", "dv-notice-sub"].forEach(function (id) { var e = document.getElementById(id); if (e) ro.observe(e); }); } catch (e) {} }
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (en) {
+          visible = en[0].isIntersecting;
+          if (visible) { resize(); ensureLoop(); }
+        }, { threshold: 0.2 }).observe(cv);
+      }
+      window.addEventListener("resize", resize);
+    }
+    window.dvDinoShow = function (on) {
+      bind(); if (!wrap) return;
+      shown = !!on; wrap.classList.toggle("hidden", !on);
+      var card = document.getElementById("dv-notice-card"); if (card) card.classList.toggle("dv-game-on", !!on);
+      if (on) { resize(); setTimeout(resize, 80); ensureLoop(); }
+      else { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (state === "running") state = "idle"; }
+    };
+  })();
   window.dvOpenLatestNotice = function () {
     var n = (appState.notices || [])[0];
     if (n && typeof window.openNoticeView === "function") { try { window.openNoticeView(n.id); return; } catch (e) {} }
@@ -20196,7 +20634,7 @@ html.bright-mode #nt-bell .nt-badge{background:linear-gradient(135deg,#ff7a1a,#e
     wr(KN, ann.size ? Array.from(ann).concat(fresh.map(function (x) { return x.id; })) : fresh.map(function (x) { return x.id; }));
   }
   try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function (r) { swReg = r; }).catch(function () {}); } catch (e) {}
-  try { navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type !== "open") return; if (d.tab === "video") window.switchTab("videos"); else if (d.tab === "photo") window.switchTab("gallery"); else window.switchTab("home"); }); } catch (e) {}
+  try { navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type !== "open") return; var m = { video: "videos", photo: "gallery" }, t = m[d.tab] || d.tab; window.switchTab(["daily", "monthly", "results", "notes", "videos", "gallery", "tools", "docs", "calc", "quiz", "settings"].indexOf(t) >= 0 ? t : "home"); }); } catch (e) {}
   setInterval(check, 15000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
   setTimeout(check, 1200);
@@ -30965,7 +31403,7 @@ document.addEventListener("keydown", function (e) {
     setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
   }
 
-  var LIB_URL = "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js";   /* keep in sync with PDFJS_FILES in sw.js */
+  var LIB_URL = "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js";   /* keep in sync with CDN_PRECACHE in sw.js */
   var MAX_BYTES = 100 * 1048576, MAX_FILES = 15, MAX_PAGES = 500, MAX_ZIP_PAGES = 100;
   var libP = null;
   function loadLib() {
@@ -35858,6 +36296,162 @@ html.bright-mode .dn-ring.g{--rc:#059669}html.bright-mode .dn-ring.b{--rc:#0284c
     return r;
   };
   try { window.renderTodayAttStrip(); } catch (e) {}
+})();
+</script>
+<script>
+/* Festive overlay: Christmas (Dec 1-26) snow + lights, New Year (Dec 27-Jan 3) fireworks + confetti.
+   Preview any time with ?festive=christmas or ?festive=newyear in the URL, ?festive=off to disable. */
+(function () {
+  "use strict";
+  var OFF_KEY = "soboro_festive_off", GREET_KEY = "soboro_festive_greet";
+  function urlMode() { var m = (location.search.match(/[?&]festive=([a-z]+)/) || [])[1]; return m || ""; }
+  function seasonMode() {
+    var u = urlMode(); if (u) return u === "off" ? null : (u === "christmas" || u === "newyear" ? u : null);
+    var d = new Date(), m = d.getMonth(), day = d.getDate();
+    if (m === 11 && day <= 26) return "christmas";
+    if ((m === 11 && day >= 27) || (m === 0 && day <= 3)) return "newyear";
+    return null;
+  }
+  var MODE = seasonMode();
+  var RM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function isOff() { try { return localStorage.getItem(OFF_KEY) === "1"; } catch (e) { return false; } }
+  function year() { var d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); }
+  function greeting() { return MODE === "christmas" ? "\ud83c\udf84 Merry Christmas!" : MODE === "newyear" ? "\ud83c\udf86 Happy New Year " + year() + "!" : ""; }
+  window.dvFestMode = function () { return MODE && !isOff() ? MODE : null; };
+  window.dvFestGreeting = function () { return greeting(); };
+  if (!MODE) return;
+
+  var cv, ctx, W = 0, H = 0, raf = 0, last = 0, active = false, greetStart = 0, greetDone = false;
+  var flakes = [], rockets = [], sparks = [], confetti = [], nextRocket = 0;
+  var COLORS = ["#ef4444", "#22c55e", "#fbbf24", "#38bdf8", "#f472b6", "#a78bfa"];
+
+  function build() {
+    cv = document.createElement("canvas");
+    cv.setAttribute("aria-hidden", "true");
+    cv.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:30;display:none";
+    document.body.appendChild(cv);
+    ctx = cv.getContext("2d");
+    resize(); window.addEventListener("resize", resize);
+    var i, n;
+    if (MODE === "christmas") {
+      n = Math.max(30, Math.min(70, Math.round(W / 7)));
+      for (i = 0; i < n; i++) flakes.push(flake(true));
+    } else {
+      n = 36;
+      for (i = 0; i < n; i++) confetti.push(conf(true));
+    }
+  }
+  function resize() { W = window.innerWidth; H = window.innerHeight; cv.width = W; cv.height = H; }
+  function flake(init) { return { x: Math.random() * W, y: init ? Math.random() * H : -8, r: 1 + Math.random() * 2.4, vy: 0.22 + Math.random() * 0.45, vx: (Math.random() - 0.5) * 0.25, ph: Math.random() * 6.28 }; }
+  function conf(init) { return { x: Math.random() * W, y: init ? Math.random() * H : -10, vy: 0.9 + Math.random() * 1.4, vx: (Math.random() - 0.5) * 0.8, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.25, w: 4 + Math.random() * 4, h: 2 + Math.random() * 3, c: COLORS[Math.floor(Math.random() * COLORS.length)] }; }
+
+  function homeVisible() {
+    var v = document.getElementById("view-home");
+    return !!(v && v.getClientRects().length && !document.hidden);
+  }
+  function shouldRun() { return !RM && !isOff() && homeVisible(); }
+  function start() {
+    if (active) return; active = true; cv.style.display = "block"; last = 0;
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() { active = false; cancelAnimationFrame(raf); raf = 0; if (cv) { cv.style.display = "none"; ctx.clearRect(0, 0, W, H); } }
+
+  function lights(t) {
+    var gap = 26, n = Math.ceil(W / gap), i, x, y, a;
+    ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(100,116,139,.7)"; ctx.beginPath();
+    for (x = 0; x <= W + 4; x += 4) { y = 3 + 7 * Math.sin(Math.PI * ((x % 130) / 130)); if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.stroke();
+    for (i = 0; i < n; i++) {
+      x = i * gap + 13; y = 3 + 7 * Math.sin(Math.PI * ((x % 130) / 130)) + 4;
+      a = 0.55 + 0.45 * Math.sin(t / 320 + i * 1.3);
+      ctx.fillStyle = COLORS[i % 4]; ctx.globalAlpha = a * 0.2; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function snow(k, t) {
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "rgba(125,150,185,.55)"; ctx.lineWidth = 0.8;
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i]; f.y += f.vy * k; f.x += (f.vx + Math.sin(t / 900 + f.ph) * 0.35) * k;
+      if (f.y > H + 6 || f.x < -10 || f.x > W + 10) { flakes[i] = flake(false); flakes[i].x = Math.random() * W; continue; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill(); ctx.stroke();
+    }
+  }
+  function fireworks(k, t) {
+    var i, r, s;
+    if (t > nextRocket && sparks.length < 160) {
+      rockets.push({ x: W * (0.12 + Math.random() * 0.76), y: H * 0.8, vy: -(5 + Math.random() * 2), ty: H * (0.12 + Math.random() * 0.3), c: COLORS[Math.floor(Math.random() * COLORS.length)] });
+      nextRocket = t + 650 + Math.random() * 900;
+    }
+    for (i = rockets.length - 1; i >= 0; i--) {
+      r = rockets[i]; r.y += r.vy * k;
+      ctx.strokeStyle = "rgba(251,191,36,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x, r.y + 10); ctx.stroke();
+      if (r.y <= r.ty) {
+        var n = 26, sp;
+        for (var j = 0; j < n; j++) { var an = j / n * 6.2832; sp = 1.3 + Math.random() * 1.9; sparks.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, l: 1, c: r.c }); }
+        rockets.splice(i, 1);
+      }
+    }
+    ctx.lineWidth = 2; ctx.lineCap = "round";
+    for (i = sparks.length - 1; i >= 0; i--) {
+      s = sparks[i]; s.px = s.x; s.py = s.y; s.x += s.vx * k; s.y += s.vy * k; s.vy += 0.045 * k; s.vx *= 0.992; s.l -= 0.011 * k;
+      if (s.l <= 0) { sparks.splice(i, 1); continue; }
+      ctx.globalAlpha = s.l; ctx.strokeStyle = s.c; ctx.beginPath(); ctx.moveTo(s.px, s.py); ctx.lineTo(s.x, s.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (i = 0; i < confetti.length; i++) {
+      var c = confetti[i]; c.y += c.vy * k; c.x += (c.vx + Math.sin(t / 700 + i) * 0.3) * k; c.rot += c.vr * k;
+      if (c.y > H + 10) { confetti[i] = conf(false); continue; }
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = c.c; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.restore();
+    }
+  }
+  function greet(t) {
+    if (greetDone) return;
+    if (!greetStart) {
+      var key = MODE + new Date().toDateString(), seen = "";
+      try { seen = localStorage.getItem(GREET_KEY) || ""; } catch (e) {}
+      if (seen === key && !urlMode()) { greetDone = true; return; }
+      try { localStorage.setItem(GREET_KEY, key); } catch (e) {}
+      greetStart = t;
+    }
+    var e = (t - greetStart) / 5000;
+    if (e >= 1) { greetDone = true; return; }
+    var a = e < 0.12 ? e / 0.12 : e > 0.8 ? (1 - e) / 0.2 : 1;
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.font = "800 22px system-ui,-apple-system,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var y = 62 - (1 - Math.min(1, e * 6)) * 14;
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(15,23,42,.75)"; ctx.lineJoin = "round"; ctx.strokeText(greeting(), W / 2, y);
+    ctx.fillStyle = MODE === "christmas" ? "#fde68a" : "#fbbf24"; ctx.fillText(greeting(), W / 2, y);
+    ctx.globalAlpha = 1;
+  }
+  function frame(t) {
+    if (!active) return;
+    raf = requestAnimationFrame(frame);
+    if (!last) { last = t; return; }
+    var dt = t - last; if (dt < 30) return;
+    last = t; var k = Math.min(3, dt / 16.667);
+    ctx.clearRect(0, 0, W, H);
+    if (MODE === "christmas") { snow(k, t); lights(t); } else fireworks(k, t);
+    greet(t);
+  }
+  function sync() { if (!cv) return; var run = shouldRun(); if (run && !active) start(); else if (!run && active) stop(); }
+
+  function boot() {
+    build();
+    var tg = document.getElementById("dv-fest-toggle");
+    if (tg) {
+      tg.classList.remove("hidden");
+      var paint = function () { tg.style.opacity = isOff() ? "0.4" : "1"; tg.textContent = MODE === "christmas" ? "\u2744\ufe0f" : "\ud83c\udf86"; };
+      var flip = function (e) { e.preventDefault(); e.stopPropagation(); try { localStorage.setItem(OFF_KEY, isOff() ? "0" : "1"); } catch (x) {} paint(); sync(); };
+      tg.addEventListener("click", flip);
+      tg.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") flip(e); });
+      paint();
+    }
+    document.addEventListener("visibilitychange", sync);
+    setInterval(sync, 700);
+    sync();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 </script>
 </body>

@@ -6,16 +6,17 @@
    - CDN files (Tailwind, Lucide, Firebase SDK, fonts) cached so the app renders offline
    - Update prompt: new versions wait until the user taps "Refresh"
    Bump VERSION whenever you deploy a new index.html, arena_games.js, arena_studio.js, arena_ludo.js, arena_snakes.js, or sw.js. */
-var VERSION = "v414";
+var VERSION = "v431";
 var CACHE = "iti-connect-" + VERSION;      // app shell + core code
 var ASSETS_CACHE = "iti-connect-art-v5";   // persistent art packs (survives JS updates)
 var CDN_CACHE = "iti-connect-cdn-v1";      // third-party libraries and fonts
 var FILES_CACHE = "iti-connect-files-v1";  // PDFs/notes saved for offline
 var MAX_FILES = 40;
+var MAX_RUNTIME = 150;                       // cap on non-shell entries in the shell cache
 
 /* Lean core shell: only essential code precached on install. */
 var SHELL = [
-  "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./og-image.png",
+  "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./og-image.png",
   "./quiz_bank.json", "./quiz_bank_extra.json", "./quiz_arena.js", "./arena_games.js", "./arena_studio.js", "./arena_ludo.js", "./arena_snakes.js", "./chor_police.js"
 ];
 
@@ -51,7 +52,7 @@ self.addEventListener("install", function (e) {
     /* index.html is critical: if it can't be cached the install fails and the old worker stays active. */
     caches.open(CACHE).then(function (c) {
       return Promise.all(SHELL.map(function (u) {
-        var critical = (u === "./index.html" || u === "./");
+        var critical = (u === "./index.html");
         return fetch(u, { cache: "no-cache" }).then(function (r) {
           if (r && r.ok) return c.put(u, r);
           if (critical) throw new Error("shell fetch failed: " + u);
@@ -97,6 +98,28 @@ function trimFiles() {
   });
 }
 
+
+/* Keep the shell cache from growing without limit: shell files are never trimmed. */
+var SHELL_URLS = SHELL.map(function (u) { return new URL(u, self.location.href).href; });
+function trimRuntime() {
+  return caches.open(CACHE).then(function (c) {
+    return c.keys().then(function (keys) {
+      var extra = keys.filter(function (k) { return SHELL_URLS.indexOf(k.url) < 0; });
+      var over = extra.length - MAX_RUNTIME, jobs = [];
+      for (var i = 0; i < over; i++) jobs.push(c.delete(extra[i]));
+      return Promise.all(jobs);
+    });
+  });
+}
+
+/* Files the user saved for offline use (FILES_CACHE). Resolves to the saved Response or null. */
+function savedFile(req) {
+  return caches.has(FILES_CACHE).then(function (has) {
+    return has ? caches.open(FILES_CACHE).then(function (c) { return c.match(req.url); }) : null;
+  }).catch(function () { return null; });
+}
+var SAVED_DEST = ["document", "iframe", "embed", "object", ""];   /* what a saved PDF/note is opened as */
+
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || req.headers.has("range")) return;
@@ -107,7 +130,13 @@ self.addEventListener("fetch", function (e) {
 
   /* Third-party libraries/fonts: serve from cache, refresh in background. */
   if (url.origin !== self.location.origin) {
-    if (CDN_HOSTS.indexOf(url.hostname) < 0) return;
+    if (CDN_HOSTS.indexOf(url.hostname) < 0) {
+      /* Not a cached library host: only step in for documents the user saved offline. */
+      if (SAVED_DEST.indexOf(req.destination) >= 0) {
+        e.respondWith(savedFile(req).then(function (hit) { return hit || fetch(req); }));
+      }
+      return;
+    }
     if (url.hostname === "www.gstatic.com" && url.pathname.indexOf("/firebasejs/") !== 0) return;
     e.respondWith(
       caches.open(CDN_CACHE).then(function (c) {
@@ -146,40 +175,55 @@ self.addEventListener("fetch", function (e) {
   }
 
   /* Same-origin app shell & JS: network first, falling back to cache after 4 s on weak connections.
-     All navigations (/, /index.html, ?tab=, ?ui=) share one cache entry (index.html). */
+     Only the real app page (/ or /index.html) is stored under the shared index.html key,
+     so visiting any other page can never overwrite the cached app shell.
+     Files the user saved for offline use are served first. */
+  e.respondWith(savedFile(req).then(function (hit) { return hit || networkFirst(e, req, url); }));
+});
+
+function networkFirst(e, req, url) {
   var pageKey = "./index.html";
-  var cacheKey = (req.mode === "navigate") ? pageKey : req;
-  /* Look only in the current shell cache so entries from other caches are never returned. */
+  var isNav = req.mode === "navigate";
+  var isShellPage = isNav && (/\/$/.test(url.pathname) || /\/index\.html$/.test(url.pathname));
+  var cacheKey = isShellPage ? pageKey : req;
+  /* Look only in the current shell cache so entries from other caches are never returned.
+     ignoreSearch lets "file.js?v=2" find the precached "file.js" when offline. */
   var fromCache = function (key) {
-    return caches.open(CACHE).then(function (c) { return c.match(key); });
+    return caches.open(CACHE).then(function (c) { return c.match(key, { ignoreSearch: !isNav }); });
   };
   var fallback = function () {
     return fromCache(cacheKey).then(function (hit) {
       if (hit) return hit;
-      return req.mode === "navigate" ? fromCache(pageKey).then(function (p) { return p || Response.error(); }) : Response.error();
+      return isNav ? fromCache(pageKey).then(function (p) { return p || Response.error(); }) : Response.error();
     });
   };
   var timer;
-  var netReq = req.mode === "navigate" ? req : new Request(req.url, { cache: "no-cache", credentials: "same-origin" });
-  var netP = fetch(netReq).then(function (res) {
+  /* Same freshness rule for pages and files: always revalidate with the server. */
+  var netP = (isNav ? fetch(req, { cache: "no-cache" }) : fetch(new Request(req.url, { cache: "no-cache", credentials: "same-origin" }))).then(function (res) {
     if (res && res.ok) {
-      var copy = res.clone();
-      return caches.open(CACHE).then(function (c) { return c.put(cacheKey, copy); }).catch(function () {}).then(function () { return res; });
+      /* Only complete, cacheable responses are stored; the shell key is for the app page alone. */
+      if (!isNav || isShellPage) {
+        var copy = res.clone();
+        return caches.open(CACHE).then(function (c) {
+          return c.put(cacheKey, copy).then(function () { return isShellPage ? null : trimRuntime(); });
+        }).catch(function () {}).then(function () { return res; });
+      }
+      return res;
     }
+    /* Server error (5xx): prefer the cached copy over an error page. */
+    if (res && res.status >= 500) return fromCache(cacheKey).then(function (hit) { return hit || res; });
     return res;
   });
   var netSafe = netP.catch(function () { return null; });
   var timeoutP = new Promise(function (resolve) {
     timer = setTimeout(function () { fromCache(cacheKey).then(function (hit) { resolve(hit || null); }); }, 4000);
   });
-  e.respondWith(
-    Promise.race([netSafe, timeoutP]).then(function (r) {
-      clearTimeout(timer);
-      return r || netSafe.then(function (n) { return n || fallback(); });
-    })
-  );
   e.waitUntil(netSafe);
-});
+  return Promise.race([netSafe, timeoutP]).then(function (r) {
+    clearTimeout(timer);
+    return r || netSafe.then(function (n) { return n || fallback(); });
+  });
+}
 
 /* Messages from the page:
    {type:"SKIP_WAITING"}              activate the waiting update
@@ -227,12 +271,13 @@ self.addEventListener("message", function (e) {
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   var tab = (e.notification.data && e.notification.data.tab) || "";
+  var route = ({ video: "videos", photo: "gallery" })[tab] || tab;   /* names the page's #hash router uses */
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i++) {
         if ("focus" in list[i]) { list[i].postMessage({ type: "open", tab: tab }); return list[i].focus(); }
       }
-      return self.clients.openWindow(tab ? ("./?tab=" + encodeURIComponent(tab)) : "./");
+      return self.clients.openWindow(route ? ("./#" + encodeURIComponent(route)) : "./");
     })
   );
 });

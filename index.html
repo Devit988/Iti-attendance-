@@ -4658,6 +4658,25 @@ html.bright-mode .sb-att .sb-h,html.bright-mode .sb-att .sb-n small{color:#47556
               </div>
             </div>
           </div>
+
+          <!-- 5. Railway & PSU Apprenticeship Merit -->
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div role="button" tabindex="0" aria-expanded="false" data-acc="res-merit" onclick="toggleResultAccordion('merit')" class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="w-2 h-2 rounded-full bg-orange-400 shrink-0"></span>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-bold text-orange-400">5. Railway &amp; PSU Apprenticeship Merit</h3>
+                  <p class="text-[11px] text-slate-400">Estimate = (10th % + ITI %) &divide; 2</p>
+                </div>
+              </div>
+              <i id="chevron-res-merit" data-lucide="chevron-down" class="w-4 h-4 text-slate-400 accordion-chevron shrink-0"></i>
+            </div>
+            <div id="body-res-merit" class="accordion-body">
+              <div class="accordion-inner">
+                <div id="merit-section-body" class="space-y-2"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -9480,6 +9499,7 @@ service cloud.firestore {
       const meta = { ...DEFAULT_INTERNAL_META, ...(appState.internalMeta || {}) };
       const maxInt = Number(meta.maxMarks) || 100;
       const rewardMaps = computeRewardMaps();
+      try { if (typeof renderMeritSection === "function") renderMeritSection(); } catch (err) { console.error("Merit section failed", err); }
 
       if (intHeading) intHeading.textContent = `4. ${meta.title}`;
       if (intSubtitle) intSubtitle.textContent = `${meta.subtitle} (/${maxInt})`;
@@ -12263,6 +12283,8 @@ service cloud.firestore {
     function setSumMode(mode) {
       sumMode = mode === "month" ? "month" : "week";
       sumKey = "";
+      /* switching to Month: open the month the stats above are showing */
+      if (sumMode === "month" && currentChartPeriod === "MONTH" && currentChartSpecificMonth) sumKey = currentChartSpecificMonth;
       try { localStorage.setItem("soboro_sum_mode", sumMode); } catch (e) {}
       renderAttSummary();
     }
@@ -12272,7 +12294,12 @@ service cloud.firestore {
       all.forEach((iso) => { const k = sumPeriodOf(iso); if (periods.indexOf(k) < 0) periods.push(k); });
       periods.sort();
       const i = periods.indexOf(sumKey) + dir;
-      if (i >= 0 && i < periods.length) { sumKey = periods[i]; renderAttSummary(); }
+      if (i >= 0 && i < periods.length) {
+        sumKey = periods[i];
+        /* Month view: move the stats above (eligibility chart) to the same month */
+        if (sumMode === "month" && typeof setChartSpecificMonth === "function") setChartSpecificMonth(sumKey);
+        else renderAttSummary();
+      }
     }
     function sumToggleDay(iso) { sumOpenDays[iso] = !sumOpenDays[iso]; renderAttSummary(); }
     function sumToggleOpen() { sumOpen = !sumOpen; renderAttSummary(); }
@@ -12335,7 +12362,7 @@ service cloud.firestore {
         </div>
         <div class="flex items-baseline justify-between gap-2 px-0.5">
           <span class="text-[12px] font-extrabold text-white truncate">${escapeHTML(S.label)}</span>
-          <span class="text-[10px] text-slate-400 whitespace-nowrap">${S.isNow ? `<b class="text-amber-500">This ${sumMode}</b> · ` : ""}${S.days.length} day${S.days.length === 1 ? "" : "s"}</span>
+          <span class="text-[10px] text-slate-400 whitespace-nowrap">${S.isNow ? `<b class="text-amber-500">This ${sumMode}</b> · ` : ""}${S.days.length} working day${S.days.length === 1 ? "" : "s"}</span>
         </div>
         <div class="overflow-x-auto rounded-lg border border-slate-800">
           <table class="border-collapse w-full">
@@ -12345,7 +12372,7 @@ service cloud.firestore {
           </table>
         </div>
         <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[9px] text-slate-400 px-0.5">
-          <span><b class="text-emerald-400">P</b> Present</span><span><b class="text-rose-400">A</b> Absent</span><span><b class="text-amber-500">P</b> Proxy</span><span><b class="text-slate-500">–</b> Not marked</span>${S.days.length > 6 ? `<span class="ml-auto">Swipe sideways ↔</span>` : ""}
+          <span><b class="text-emerald-400">P</b> Present</span><span><b class="text-rose-400">A</b> Absent</span><span><b class="text-amber-500">P</b> Proxy</span><span><b class="text-slate-500">–</b> Not marked</span><span class="basis-full">Only working days are shown. Sundays, holidays and days with no class are skipped.</span>${S.days.length > 6 ? `<span class="ml-auto">Swipe sideways ↔</span>` : ""}
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" onclick="shareSummaryPNG()" class="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[12px] font-extrabold btn-tap">Share picture</button>
@@ -13179,6 +13206,33 @@ service cloud.firestore {
         else if (isFinite(t10) && t10 >= 0 && t10 <= 100) localStorage.setItem(MERIT_LS_PREFIX + tr.id, raw);
       } catch (e) {}
       out.innerHTML = meritResultHTML(raw, meritItiPercent(tr));
+    }
+
+    /* Results tab, item 5: pick a trainee, enter the 10th %, see the merit estimate. */
+    let meritSelId = "";
+    function renderMeritSection() {
+      const host = document.getElementById("merit-section-body");
+      if (!host) return;
+      const ae = document.activeElement;
+      if (ae && host.contains(ae)) return; /* don't wipe the field while someone is typing */
+      const list = (appState.trainees || []).slice().sort((a, b) =>
+        String(a.rno || "").localeCompare(String(b.rno || ""), undefined, { numeric: true }));
+      if (!list.length) { host.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">No trainees yet.</div>'; return; }
+      if (!meritSelId) { try { meritSelId = localStorage.getItem("soboro_merit_tid") || ""; } catch (e) {} }
+      if (!list.some((t) => t.id === meritSelId)) meritSelId = list[0].id;
+      const tr = list.find((t) => t.id === meritSelId);
+      const opts = list.map((t) =>
+        `<option value="${escapeHTML(t.id)}"${t.id === meritSelId ? " selected" : ""}>${escapeHTML((t.rno ? "R." + t.rno + "  " : "") + (t.name || ""))}</option>`).join("");
+      host.innerHTML =
+        `<label class="block"><span class="block text-[10px] font-semibold text-slate-400 mb-1">Trainee</span>
+          <select onchange="setMeritTrainee(this.value)" aria-label="Choose trainee" class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-[12px] font-semibold text-white focus:outline-none focus:border-amber-500">${opts}</select></label>` +
+        meritBlockHTML(tr, "res");
+      if (window.lucide) lucide.createIcons();
+    }
+    function setMeritTrainee(id) {
+      meritSelId = id;
+      try { localStorage.setItem("soboro_merit_tid", id); } catch (e) {}
+      renderMeritSection();
     }
 
     function downloadSingleTraineeCardPNG() {
@@ -14332,6 +14386,8 @@ service cloud.firestore {
           : "chart-period-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300 transition btn-tap";
       });
 
+      /* "Curr Month" pill: show the current month in the attendance card too */
+      if (currentChartPeriod === "1M") { sumMode = "month"; sumKey = getTodayISO().slice(0, 7); }
       renderEligibilityChart();
       if (window.lucide) lucide.createIcons();
     }
@@ -14343,6 +14399,9 @@ service cloud.firestore {
       }
       currentChartSpecificMonth = ym;
       currentChartPeriod = "MONTH";
+      /* keep the Monthly Attendance card below in sync with the month that was tapped */
+      sumMode = "month";
+      sumKey = ym;
       document.querySelectorAll(".chart-period-pill").forEach((btn) => {
         btn.className = "chart-period-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 border border-slate-800 text-slate-300 transition btn-tap";
       });
@@ -16452,8 +16511,7 @@ service cloud.firestore {
       }
       var marksHTML = marks.length ? marks.join("") : noData();
       return '<div class="space-y-1.5"><div class="text-[10px] font-bold text-slate-400">Attendance chart</div>' + att + "</div>" +
-        '<div class="space-y-1.5"><div class="text-[10px] font-bold text-slate-400">Marks chart</div>' + marksHTML + "</div>" +
-        meritBlockHTML(tr, "chart");
+        '<div class="space-y-1.5"><div class="text-[10px] font-bold text-slate-400">Marks chart</div>' + marksHTML + "</div>";
     }
 
     function resultBody(tr) {
